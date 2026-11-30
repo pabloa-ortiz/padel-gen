@@ -101,7 +101,9 @@ button{font:inherit;font-weight:600;cursor:pointer;border-radius:var(--r-sm);min
 .cell.can{cursor:copy}.cell.can:hover{background:rgba(244,244,244,.03)}
 .chip{display:grid;gap:2px;text-align:left;width:100%;min-height:0;padding:7px 9px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line);color:var(--ink);font-weight:400;font-size:12px;line-height:16px;cursor:default}
 button.chip{cursor:pointer}button.chip:hover{border-color:var(--gray);transform:translateY(-1px)}
-.chip.canc{opacity:.55}.chip.canc .cn{text-decoration:line-through}
+.chip.canc,.chip.vac{opacity:.55}.chip.canc .cw,.chip.canc .cn,.chip.vac .cw,.chip.vac .cn{text-decoration:line-through}
+.dots em.v{color:var(--ink-2)}
+.lg-x{border-left:1px solid var(--line);padding-left:12px}
 .cw{font-weight:600}.cn{color:var(--ink-2)}
 .cq{display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--c);margin-right:5px;vertical-align:1px}
 .dots{display:flex;gap:3px;align-items:center;margin-top:3px}
@@ -460,14 +462,15 @@ function chip(o){
   const rm=o.ex?.reemp||{},who=isStaff()&&o.al.length?' title="'+esc(o.al.map(x=>rm[x]?`${nameOf(x)} (reemplaza a ${nameOf(rm[x])})`:nameOf(x)).join(', '))+'"':'';
   const attrs=ed?` data-i="${esc(o.iid)}" data-c="${esc(o.cid)}" data-d="${o.ds}" type="button"`:'';
   const tag=ed?'button':'div';
-  return `<${tag} class="chip${o.canc?' canc':''}"${attrs}${who}><span class="cw">${esc(where)}</span><span class="cn">${k?`<span class="cq" style="--c:${okColor(k.color)}"></span>`:''}${esc(instName(o.iid))}${k?' · '+esc(k.nombre):''}</span><span class="dots" aria-label="${o.nFij} fijos y ${o.nEsp} esporádicos de ${cupoOf(o.c)} lugares">${dotsHtml(o)}${o.canc?'<em>Cancelada</em>':EST[o.c.estilo]?`<span class="tg">${EST[o.c.estilo]}</span>`:''}</span></${tag}>`;
+  const vac=!o.canc&&o.cnt===0&&isStaff();
+  return `<${tag} class="chip${o.canc?' canc':''}${vac?' vac':''}"${attrs}${who}><span class="cw">${esc(where)}</span><span class="cn">${k?`<span class="cq" style="--c:${okColor(k.color)}"></span>`:''}${esc(instName(o.iid))}${k?' · '+esc(k.nombre):''}</span><span class="dots" aria-label="${o.nFij} fijos y ${o.nEsp} esporádicos de ${cupoOf(o.c)} lugares">${dotsHtml(o)}${o.canc?'<em>Cancelada</em>':vac?'<em class="v">Sin alumnos</em>':EST[o.c.estilo]?`<span class="tg">${EST[o.c.estilo]}</span>`:''}</span></${tag}>`;
 }
 function renderSemana(){
   const days=[0,1,2,3,4,5,6].map(i=>add(S.week,i));
   const narrow=matchMedia('(max-width:760px)').matches;
   const show=narrow?[S.day]:[0,1,2,3,4,5,6];
   const by={};let nCl=0,nAl=0,nFree=0,nCap=0;
-  for(const d of days){const ds=ymd(d);for(const o of occ(ds)){if(!pass(o))continue;(by[ds+o.hora]=by[ds+o.hora]||[]).push(o);if(!o.canc){nCl++;nAl+=o.cnt;nCap+=cupoOf(o.c);nFree+=Math.max(0,cupoOf(o.c)-o.cnt)}}}
+  for(const d of days){const ds=ymd(d);for(const o of occ(ds)){if(!pass(o))continue;(by[ds+o.hora]=by[ds+o.hora]||[]).push(o);if(o.canc)continue;nFree+=Math.max(0,cupoOf(o.c)-o.cnt);if(o.cnt>0){nCl++;nAl+=o.cnt;nCap+=cupoOf(o.c)}}}
   const cc=canCreate();
   let g=`<div class="corner"></div>`+show.map(i=>{const d=days[i];return `<div class="dh${ymd(d)===TODAY?' today':''}"><b>${DN[i]}</b>${d.getDate()}</div>`}).join('');
   const hs=hours(),extra=new Set();
@@ -478,7 +481,7 @@ function renderSemana(){
       g+=`<div class="cell${cc?' can':''}" data-ds="${ds}" data-h="${hr}">${l.map(chip).join('')}</div>`}
   }
   const now=new Date(),nowM=now.getHours()*60+now.getMinutes();
-  const hoy=occ(TODAY).filter(o=>pass(o)&&!o.canc&&parseInt(o.hora)*60+60>nowM).sort((a,b)=>a.hora.localeCompare(b.hora)).slice(0,4);
+  const hoy=occ(TODAY).filter(o=>pass(o)&&!o.canc&&o.cnt>0&&parseInt(o.hora)*60+60>nowM).sort((a,b)=>a.hora.localeCompare(b.hora)).slice(0,4);
   let cd='';if(hoy.length){const diff=parseInt(hoy[0].hora)*60-nowM;cd=diff<=0?'Hay una clase en curso':diff<60?`La próxima empieza en ${diff} min`:`La próxima empieza en ${Math.floor(diff/60)} h ${diff%60} min`}
   const nextCard=`<section class="card next span2 row2"><div class="ch"><h2>Próximas clases de hoy</h2><span class="sub">${DL[wd(now)]} ${fmtD(now)}</span></div>${hoy.length?`<p class="sub">${cd}</p>`+hoy.map((o,i)=>{const k=cat(o.c.cat);return `<div class="nx"><span class="nt${i?'':' first'}">${o.hora}</span><div class="ni"><b>${esc(placeOf(o.c)||'Clase')}</b><span>${esc(instName(o.iid))}${k?' · '+esc(k.nombre):''}${EST[o.c.estilo]?' · '+EST[o.c.estilo]:''}</span></div><span class="dots">${dotsHtml(o)}</span></div>`}).join(''):'<p class="empty">No quedan clases para hoy.</p>'}</section>`;
   const stat=(k,l,lime)=>`<section class="card stat"><span class="k${lime?' lime':''}">${k}</span><span class="sub">${l}</span></section>`;
@@ -487,7 +490,7 @@ function renderSemana(){
   $('#main').innerHTML=notes()+empty+pageH('Semana',`${weekLbl()} · ${S.f.sede?esc(sede(S.f.sede)?.nombre||''):'todas las sedes'}`,navBtns()+(cc?'<button class="pri" data-a="nueva">+ Nueva clase</button>':''))+
   `<div class="fl">${filters(true)}</div>
   <div class="bento">${nextCard}${stat(nCl,nCl===1?'clase esta semana':'clases esta semana')}${stat(nAl,nAl===1?'alumno anotado':'alumnos anotados')}${stat(nFree,nFree===1?'lugar libre':'lugares libres',true)}${stat(nCap?Math.round(nAl/nCap*100)+'%':'—','ocupación de cupos')}
-  <section class="card span4"><div class="ch"><h2>Grilla semanal</h2><div class="legend"><span class="dots"><i class="on"></i></span>fijo<span class="dots"><i class="es"></i></span>esporádico<span class="dots"><i></i></span>libre</div></div>
+  <section class="card span4"><div class="ch"><h2>Grilla semanal</h2><div class="legend"><span class="dots"><i class="on"></i></span>fijo<span class="dots"><i class="es"></i></span>esporádico<span class="dots"><i></i></span>libre${isStaff()?'<span class="lg-x">Tachado: cancelada o sin alumnos</span>':''}</div></div>
   ${narrow?`<div class="days">${days.map((d,i)=>`<button class="dchip${i===S.day?' on':''}" data-day="${i}">${DN[i]} ${d.getDate()}</button>`).join('')}</div>`:''}
   <div class="scroll"><div class="grid" style="--n:${show.length}">${g}</div></div>
   ${cc?'<p class="hint">Tocá un casillero vacío para cargar una clase.</p>':''}</section></div>`;
