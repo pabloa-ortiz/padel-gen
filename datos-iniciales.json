@@ -1,0 +1,39 @@
+{
+  "config": {
+    "main": {
+      "academia": "CM Centro de Entrenamiento",
+      "horaInicio": 7,
+      "horaFin": 23,
+      "categorias": [
+        {"id": "cat-ini", "nombre": "Iniciación", "color": "#303436"},
+        {"id": "cat-7", "nombre": "8va", "color": "#9bc53d"},
+        {"id": "cat-6", "nombre": "7ma", "color": "#fde74c"},
+        {"id": "cat-5", "nombre": "6ta", "color": "#fa7921"},
+        {"id": "cat-4", "nombre": "5ta", "color": "#e55934"}
+      ],
+      "sedes": [
+        {"id": "s-centro", "nombre": "CEBERPA", "canchas": [{"id": "k-c1", "nombre": "Cancha 1"}]},
+        {"id": "s-norte", "nombre": "Paraná Soccer", "canchas": [{"id": "k-n1", "nombre": "Cancha 1"}, {"id": "k-n2", "nombre": "Cancha 2"}, {"id": "kmx2e3fealj1s2", "nombre": "Cancha 3"}]},
+        {"id": "smx2e3feathuy", "nombre": "Palermo", "canchas": [{"id": "kmx2e3feaishs0", "nombre": "Cancha 4 (cemento)"}]}
+      ]
+    }
+  },
+  "instructores": {
+    "pablo-ortiz": {
+      "nombre": "Pablo Ortiz",
+      "telefono": "543434484021",
+      "franjas": [
+        {"dia": 0, "desde": 8, "hasta": 17, "sede": "s-centro"},
+        {"dia": 1, "desde": 8, "hasta": 16, "sede": "s-norte"},
+        {"dia": 2, "desde": 8, "hasta": 16, "sede": "s-norte"},
+        {"dia": 3, "desde": 8, "hasta": 17, "sede": "s-norte"},
+        {"dia": 4, "desde": 8, "hasta": 17, "sede": "s-centro"},
+        {"dia": 5, "desde": 8, "hasta": 16, "sede": "s-norte"}
+      ]
+    }
+  },
+  "agendas": {
+    "pablo-ortiz": {"clases": {}, "exc": {}}
+  },
+  "staff": {}
+}

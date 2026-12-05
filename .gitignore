@@ -1,0 +1,20 @@
+# --- Configuración de PRUEBAS: nunca se sube ---
+# (tu Firebase de pruebas; el config.js real del sitio sí va en el repositorio)
+config.pruebas.js
+
+# --- Paquetes que baja npm (se regeneran con "npm install") ---
+node_modules/
+
+# --- Capturas y salidas de las pruebas ---
+capturas/
+
+# --- Respaldos y archivos temporales ---
+*.bak
+*.tmp
+*.log
+*-respaldo-*/
+
+# --- Archivos del sistema ---
+.DS_Store
+Thumbs.db
+desktop.ini

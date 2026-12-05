@@ -1,0 +1,10 @@
+{
+  "name": "padel-gen",
+  "private": true,
+  "scripts": {
+    "dev": "node dev.js"
+  },
+  "devDependencies": {
+    "live-server": "1.2.2"
+  }
+}
