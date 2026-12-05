@@ -2,9 +2,22 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 1.1.0**
+**Versión actual: 1.2.0**
 
 ## Notas de versión
+
+### [1.2.0] — 2026-12-05
+
+**Cambiado**
+- Semana: los botones ‹ › Hoy y "+ Nueva clase" se movieron del encabezado de la página a una barra dentro de la tarjeta "Grilla semanal", justo encima del calendario (en el celular, arriba de los botones de días). La barra muestra también las fechas de la semana (por ejemplo "30 nov – 6 dic"). "+ Nueva clase" sigue apareciendo solo para el Editor y los instructores. Horarios disponibles no cambia.
+- Semana: el texto largo de las tarjetas (sede, instructor) ya no empuja los puntitos de cupo fuera de la tarjeta: se corta con "…" y se recorta el nombre antes que el nivel. Con el mouse sobre la tarjeta, el texto cortado se desliza para leerlo entero; sobre el texto aparece un cartelito con todos los datos de la clase (y los alumnos, para el staff). Sin animación si el equipo tiene "reducir movimiento".
+- Semana: cuando varias clases se pisan, en lugar de quedar finitas lado a lado se muestran en un carrusel a todo el ancho, en la fila de su hora (las y media suben a la hora en punto; si no se pisan con nada, quedan como antes). Se pasa con las flechas ‹ › o deslizando en el celular. El alumno, en el celular, puede tocar una tarjeta para ver todos sus datos.
+
+**Agregado**
+- Botón 📋 en cada día de la grilla Semana (solo Editor e instructores): abre una ventana con los lugares libres de ese día, en formato WhatsApp (🟢 lugares normales, 🟡 lugares por única vez porque alguien falta, 🆕 horas libres de franja para armar clase nueva), agrupados por sede, y un botón Copiar. Respeta los filtros de la grilla; las clases canceladas y las llenas no aparecen y las vacías cuentan como lugares libres. Termina con el link a Horarios disponibles. El 📋 aparece solo en los días que tienen algo para ofrecer: los días pasados, o el día de hoy cuando ya empezaron todas las clases y horas, no lo muestran. Horarios disponibles no cambia.
+- Aviso ⚠ en las clases con alumnos de niveles dispares (2 o más categorías de diferencia, contando las damas una categoría más), solo para el staff. Se ve en rojo en la tarjeta de la grilla (con el detalle en el cartelito), en "Próximas clases de hoy" y al abrir la clase, donde dice quién es quién y se actualiza al agregar, sacar o marcar falta. Cuenta solo a los que van esa fecha; las clases canceladas o sin alumnos no lo muestran. El umbral es fijo (`DISP_MIN` en index.html).
+- Cambiar entre Editor e Instructor con un clic: si el correo del Editor (`ADMIN_EMAILS`) también está en la ficha de un instructor (`staff/{correo}`), el rótulo de arriba a la derecha pasa a ser un botón ("Editor ⇄" / "Instructor · Nombre ⇄"). Al tocarlo la app se ve como la ve ese instructor (solo sus franjas y turnos editables, pestañas Semana, Disponibles, Alumnos y Mi perfil, filtro Instructor propio) y se vuelve igual. Es solo una vista: Firebase sigue reconociéndolo como Editor, y no cambian `config.js` ni `firestore.rules`. El modo se recuerda en el navegador (`padelGen.modo`). Se cierran los diálogos abiertos al cambiar, y si hay cambios sin guardar en Ajustes no deja cambiar. Si se desvincula el correo (o se borra el instructor) estando en modo Instructor, vuelve solo a Editor. En Ajustes → Instructores, el Editor sin vincular ve un aviso que explica cómo activarlo. Un instructor común no ve ningún cambio.
+- Alumnos: la tabla se puede ordenar por cualquier columna (Nombre completo, Categoría, Género, Objetivo y Clases) tocando su título; otro toque sobre la misma columna invierte el orden, y la flecha ▲/▼ marca la columna activa. El primer toque ordena así: apellido A → Z, categoría de 1ra a Inicial (sin el +1 de las damas), damas primero, competitivo primero y más clases primero. Los datos sin cargar quedan siempre al final y los empates se desempatan por apellido. En el celular, donde los títulos no se ven, hay un selector "Ordenar por" y un botón ⇅ para invertir. El orden se mantiene al cambiar de pestaña pero se pierde al recargar (no se guarda en el navegador ni en Firebase). Funciona igual para el Editor y los instructores, y el buscador y los filtros siguen como antes.
 
 ### [1.1.0] — 2026-12-03
 
