@@ -33,6 +33,7 @@ header.top{max-width:1440px;margin:0 auto;padding:24px clamp(16px,3vw,32px) 0}
 .hdr-r{display:flex;gap:8px;align-items:center}
 .pill{font-size:13px;line-height:18px;color:var(--ink-2);padding:6px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);white-space:nowrap}
 .pill b{color:var(--lime);font-weight:600}
+button.pillb{min-height:0;padding:6px 12px;font-weight:400;max-width:min(60vw,320px);display:flex;align-items:center;gap:5px;color:var(--ink-2);transition:border-color .15s var(--ease),color .15s var(--ease)}button.pillb:hover{color:var(--ink);border-color:var(--gray)}button.pillb b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button.pillb i{font-style:normal;flex:none;color:var(--ink)}
 .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;width:max-content;max-width:100%;overflow-x:auto;margin-top:20px;scrollbar-width:none}
 .tabs a{color:var(--ink-2);text-decoration:none;padding:11px 16px;border-radius:999px;font-weight:600;white-space:nowrap;flex:none;transition:color .15s var(--ease),background .15s var(--ease)}
 .tabs a:hover{color:var(--ink)}
@@ -152,15 +153,46 @@ button:disabled,button:disabled:hover{opacity:.4;cursor:not-allowed;transform:no
 .half.can{cursor:copy}.half.can:hover{background:rgba(244,244,244,.03)}
 .ev{position:absolute;padding:2px 3px;display:flex;z-index:1}
 .ev>.chip,.ev>.chw{flex:1;height:100%;overflow:hidden}.ev>.chw>.chip{height:100%;overflow:hidden}
-.ev .chip{align-content:start}
-.ev.nar .chip{padding:5px 6px;font-size:11px;line-height:14px}.ev.nar .cq,.ev.nar .nvl,.ev.nar .tg{display:none}
-.ev.nar .cw,.ev.nar .cn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ev.nar .ct{display:block;margin:0}.ev.nar .chip{gap:1px}
-.ev.nar .chw>.chip{padding-right:6px}.ev.nar .cx{top:auto;bottom:4px}
+.ev .chip{align-content:start;grid-template-columns:minmax(0,1fr)}
+/* un renglón con "…"; el nombre se recorta antes que el nivel; marquesina con .run */
+.ev .cw,.ev .cn{display:flex;align-items:baseline;min-width:0;white-space:nowrap;overflow:hidden}
+.ev .cw>.ct,.ev .cn>.cq{flex:none}.ev .cn>.cq{align-self:center}
+.ev .mq{display:block;min-width:0;overflow:hidden;white-space:nowrap}
+.ev .mi{display:block;overflow:hidden;text-overflow:ellipsis}.ev .cn .mi{display:flex}
+.ev .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}.ev .nvl{flex:none;white-space:pre}
+.ev .cw,.ev .cn{min-height:1lh}.ev .dots em{white-space:nowrap}.ev .chw .dots{margin-right:-28px}
+.ev .run .mi{width:max-content;overflow:visible;text-overflow:clip}.ev .run .nm{overflow:visible;text-overflow:clip}
+/* carrusel: varias clases en la misma fila, una por vez */
+.ev.car{overflow:clip;touch-action:pan-y}
+.cs{flex:1;display:flex;min-width:0}.cs[hidden]{display:none}.cs>.chip,.cs>.chw{flex:1;height:100%;overflow:hidden}.cs>.chw>.chip{height:100%;overflow:hidden}
+.cnav{position:absolute;top:5px;right:6px;display:flex;align-items:center;z-index:2;font:600 11px/1 var(--fs);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.cv{position:relative;min-height:0;width:20px;height:20px;padding:0;display:grid;place-items:center;border-radius:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:14px;line-height:1}
+.cv::after{content:"";position:absolute;inset:-3px -2px}.cv:hover{border-color:var(--gray)}
+.cnav .cc{padding:0 5px}
+.ev.car .cw{padding-right:72px}.ev.car .dots .cc{display:none}
+.ev.car .chw>.chip{padding-right:9px}.ev.car .chw .dots{margin-right:0;padding-right:28px}.ev.car .cx{top:auto;bottom:4px}
+.ev.car .dots em{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){
+ .cnav{display:contents}.cnav .cc{display:none}
+ .cv{position:absolute;top:2px;bottom:2px;height:auto;width:38px;font-size:24px;border-radius:var(--r-sm);background:rgba(244,244,244,.05);border-color:transparent;color:var(--ink-2)}
+ .cv::after{display:none}.cv.pv{left:3px}.cv.nx{right:3px}
+ .ev.car .chip{padding-left:46px;padding-right:46px}.ev.car .cw{padding-right:0}
+ .ev.car .chw>.chip{padding-right:76px}.ev.car .chw .dots{margin-right:-30px;padding-right:0}.ev.car .cx{top:4px;bottom:auto;right:46px}
+ .ev.car .dots .cc{display:inline;margin-left:auto;padding-left:6px;color:var(--ink-2);font-size:11px;font-variant-numeric:tabular-nums;flex:none}.ev.car .dots .tg{display:none}
+ .ev.car .dots em~.cc{margin-left:0}
+}
+.dh{display:flex;align-items:baseline;gap:0}
+.dcp{margin-left:auto;align-self:center;min-height:0;height:22px;width:22px;padding:0;border:0;background:transparent;font-size:14px;line-height:1;opacity:.45;cursor:pointer;border-radius:6px;transition:opacity .15s}
+.dcp:hover,.dcp:focus-visible{opacity:1}.dcp:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+#cpd{width:min(440px,calc(100vw - 24px))}#cpd .sub{margin:0}
+#cpdT2{margin:0;padding:12px;border-radius:10px;background:var(--surface-2);white-space:pre-wrap;word-break:break-word;font:13px/1.5 ui-monospace,Consolas,monospace;color:var(--ink);max-height:min(46vh,380px);overflow:auto}
+#cpd .acts{justify-content:flex-end}
+/* detalle de la clase para el alumno en el celular */
+#cdet{width:min(380px,calc(100vw - 24px))}#cdet ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}#cdet li:first-child{font:700 18px/1.3 var(--fd)}#cdet li{color:var(--ink-2)}#cdet li:first-child{color:var(--ink)}#cdet .acts{justify-content:flex-end}
 .ct{color:var(--lime);font-family:'Inter Tight',Inter,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;margin-right:6px}
 .chip{display:grid;gap:2px;text-align:left;width:100%;min-height:0;padding:7px 9px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line);color:var(--ink);font-weight:400;font-size:12px;line-height:16px;cursor:default}
 button.chip{cursor:pointer}button.chip:hover{border-color:var(--gray);transform:translateY(-1px)}
-.chip.canc,.chip.vac{opacity:.55}.chip.canc .cw,.chip.canc .cn,.chip.vac .cw,.chip.vac .cn{text-decoration:line-through}
+.chip.canc,.chip.vac{opacity:.55}.chip.canc .cw,.chip.canc .cn,.chip.vac .cw,.chip.vac .cn{text-decoration:line-through}.chip.canc .mi,.chip.vac .mi{text-decoration:line-through}
 .dots em.v{color:var(--ink-2)}
 .lg-x{border-left:1px solid var(--line);padding-left:12px}
 .cw{font-weight:600}.cn{color:var(--ink-2)}
@@ -177,6 +209,8 @@ button.chip{cursor:pointer}button.chip:hover{border-color:var(--gray);transform:
 .dchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink-2);align-items:center}
 .legend .dots{margin:0}
+.gbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.gbar .wl{font:700 16px/1 var(--fd);font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:4px}
 /* listas por día */
 .days-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px;align-items:start}
 .dg{gap:0;padding:8px 20px 4px}
@@ -199,6 +233,8 @@ button.chip{cursor:pointer}button.chip:hover{border-color:var(--gray);transform:
 .st.au{background:var(--surface-2);color:var(--ink);border:1px solid var(--gray)}
 .st.no{background:var(--red-bg);color:var(--red)}
 .lvl{margin:0 0 10px;font-size:15px}.lvl b{color:var(--lime)}
+.lvl .dsp{display:block;margin-top:4px;font-size:13px;line-height:18px;color:var(--red)}
+.dw{color:var(--red);font-weight:700;font-size:11px;line-height:1}.next .ni .dw{color:var(--red);font-size:12px}.ev .cn>.dw{flex:none;margin-right:4px}
 .row.cat{grid-template-columns:110px minmax(0,1fr);align-items:center}
 .cn-n{font-weight:600}
 .pal{display:flex;flex-wrap:wrap;gap:6px}
@@ -303,6 +339,9 @@ input[type=checkbox],input[type=radio]{min-height:0;width:20px;height:20px;accen
 .tbl td:last-child{text-align:right}
 .tbl button{min-height:36px;padding:0 12px}
 .tbl .badge{margin:0}
+.tbl .thb{min-height:0;padding:0;background:transparent;border:0;border-radius:6px;font:inherit;font-size:13px;font-weight:600;color:var(--ink-2);cursor:pointer;transition:color .15s var(--ease)}
+.tbl .thb:hover{color:var(--ink)}.tbl .thb.on{color:var(--lime)}.tbl .num .thb{margin-inline-start:auto}
+.osel{display:none}.inv{display:none}.inv[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
 .tbl .cnt{min-width:44px;padding:0 12px;background:transparent;border:1px solid var(--gray);color:var(--ink);font-variant-numeric:tabular-nums}
 .tbl .cnt:hover{border-color:var(--lime);color:var(--lime)}
 .wa-i{display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:44px;border:1px solid var(--gray);border-radius:var(--r-sm);color:var(--ink-2);text-decoration:none;transition:color .15s var(--ease),border-color .15s var(--ease)}
@@ -344,6 +383,7 @@ input[type=checkbox],input[type=radio]{min-height:0;width:20px;height:20px;accen
  .stat .k{font-size:40px;line-height:40px}
  .nt.first{font-size:32px;min-width:96px}
  .hero .big span:first-child{font-size:52px}
+ .osel{display:grid}.inv{display:inline-grid;place-items:center;min-height:44px;min-width:44px;padding:0;font-size:18px;align-self:end}
  .stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7.5em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.5em;color:var(--ink-2);font-size:13px}.stack td:empty{display:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}button:hover,.chip:hover{transform:none!important}}
@@ -367,6 +407,8 @@ input[type=checkbox],input[type=radio]{min-height:0;width:20px;height:20px;accen
 <main id="main"><p class="muted">Cargando agenda…</p></main>
 <p class="appv" id="appv">Padel Gen</p>
 <dialog id="nov" aria-labelledby="novT"><div class="wbox"><h2 id="novT">Novedades</h2><div class="vers" id="novL"></div><div class="acts"><button type="button" class="ghost" data-nov="x">Cerrar</button></div></div></dialog>
+<dialog id="cpd" aria-labelledby="cpdT"><div class="wbox"><h2 id="cpdT">Lugares libres</h2><p class="sub" id="cpdF" hidden>Según los filtros de la grilla</p><pre id="cpdT2"></pre><div class="acts"><button type="button" class="ghost" data-cpd2="x">Cerrar</button><button type="button" class="pri" data-cpd2="ok">Copiar</button></div></div></dialog>
+<dialog id="cdet" aria-labelledby="cdetT"><div class="wbox"><h2 id="cdetT">Clase</h2><ul id="cdetL"></ul><div class="acts"><button type="button" class="ghost" data-cdet="x">Cerrar</button></div></div></dialog>
 <dialog id="dlg"><form id="df" novalidate></form></dialog>
 <dialog id="wel" aria-labelledby="welT"><div class="wbox" id="wb"></div></dialog>
 <dialog id="pol" aria-labelledby="polT"><div class="wbox"><h2 id="polT">¿Por qué ya no puedo cancelar?</h2><p class="why" id="polW"></p><h3>Política de cancelaciones</h3><p class="rules" id="polX"></p><div class="acts"><a class="wa" id="polWa" data-pol="wa" target="_blank" rel="noopener">Avisar a mi instructor</a><button type="button" class="ghost" data-pol="x">Entendido</button></div><p class="muted" id="polN">Avisando ahora se abona el 50% en lugar del 100%.</p></div></dialog>
@@ -379,9 +421,20 @@ import { initializeFirestore, doc, collection, onSnapshot, getDoc, writeBatch } 
 import { FIREBASE_CONFIG, ADMIN_EMAILS } from './config.js';
 
 /* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.2.0';
+/* aviso de niveles dispares (solo staff): diferencia mínima de categorías entre los que van */
+const DISP_MIN=2;
 /* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá y en README.md */
 const NOVEDADES=[
+  {v:'1.2.0',f:'5 dic 2026',items:[
+    'Semana: los botones ‹ › Hoy y "+ Nueva clase" ahora están justo encima de la grilla, junto con las fechas de la semana.',
+    'Semana: si el texto de una tarjeta es largo se corta con "…". Pasá el mouse por la tarjeta para verlo deslizarse, o sobre el texto para ver todos los datos.',
+    'Semana: si hay varias clases a la misma hora se muestran en un carrusel. Pasalas con las flechas ‹ › o deslizando con el dedo.',
+    'Tocá 📋 al lado de cada día en la Semana para copiar los lugares libres de ese día, listos para mandar por WhatsApp.',
+    'Las clases con alumnos de niveles muy distintos muestran un ⚠ en la grilla, en las clases de hoy y al abrir la clase, con el detalle de quién es quién.',
+    'Si sos Editor y también das clases, tocá tu rol arriba a la derecha para ver la app como instructor y volver. Para activarlo, poné tu correo en tu ficha de instructor en Ajustes.',
+    'Alumnos: podés ordenar la tabla tocando el título de cada columna (otro toque invierte el orden). En el celular, con "Ordenar por".',
+  ]},
   {v:'1.1.0',f:'3 dic 2026',items:[
     'Turnos y franjas cada 30 minutos (por ejemplo 18:30). La grilla sigue por hora, y si dos clases se pisan se ven lado a lado.',
     'Alumnos con nombre y apellido por separado. La lista se ordena por apellido.',
@@ -427,10 +480,10 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const LSK='agendaPadel.alumno';
 
 const DEF={academia:'Academia de pádel',horaInicio:7,horaFin:23,sedes:[],categorias:[]};
-const S={cfg:{...DEF},inst:{},agd:{},staff:{},ag:{},alu:{},aluPub:{},pub:true,role:'alumno',email:null,myId:null,authed:false,
+const S={cfg:{...DEF},inst:{},agd:{},staff:{},ag:{},alu:{},aluPub:{},pub:true,role:'alumno',email:null,myId:null,isAdm:false,authed:false,
   me:LS.get(LSK),tab:null,week:monday(new Date()),day:wd(new Date()),f:{sede:'',inst:'',cat:'',rama:'',estilo:''},fOn:new Set(),
-  aq:'',af:{cat:'',gen:'',obj:''},aluEdit:null,aluDel:null,aluVer:null,
-  ready:false,dirty:false,editInst:null,pf:null,frE:null,frC:null,delInst:null,confirmImp:null,note:'',setup:false};
+  aq:'',af:{cat:'',gen:'',obj:''},as:{col:'nom',dir:1},aluEdit:null,aluDel:null,aluVer:null,
+  car:{},ready:false,dirty:false,editInst:null,pf:null,frE:null,frC:null,delInst:null,confirmImp:null,note:'',setup:false};
 let db=null,auth=null,D=null,unsubs=[],W={step:'rol'};
 const dlg=$('#dlg'),F=$('#df'),wel=$('#wel');
 
@@ -460,6 +513,14 @@ function nivelOf(ids){
   const davg=dam?xs.reduce((t,x)=>t+(+S.alu[x].cat),0)/xs.length:0;
   return {cv,avg,dam,davg,dv:dam?Math.min(9,Math.max(1,Math.round(davg))):0};
 }
+/* niveles dispares (solo staff): {min,max,dif,xs} si los que van difieren en DISP_MIN o más categorías (valor ajustado), si no null */
+function dispOf(ids){if(S.pub||!isStaff())return null;
+  const xs=(ids||[]).filter(x=>evAlu(S.alu[x]));if(xs.length<2)return null;
+  const v=xs.map(x=>evAlu(S.alu[x])),min=Math.min(...v),max=Math.max(...v);
+  return max-min>=DISP_MIN?{min,max,dif:max-min,xs}:null}
+/* texto corto del aviso: "Niveles dispares: de 6ta a 4ta cab" (de la más baja a la más alta) */
+const dispTxt=d=>`Niveles dispares: de ${CATN[d.max-1]} a ${CATN[d.min-1]} cab`;
+const dispOcc=o=>o.canc||!o.cnt?null:dispOf(o.al);
 const nivV=n=>n?(n.dam?n.dv:n.cv):0;
 const nivLbl=n=>n?`${CATN[nivV(n)-1]} ${n.dam?'dam':'cab'}`:'';
 const nivCat=n=>n?{nombre:nivLbl(n),color:cat(String(nivV(n))).color}:null;
@@ -475,6 +536,8 @@ const frT=v=>{const m=Math.round(+v*60);return m%60?mh(m):pad(m/60)};
 const instName=id=>S.ag[id]?.nombre||'Instructor';
 const insts=()=>Object.entries(S.ag).sort((a,b)=>String(a[1].nombre||'').localeCompare(String(b[1].nombre||'')));
 const isStaff=()=>S.role==='admin'||S.role==='inst';
+const isDual=()=>S.isAdm&&!!S.myId&&!!S.ag[S.myId];
+const MODOK='padelGen.modo';
 const canEdit=id=>S.role==='admin'||(!!id&&id===S.myId);
 const canCreate=()=>S.role==='admin'?Object.keys(S.ag).length>0:!!S.myId&&(S.ag[S.myId]?.franjas||[]).length>0;
 /* franjas: una franja con sede concreta habilita solo esa sede; sin sede, cualquiera */
@@ -493,6 +556,18 @@ const emailOf=id=>Object.entries(S.staff).find(([,i])=>i===id)?.[0]||'';
 const fullN=a=>[a?.nombre,a?.apellido].map(x=>String(x||'').trim()).filter(Boolean).join(' ');
 const sortK=a=>norm(a?.apellido?a.apellido+' '+a.nombre:a?.nombre);
 const cmpAlu=(x,y)=>sortK(x).localeCompare(sortK(y),'es');
+/* orden de la tabla de Alumnos: x,y = [id,ficha]; los "sin cargar" van siempre al final */
+const ALU_COLS=[['nom','Nombre completo'],['cat','Categoría'],['gen','Género'],['obj','Objetivo'],['cla','Clases']];
+function aluSort(x,y,cnt){
+  const {col,dir}=S.as,a=x[1],b=y[1];
+  const key=(f)=>col==='cat'?(cat(f.cat)?+f.cat:null):col==='gen'?(GEN[f.genero]?(f.genero==='dama'?0:1):null):col==='obj'?(EST[f.obj]?(f.obj==='comp'?0:1):null):null;
+  if(col==='cla'){const d=((cnt[y[0]]||0)-(cnt[x[0]]||0))*dir;return d||cmpAlu(a,b)}
+  if(col!=='nom'){const ka=key(a),kb=key(b);
+    if(ka===null&&kb!==null)return 1;if(kb===null&&ka!==null)return -1;
+    if(ka!==null&&ka!==kb)return (ka-kb)*dir}
+  return col==='nom'?cmpAlu(a,b)*dir:cmpAlu(a,b)}
+const aluHead=()=>ALU_COLS.map(([c,t])=>{const on=S.as.col===c,asc=(c==='cla')?S.as.dir===-1:S.as.dir===1;
+  return `<th${c==='cla'?' class="num"':''} aria-sort="${on?(asc?'ascending':'descending'):'none'}"><button class="thb${on?' on':''}" data-a="aluSort" data-c="${c}" title="${on?'Invertir el orden':'Ordenar por '+t.toLowerCase()}">${t}${on?` <span class="ar" aria-hidden="true">${S.as.dir===1?'▲':'▼'}</span>`:''}</button></th>`}).join('')+'<th><span class="sr">Acciones</span></th>';
 /* separa un nombre completo: la última palabra es el apellido */
 const splitN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return w.length<2?{nombre:w.join(' '),apellido:''}:{nombre:w.slice(0,-1).join(' '),apellido:w[w.length-1]}};
 const aluIdOf=n=>{const k=norm(n);return k?Object.entries(S.alu).find(([,a])=>norm(fullN(a))===k)?.[0]:undefined};
@@ -507,7 +582,7 @@ function errMsg(e){return e?.code==='permission-denied'?'No tenés permiso para 
 function rebuild(){
   const m={};
   for(const [id,p] of Object.entries(S.inst)){const a=S.agd[id]||{};m[id]={...p,clases:a.clases||{},exc:a.exc||{},_pub:S.pub}}
-  S.ag=m;refresh();
+  S.ag=m;checkDual();refresh();
 }
 
 /* ---------- writes ---------- */
@@ -689,16 +764,20 @@ function renderMis(){
 }
 
 /* ---------- Semana ---------- */
-function chip(o){
+function chip(o,cc){
   const k=nivCat(o.niv),ed=canEdit(o.iid);
   const where=sede(o.c.sede)?.nombre||'Sin sede';
-  const rm=o.ex?.reemp||{},who=isStaff()&&o.al.length?' title="'+esc(o.al.map(x=>rm[x]?`${nameOf(x)} (reemplaza a ${nameOf(rm[x])})`:nameOf(x)).join(', '))+'"':'';
+  const rm=o.ex?.reemp||{};
   const attrs=ed?` data-i="${esc(o.iid)}" data-c="${esc(o.cid)}" data-d="${o.ds}" type="button"`:'';
   const tag=ed?'button':'div';
   const vac=!o.canc&&o.cnt===0&&isStaff();
+  const dp=dispOcc(o);
   /* toque rápido: cancelar un turno vacío solo esa fecha (hoy o más adelante) */
   const qx=vac&&ed&&o.ds>=TODAY;
-  return (qx?`<div class="chw">`:'')+`<${tag} class="chip${o.canc?' canc':''}${vac?' vac':''}"${attrs}${who}><span class="cw">${hm(o.hora)%60?`<span class="ct">${esc(o.hora)}</span>`:''}${esc(where)}</span><span class="cn">${k?`<span class="cq" style="--c:${okColor(k.color)}"></span>`:''}${esc(instName(o.iid))}${k?`<span class="nvl"> · ${esc(k.nombre)}</span>`:''}</span><span class="dots" aria-label="${o.nFij} fijos y ${o.nEsp} esporádicos de ${cupoOf(o.c)} lugares">${dotsHtml(o)}${o.canc?'<em>Cancelada</em>':vac?'<em class="v">Sin alumnos</em>':EST[o.obj]?`<span class="tg">${EST[o.obj]}</span>`:''}</span></${tag}>`+
+  /* cartelito (title) con todos los datos, solo sobre el texto; nombres de alumnos solo para el staff */
+  const tl=[`${DN[(new Date(o.ds+'T12:00').getDay()+6)%7]} ${o.hora} · ${where}`,instName(o.iid),[k?.nombre,EST[o.obj]].filter(Boolean).join(' · '),o.canc?'Cancelada':vac?'Sin alumnos':'',dp?'⚠ '+dispTxt(dp):'',
+    isStaff()&&o.al.length?'Alumnos: '+o.al.map(x=>rm[x]?`${nameOf(x)} (reemplaza a ${nameOf(rm[x])})`:nameOf(x)).join(', '):''].filter(Boolean).map(esc).join('&#10;');
+  return (qx?`<div class="chw">`:'')+`<${tag} class="chip${o.canc?' canc':''}${vac?' vac':''}"${attrs}><span class="cw" title="${tl}">${hm(o.hora)%60?`<span class="ct">${esc(o.hora)}</span>`:''}<span class="mq"><span class="mi">${esc(where)}</span></span></span><span class="cn" title="${tl}">${dp?'<span class="dw" aria-label="Niveles dispares" role="img">⚠</span>':k?`<span class="cq" style="--c:${okColor(k.color)}"></span>`:''}<span class="mq"><span class="mi"><span class="nm">${esc(instName(o.iid))}</span>${k?`<span class="nvl"> · ${esc(k.nombre)}</span>`:''}</span></span></span><span class="dots" aria-label="${o.nFij} fijos y ${o.nEsp} esporádicos de ${cupoOf(o.c)} lugares">${dotsHtml(o)}${o.canc?'<em>Cancelada</em>':vac?'<em class="v">Sin alumnos</em>':EST[o.obj]?`<span class="tg">${EST[o.obj]}</span>`:''}${cc?`<span class="cc">${cc}</span>`:''}</span></${tag}>`+
     (qx?`<button type="button" class="cx" data-cx data-i="${esc(o.iid)}" data-c="${esc(o.cid)}" data-d="${o.ds}" data-h="${esc(o.hora)}" aria-haspopup="dialog" aria-expanded="false" aria-label="Cancelar la clase del ${esc(fmtLong(o.ds))} a las ${esc(o.hora)}" title="Cancelar solo esta fecha">✕</button></div>`:'');
 }
 /* cartelito para confirmar la cancelación rápida */
@@ -726,9 +805,9 @@ function renderSemana(){
   const by={};let nCl=0,nAl=0,nFree=0,nCap=0;
   for(const d of days){const ds=ymd(d);for(const o of occ(ds)){if(!pass(o))continue;(by[ds+o.hora]=by[ds+o.hora]||[]).push(o);if(o.canc)continue;nFree+=Math.max(0,cupoOf(o.c)-o.cnt);if(o.cnt>0){nCl++;nAl+=o.cnt;nCap+=cupoOf(o.c)}}}
   const cc=canCreate();
-  let g=`<div class="corner"></div>`+show.map(i=>{const d=days[i];return `<div class="dh${ymd(d)===TODAY?' today':''}"><b>${DN[i]}</b>${d.getDate()}</div>`}).join('');
+  let g=`<div class="corner"></div>`+show.map(i=>{const d=days[i];return `<div class="dh${ymd(d)===TODAY?' today':''}"><b>${DN[i]}</b>${d.getDate()}${isStaff()&&dayText(ymd(d))?`<button type="button" class="dcp" data-cpd="${ymd(d)}" title="Copiar lugares libres" aria-label="Copiar lugares libres del ${DL[i]} ${d.getDate()}">📋</button>`:''}</div>`}).join('');
   /* filas siempre en punto; cada tarjeta ocupa 1 h desde su hora exacta (18:30 va de la mitad de las 18 a la mitad de las 19).
-     Si en un día dos turnos se pisan, se reparten el ancho lado a lado. */
+     Si una clase y media se pisa con otra, sube a la fila de su hora en punto; las que quedan en el mismo lugar forman un carrusel. */
   const hs=hours(),all=Object.values(by).flat();
   const h0=Math.min(hm(hs[0]),...all.map(o=>Math.floor(hm(o.hora)/60)*60)),h1=Math.max(hm(hs.at(-1))+60,...all.map(o=>Math.ceil((hm(o.hora)+DUR)/60)*60));
   const rows=[];for(let m=h0;m<h1;m+=60)rows.push(mh(m));
@@ -742,24 +821,36 @@ function renderSemana(){
       const canHr=narrow&&(canH(hr)||canH(hb));
       const half=(h,cls)=>{const can=narrow?canHr:canH(h),off=!allOff&&!cubierta(ds,h,30);return `<div class="half ${cls}${can?' can':''}${off?' off':''}" data-h="${narrow?hr:h}"></div>`};
       bg+=`<div class="hb${allOff?' off':''}">${half(hr,'t')}${half(hb,'b')}</div>`}
-    /* carriles: grupos de turnos que se pisan; cada uno toma el primer carril libre */
-    const l=Object.keys(by).filter(k=>k.slice(0,10)===ds).flatMap(k=>by[k]).sort(srt);let ev='',grp=[],gEnd=-1;
-    const flush=()=>{const lanes=[];for(const o of grp){const s0=hm(o.hora);let k=lanes.findIndex(e=>e<=s0);if(k<0){k=lanes.length;lanes.push(0)}lanes[k]=s0+DUR;o._ln=k}
-      const n=lanes.length;for(const o of grp){const top=(hm(o.hora)-h0)/60*HH;ev+=`<div class="ev${n>1?' nar':''}" style="top:${top}px;height:${HH*DUR/60}px;left:${o._ln/n*100}%;width:${100/n}%">${chip(o)}</div>`}grp=[]};
-    for(const o of l){if(grp.length&&hm(o.hora)>=gEnd)flush();grp.push(o);gEnd=Math.max(gEnd,hm(o.hora)+DUR)}if(grp.length)flush();
+    /* posición de cada tarjeta: las y media que se pisan con otra suben a la hora en punto, hasta que no quede ninguna superposición */
+    const l=Object.keys(by).filter(k=>k.slice(0,10)===ds).flatMap(k=>by[k]).sort(srt);let ev='';
+    for(const o of l)o._p=hm(o.hora);
+    for(let ch=true;ch;){ch=false;for(const o of l){if(o._p%60&&l.some(x=>x!==o&&Math.abs(x._p-o._p)<DUR)){o._p=Math.floor(o._p/60)*60;ch=true}}}
+    const grs={};for(const o of l)(grs[o._p]=grs[o._p]||[]).push(o);
+    for(const p of Object.keys(grs).map(Number).sort((a,b)=>a-b)){
+      const gr=grs[p],top=(p-h0)/60*HH,st=`top:${top}px;height:${HH*DUR/60}px;left:0;width:100%`;
+      if(gr.length===1){ev+=`<div class="ev" style="${st}">${chip(gr[0])}</div>`;continue}
+      /* instructor: primero sus clases; después el orden de siempre */
+      if(S.role==='inst')gr.sort((a,b)=>(b.iid===S.myId)-(a.iid===S.myId)||srt(a,b));
+      const key=ds+'|'+p,n=gr.length,mem=S.car[key];let k=mem?gr.findIndex(o=>o.iid+'|'+o.cid===mem.id):0;if(k<0)k=Math.min(mem.i,n-1);
+      const hl=p%60?mh(p):String(p/60);
+      ev+=`<div class="ev car" style="${st}" role="group" aria-roledescription="carrusel" aria-label="${n} clases a las ${hl}" data-car="${key}">`+
+        gr.map((o,x)=>`<div class="cs" data-id="${esc(o.iid+'|'+o.cid)}"${x===k?'':' hidden'}>${chip(o,`${x+1}/${n}`)}</div>`).join('')+
+        `<div class="cnav"><button type="button" class="cv pv" data-cv="-1" aria-label="Clase anterior (${k+1} de ${n})">‹</button><span class="cc" aria-hidden="true">${k+1}/${n}</span><button type="button" class="cv nx" data-cv="1" aria-label="Clase siguiente (${k+1} de ${n})">›</button></div></div>`;
+    }
     g+=`<div class="dcol" data-ds="${ds}">${bg}${ev}</div>`}
   const now=new Date(),nowM=now.getHours()*60+now.getMinutes();
   const hoy=occ(TODAY).filter(o=>pass(o)&&!o.canc&&o.cnt>0&&hm(o.hora)+DUR>nowM).sort((a,b)=>a.hora.localeCompare(b.hora)).slice(0,4);
   let cd='';if(hoy.length){const diff=hm(hoy[0].hora)-nowM;cd=diff<=0?'Hay una clase en curso':diff<60?`La próxima empieza en ${diff} min`:`La próxima empieza en ${Math.floor(diff/60)} h ${diff%60} min`}
-  const nextCard=`<section class="card next span2 row2"><div class="ch"><h2>${S.myId&&S.f.inst===S.myId?'Tus próximas clases de hoy':'Próximas clases de hoy'}</h2><span class="sub">${DL[wd(now)]} ${fmtD(now)}</span></div>${hoy.length?`<p class="sub">${cd}</p>`+hoy.map((o,i)=>{const k=nivCat(o.niv);return `<div class="nx"><span class="nt${i?'':' first'}">${o.hora}</span><div class="ni"><b>${esc(placeOf(o.c)||'Clase')}</b><span>${esc(instName(o.iid))}${k?' · '+esc(k.nombre):''}${EST[o.obj]?' · '+EST[o.obj]:''}</span></div><span class="dots">${dotsHtml(o)}</span></div>`}).join(''):'<p class="empty">No quedan clases para hoy.</p>'}</section>`;
+  const nextCard=`<section class="card next span2 row2"><div class="ch"><h2>${S.myId&&S.f.inst===S.myId?'Tus próximas clases de hoy':'Próximas clases de hoy'}</h2><span class="sub">${DL[wd(now)]} ${fmtD(now)}</span></div>${hoy.length?`<p class="sub">${cd}</p>`+hoy.map((o,i)=>{const k=nivCat(o.niv),dp=dispOcc(o);return `<div class="nx"><span class="nt${i?'':' first'}">${o.hora}</span><div class="ni"><b>${esc(placeOf(o.c)||'Clase')}</b><span>${esc(instName(o.iid))}${dp?` · <span class="dw" role="img" aria-label="${esc(dispTxt(dp))}" title="${esc('⚠ '+dispTxt(dp))}">⚠</span>`:''}${k?(dp?'&nbsp;':' · ')+esc(k.nombre):''}${EST[o.obj]?' · '+EST[o.obj]:''}</span></div><span class="dots">${dotsHtml(o)}</span></div>`}).join(''):'<p class="empty">No quedan clases para hoy.</p>'}</section>`;
   const stat=(k,l,lime)=>`<section class="card stat st-sem"><span class="k${lime?' lime':''}">${k}</span><span class="sub">${l}</span></section>`;
   let empty='';
   if(S.ready&&S.role==='inst'&&S.myId&&!(S.ag[S.myId]?.franjas||[]).length)empty=`<p class="note">Todavía no tenés horarios asignados, así que no podés cargar turnos. Pedile al administrador que cargue tus franjas.</p>`;
   else if(S.ready&&!Object.keys(S.ag).length)empty=`<p class="note">Todavía no hay instructores cargados.${S.role==='admin'?' Agregalos en <a href="#ajustes">Ajustes</a>.':''}</p>`;
-  $('#main').innerHTML=notes()+empty+pageH('Semana',`${weekLbl()} · ${S.f.sede?esc(sede(S.f.sede)?.nombre||''):'todas las sedes'}`,navBtns()+(cc?'<button class="pri" data-a="nueva">+ Nueva clase</button>':''))+
+  $('#main').innerHTML=notes()+empty+pageH('Semana',`${weekLbl()} · ${S.f.sede?esc(sede(S.f.sede)?.nombre||''):'todas las sedes'}`)+
   `<div class="fl">${filters()}</div>
   <div class="bento">${nextCard}${stat(nCl,nCl===1?'clase esta semana':'clases esta semana')}${stat(nAl,nAl===1?'alumno anotado':'alumnos anotados')}${stat(nFree,nFree===1?'lugar libre':'lugares libres',true)}${stat(nCap?Math.round(nAl/nCap*100)+'%':'—','ocupación de cupos')}
   <section class="card span4"><div class="ch"><h2>Grilla semanal</h2><div class="legend"><span class="dots"><i class="on"></i></span>fijo<span class="dots"><i class="es"></i></span>esporádico<span class="dots"><i></i></span>libre<span class="lg-x"><span class="sw-off"></span>fuera de horario</span>${isStaff()?'<span class="lg-x">Tachado: cancelada o sin alumnos</span>':''}</div></div>
+  <div class="gbar"><div class="acts">${navBtns()}<span class="wl">${weekLbl()}</span></div>${cc?'<button class="pri" data-a="nueva">+ Nueva clase</button>':''}</div>
   ${narrow?`<div class="days">${days.map((d,i)=>`<button class="dchip${i===S.day?' on':''}" data-day="${i}">${DN[i]} ${d.getDate()}</button>`).join('')}</div>`:''}
   <div class="scroll"><div class="grid" style="--n:${show.length};--hh:76px">${g}</div></div>
   ${cc?'<p class="hint">Tocá un casillero vacío para cargar una clase.</p>':''}</section></div>`;
@@ -795,7 +886,11 @@ function closeDlg(){D=null;try{dlg.close()}catch(e){dlg.removeAttribute('open')}
 /* ids de los que van según lo cargado en el diálogo (nombres conocidos) */
 function dlgIds(){const id=aluIdOf;
   return D.slots.filter(x=>x.on&&x.name).flatMap(x=>x.aus?(x.rep?[x.rep]:[]):[x.name]).map(id).filter(Boolean)}
-function lvlText(){const n=nivelOf(dlgIds());return n?`Nivel del turno: <b>${nivLbl(n)}</b> <span class="muted">(${fmtN(n.dam?n.davg:n.avg)})</span>`:'Nivel del turno: <span class="muted">sin datos (cargá alumnos con categoría)</span>'}
+function lvlText(){const ids=dlgIds(),n=nivelOf(ids),d=dispOf(ids);
+  /* detalle de niveles dispares: de mayor a menor nivel; las damas con su categoría y el valor ajustado */
+  const dd=d?`<span class="dsp">⚠ Niveles dispares (diferencia ${d.dif}): ${[...new Set(d.xs)].sort((a,b)=>evAlu(S.alu[a])-evAlu(S.alu[b])).map(x=>{const a=S.alu[x],v=evAlu(a);
+    return esc(nameOf(x))+' '+(a.genero==='dama'?`${CATN[+a.cat-1]} dam (cuenta como ${CATN[v-1]} cab)`:`${CATN[v-1]} cab`)}).join(' · ')}</span>`:'';
+  return (n?`Nivel del turno: <b>${nivLbl(n)}</b> <span class="muted">(${fmtN(n.dam?n.davg:n.avg)})</span>`:'Nivel del turno: <span class="muted">sin datos (cargá alumnos con categoría)</span>')+dd}
 function updLvl(){if(!D)return;const sl=D.slots;F.querySelectorAll('.slot').forEach((el,i)=>{const a=el.querySelector('[name^=al]'),r=el.querySelector('[name^=rep]');if(a&&!a.disabled)sl[i].name=a.value.trim();if(r)sl[i].rep=r.value.trim()});const e=$('#lvlBox');if(e)e.innerHTML=lvlText();updNuevos()}
 /* aviso de ficha nueva: el nombre escrito no coincide con ningún alumno */
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]}
@@ -955,6 +1050,42 @@ function renderDisp(){
   $('#main').innerHTML=notes()+pageH('Lugares libres',`<b style="color:var(--lime)">${pl(total,'opción','opciones')}</b> · ${weekLbl()}${S.f.cat||S.f.estilo?'':' · clases armadas y horas libres de los instructores'}`,navBtns()+'<button class="ghost" data-a="copiar">Copiar lista para WhatsApp</button>')+
   `<div class="fl">${filters()}</div><div class="days-g">${cards}</div>`;
 }
+/* texto de WhatsApp con los lugares libres de un día (según los filtros de la grilla) */
+function dayText(ds){
+  if(ds<TODAY)return '';
+  const its=dispItems(ds);if(!its.length)return '';
+  const d=pd(ds),noI=!!S.f.inst,L=[`🎾 *Lugares libres · ${DL[wd(d)]} ${d.getDate()}/${d.getMonth()+1}*`];
+  const gs=sedes().map(x=>({id:x.id,n:x.nombre,its:[]}));const cual={id:'',n:'Cualquier sede',its:[]};
+  for(const x of its){(gs.find(g=>g.id===x.sede&&x.sede)||(x.kind==='libre'?cual:gs.find(g=>g.id===x.sede)||cual)).its.push(x)}
+  let grupos=[...gs,cual].filter(g=>g.its.length);const titulos=grupos.length>1&&!S.f.sede;
+  if(!titulos&&grupos.length>1)grupos=[{n:'',its:grupos.flatMap(g=>g.its)}];
+  const lg=n=>`${n} ${n===1?'lugar':'lugares'}`;
+  for(const g of grupos){
+    L.push('');if(titulos)L.push(`📍 *${g.n}*`);
+    const quien=x=>noI?'':instName(x.iid);
+    for(const x of g.its.filter(x=>x.kind==='cupo')){
+      const lug=x.fr&&x.ot?`${lg(x.fr)} + ${x.ot} solo ese día`:x.fr?lg(x.fr):`${lg(x.ot)} solo ese día`;
+      L.push(`${x.fr?'🟢':'🟡'} ${[x.h,x.niv?CATN[x.niv.cv-1]:'',EST[x.est]||'',lug,quien(x)].filter(Boolean).join(' · ')}`)}
+    const por={};for(const x of g.its.filter(x=>x.kind==='libre'))(por[x.iid]=por[x.iid]||[]).push(x.h);
+    for(const [iid,hs] of Object.entries(por))L.push(`🆕 ${[...hs.sort(),'Clase nueva',noI?'':instName(iid)].filter(Boolean).join(' · ')}`);
+  }
+  L.push('',`👉 Ver y consultar: ${location.href.split('#')[0]}#disponibles`);
+  return L.join('\n');
+}
+let cpdOpener=null;
+function openCpd(btn){
+  const ds=btn.dataset.cpd,d=pd(ds),t=dayText(ds);if(!t)return;cpdOpener=btn;
+  $('#cpdT').textContent=`Lugares libres · ${DL[wd(d)]} ${d.getDate()}/${d.getMonth()+1}`;
+  $('#cpdF').hidden=!(S.f.sede||S.f.inst||S.f.cat||S.f.estilo||S.f.rama);
+  $('#cpdT2').textContent=t;$('#cpd').dataset.t=t;
+  const dl=$('#cpd');try{dl.showModal()}catch(e){dl.setAttribute('open','')}
+}
+function closeCpd(){const dl=$('#cpd');try{dl.close()}catch(e){dl.removeAttribute('open')}cpdOpener?.focus?.()}
+$('#cpd').addEventListener('click',e=>{const dl=$('#cpd'),b=e.target.closest('[data-cpd2]');
+  if(e.target===dl||b?.dataset.cpd2==='x'){closeCpd();return}
+  if(b?.dataset.cpd2==='ok'){const t=dl.dataset.t;if(!t)return;
+    (navigator.clipboard?.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{closeCpd();toast('Texto copiado')},()=>toast('No se pudo copiar'))}});
+$('#cpd').addEventListener('close',()=>cpdOpener?.focus?.());
 function copyDisp(){
   const lines=[`Horarios disponibles · ${S.cfg.academia||''}`.trim()];
   for(let i=0;i<7;i++){const d=add(S.week,i),ds=ymd(d);if(ds<TODAY)continue;const its=dispItems(ds);if(!its.length)continue;
@@ -1020,9 +1151,10 @@ function renderAlumnos(){
   <section class="card span4"><div class="fl" style="margin:0"><label style="flex:2 1 260px">Buscar<input id="aq" value="${esc(S.aq)}" placeholder="Nombre o apellido" autocomplete="off"></label>
   <label>Categoría<select data-af="cat">${opt('','Todas',S.af.cat)}${cats().map(k=>opt(k.id,k.nombre,S.af.cat)).join('')}${opt('-','Sin categoría',S.af.cat)}</select></label>
   <label>Género<select data-af="gen">${opt('','Todos',S.af.gen)}${opt('dama','Damas',S.af.gen)}${opt('caballero','Caballeros',S.af.gen)}${opt('-','Sin cargar',S.af.gen)}</select></label>
-  <label>Objetivo<select data-af="obj">${opt('','Todos',S.af.obj)}${opt('comp','Competitivo',S.af.obj)}${opt('recr','Recreativo',S.af.obj)}${opt('-','Sin cargar',S.af.obj)}</select></label></div>
+  <label>Objetivo<select data-af="obj">${opt('','Todos',S.af.obj)}${opt('comp','Competitivo',S.af.obj)}${opt('recr','Recreativo',S.af.obj)}${opt('-','Sin cargar',S.af.obj)}</select></label>
+  <label class="osel">Ordenar por<select data-as>${[['nom','Apellido (A → Z)'],['cat','Categoría (1ra primero)'],['gen','Género (damas primero)'],['obj','Objetivo (competitivo primero)'],['cla','Clases (más clases primero)']].map(([v,t])=>opt(v,t,S.as.col)).join('')}</select></label><button class="ghost inv" data-a="aluInv" aria-label="Invertir el orden" title="Invertir el orden" aria-pressed="${S.as.dir===-1}">⇅</button></div>
   <p class="sub" id="aluSum"></p>
-  <div class="scroll"><table class="tbl stack"><thead><tr><th>Nombre completo</th><th>Categoría</th><th>Género</th><th>Objetivo</th><th class="num">Clases</th><th><span class="sr">Acciones</span></th></tr></thead><tbody id="aluBody"></tbody></table></div></section></div>`;
+  <div class="scroll"><table class="tbl stack"><thead><tr id="aluHead">${aluHead()}</tr></thead><tbody id="aluBody"></tbody></table></div></section></div>`;
   fillAlu();
   if(e)setTimeout(()=>$('#uN')?.focus(),20);
 }
@@ -1069,7 +1201,8 @@ function fillAlu(){
   const q=norm(S.aq).split(' ').filter(Boolean),cnt=aluCount();
   const list=Object.entries(S.alu).filter(([,a])=>{const n=norm(fullN(a));
     return q.every(w=>n.includes(w))&&(!S.af.cat||(S.af.cat==='-'?!cat(a.cat):a.cat===S.af.cat))&&(!S.af.gen||(S.af.gen==='-'?!GEN[a.genero]:a.genero===S.af.gen))&&(!S.af.obj||(S.af.obj==='-'?!EST[a.obj]:a.obj===S.af.obj))})
-    .sort((x,y)=>cmpAlu(x[1],y[1]));
+    .sort((x,y)=>aluSort(x,y,cnt));
+  const th=$('#aluHead');if(th)th.innerHTML=aluHead();const ib=$('.inv[data-a=aluInv]');if(ib){ib.setAttribute('aria-pressed',S.as.dir===-1);const sl=$('select[data-as]');if(sl)sl.value=S.as.col}
   const d=list.filter(([,a])=>a.genero==='dama').length,c=list.filter(([,a])=>a.genero==='caballero').length;
   $('#aluSum').textContent=`${pl(list.length,'alumno','alumnos')} en la lista · ${pl(d,'dama','damas')} · ${pl(c,'caballero','caballeros')}`;
   body.innerHTML=list.length?list.map(([id,a])=>{const k=cat(a.cat);return `<tr><td data-l="Nombre"><b>${esc(fullN(a))}</b></td><td data-l="Categoría">${k?`<span class="badge" style="--c:${okColor(k.color)}">${esc(k.nombre)}</span>`:miss(id)}</td><td data-l="Género">${GEN[a.genero]||miss(id)}</td><td data-l="Objetivo">${EST[a.obj]?`<span class="ob ${a.obj}">${EST[a.obj]}</span>`:miss(id)}</td><td data-l="Clases" class="num"><button class="cnt" data-a="aluVer" data-id="${esc(id)}" aria-label="Ver las clases de ${esc(fullN(a))}" title="Ver sus clases">${cnt[id]||0}</button></td><td data-l=""><button class="ghost" data-a="aluEdit" data-id="${esc(id)}">Editar</button></td></tr>`}).join('')
@@ -1124,7 +1257,7 @@ function renderInstCard(){keepPf();const c=$('#instCard');if(c)c.innerHTML=instC
 function instCard(){
   const rows=insts().map(([id,a])=>{const open=S.editInst===id&&S.pf,em=emailOf(id);
     return `<li class="irow${open?' open':''}"><button type="button" class="ihead" data-a="toggleInst" data-id="${esc(id)}" aria-expanded="${!!open}"><span class="in"><b>${esc(a.nombre||'Instructor')}</b><span class="sub">${pl(Object.keys(a.clases||{}).length,'clase','clases')} · ${pl((a.franjas||[]).length,'franja','franjas')} · ${em?esc(em):'sin cuenta asociada'}</span></span><span class="chev" aria-hidden="true">${open?'−':'+'}</span></button>${open?instBody(id):''}</li>`}).join('');
-  return `<h2>Instructores</h2><p class="muted">Tocá un instructor para editar sus datos y sus horarios. Cada franja dice en qué sede puede dar clase; el color identifica la sede.</p>${rows?`<ul class="acc">${rows}</ul>`:'<p class="muted">Todavía no hay instructores.</p>'}<div class="acts"><button class="ghost" data-a="newInst">+ Agregar instructor</button></div>`;
+  return `<h2>Instructores</h2><p class="muted">Tocá un instructor para editar sus datos y sus horarios. Cada franja dice en qué sede puede dar clase; el color identifica la sede.</p>${S.role==='admin'&&S.email&&!S.staff[S.email]?`<p class="note">Si también das clases, poné tu correo (${esc(S.email)}) en tu ficha de instructor. Así vas a poder ver la app como la ve un instructor.</p>`:''}${rows?`<ul class="acc">${rows}</ul>`:'<p class="muted">Todavía no hay instructores.</p>'}<div class="acts"><button class="ghost" data-a="newInst">+ Agregar instructor</button></div>`;
 }
 function instBody(id){
   const P=S.pf,hi=+S.cfg.horaInicio||7,hf=+S.cfg.horaFin||23,E=S.frE;
@@ -1221,6 +1354,8 @@ const act={
     const btn=$('#compBtn');if(btn)btn.disabled=true;
     commit(b=>aluOps(b,id,p)).then(()=>{C.saved++;C.q.shift();C.q=C.q.filter(x=>S.alu[x]&&incompleto(S.alu[x]));renderAlumnos();$('#compCard')?.scrollIntoView({block:'nearest'})}).catch(()=>{compCheck()})},
   aluVer(b){S.comp=null;S.aluEdit=null;S.aluDel=null;S.aluVer=b.dataset.id;renderAlumnos();$('#aluVer')?.scrollIntoView({behavior:'smooth',block:'start'})},
+  aluSort(b){const c=b.dataset.c;S.as=S.as.col===c?{col:c,dir:-S.as.dir}:{col:c,dir:1};fillAlu();$('#aluHead [data-c='+c+']')?.focus()},
+  aluInv(){S.as={col:S.as.col,dir:-S.as.dir};fillAlu()},
   aluVerX(){S.aluVer=null;renderAlumnos()},
   aluAbrir(b){if(!S.ag[b.dataset.i]?.clases?.[b.dataset.c]){toast('Esa clase ya no existe');renderAlumnos();return}openClase({iid:b.dataset.i,cid:b.dataset.c,ds:b.dataset.d})},
   aluNew(){S.comp=null;S.aluVer=null;S.aluEdit='new';S.aluDel=null;renderAlumnos()},
@@ -1248,17 +1383,48 @@ function renderPie(){const staff=S.role==='admin'||S.role==='inst',nuevo=staff&&
   $('#appv').innerHTML=`<span>Padel Gen · v${APP_VERSION}</span>${staff?` · <button type="button" class="linkb" data-nov="open">Novedades${nuevo?'<i class="dot" aria-label="nuevo"></i>':''}</button>`:''}`}
 function openNov(){$('#novL').innerHTML=NOVEDADES.map(n=>`<section><h3>Versión ${esc(n.v)}<small>${esc(n.f)}</small></h3><ul>${n.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></section>`).join('');
   const d=$('#nov');try{d.showModal()}catch(e){d.setAttribute('open','')}LS.set(NOVK,APP_VERSION);renderPie()}
+function renderRole(){
+  let r=$('#role');const dual=S.ready&&(S.role==='admin'||S.role==='inst')&&isDual();
+  if((r.tagName==='BUTTON')!==dual){const n=document.createElement(dual?'button':'span');n.id='role';n.className='pill'+(dual?' pillb':'');if(dual)n.type='button';r.replaceWith(n);r=n}
+  if(!S.ready)r.textContent='Cargando…';
+  else if(S.role==='admin')r.innerHTML=dual?'Editor <i aria-hidden="true">⇄</i>':'Editor';
+  else if(S.role==='inst')r.innerHTML=`Instructor · <b>${esc(instName(S.myId))}</b>${dual?'<i aria-hidden="true">⇄</i>':''}`;
+  else if(meId()&&S.aluPub[meId()])r.innerHTML=`Alumno · <b>${esc(nameOf(meId()))}</b>`;
+  else r.textContent='Vista alumno';
+  if(dual){const t=S.role==='admin'?'Cambiar a vista de Instructor':'Cambiar a vista de Editor';r.setAttribute('aria-label',t);r.title=t}
+}
+function closeAllDlg(){
+  closeDlg();closeCx();
+  ['#cpd','#cdet','#nov'].forEach(q=>{const d=$(q);if(d.open){try{d.close()}catch(e){d.removeAttribute('open')}}});
+}
+function switchMode(){
+  if(!S.ready||!isDual())return;
+  if(S.dirty){toast('Guardá o descartá los cambios de Ajustes antes de cambiar de vista');return}
+  closeAllDlg();
+  S.editInst=null;S.pf=null;S.frE=null;S.frC=null;S.aluEdit=null;S.aluDel=null;S.aluVer=null;S.comp=null;S.delInst=null;S.confirmImp=null;
+  S.role=S.role==='admin'?'inst':'admin';
+  for(const k in S.f)S.f[k]='';
+  if(S.role==='inst')S.f.inst=S.myId;
+  S.fOn.clear();
+  if(!allowedTabs().includes(S.tab)){S.tab='semana';location.hash='semana'}
+  LS.set(MODOK,S.role);
+  render();
+  toast(S.role==='inst'?'Ahora ves la app como Instructor':'Ahora ves la app como Editor');
+  $('#role').focus();
+}
+/* si el instructor al que está vinculado el Editor ya no existe, vuelve a la vista de Editor */
+function checkDual(){
+  if(!S.ready||!S.isAdm||S.role!=='inst'||isDual())return;
+  S.role='admin';LS.set(MODOK,'admin');S.f.inst='';S.fOn.clear();
+  if(!allowedTabs().includes(S.tab))S.tab='semana';
+  toast('Tu correo ya no está vinculado a un instructor');
+}
 function render(){
   const tabs=allowedTabs();
   if(!S.tab||!tabs.includes(S.tab))S.tab=tabs.includes(location.hash.slice(1))?location.hash.slice(1):(isStaff()?'semana':meId()?'mis':'disponibles');
   document.querySelectorAll('[data-tab]').forEach(a=>{a.hidden=!tabs.includes(a.dataset.tab);a.classList.toggle('on',a.dataset.tab===S.tab)});
   const t=S.cfg.academia||'Academia de pádel';$('#acad').textContent=t;document.title='Padel Gen · '+t;
-  const r=$('#role');
-  if(!S.ready)r.textContent='Cargando…';
-  else if(S.role==='admin')r.textContent='Editor';
-  else if(S.role==='inst')r.innerHTML=`Instructor · <b>${esc(instName(S.myId))}</b>`;
-  else if(meId()&&S.aluPub[meId()])r.innerHTML=`Alumno · <b>${esc(nameOf(meId()))}</b>`;
-  else r.textContent='Vista alumno';
+  renderRole();
   const lg=$('#login');lg.hidden=S.authed||S.setup;lg.textContent=meId()?'Cambiar':'Ingresar';
   $('#logout').hidden=!S.authed;
   renderPie();
@@ -1287,10 +1453,59 @@ document.addEventListener('click',e=>{
   const fx=e.target.closest('[data-fx]');if(fx){const k=fx.dataset.fx;S.fOn.delete(k);S.f[k]='';render();return}
   const a=e.target.closest('[data-a]');
   if(a&&!F.contains(a)){e.preventDefault();act[a.dataset.a]?.(a);return}
+  const cp=e.target.closest('[data-cpd]');if(cp){e.stopPropagation();openCpd(cp);return}
   const dc=e.target.closest('[data-day]');if(dc){S.day=+dc.dataset.day;render();return}
+  const cv=e.target.closest('[data-cv]');if(cv){e.stopPropagation();carMove(cv.closest('.ev.car'),+cv.dataset.cv);return}
+  if(carSwiped){carSwiped=false;return}
+  if(!isStaff()&&MQ_NOHOVER.matches){const dc2=e.target.closest('.ev .chip');if(dc2){openDet(dc2);return}}
   const ch=e.target.closest('button.chip');if(ch){openClase({iid:ch.dataset.i,cid:ch.dataset.c,ds:ch.dataset.d});return}
   const hf=e.target.closest('.half.can');if(hf&&!e.target.closest('.chip,.cx'))openClase({ds:hf.closest('.dcol').dataset.ds,hora:hf.dataset.h});
 });
+/* carrusel: pasar de tarjeta con las flechas o deslizando con el dedo */
+const MQ_NOHOVER=matchMedia('(hover: none)');let carSwiped=false;
+function carMove(car,d){
+  if(!car)return;closeCx();
+  const sl=[...car.querySelectorAll(':scope>.cs')],n=sl.length,cur=sl.findIndex(x=>!x.hidden),k=((cur+d)%n+n)%n;
+  if(k===cur)return;mqStop(car);
+  sl.forEach((x,i)=>x.hidden=i!==k);
+  S.car[car.dataset.car]={id:sl[k].dataset.id,i:k};
+  car.querySelector('.cnav .cc').textContent=`${k+1}/${n}`;
+  car.querySelector('[data-cv="-1"]').setAttribute('aria-label',`Clase anterior (${k+1} de ${n})`);
+  car.querySelector('[data-cv="1"]').setAttribute('aria-label',`Clase siguiente (${k+1} de ${n})`);
+  const el=sl[k];
+  if(MQ_RM.matches)el.animate([{opacity:0},{opacity:1}],{duration:120,easing:'ease-out'});
+  else el.animate([{transform:`translateX(${d>0?24:-24}px)`,opacity:.3},{transform:'translateX(0)',opacity:1}],{duration:180,easing:'cubic-bezier(.2,.7,.2,1)'});
+  if(car.matches(':hover'))mqStart(car);
+}
+let carT=null;
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const car=e.target.closest?.('.ev.car');carT=car&&!e.target.closest('[data-cv],.cx')?{car,x:e.clientX,y:e.clientY}:null});
+document.addEventListener('pointerup',e=>{if(!carT)return;const t=carT;carT=null;const dx=e.clientX-t.x,dy=e.clientY-t.y;
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){carMove(t.car,dx<0?1:-1);carSwiped=true;setTimeout(()=>{carSwiped=false},400)}});
+document.addEventListener('pointercancel',()=>{carT=null});
+/* alumno sin mouse: tocar una tarjeta muestra todos sus datos */
+function openDet(ch){
+  const t=ch.querySelector('.cw')?.getAttribute('title')||'';
+  $('#cdetL').innerHTML=t.split('\n').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('');
+  const d=$('#cdet');try{d.showModal()}catch(e){d.setAttribute('open','')}
+}
+$('#cdet').addEventListener('click',e=>{const d=$('#cdet');if(e.target.closest('[data-cdet="x"]')||e.target===d){try{d.close()}catch(x){d.removeAttribute('open')}}});
+/* marquesina: con el mouse sobre una tarjeta, se deslizan solo los renglones cortados con "…" */
+const MQ_HOVER=matchMedia('(hover:hover) and (pointer:fine)'),MQ_RM=matchMedia('(prefers-reduced-motion: reduce)');
+function mqStart(ev){
+  if(!MQ_HOVER.matches||MQ_RM.matches)return;
+  ev.querySelectorAll('.cw,.cn').forEach(r=>{
+    const q=r.querySelector('.mq'),m=r.querySelector('.mi');if(!q||!m)return;
+    let over=m.scrollWidth-m.clientWidth;const nm=m.querySelector('.nm');if(nm)over+=nm.scrollWidth-nm.clientWidth;
+    if(over<2)return;
+    r.classList.add('run');
+    const mx=m.offsetWidth-q.clientWidth+2;if(mx<3){r.classList.remove('run');return}
+    const t=mx/40*1000,p0=600,p1=1000,back=Math.max(400,t/2),tot=p0+t+p1+back,X=`translateX(${-mx}px)`;
+    m._mq=m.animate([{transform:'translateX(0)',offset:0},{transform:'translateX(0)',offset:p0/tot},{transform:X,offset:(p0+t)/tot},{transform:X,offset:(p0+t+p1)/tot},{transform:'translateX(0)',offset:1}],{duration:tot,iterations:Infinity,easing:'linear'});
+  });
+}
+function mqStop(ev){ev.querySelectorAll('.run').forEach(r=>{const m=r.querySelector('.mi');m?._mq?.cancel();if(m)m._mq=null;r.classList.remove('run')})}
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const ev=e.target.closest?.('.ev');if(ev&&!ev.contains(e.relatedTarget))mqStart(ev)});
+document.addEventListener('pointerout',e=>{const ev=e.target.closest?.('.ev');if(ev&&!ev.contains(e.relatedTarget))mqStop(ev)});
 F.addEventListener('click',e=>{
   const b=e.target.closest('button[data-x]');if(!b||!D)return;
   const x=b.dataset.x;
@@ -1310,12 +1525,14 @@ F.addEventListener('change',e=>{
 F.addEventListener('submit',e=>{e.preventDefault();if(D)saveDlg()});
 F.addEventListener('input',e=>{if(/^(al|rep)\d$/.test(e.target.name||''))updLvl()});
 dlg.addEventListener('close',()=>{D=null});
+document.addEventListener('click',e=>{if(e.target.closest('button#role'))switchMode()});
 $('#appv').addEventListener('click',e=>{if(e.target.closest('[data-nov="open"]'))openNov()});
 $('#nov').addEventListener('click',e=>{const d=$('#nov');if(e.target.closest('[data-nov="x"]')||e.target===d){try{d.close()}catch(x){d.removeAttribute('open')}}});
 $('#pol').addEventListener('click',e=>{const d=$('#pol');if(e.target.closest('[data-pol]')||e.target===d){try{d.close()}catch(x){d.removeAttribute('open')}}});
 document.addEventListener('change',e=>{
   if(e.target.id==='impF'){const f=e.target.files?.[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d||typeof d!=='object'||!(d.config||d.instructores))throw 0;S.confirmImp={name:f.name,data:d};renderAjustes()}catch(x){toast('El archivo no es un respaldo válido')}});return}
   if(e.target.closest('#compCard')){compCheck();return}
+  const as=e.target.closest('[data-as]');if(as){S.as={col:as.value,dir:1};fillAlu();return}
   const af=e.target.closest('[data-af]');if(af){S.af[af.dataset.af]=af.value;fillAlu();return}
   const s=e.target.closest('[data-f]');if(s){S.f[s.dataset.f]=s.value;render();return}
   if(e.target.closest('.set'))S.dirty=true;
@@ -1329,7 +1546,7 @@ $('#logout').addEventListener('click',()=>signOut(auth));
 /* ---------- data ---------- */
 function subscribe(){
   unsubs.forEach(u=>u());unsubs=[];const got=new Set();S.ready=false;
-  const staff=isStaff(),need=S.role==='admin'?5:4;
+  const staff=isStaff(),need=S.isAdm?5:4;
   const done=k=>{got.add(k);if(got.size>=need&&!S.ready){S.ready=true;clearTimeout(subscribe.t);if(S.note.startsWith('No se pudieron'))S.note='';afterReady()}};
   const fail=e=>{S.note=e?.code==='permission-denied'?'No hay permiso para leer estos datos. Revisá las reglas de Firestore (LEEME.md).':'Se perdió la conexión con la agenda. Recargá la página.';S.ready=true;render()};
   clearTimeout(subscribe.t);subscribe.t=setTimeout(()=>{if(!S.ready){S.note='No se pudieron cargar los datos todavía. Revisá la conexión.';S.ready=true;render()}},10000);
@@ -1338,18 +1555,18 @@ function subscribe(){
   unsubs.push(onSnapshot(collection(db,staff?'agendas':'publico'),q=>{const m={};q.forEach(d=>{m[d.id]=d.data()});S.agd=m;S.pub=!staff;done('a');rebuild()},fail));
   if(staff)unsubs.push(onSnapshot(collection(db,'alumnos'),q=>{const m={};q.forEach(d=>{m[d.id]=d.data()});S.alu=m;S.aluPub={};done('u');refresh()},fail));
   else unsubs.push(onSnapshot(collection(db,'alumnosPub'),q=>{const m={};q.forEach(d=>{m[d.id]=d.data()});S.aluPub=m;S.alu={};done('u');refresh()},fail));
-  if(S.role==='admin')unsubs.push(onSnapshot(collection(db,'staff'),q=>{const m={};q.forEach(d=>{m[d.id]=d.data().instId});S.staff=m;done('s');refresh()},fail));
+  if(S.isAdm)unsubs.push(onSnapshot(collection(db,'staff'),q=>{const m={};q.forEach(d=>{m[d.id]=d.data().instId});S.staff=m;S.myId=m[S.email]||null;done('s');checkDual();renderRole();refresh()},fail));
 }
-function afterReady(){render();if(!S.authed&&!S.me&&!wel.open)openWel('rol')}
+function afterReady(){checkDual();render();if(!S.authed&&!S.me&&!wel.open)openWel('rol')}
 function start(){
   if(!FIREBASE_CONFIG||String(FIREBASE_CONFIG.apiKey||'').includes('PEGAR')){S.setup=true;S.ready=true;render();return}
   const app=initializeApp(FIREBASE_CONFIG);
   auth=getAuth(app);db=initializeFirestore(app,{ignoreUndefinedProperties:true});
   onAuthStateChanged(auth,async u=>{
-    S.email=u?.email?String(u.email).toLowerCase():null;S.authed=!!u;S.role='alumno';S.myId=null;S.note='';S.staff={};
+    S.email=u?.email?String(u.email).toLowerCase():null;S.authed=!!u;S.role='alumno';S.myId=null;S.note='';S.staff={};S.isAdm=false;
     if(S.email){
-      if(ADMINS.includes(S.email))S.role='admin';
-      try{const st=await getDoc(doc(db,'staff',S.email));if(st.exists()){S.myId=String(st.data().instId||'')||null;if(S.myId&&S.role!=='admin')S.role='inst'}}catch(e){}
+      if(ADMINS.includes(S.email)){S.role='admin';S.isAdm=true}
+      try{const st=await getDoc(doc(db,'staff',S.email));if(st.exists()){S.myId=String(st.data().instId||'')||null;if(S.myId&&(!S.isAdm||LS.get(MODOK)==='inst'))S.role='inst'}}catch(e){}
       if(S.role==='alumno')S.note=`Tu cuenta (${S.email}) no está asociada a ningún instructor. Pedile al administrador que te agregue con este correo.`;
       if(wel.open)closeWel();
     }
