@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ▼▼ Cambiá este correo por el tuyo (el mismo que en config.js) ▼▼
+    function isAdmin() {
+      return signedIn() && email() in ['tu-correo@gmail.com'];
+    }
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function email() { return request.auth.token.email.lower(); }
+    function staffPath() { return /databases/$(database)/documents/staff/$(email()); }
+    function isStaff() { return signedIn() && exists(staffPath()); }
+    function owns(id) { return isStaff() && get(staffPath()).data.instId == id; }
+
+    // Configuración general, sedes y categorías: todos leen, solo el Editor escribe
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // Perfiles de instructores (nombre, WhatsApp, franjas): todos leen, solo el Editor escribe
+    match /instructores/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // Agenda con nombres de alumnos: solo Editor e instructores leen; cada instructor escribe la suya
+    match /agendas/{id} {
+      allow read: if isAdmin() || isStaff();
+      allow write: if isAdmin() || owns(id);
+    }
+    // Copia pública: sin nombres, con el código de cada alumno anotado (para "Mis horarios")
+    match /publico/{id} {
+      allow read: if true;
+      allow write: if isAdmin() || owns(id);
+    }
+    // Fichas de alumnos (nombre, categoría, género): solo Editor e instructores
+    match /alumnos/{id} {
+      allow read, write: if isAdmin() || isStaff();
+    }
+    // Solo el nombre, para que cada alumno pueda buscarse y ver sus horarios sin cuenta
+    match /alumnosPub/{id} {
+      allow read: if true;
+      allow write: if isAdmin() || isStaff();
+    }
+    // Qué correo corresponde a qué instructor: solo el Editor lo maneja
+    match /staff/{mail} {
+      allow read: if isAdmin() || (signedIn() && email() == mail);
+      allow write: if isAdmin();
+    }
+  }
+}
