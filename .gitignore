@@ -18,3 +18,6 @@ capturas/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# --- Notas y guías personales (solo en la PC, no se suben) ---
+notas/
