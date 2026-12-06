@@ -36,10 +36,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cxp" role="dialog" aria-label="Cancelar clase" hidden></div>
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { initializeFirestore, doc, collection, onSnapshot, getDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { FIREBASE_CONFIG, ADMIN_EMAILS } from './config.js';
+import { usarAvisos, hayConfig, conectar, ref, ingresar, salir, alCambiarSesion, esAdmin, leerStaff, suscribir, toPublic, agendaOps, aluOps, commit, saveAgenda, guardarConfig } from './js/firebase.js?v=1.3.0';
 import { $, esc, DN, DL, pad, ymd, pd, add, wd, monday, gid, clone, fmtD, fmtLong, okColor, opt, pl, norm } from './js/util.js?v=1.3.0';
 import { APP_VERSION, NOVEDADES } from './js/version.js?v=1.3.0';
 import { DISP_MIN, EST, GEN, objAlu, objOf, cupoOf, isAid, sedes, CATN, CDEF, cats, sede, cancha, capOf, ocupadas, cat, evAlu, evOf, nivelOf, dispOf, dispTxt, dispOcc, nivV, nivLbl, nivCat, hours, DUR, hm, mh, solapa, slots, frT, isStaff, isDual, canEdit, canCreate, frCubre, permitido, cubierta, cancRule, cancLbl, POL_DEF, polTxt, cancLim, minsTo, cancOk, occ, pass } from './js/reglas.js?v=1.3.0';
@@ -47,9 +44,8 @@ import { S, LS, LSK, DEF } from './js/estado.js?v=1.3.0';
 
 
 const TODAY=ymd(new Date());
-const ADMINS=(ADMIN_EMAILS||[]).map(x=>String(x).trim().toLowerCase());
 
-let db=null,auth=null,D=null,unsubs=[],W={step:'rol'};
+let D=null,W={step:'rol'};
 const dlg=$('#dlg'),F=$('#df'),wel=$('#wel');
 
 /* ---------- helpers ---------- */
@@ -89,7 +85,6 @@ const meId=()=>S.me&&S.me!=='nuevo'?S.me:null;
 function toast(t,btn,fn){const e=$('#toast');e.textContent=t;e.classList.toggle('act',!!btn);
   if(btn){const b=document.createElement('button');b.type='button';b.className='tb';b.textContent=btn;b.onclick=()=>{clearTimeout(toast.t);e.classList.remove('on','act');fn()};e.append(b)}
   e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on','act'),btn?6000:3500)}
-function errMsg(e){return e?.code==='permission-denied'?'No tenés permiso para hacer este cambio.':'No se pudo guardar. Revisá la conexión y probá de nuevo.'}
 
 function rebuild(){
   const m={};
@@ -97,25 +92,8 @@ function rebuild(){
   S.ag=m;checkDual();refresh();
 }
 
-/* ---------- writes ---------- */
-function toPublic(a){
-  const pc={},pe={},gd=ids=>{const g=(ids||[]).map(x=>S.alu[x]?.genero);return {d:g.includes('dama'),c:g.includes('caballero')}};
-  for(const [cid,c] of Object.entries(a.clases||{})){const {alumnos,notas,...r}=c;pc[cid]={...r,n:(alumnos||[]).length,ids:(alumnos||[]).filter(isAid),gd:gd(c.tipo==='esp'?alumnos:alumnos)}}
-  for(const [k,e] of Object.entries(a.exc||{})){const c=a.clases?.[k.split('|')[0]];if(!c)continue;
-    const al=c.alumnos||[],aus=(e.ausentes||[]).filter(x=>al.includes(x));
-    pe[k]={cancelada:!!e.cancelada,n:al.length-aus.length+(e.extra||[]).length,aus:aus.filter(isAid),extra:(e.extra||[]).filter(isAid),rep:Object.keys(e.reemp||{}).filter(isAid),gd:gd(al.filter(x=>!aus.includes(x)).concat(e.extra||[]))}}
-  return {clases:pc,exc:pe};
-}
-function agendaOps(b,id,a){const priv=clone({clases:a.clases||{},exc:a.exc||{}});b.set(doc(db,'agendas',id),priv);b.set(doc(db,'publico',id),clone(toPublic(priv)))}
-/* el teléfono va solo en la ficha privada (alumnos), nunca en alumnosPub; si no viene, se conserva el que había */
-function aluOps(b,id,p){const ap=String(p.apellido||'').trim();b.set(doc(db,'alumnos',id),{nombre:p.nombre,apellido:ap,cat:p.cat||'',genero:p.genero||'',obj:p.obj||'',telefono:String(p.telefono??S.alu[id]?.telefono??'').trim()});b.set(doc(db,'alumnosPub',id),{nombre:p.nombre,apellido:ap,obj:p.obj||'',nv:evAlu(p)})}
-async function commit(fn,ok){
-  if(!db){toast('La app no está conectada a la base de datos');throw 0}
-  const b=writeBatch(db);fn(b);
-  try{await b.commit();if(ok)toast(ok)}catch(e){toast(errMsg(e));throw e}
-}
-const saveAgenda=(id,a,ok)=>commit(b=>agendaOps(b,id,a),ok);
-const saveCfg=c=>commit(b=>b.set(doc(db,'config','main'),clone(c)),'Ajustes guardados').then(()=>{S.dirty=false;if(S.tab==='ajustes')renderAjustes()}).catch(()=>{});
+/* ---------- writes ---------- (toPublic, agendaOps, aluOps, commit y saveAgenda viven ahora en js/firebase.js) */
+const saveCfg=c=>guardarConfig(c).then(()=>{S.dirty=false;if(S.tab==='ajustes')renderAjustes()}).catch(()=>{});
 /* busca alumnos por nombre y crea las fichas que falten */
 function resolver(catId){
   const pool=new Map(Object.entries(S.alu).map(([id,a])=>[norm(fullN(a)),id])),creates=[];
@@ -202,7 +180,7 @@ wel.addEventListener('click',e=>{
   else if(w==='pick'){S.me=b.dataset.id;LS.set(LSK,S.me);closeWel();S.tab='mis';location.hash='mis';render()}
 });
 wel.addEventListener('input',e=>{if(e.target.id==='wq')fillWr()});
-function login(){signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{if(e?.code!=='auth/popup-closed-by-user'&&e?.code!=='auth/cancelled-popup-request')toast(e?.code==='auth/unauthorized-domain'?'Este dominio no está autorizado en Firebase (ver LEEME.md)':'No se pudo ingresar. Si el navegador bloqueó la ventana, permitila y probá de nuevo.')})}
+function login(){ingresar().catch(e=>{if(e?.code!=='auth/popup-closed-by-user'&&e?.code!=='auth/cancelled-popup-request')toast(e?.code==='auth/unauthorized-domain'?'Este dominio no está autorizado en Firebase (ver LEEME.md)':'No se pudo ingresar. Si el navegador bloqueó la ventana, permitila y probá de nuevo.')})}
 
 /* ---------- Mis horarios (alumno) ---------- */
 function renderMis(){
@@ -761,11 +739,11 @@ function exportar(){
 async function importar(){
   const d=S.confirmImp?.data;S.confirmImp=null;if(!d){renderAjustes();return}
   const ops=[];
-  if(d.config?.main)ops.push(b=>b.set(doc(db,'config','main'),clone(d.config.main)));
+  if(d.config?.main)ops.push(b=>b.set(ref('config','main'),clone(d.config.main)));
   for(const [id,p] of Object.entries(d.alumnos||{}))if(isAid(id)&&p?.nombre)ops.push(b=>aluOps(b,id,p));
-  for(const [id,p] of Object.entries(d.instructores||{}))ops.push(b=>b.set(doc(db,'instructores',id),clone({nombre:p.nombre||'Instructor',telefono:p.telefono||'',franjas:p.franjas||[]})));
+  for(const [id,p] of Object.entries(d.instructores||{}))ops.push(b=>b.set(ref('instructores',id),clone({nombre:p.nombre||'Instructor',telefono:p.telefono||'',franjas:p.franjas||[]})));
   for(const id of Object.keys(d.instructores||{}))ops.push(b=>agendaOps(b,id,d.agendas?.[id]||{}));
-  for(const [m,v] of Object.entries(d.staff||{}))ops.push(b=>b.set(doc(db,'staff',m.toLowerCase()),{instId:String(v.instId||'')}));
+  for(const [m,v] of Object.entries(d.staff||{}))ops.push(b=>b.set(ref('staff',m.toLowerCase()),{instId:String(v.instId||'')}));
   try{for(let i=0;i<ops.length;i+=150)await commit(b=>ops.slice(i,i+150).forEach(f=>f(b)));toast('Datos importados')}catch(e){}
   renderAjustes();
 }
@@ -808,15 +786,15 @@ const act={
   frCopyOk(){keepPf();const d=S.frC,ks=[...document.querySelectorAll('input[name=frcp]:checked')].map(x=>+x.value);if(!ks.length){toast('Elegí al menos un día');return}
     const src=S.pf.fr.filter(z=>+z.dia===d);S.pf.fr=S.pf.fr.filter(z=>!ks.includes(+z.dia)).concat(...ks.map(k=>src.map(z=>({...z,dia:k}))));S.frC=null;S.dirty=true;renderInstCard();toast(`Horarios copiados a ${pl(ks.length,'día','días')}`)},
  delInst(b){const id=b.dataset.id;if(S.delInst!==id){keepPf();S.delInst=id;renderInstCard();return}S.delInst=null;S.editInst=null;S.pf=null;S.dirty=false;const em=emailOf(id);
-    commit(x=>{x.delete(doc(db,'instructores',id));x.delete(doc(db,'agendas',id));x.delete(doc(db,'publico',id));if(em)x.delete(doc(db,'staff',em))},'Instructor eliminado').catch(()=>{})},
-  newInst(){const id=gid('i-');commit(b=>{b.set(doc(db,'instructores',id),{nombre:'Nuevo instructor',telefono:'',franjas:[]});agendaOps(b,id,{})},'Instructor creado: completá sus datos').then(()=>{S.editInst=id;S.pf={id,nombre:'Nuevo instructor',tel:'',em:'',fr:[]};S.frE=null;S.frC=null;renderAjustes();$('#instCard .irow.open')?.scrollIntoView({behavior:'smooth',block:'start'})}).catch(()=>{})},
+    commit(x=>{x.delete(ref('instructores',id));x.delete(ref('agendas',id));x.delete(ref('publico',id));if(em)x.delete(ref('staff',em))},'Instructor eliminado').catch(()=>{})},
+  newInst(){const id=gid('i-');commit(b=>{b.set(ref('instructores',id),{nombre:'Nuevo instructor',telefono:'',franjas:[]});agendaOps(b,id,{})},'Instructor creado: completá sus datos').then(()=>{S.editInst=id;S.pf={id,nombre:'Nuevo instructor',tel:'',em:'',fr:[]};S.frE=null;S.frC=null;renderAjustes();$('#instCard .irow.open')?.scrollIntoView({behavior:'smooth',block:'start'})}).catch(()=>{})},
   savePerfil(){keepPf();const P=S.pf;if(!P||!S.ag[P.id])return;const id=P.id;
     const em=String(P.em||'').trim().toLowerCase(),old=emailOf(id);
     if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){toast('Revisá el correo');return}
     if(em&&S.staff[em]&&S.staff[em]!==id){toast('Ese correo ya está asociado a '+instName(S.staff[em]));return}
     if(S.frE){toast('Terminá de editar la franja abierta (Listo o Cancelar)');return}
     const p={nombre:String(P.nombre||'').trim()||'Instructor',telefono:String(P.tel||'').trim(),franjas:P.fr.slice().sort((x,y)=>x.dia-y.dia||x.desde-y.desde)};
-    commit(b=>{b.set(doc(db,'instructores',id),p);if(old!==em){if(old)b.delete(doc(db,'staff',old));if(em)b.set(doc(db,'staff',em),{instId:id})}},'Cambios guardados').then(()=>{S.dirty=false;renderInstCard()}).catch(()=>{})},
+    commit(b=>{b.set(ref('instructores',id),p);if(old!==em){if(old)b.delete(ref('staff',old));if(em)b.set(ref('staff',em),{instId:id})}},'Cambios guardados').then(()=>{S.dirty=false;renderInstCard()}).catch(()=>{})},
   compStart(b){const q=compQueue(b?.dataset?.id);if(!q.length)return;S.comp={q,saved:0,total:q.length};S.aluEdit=null;S.aluVer=null;renderAlumnos();$('#compCard')?.scrollIntoView({behavior:'smooth',block:'start'})},
   compSkip(){const C=S.comp;if(!C||C.q.length<2){toast('Es el único que falta');return}C.q.push(C.q.shift());renderAlumnos()},
   compEnd(){S.comp=null;renderAlumnos()},
@@ -846,7 +824,7 @@ const act={
     commit(b=>aluOps(b,id,p),'Alumno guardado').then(()=>{S.aluEdit=null;renderAlumnos()}).catch(()=>{})},
   aluDel(){const id=S.aluEdit,n=aluCount()[id]||0;if(n){toast(`Está anotado en ${pl(n,'clase','clases')}. Quitalo de ${n===1?'esa clase':'esas clases'} primero.`);return}
     if(S.aluDel!==id){S.aluDel=id;renderAlumnos();return}
-    commit(b=>{b.delete(doc(db,'alumnos',id));b.delete(doc(db,'alumnosPub',id))},'Alumno eliminado').then(()=>{S.aluEdit=null;S.aluDel=null;renderAlumnos()}).catch(()=>{})}
+    commit(b=>{b.delete(ref('alumnos',id));b.delete(ref('alumnosPub',id))},'Alumno eliminado').then(()=>{S.aluEdit=null;S.aluDel=null;renderAlumnos()}).catch(()=>{})}
 };
 
 /* ---------- render & events ---------- */
@@ -1019,32 +997,19 @@ document.addEventListener('input',e=>{if(e.target.id==='aq'){S.aq=e.target.value
 addEventListener('hashchange',()=>{S.tab=location.hash.slice(1);S.dirty=false;render()});
 matchMedia('(max-width:760px)').addEventListener('change',()=>{if(S.tab==='semana')render()});
 $('#login').addEventListener('click',()=>openWel('rol'));
-$('#logout').addEventListener('click',()=>signOut(auth));
+$('#logout').addEventListener('click',()=>salir());
 
 /* ---------- data ---------- */
-function subscribe(){
-  unsubs.forEach(u=>u());unsubs=[];const got=new Set();S.ready=false;
-  const staff=isStaff(),need=S.isAdm?5:4;
-  const done=k=>{got.add(k);if(got.size>=need&&!S.ready){S.ready=true;clearTimeout(subscribe.t);if(S.note.startsWith('No se pudieron'))S.note='';afterReady()}};
-  const fail=e=>{S.note=e?.code==='permission-denied'?'No hay permiso para leer estos datos. Revisá las reglas de Firestore (LEEME.md).':'Se perdió la conexión con la agenda. Recargá la página.';S.ready=true;render()};
-  clearTimeout(subscribe.t);subscribe.t=setTimeout(()=>{if(!S.ready){S.note='No se pudieron cargar los datos todavía. Revisá la conexión.';S.ready=true;render()}},10000);
-  unsubs.push(onSnapshot(doc(db,'config','main'),s=>{S.cfg={...DEF,...(s.exists()?s.data():{})};done('c');refresh()},fail));
-  unsubs.push(onSnapshot(collection(db,'instructores'),q=>{const m={};q.forEach(d=>{m[d.id]=d.data()});S.inst=m;done('i');rebuild()},fail));
-  unsubs.push(onSnapshot(collection(db,staff?'agendas':'publico'),q=>{const m={};q.forEach(d=>{m[d.id]=d.data()});S.agd=m;S.pub=!staff;done('a');rebuild()},fail));
-  if(staff)unsubs.push(onSnapshot(collection(db,'alumnos'),q=>{const m={};q.forEach(d=>{m[d.id]=d.data()});S.alu=m;S.aluPub={};done('u');refresh()},fail));
-  else unsubs.push(onSnapshot(collection(db,'alumnosPub'),q=>{const m={};q.forEach(d=>{m[d.id]=d.data()});S.aluPub=m;S.alu={};done('u');refresh()},fail));
-  if(S.isAdm)unsubs.push(onSnapshot(collection(db,'staff'),q=>{const m={};q.forEach(d=>{m[d.id]=d.data().instId});S.staff=m;S.myId=m[S.email]||null;done('s');checkDual();renderRole();refresh()},fail));
-}
+const subscribe=()=>suscribir({refresh,rebuild,checkDual,renderRole,render,listo:afterReady});
 function afterReady(){checkDual();render();if(!S.authed&&!S.me&&!wel.open)openWel('rol')}
 function start(){
-  if(!FIREBASE_CONFIG||String(FIREBASE_CONFIG.apiKey||'').includes('PEGAR')){S.setup=true;S.ready=true;render();return}
-  const app=initializeApp(FIREBASE_CONFIG);
-  auth=getAuth(app);db=initializeFirestore(app,{ignoreUndefinedProperties:true});
-  onAuthStateChanged(auth,async u=>{
+  if(!hayConfig()){S.setup=true;S.ready=true;render();return}
+  conectar();
+  alCambiarSesion(async u=>{
     S.email=u?.email?String(u.email).toLowerCase():null;S.authed=!!u;S.role='alumno';S.myId=null;S.note='';S.staff={};S.isAdm=false;
     if(S.email){
-      if(ADMINS.includes(S.email)){S.role='admin';S.isAdm=true}
-      try{const st=await getDoc(doc(db,'staff',S.email));if(st.exists()){S.myId=String(st.data().instId||'')||null;if(S.myId&&(!S.isAdm||LS.get(MODOK)==='inst'))S.role='inst'}}catch(e){}
+      if(esAdmin(S.email)){S.role='admin';S.isAdm=true}
+      try{const st=await leerStaff(S.email);if(st.exists()){S.myId=String(st.data().instId||'')||null;if(S.myId&&(!S.isAdm||LS.get(MODOK)==='inst'))S.role='inst'}}catch(e){}
       if(S.role==='alumno')S.note=`Tu cuenta (${S.email}) no está asociada a ningún instructor. Pedile al administrador que te agregue con este correo.`;
       if(wel.open)closeWel();
     }
@@ -1053,6 +1018,7 @@ function start(){
     subscribe();render();
   });
 }
+usarAvisos(toast);
 render();start();
 </script>
 </body>
