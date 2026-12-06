@@ -58,6 +58,16 @@ async function staff(p,errs,tag,cel,rol){
     niv:r.nivLbl({cv:7,dam:false}),jue:os.length,cancel:os.filter(o=>o.canc).length,sedeCap:(r.sedes()||[]).map(s=>r.capOf(s.id)),slots:r.slots().length}}catch(e){return{usa:true,err:String(e)}}});
  ok(`${tag} E3 reglas.js: horarios, franjas, cupo y textos`,!e3.usa||(e3.hm===1110&&e3.mh==='18:30'&&e3.sol[0]===true&&e3.sol[1]===false&&e3.frT[0]==='08'&&e3.frT[1]==='08:30'&&e3.fr[0]===true&&e3.fr[1]===false&&e3.cupo[0]===4&&e3.cupo[1]===2&&e3.canc==='Hasta las 17:00 del día anterior'&&e3.niv==='7ma cab'),e3);
  ok(`${tag} E3 reglas.js lee el estado compartido (clases del jueves 3, canceladas, canchas)`,!e3.usa||(e3.jue>=3&&e3.cancel>=1&&e3.sedeCap.length>=1&&e3.slots>=16),e3);
+ 
+ // E4 firebase.js: si index.html lo importa, el SDK de Firebase vive SOLO ahí y las piezas de escritura funcionan
+ const e4=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/firebase\.js/.test(x.textContent));if(!imp)return{usa:false};
+  try{const html=await (await fetch('/index.html')).text(),m=await import('/js/firebase.js?v=e4test'),msgs=[];
+   const pub=m.toPublic({clases:{c1:{dia:0,desde:8,alumnos:['a-1','Texto libre'],notas:'privado'}},exc:{}}).clases.c1;
+   m.usarAvisos(t=>msgs.push(t));let rechazo=null;try{await m.commit(()=>{})}catch(e){rechazo=e}
+   return{usa:true,sdkEnIndex:/gstatic\.com\/firebasejs/.test(html),exp:['commit','ref','suscribir','toPublic','agendaOps','aluOps','saveAgenda','guardarConfig','conectar','ingresar','salir'].filter(k=>typeof m[k]!=='function'),
+    pub:{n:pub.n,ids:pub.ids,alum:'alumnos' in pub,notas:'notas' in pub},sinConexion:{rechazo,msgs}}}catch(e){return{usa:true,err:String(e)}}});
+ ok(`${tag} E4 el SDK de Firebase se importa solo en js/firebase.js`,!e4.usa||(e4.sdkEnIndex===false&&e4.exp.length===0),e4);
+ ok(`${tag} E4 toPublic no deja pasar nombres ni notas; commit sin conexión avisa y falla`,!e4.usa||(e4.pub.n===2&&e4.pub.ids.length===1&&!e4.pub.alum&&!e4.pub.notas&&e4.sinConexion.rechazo===0&&e4.sinConexion.msgs[0]==='La app no está conectada a la base de datos'),e4);
 
  await go(p,'#semana');
  ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
