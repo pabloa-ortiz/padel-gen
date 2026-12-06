@@ -102,7 +102,29 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} E5c Ajustes vive en js/vistas/ajustes.js (MIME de JavaScript, exporta su función de dibujo, index.html ya no la define)`,!e5c.usa||(!e5c.err&&e5c.exp===0&&e5c.defsEnIndex.length===0&&/javascript/.test(e5c.mime)),e5c);
  ok(`${tag} E5c emailOf busca el correo de un instructor y sedeRow arma la fila de una sede`,!e5c.usa||(e5c.em[0]==='ana@x.com'&&e5c.em[1]===''&&e5c.fila==='s9'&&e5c.nom==='Sede <9>'),e5c);
 
+// E5d Semana vive en js/vistas/semana.js y las animaciones en js/efectos.js; index.html ya no las define
  await go(p,'#semana');
+ const e5d=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/vistas/semana.js')&&x.textContent.includes('js/efectos.js'));if(!imp)return{usa:false};
+  try{const V='?v=1.3.0',html=await (await fetch('/index.html')).text(),mime=[];for(const f of ['js/vistas/semana.js','js/efectos.js'])mime.push((await fetch('/'+f+V)).headers.get('content-type'));
+   const s=await import('/js/vistas/semana.js'+V),e=await import('/js/efectos.js'+V),E=await import('/js/estado.js'+V),$=q=>document.querySelector(q);
+   const txt=()=>$('#main').innerText,cnt=()=>[$('#main').querySelectorAll('.chip').length,$('#main').querySelectorAll('.ev').length,$('#main').querySelectorAll('.dcol').length].join();
+   const t0=txt(),c0=cnt();s.dibujarSemana();const redib={igual:txt()===t0,cuenta:cnt()===c0,ev:$('#main').querySelectorAll('.ev').length};
+   const car=document.createElement('div');car.className='ev car';car.dataset.car='prueba|1';
+   car.innerHTML='<div class="cs" data-id="a|1"></div><div class="cs" data-id="b|2" hidden></div><div class="cs" data-id="c|3" hidden></div><div class="cnav"><button type="button" class="cv pv" data-cv="-1"></button><span class="cc">1/3</span><button type="button" class="cv nx" data-cv="1"></button></div>';
+   document.body.append(car);const cx=$('#cxp');cx.hidden=false;E.S.cx={x:1};
+   e.carMove(car,1);const hid=()=>[...car.querySelectorAll(':scope>.cs')].map(x=>x.hidden?1:0).join('');
+   const m1={hid:hid(),cc:car.querySelector('.cc').textContent,aria:car.querySelector('.nx').getAttribute('aria-label'),mem:E.S.car['prueba|1']?.i,cxCerrado:cx.hidden&&E.S.cx===null};
+   e.carMove(car,-1);e.carMove(car,-1);const m2={hid:hid(),cc:car.querySelector('.cc').textContent};
+   car.remove();delete E.S.car['prueba|1'];
+   const ch=document.createElement('div');ch.innerHTML='<span class="cw" title="Jue 18:00 · Sede&#10;Pablo"></span>';s.openDet(ch);const det={n:$('#cdetL').querySelectorAll('li').length,abre:$('#cdet').open};
+   $('#cdet').querySelector('[data-cdet="x"]').click();det.cierra=!$('#cdet').open;
+   const ev=$('.ev .cw')?.closest('.ev'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches,hov=matchMedia('(hover:hover) and (pointer:fine)').matches;let runs=-1;if(ev){e.mqStart(ev);runs=ev.querySelectorAll('.run').length;e.mqStop(ev)}
+   return{usa:true,mime,defsEnIndex:['renderSemana','chip','openCx','cancelRapida','closeCx','dotsHtml','carMove','mqStart','mqStop','openDet'].filter(k=>new RegExp('(function|const|let) '+k+'\b').test(html)),
+    exp:[typeof s.dibujarSemana,typeof s.openCx,typeof s.closeCx,typeof s.cancelRapida,typeof s.openDet,typeof s.iniciarSemana,typeof e.carMove,typeof e.mqStart,typeof e.mqStop,typeof e.swipeConsumido,typeof e.iniciarEfectos].filter(x=>x!=='function').length,
+    redib,m1,m2,det,rm,hov,runs,swipe:e.swipeConsumido()}}catch(er){return{usa:true,err:String(er)}}});
+ ok(`${tag} E5d Semana y efectos viven en js/ (MIME de JavaScript, exportan sus funciones, index.html ya no las define)`,!e5d.usa||(!e5d.err&&e5d.exp===0&&e5d.defsEnIndex.length===0&&e5d.mime.every(m=>/javascript/.test(m))),e5d);
+ ok(`${tag} E5d dibujarSemana redibuja la misma grilla; el carrusel (carMove) cambia de tarjeta, da la vuelta y cierra el cartelito; el detalle abre y cierra; la marquesina respeta "reducir movimiento"`,!e5d.usa||(!e5d.err&&e5d.redib.igual&&e5d.redib.cuenta&&e5d.redib.ev>0&&e5d.m1.hid==='101'&&e5d.m1.cc==='2/3'&&/2 de 3/.test(e5d.m1.aria)&&e5d.m1.mem===1&&e5d.m1.cxCerrado&&e5d.m2.hid==='110'&&e5d.m2.cc==='3/3'&&e5d.det.n===2&&e5d.det.abre&&e5d.det.cierra&&((e5d.rm||!e5d.hov)?e5d.runs===0:e5d.runs>=0)&&e5d.swipe===false),e5d);
+
  ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
  // 1.2 C1 barra de navegación
  const gb=await p.locator('.gbar').innerText();ok(`${tag} C1 barra ‹ › Hoy + Nueva clase`,/‹/.test(gb)&&/›/.test(gb)&&/Hoy/.test(gb)&&/Nueva clase/.test(gb),gb);
