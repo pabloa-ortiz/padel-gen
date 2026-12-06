@@ -51,6 +51,14 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} E2 util.js: fechas y textos`,!e2.usa||(e2.ymd==='2026-12-02'&&e2.pd===2&&e2.esc==='&lt;a &quot;b&quot;&gt;'&&e2.norm==='nandu perez'&&e2.largo==='miércoles 2/12'&&e2.lun==='2026-11-30'&&e2.dia===2&&e2.pl==='2 clases'),e2);
  ok(`${tag} E2 version.js: el pie muestra APP_VERSION`,!e2.usa||(e2.pie.includes('v'+e2.ver)&&e2.nov===e2.ver),e2);
 
+ // E3 reglas.js y estado.js: si index.html los importa, cargan bien y calculan lo mismo que antes
+ const e3=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/reglas\.js/.test(x.textContent)&&/js\/estado\.js/.test(x.textContent));if(!imp)return{usa:false};
+  try{const r=await import('/js/reglas.js?v=e3test'),z={dia:0,desde:8,hasta:10,sede:''},os=r.occ('2026-12-03');
+   return{usa:true,hm:r.hm('18:30'),mh:r.mh(1110),sol:[r.solapa('18:00','18:30'),r.solapa('18:00','19:00')],frT:[r.frT(8),r.frT(8.5)],fr:[r.frCubre(z,0,540,'s1'),r.frCubre(z,0,570,'s1')],cupo:[r.cupoOf({}),r.cupoOf({cupo:2})],canc:r.cancLbl('d17'),
+    niv:r.nivLbl({cv:7,dam:false}),jue:os.length,cancel:os.filter(o=>o.canc).length,sedeCap:(r.sedes()||[]).map(s=>r.capOf(s.id)),slots:r.slots().length}}catch(e){return{usa:true,err:String(e)}}});
+ ok(`${tag} E3 reglas.js: horarios, franjas, cupo y textos`,!e3.usa||(e3.hm===1110&&e3.mh==='18:30'&&e3.sol[0]===true&&e3.sol[1]===false&&e3.frT[0]==='08'&&e3.frT[1]==='08:30'&&e3.fr[0]===true&&e3.fr[1]===false&&e3.cupo[0]===4&&e3.cupo[1]===2&&e3.canc==='Hasta las 17:00 del día anterior'&&e3.niv==='7ma cab'),e3);
+ ok(`${tag} E3 reglas.js lee el estado compartido (clases del jueves 3, canceladas, canchas)`,!e3.usa||(e3.jue>=3&&e3.cancel>=1&&e3.sedeCap.length>=1&&e3.slots>=16),e3);
+
  await go(p,'#semana');
  ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
  // 1.2 C1 barra de navegación
