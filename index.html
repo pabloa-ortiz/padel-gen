@@ -41,10 +41,12 @@ import { $, esc, DN, DL, pad, ymd, pd, add, wd, monday, gid, clone, fmtD, fmtLon
 import { APP_VERSION, NOVEDADES } from './js/version.js?v=1.3.0';
 import { DISP_MIN, EST, GEN, objAlu, objOf, cupoOf, isAid, sedes, CATN, CDEF, cats, sede, cancha, capOf, ocupadas, cat, evAlu, evOf, nivelOf, dispOf, dispTxt, dispOcc, nivV, nivLbl, nivCat, hours, DUR, hm, mh, solapa, slots, frT, isStaff, isDual, canEdit, canCreate, frCubre, permitido, cubierta, cancRule, cancLbl, POL_DEF, polTxt, cancLim, minsTo, cancOk, occ, pass } from './js/reglas.js?v=1.3.0';
 import { S, LS, LSK, DEF } from './js/estado.js?v=1.3.0';
-import { TODAY, instName, SPAL, sedeCol, frLbl, frChips, fullN, cmpAlu, nameOf, meId, toast, navBtns, weekLbl, pageH, notes, placeOf, offBtn, waLink } from './js/comunes.js?v=1.3.0';
+import { TODAY, instName, SPAL, sedeCol, frLbl, frChips, fullN, cmpAlu, nameOf, meId, toast, navBtns, weekLbl, pageH, notes, placeOf, offBtn, insts, filters, resolver, waAlu } from './js/comunes.js?v=1.3.0';
 import { dibujarBienvenida, abrirBienvenida, cerrarBienvenida, iniciarBienvenida, bienvenidaAbierta, refrescarBusqueda } from './js/vistas/bienvenida.js?v=1.3.0';
 import { dibujarMisHorarios } from './js/vistas/mis-horarios.js?v=1.3.0';
 import { dibujarPerfil } from './js/vistas/perfil.js?v=1.3.0';
+import { dibujarDisponibles, dayText, openCpd, copyDisp } from './js/vistas/disponibles.js?v=1.3.0';
+import { dibujarAlumnos, fillAlu, aluVerCard, compQueue, compCheck, incompleto, aluCount, catsViejas, sinApellido, objSugeridos, migrar } from './js/vistas/alumnos.js?v=1.3.0';
 
 
 
@@ -54,23 +56,8 @@ const dlg=$('#dlg'),F=$('#df');
 /* ---------- helpers ---------- */
 const PAL=['#d4d4d4','#9bc53d','#fde74c','#fa7921','#e55934','#ff8fa3','#c77dff','#5bc0eb','#2ec4b6','#bdf500'];
 const fmtN=v=>v.toLocaleString('es-AR',{maximumFractionDigits:2});
-const insts=()=>Object.entries(S.ag).sort((a,b)=>String(a[1].nombre||'').localeCompare(String(b[1].nombre||'')));
 const MODOK='padelGen.modo';
 const emailOf=id=>Object.entries(S.staff).find(([,i])=>i===id)?.[0]||'';
-/* orden de la tabla de Alumnos: x,y = [id,ficha]; los "sin cargar" van siempre al final */
-const ALU_COLS=[['nom','Nombre completo'],['cat','Categoría'],['gen','Género'],['obj','Objetivo'],['cla','Clases']];
-function aluSort(x,y,cnt){
-  const {col,dir}=S.as,a=x[1],b=y[1];
-  const key=(f)=>col==='cat'?(cat(f.cat)?+f.cat:null):col==='gen'?(GEN[f.genero]?(f.genero==='dama'?0:1):null):col==='obj'?(EST[f.obj]?(f.obj==='comp'?0:1):null):null;
-  if(col==='cla'){const d=((cnt[y[0]]||0)-(cnt[x[0]]||0))*dir;return d||cmpAlu(a,b)}
-  if(col!=='nom'){const ka=key(a),kb=key(b);
-    if(ka===null&&kb!==null)return 1;if(kb===null&&ka!==null)return -1;
-    if(ka!==null&&ka!==kb)return (ka-kb)*dir}
-  return col==='nom'?cmpAlu(a,b)*dir:cmpAlu(a,b)}
-const aluHead=()=>ALU_COLS.map(([c,t])=>{const on=S.as.col===c,asc=(c==='cla')?S.as.dir===-1:S.as.dir===1;
-  return `<th${c==='cla'?' class="num"':''} aria-sort="${on?(asc?'ascending':'descending'):'none'}"><button class="thb${on?' on':''}" data-a="aluSort" data-c="${c}" title="${on?'Invertir el orden':'Ordenar por '+t.toLowerCase()}">${t}${on?` <span class="ar" aria-hidden="true">${S.as.dir===1?'▲':'▼'}</span>`:''}</button></th>`}).join('')+'<th><span class="sr">Acciones</span></th>';
-/* separa un nombre completo: la última palabra es el apellido */
-const splitN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return w.length<2?{nombre:w.join(' '),apellido:''}:{nombre:w.slice(0,-1).join(' '),apellido:w[w.length-1]}};
 const aluIdOf=n=>{const k=norm(n);return k?Object.entries(S.alu).find(([,a])=>norm(fullN(a))===k)?.[0]:undefined};
 
 
@@ -82,36 +69,11 @@ function rebuild(){
 
 /* ---------- writes ---------- (toPublic, agendaOps, aluOps, commit y saveAgenda viven ahora en js/firebase.js) */
 const saveCfg=c=>guardarConfig(c).then(()=>{S.dirty=false;if(S.tab==='ajustes')renderAjustes()}).catch(()=>{});
-/* busca alumnos por nombre y crea las fichas que falten */
-function resolver(catId){
-  const pool=new Map(Object.entries(S.alu).map(([id,a])=>[norm(fullN(a)),id])),creates=[];
-  const get=n=>{if(isAid(n)&&S.alu[n])return n;const k=norm(n);if(!k)return null;if(pool.has(k))return pool.get(k);const id=gid('a-');pool.set(k,id);creates.push([id,{...splitN(n),cat:catId||'',genero:'',obj:''}]);return id};
-  return {get,creates};
-}
-
 
 /* ---------- shared bits ---------- */
-function filters(){
-  /* cada filtro se muestra como ficha si se agregó con "+ Filtro" o si tiene un valor elegido */
-  const defs=[
-    ['sede','Sede',opt('','Todas',S.f.sede)+sedes().map(s=>opt(s.id,s.nombre,S.f.sede)).join('')],
-    ['inst','Instructor',opt('','Todos',S.f.inst)+insts().map(([id,a])=>opt(id,a.nombre||'Instructor',S.f.inst)).join('')],
-    ['cat','Categoría',opt('','Todas',S.f.cat)+cats().map(c=>opt(c.id,c.nombre,S.f.cat)).join('')],
-    ['rama','Juega en',opt('','Todas',S.f.rama)+opt('c','Caballeros',S.f.rama)+opt('d','Damas',S.f.rama)],
-    ['estilo','Objetivo',opt('','Todas',S.f.estilo)+opt('comp','Competitivo',S.f.estilo)+opt('recr','Recreativo',S.f.estilo)]];
-  const vis=d=>S.fOn.has(d[0])||!!S.f[d[0]];
-  const chips=defs.filter(vis).map(([k,l,o])=>`<span class="fchip${S.f[k]?' on':''}"><label>${l}:<select data-f="${k}">${o}</select></label><button type="button" class="fx" data-fx="${k}" aria-label="Quitar filtro ${l}">✕</button></span>`).join('');
-  const rest=defs.filter(d=>!vis(d));
-  return chips+(rest.length?`<div class="fadd"><button type="button" class="ghost" data-fm aria-expanded="false" aria-haspopup="true">+ Filtro</button><div class="fmenu" hidden>${rest.map(([k,l])=>`<button type="button" data-fadd="${k}">${l}</button>`).join('')}</div></div>`:'');
-}
 function weekNav(){const e=add(S.week,6);return `<div class="wk"><button class="ic" data-a="prev" aria-label="Semana anterior">‹</button><span class="wl">${fmtD(S.week)} – ${fmtD(e)}</span><button class="ic" data-a="next" aria-label="Semana siguiente">›</button><button class="ghost" data-a="hoy">Hoy</button></div>`}
 function dotsHtml(o){const n=o.cnt,cu=cupoOf(o.c);return Array.from({length:cu},(_,i)=>`<i class="${i<o.nFij?'on':i<n?'es':''}"></i>`).join('')+(n>cu?`<span class="more">+${n-cu}</span>`:'')}
-/* WhatsApp de un alumno (solo staff): número de Argentina sin 0 ni 15 → se agrega 549 */
-const waNum=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===11&&d[0]==='0')d=d.slice(1);if(d.length===10)d='549'+d;else if(d.length===12&&d.startsWith('54'))d='549'+d.slice(2);return d.length>=8?d:''};
 const aluByName=n=>{const k=norm(n);if(!k)return null;return Object.keys(S.alu).find(id=>norm(fullN(S.alu[id]))===k)||null};
-const WA_IC='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
-const waAlu=(id,cls,label)=>{const a=S.alu[id],tel=waNum(a?.telefono);if(!tel)return '';const msg=`Hola ${String(a.nombre||'').trim()}, `,t=`WhatsApp a ${fullN(a)}`;
-  return `<a class="${cls}" href="https://wa.me/${tel}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener" aria-label="${esc(t)}" title="${esc(t)}">${label||WA_IC}</a>`};
 /* diálogo "¿Por qué ya no puedo cancelar?": explica el plazo, muestra la política y, si la clase no empezó, ofrece avisar igual por WhatsApp */
 function openPol(ds,hora,iid){const d=$('#pol'),l=new Date(cancLim(ds,hora)),cl=`la clase del ${fmtLong(ds)} a las ${hora}`;
   const tel=String(S.ag[iid]?.telefono||'').replace(/\D/g,''),empezo=minsTo(ds,hora)<=0,wa=!empezo&&tel.length>=8;
@@ -369,214 +331,6 @@ function removeClase(fin){
   saveAgenda(iid,a,fin?'Turno fijo dado de baja desde esa fecha':'Clase eliminada').catch(()=>{});
 }
 
-/* ---------- Disponibles ---------- */
-function dispItems(ds){
-  const w=wd(pd(ds)),os=occ(ds),items=[],seen=new Set();
-  const nowM=ds===TODAY?new Date().getHours()*60+new Date().getMinutes():-1,mine={};
-  for(const o of os){if(o.canc||!pass(o))continue;const cu=cupoOf(o.c),espN=Math.max(0,o.extra.length-o.reps.length);
-    const fr=Math.max(0,cu-o.fijTot-espN),ot=Math.max(0,Math.min(cu-o.cnt-fr,o.aus.length-o.reps.length));
-    if(fr>0||ot>0)items.push({h:o.hora,kind:'cupo',fr,ot,iid:o.iid,sede:o.c.sede,niv:o.niv,est:o.obj})}
-  if(!S.f.cat&&!S.f.estilo&&!S.f.rama)for(const [iid,a] of Object.entries(S.ag)){
-    if(S.f.inst&&iid!==S.f.inst)continue;
-    for(const z of a.franjas||[]){
-      if(+z.dia!==w)continue;
-      if(S.f.sede&&z.sede&&z.sede!==S.f.sede)continue;
-      /* cada 30 min desde el inicio de la franja; se ofrece una hora libre si no pisa un turno ni otra hora ya ofrecida del instructor */
-      const ya=mine[iid]=mine[iid]||[];
-      for(let m=Math.round(+z.desde*60);m+DUR<=Math.round(+z.hasta*60);m+=30){const hh=mh(m);
-        if(ya.some(x=>solapa(x,hh))||os.some(o=>o.iid===iid&&!o.canc&&solapa(o.hora,hh)))continue;
-        if(z.sede&&capOf(z.sede)&&ocupadas(ds,hh,z.sede)>=capOf(z.sede))continue;
-        ya.push(hh);items.push({h:hh,kind:'libre',iid,sede:z.sede})}
-    }
-  }
-  return items.filter(x=>hm(x.h)>nowM).sort((a,b)=>a.h.localeCompare(b.h)||(a.kind==='cupo'?-1:1));
-}
-function itemText(x){
-  const k=nivCat(x.niv),sn=sede(x.sede)?.nombre;
-  const fr=x.fr?`${x.fr} ${x.fr===1?'lugar libre':'lugares libres'}`:'',ot=x.ot?`${x.ot} ${x.ot===1?'lugar':'lugares'} por única vez`:'';
-  return {est:EST[x.est]||'',title:x.kind==='cupo'?(fr&&ot?`${fr} · ${x.ot} por única vez`:fr||`${ot} · reemplazo`):'Hora libre para clase nueva',once:!x.fr&&!!x.ot,cat:k,place:sn||(x.kind==='libre'?'Cualquier sede':''),who:instName(x.iid)};
-}
-function renderDisp(){
-  const days=[0,1,2,3,4,5,6].map(i=>add(S.week,i));let cards='',total=0;
-  for(const d of days){const ds=ymd(d);if(ds<TODAY)continue;
-    const its=dispItems(ds);total+=its.length;
-    cards+=`<section class="card dg"><div class="ch"><h3>${DL[wd(d)]}<small>${fmtD(d)}</small></h3><span class="sub">${its.length?pl(its.length,'opción','opciones'):''}</span></div>${its.length?`<ul class="dl">${its.map(x=>{const t=itemText(x);
-      const msg=`Hola ${t.who}, quiero consultar por ${t.once?'un lugar por única vez en ':''}la clase del ${fmtLong(ds)} a las ${x.h}${t.cat||t.est?' ('+[t.cat?.nombre,t.est].filter(Boolean).join(', ')+')':''}.`;
-      return `<li class="it"><span class="hh">${x.h}</span><div class="ii"><b>${esc(t.title)}</b>${t.cat||t.est?`<span class="bd">${t.cat?`<span class="badge" style="--c:${okColor(t.cat.color)}">${esc(t.cat.nombre)}</span>`:''}${t.est?`<span class="badge e">${t.est}</span>`:''}</span>`:''}<span class="sub">${esc(t.place)}${t.place?' · ':''}con ${esc(t.who)}</span></div>${waLink(x.iid,msg,'Consultar')}</li>`}).join('')}</ul>`:'<p class="empty" style="padding-bottom:14px">Sin lugares disponibles.</p>'}</section>`;
-  }
-  if(!cards)cards='<p class="empty">Esta semana ya pasó. Avanzá a la próxima.</p>';
-  $('#main').innerHTML=notes()+pageH('Lugares libres',`<b style="color:var(--lime)">${pl(total,'opción','opciones')}</b> · ${weekLbl()}${S.f.cat||S.f.estilo?'':' · clases armadas y horas libres de los instructores'}`,navBtns()+'<button class="ghost" data-a="copiar">Copiar lista para WhatsApp</button>')+
-  `<div class="fl">${filters()}</div><div class="days-g">${cards}</div>`;
-}
-/* texto de WhatsApp con los lugares libres de un día (según los filtros de la grilla) */
-function dayText(ds){
-  if(ds<TODAY)return '';
-  const its=dispItems(ds);if(!its.length)return '';
-  const d=pd(ds),noI=!!S.f.inst,L=[`🎾 *Lugares libres · ${DL[wd(d)]} ${d.getDate()}/${d.getMonth()+1}*`];
-  const gs=sedes().map(x=>({id:x.id,n:x.nombre,its:[]}));const cual={id:'',n:'Cualquier sede',its:[]};
-  for(const x of its){(gs.find(g=>g.id===x.sede&&x.sede)||(x.kind==='libre'?cual:gs.find(g=>g.id===x.sede)||cual)).its.push(x)}
-  let grupos=[...gs,cual].filter(g=>g.its.length);const titulos=grupos.length>1&&!S.f.sede;
-  if(!titulos&&grupos.length>1)grupos=[{n:'',its:grupos.flatMap(g=>g.its)}];
-  const lg=n=>`${n} ${n===1?'lugar':'lugares'}`;
-  for(const g of grupos){
-    L.push('');if(titulos)L.push(`📍 *${g.n}*`);
-    const quien=x=>noI?'':instName(x.iid);
-    for(const x of g.its.filter(x=>x.kind==='cupo')){
-      const lug=x.fr&&x.ot?`${lg(x.fr)} + ${x.ot} solo ese día`:x.fr?lg(x.fr):`${lg(x.ot)} solo ese día`;
-      L.push(`${x.fr?'🟢':'🟡'} ${[x.h,x.niv?CATN[x.niv.cv-1]:'',EST[x.est]||'',lug,quien(x)].filter(Boolean).join(' · ')}`)}
-    const por={};for(const x of g.its.filter(x=>x.kind==='libre'))(por[x.iid]=por[x.iid]||[]).push(x.h);
-    for(const [iid,hs] of Object.entries(por))L.push(`🆕 ${[...hs.sort(),'Clase nueva',noI?'':instName(iid)].filter(Boolean).join(' · ')}`);
-  }
-  L.push('',`👉 Ver y consultar: ${location.href.split('#')[0]}#disponibles`);
-  return L.join('\n');
-}
-let cpdOpener=null;
-function openCpd(btn){
-  const ds=btn.dataset.cpd,d=pd(ds),t=dayText(ds);if(!t)return;cpdOpener=btn;
-  $('#cpdT').textContent=`Lugares libres · ${DL[wd(d)]} ${d.getDate()}/${d.getMonth()+1}`;
-  $('#cpdF').hidden=!(S.f.sede||S.f.inst||S.f.cat||S.f.estilo||S.f.rama);
-  $('#cpdT2').textContent=t;$('#cpd').dataset.t=t;
-  const dl=$('#cpd');try{dl.showModal()}catch(e){dl.setAttribute('open','')}
-}
-function closeCpd(){const dl=$('#cpd');try{dl.close()}catch(e){dl.removeAttribute('open')}cpdOpener?.focus?.()}
-$('#cpd').addEventListener('click',e=>{const dl=$('#cpd'),b=e.target.closest('[data-cpd2]');
-  if(e.target===dl||b?.dataset.cpd2==='x'){closeCpd();return}
-  if(b?.dataset.cpd2==='ok'){const t=dl.dataset.t;if(!t)return;
-    (navigator.clipboard?.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{closeCpd();toast('Texto copiado')},()=>toast('No se pudo copiar'))}});
-$('#cpd').addEventListener('close',()=>cpdOpener?.focus?.());
-function copyDisp(){
-  const lines=[`Horarios disponibles · ${S.cfg.academia||''}`.trim()];
-  for(let i=0;i<7;i++){const d=add(S.week,i),ds=ymd(d);if(ds<TODAY)continue;const its=dispItems(ds);if(!its.length)continue;
-    lines.push('',`*${DL[wd(d)]} ${fmtD(d)}*`);
-    for(const x of its){const t=itemText(x);lines.push(`• ${x.h} – ${t.title}${t.cat?' – '+t.cat.nombre:''}${t.est?' – '+t.est:''}${t.place?' – '+t.place:''} (${t.who})`)}}
-  lines.push('',location.href.split('#')[0]+'#disponibles');
-  navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Lista copiada'),()=>toast('No se pudo copiar'));
-}
-
-/* ---------- Alumnos (instructores y Editor) ---------- */
-function aluCount(){const m={},inc=x=>{m[x]=(m[x]||0)+1};for(const a of Object.values(S.ag)){
-  for(const c of Object.values(a.clases||{})){if(c.tipo==='esp'?(c.fecha<TODAY):(c.hasta&&c.hasta<TODAY))continue;(c.alumnos||[]).forEach(inc)}
-  for(const [k,e] of Object.entries(a.exc||{}))if(k.split('|')[1]>=TODAY)(e.extra||[]).forEach(inc)}return m}
-/* objetivo sugerido por los turnos fijos (tipo de clase de la versión anterior) */
-/* alumnos con categoría del sistema anterior: se convierten por el nombre de la categoría */
-const catDeNombre=n=>{const t=norm(n);if(/inici/.test(t))return '9';const m=t.match(/^([1-8])/);return m?m[1]:''};
-function catsViejas(){const mp=Object.fromEntries((S.cfg.categorias||[]).map(k=>[k.id,catDeNombre(k.nombre)]));const out={};
-  for(const [id,a] of Object.entries(S.alu))if(a.cat&&!cat(a.cat))out[id]=mp[a.cat]||'';return out}
-function objSugeridos(){const m={};for(const a of Object.values(S.ag))for(const c of Object.values(a.clases||{})){if(!c.estilo)continue;for(const x of c.alumnos||[]){if(!S.alu[x]||S.alu[x].obj)continue;(m[x]=m[x]||new Set()).add(c.estilo)}}
-  const out={};for(const [x,v] of Object.entries(m))if(v.size===1)out[x]=[...v][0];return out}
-/* fichas con todo el nombre en "nombre": se separa la última palabra como apellido */
-function sinApellido(){const out={};for(const [id,a] of Object.entries(S.alu))if(!String(a.apellido||'').trim()){const x=splitN(a.nombre);if(x.apellido)out[id]=x}return out}
-function legacyNames(){const s=new Set();for(const a of Object.values(S.ag)){for(const c of Object.values(a.clases||{}))for(const x of c.alumnos||[])if(!isAid(x))s.add(x);for(const e of Object.values(a.exc||{}))for(const x of [...(e.ausentes||[]),...(e.extra||[])])if(!isAid(x))s.add(x)}return [...s]}
-/* carga secuencial de datos faltantes */
-const missOf=a=>({cat:!cat(a?.cat),gen:!GEN[a?.genero],obj:!EST[a?.obj]});
-const incompleto=a=>{const m=missOf(a);return m.cat||m.gen||m.obj};
-function compQueue(first){const ids=Object.entries(S.alu).filter(([,a])=>incompleto(a)).sort(([,x],[,y])=>((cat(x.cat)?1:0)-(cat(y.cat)?1:0))||cmpAlu(x,y)).map(([id])=>id);
-  if(first&&ids.includes(first)){ids.splice(ids.indexOf(first),1);ids.unshift(first)}return ids}
-function compCard(){
-  const C=S.comp;
-  if(!C.q.length)return `<section class="card span4 comp done" id="compCard"><span class="ok-ic" aria-hidden="true">✓</span><h2>Completaste ${pl(C.saved,'alumno','alumnos')}</h2><p class="sub">Todos los alumnos tienen categoría, género y objetivo.</p><div class="acts"><button class="pri" data-a="compEnd">Volver a la lista</button></div></section>`;
-  const id=C.q[0],a=S.alu[id]||{},m=missOf(a),k=cat(a.cat);
-  const known=[!m.cat&&k?k.nombre:'',!m.gen?GEN[a.genero]:'',!m.obj?EST[a.obj]:''].filter(Boolean);
-  const pct=Math.round(C.saved/Math.max(1,C.total)*100);
-  return `<section class="card span4 comp" id="compCard" aria-label="Completar datos">
-  <div class="ch"><span class="sub">Completar datos · alumno ${Math.min(C.saved+1,C.total)} de ${C.total}</span><span class="sub">${pl(C.q.length,'pendiente','pendientes')}</span></div>
-  <div class="prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
-  <div class="cnw"><h2 class="cname">${esc(fullN(a)||'Alumno')}</h2><button type="button" class="ic pen" data-a="compName" aria-expanded="false" aria-controls="compNm" aria-label="Corregir nombre y apellido" title="Corregir nombre y apellido">✎</button></div>
-  <div class="fg cnm" id="compNm" hidden><label>Nombre<input id="cN" value="${esc(a.nombre||'')}" autocomplete="off"></label><label>Apellido<input id="cA" value="${esc(a.apellido||'')}" autocomplete="off"></label></div>${known.length?`<p class="sub">Ya cargado: ${esc(known.join(' · '))}</p>`:''}
-  ${m.cat?`<fieldset class="seg cats-f"><legend>Categoría</legend>${cats().map(c=>`<label><input type="radio" name="cc" value="${c.id}"><span class="cq" style="--c:${c.color}"></span>${c.nombre}</label>`).join('')}</fieldset>`:''}
-  ${m.gen?`<fieldset class="seg"><legend>Género</legend><label><input type="radio" name="cg" value="dama"> Dama</label><label><input type="radio" name="cg" value="caballero"> Caballero</label></fieldset>`:''}
-  ${m.obj?`<fieldset class="seg"><legend>Objetivo</legend><label><input type="radio" name="co" value="comp"> Competitivo</label><label><input type="radio" name="co" value="recr"> Recreativo</label></fieldset>`:''}
-  <div class="acts"><button class="ghost" data-a="compEnd">Salir</button><button class="linkb" data-a="compSkip">Saltear</button><span class="sp"></span><button class="pri" data-a="compSave" id="compBtn" disabled>Guardar y seguir</button></div></section>`;
-}
-function compCheck(){const c=$('#compCard');if(!c)return;const need=['cc','cg','co'].filter(n=>c.querySelector(`input[name=${n}]`));const ok=need.every(n=>c.querySelector(`input[name=${n}]:checked`));const b=$('#compBtn');if(b)b.disabled=!ok}
-function renderAlumnos(){
-  const e=S.aluEdit,a=e&&e!=='new'?S.alu[e]:null,leg=S.role==='admin'?legacyNames():[];
-  S.dirty=false;
-  const stat=(id,l,lime)=>`<section class="card stat"><span class="k${lime?' lime':''}" id="${id}">0</span><span class="sub">${l}</span></section>`;
-  $('#main').innerHTML=notes()+pageH('Alumnos','Fichas con categoría y género. Se crean solas al cargar un nombre nuevo en una clase.','<button class="pri" data-a="aluNew">+ Nuevo alumno</button>')+
-  (S.role==='admin'&&Object.keys(catsViejas()).length?`<p class="note">Hay ${pl(Object.keys(catsViejas()).length,'alumno','alumnos')} con categorías del sistema anterior. Se convierten por el nombre (por ejemplo, "Iniciación" pasa a Inicial); los que no se reconozcan quedan sin categoría. <button class="linkb" data-a="catMig">Convertir categorías</button></p>`:'')+
-  (S.role==='admin'&&Object.keys(objSugeridos()).length?`<p class="note">Podemos completar el objetivo de ${pl(Object.keys(objSugeridos()).length,'alumno','alumnos')} según el tipo de clase que tenían sus turnos. Quienes estaban en turnos de los dos tipos quedan para cargar a mano. <button class="linkb" data-a="objMig">Completar objetivos</button></p>`:'')+
-  (S.role==='admin'&&Object.keys(sinApellido()).length?(()=>{const sa=sinApellido(),ej=Object.entries(sa).sort(([,x],[,y])=>x.apellido.localeCompare(y.apellido,'es'))[0][1];return `<p class="note">Hay ${pl(Object.keys(sa).length,'alumno','alumnos')} con nombre y apellido juntos. Se pueden separar solos: la última palabra pasa a ser el apellido (por ejemplo, "${esc(ej.nombre)}" y "${esc(ej.apellido)}"). Los casos con dos apellidos o nombres compuestos se corrigen después con Editar. <button class="linkb" data-a="apeMig">Separar apellidos</button></p>`})():'')+
-  (leg.length?`<p class="note">Hay ${pl(leg.length,'nombre cargado','nombres cargados')} en clases que todavía no ${leg.length===1?'tiene':'tienen'} ficha (${esc(leg.slice(0,4).join(', '))}${leg.length>4?'…':''}). <button class="linkb" data-a="migrar">Crear sus fichas</button></p>`:'')+
-  `<div class="bento">${stat('stT','alumnos')}${stat('stD','damas')}${stat('stC','caballeros')}<section class="card stat" id="stSBox"></section>
-  ${S.comp?compCard():e?`<section class="card span4" id="aluForm"><h2>${a?'Editar alumno':'Nuevo alumno'}</h2>
-    <div class="fg"><label>Nombre<input id="uN" value="${esc(a?.nombre||'')}" autocomplete="off"></label><label>Apellido<input id="uA" value="${esc(a?.apellido||'')}" autocomplete="off"></label>
-    <label>WhatsApp (opcional)<input id="uT" type="tel" inputmode="tel" value="${esc(a?.telefono||'')}" placeholder="11 2345-6789" autocomplete="off"><span class="hint">Con código de área, sin 0 ni 15. Lo ven solo los instructores.</span></label>
-    <label>Categoría<select id="uC">${opt('','Sin categoría',a?.cat||'')}${cats().map(k=>opt(k.id,k.nombre,a?.cat||'')).join('')}</select></label>
-    <fieldset class="seg"><legend>Género</legend><label><input type="radio" name="ug" value="dama"${a?.genero==='dama'?' checked':''}> Dama</label><label><input type="radio" name="ug" value="caballero"${a?.genero==='caballero'?' checked':''}> Caballero</label></fieldset>
-    <fieldset class="seg"><legend>Objetivo</legend><label><input type="radio" name="uo" value="comp"${a?.obj==='comp'?' checked':''}> Competitivo</label><label><input type="radio" name="uo" value="recr"${a?.obj==='recr'?' checked':''}> Recreativo</label></fieldset></div>
-    <div class="acts">${a?`<button class="dang" data-a="aluDel">${S.aluDel===e?'¿Seguro? Tocá de nuevo':'Eliminar'}</button>`:''}<span class="sp"></span><button class="ghost" data-a="aluCancel">Cancelar</button><button class="pri" data-a="aluSave">Guardar</button></div></section>`:S.aluVer&&S.alu[S.aluVer]?aluVerCard(S.aluVer):''}
-  <section class="card span4"><div class="fl" style="margin:0"><label style="flex:2 1 260px">Buscar<input id="aq" value="${esc(S.aq)}" placeholder="Nombre o apellido" autocomplete="off"></label>
-  <label>Categoría<select data-af="cat">${opt('','Todas',S.af.cat)}${cats().map(k=>opt(k.id,k.nombre,S.af.cat)).join('')}${opt('-','Sin categoría',S.af.cat)}</select></label>
-  <label>Género<select data-af="gen">${opt('','Todos',S.af.gen)}${opt('dama','Damas',S.af.gen)}${opt('caballero','Caballeros',S.af.gen)}${opt('-','Sin cargar',S.af.gen)}</select></label>
-  <label>Objetivo<select data-af="obj">${opt('','Todos',S.af.obj)}${opt('comp','Competitivo',S.af.obj)}${opt('recr','Recreativo',S.af.obj)}${opt('-','Sin cargar',S.af.obj)}</select></label>
-  <label class="osel">Ordenar por<select data-as>${[['nom','Apellido (A → Z)'],['cat','Categoría (1ra primero)'],['gen','Género (damas primero)'],['obj','Objetivo (competitivo primero)'],['cla','Clases (más clases primero)']].map(([v,t])=>opt(v,t,S.as.col)).join('')}</select></label><button class="ghost inv" data-a="aluInv" aria-label="Invertir el orden" title="Invertir el orden" aria-pressed="${S.as.dir===-1}">⇅</button></div>
-  <p class="sub" id="aluSum"></p>
-  <div class="scroll"><table class="tbl stack"><thead><tr id="aluHead">${aluHead()}</tr></thead><tbody id="aluBody"></tbody></table></div></section></div>`;
-  fillAlu();
-  if(e)setTimeout(()=>$('#uN')?.focus(),20);
-}
-/* panel con las clases de un alumno (staff) */
-function aluVerCard(id){
-  const a=S.alu[id],k=cat(a.cat),T=pd(TODAY);
-  const fixed=[];
-  for(const [iid,g] of Object.entries(S.ag))for(const c of Object.values(g.clases||{}))
-    if(c.tipo!=='esp'&&(c.alumnos||[]).includes(id)&&(!c.hasta||c.hasta>=TODAY))fixed.push({iid,c});
-  fixed.sort((x,y)=>x.c.dia-y.c.dia||String(x.c.hora).localeCompare(String(y.c.hora)));
-  /* próximas 4 semanas, más las esporádicas cargadas para más adelante */
-  const fut=new Set();for(let i=0;i<28;i++)fut.add(ymd(add(T,i)));
-  for(const g of Object.values(S.ag)){
-    for(const [kx,e] of Object.entries(g.exc||{})){const ds=kx.split('|')[1];if(ds>=TODAY&&(e.extra||[]).includes(id))fut.add(ds)}
-    for(const c of Object.values(g.clases||{}))if(c.tipo==='esp'&&c.fecha>=TODAY&&(c.alumnos||[]).includes(id))fut.add(c.fecha)}
-  const byT=(x,y)=>x.ds.localeCompare(y.ds)||String(x.hora).localeCompare(String(y.hora));
-  const prox=[];for(const ds of fut)for(const o of occ(ds))if(o.al.includes(id)||o.aus.includes(id))prox.push(o);prox.sort(byT);
-  const falt=[];for(let i=1;i<=28;i++){const ds=ymd(add(T,-i));for(const o of occ(ds))if(o.aus.includes(id)&&!o.canc)falt.push(o)}falt.sort((x,y)=>byT(y,x));
-  const when=o=>{const d=pd(o.ds);return `<span class="hh">${esc(o.hora)}<br><span class="sub">${DN[wd(d)]} ${d.getDate()}/${d.getMonth()+1}</span></span>`};
-  const repDe=o=>{const r=o.ex?.reemp||{};const ab=r[id];const rr=Object.keys(r).find(x=>r[x]===id);return {ab,rr}};
-  const row=(o,st)=>`<li class="it">${when(o)}<div class="ii"><b>${esc(placeOf(o.c)||'Clase')}${st}</b><span class="sub">con ${esc(instName(o.iid))}</span></div>${canEdit(o.iid)?`<button class="ghost" data-a="aluAbrir" data-i="${esc(o.iid)}" data-c="${esc(o.cid)}" data-d="${esc(o.ds)}" title="Abrir la clase del ${esc(fmtLong(o.ds))}">Abrir</button>`:''}</li>`;
-  const stOf=o=>{const {ab,rr}=repDe(o);
-    if(o.canc)return '<span class="st no">Cancelada</span>';
-    if(o.aus.includes(id))return `<span class="st au">Falta</span>${rr?`<span class="sub"> · reemplazo: ${esc(nameOf(rr))}</span>`:''}`;
-    if(ab)return `<span class="st rc">Reemplazo</span><span class="sub"> · de ${esc(nameOf(ab))}</span>`;
-    if(o.extra.includes(id))return '<span class="st rc">Esporádico</span>';
-    return '<span class="st ok">Fijo</span>'};
-  const info=[k?k.nombre:'Sin categoría',GEN[a.genero]||'',EST[a.obj]||'',a.telefono?'WhatsApp '+a.telefono:'Sin teléfono'].filter(Boolean).join(' · ');
-  return `<section class="card span4" id="aluVer" aria-label="Clases de ${esc(fullN(a))}">
-  <div class="av-h"><div><h2>${esc(fullN(a)||'Alumno')}</h2><p class="sub">${esc(info)}</p></div>
-  <div class="acts">${waAlu(id,'wa','WhatsApp')}<button class="ghost" data-a="aluEdit" data-id="${esc(id)}">Editar</button><button class="ghost" data-a="aluVerX">Cerrar</button></div></div>
-  <div class="av-g">
-  <div><h3>Turnos fijos</h3><p class="sub">${pl(fixed.length,'turno','turnos')}${(()=>{const n=(aluCount()[id]||0)-fixed.length;return n>0?` · además, ${pl(n,'clase suelta','clases sueltas')} (esporádico o reemplazo)`:''})()}</p>${fixed.length?`<ul class="fixed">${fixed.map(({iid,c})=>`<li><b>${DL[+c.dia]} ${esc(c.hora)}</b><span>${esc(placeOf(c))}</span><span class="sub">con ${esc(instName(iid))}${c.desde>TODAY?' · desde el '+esc(fmtLong(c.desde)):''}${c.hasta?' · hasta el '+esc(fmtLong(c.hasta)):''}</span></li>`).join('')}</ul>`:'<p class="empty">No tiene turnos fijos.</p>'}</div>
-  <div><h3>Próximas clases</h3><p class="sub">Las próximas 4 semanas</p>${prox.length?`<ul class="dl">${prox.map(o=>row(o,stOf(o))).join('')}</ul>`:'<p class="empty">No tiene clases en las próximas 4 semanas.</p>'}</div>
-  <div><h3>Faltas recientes</h3><p class="sub">Las últimas 4 semanas</p>${falt.length?`<ul class="dl">${falt.map(o=>row(o,stOf(o))).join('')}</ul>`:'<p class="empty">No faltó en las últimas 4 semanas.</p>'}</div>
-  </div></section>`;
-}
-const miss=id=>`<button class="miss" data-a="compStart" data-id="${esc(id)}" title="Completar los datos de este alumno">Sin cargar ›</button>`;
-function fillAlu(){
-  const body=$('#aluBody');if(!body)return;
-  const all=Object.values(S.alu),setK=(id,v)=>{const el=$('#'+id);if(el)el.textContent=v};
-  setK('stT',all.length);setK('stD',all.filter(a=>a.genero==='dama').length);setK('stC',all.filter(a=>a.genero==='caballero').length);const nInc=all.filter(incompleto).length,sb=$('#stSBox');
-  if(sb)sb.innerHTML=nInc?`<span class="k lime">${nInc}</span><span class="sub">datos sin cargar</span>${S.comp?'':'<button class="linkb cta" data-a="compStart">Completar →</button>'}`:`<span class="k lime ok-k">✓ Todo completo</span><span class="sub">todos los alumnos tienen sus datos</span>`;
-  const q=norm(S.aq).split(' ').filter(Boolean),cnt=aluCount();
-  const list=Object.entries(S.alu).filter(([,a])=>{const n=norm(fullN(a));
-    return q.every(w=>n.includes(w))&&(!S.af.cat||(S.af.cat==='-'?!cat(a.cat):a.cat===S.af.cat))&&(!S.af.gen||(S.af.gen==='-'?!GEN[a.genero]:a.genero===S.af.gen))&&(!S.af.obj||(S.af.obj==='-'?!EST[a.obj]:a.obj===S.af.obj))})
-    .sort((x,y)=>aluSort(x,y,cnt));
-  const th=$('#aluHead');if(th)th.innerHTML=aluHead();const ib=$('.inv[data-a=aluInv]');if(ib){ib.setAttribute('aria-pressed',S.as.dir===-1);const sl=$('select[data-as]');if(sl)sl.value=S.as.col}
-  const d=list.filter(([,a])=>a.genero==='dama').length,c=list.filter(([,a])=>a.genero==='caballero').length;
-  $('#aluSum').textContent=`${pl(list.length,'alumno','alumnos')} en la lista · ${pl(d,'dama','damas')} · ${pl(c,'caballero','caballeros')}`;
-  body.innerHTML=list.length?list.map(([id,a])=>{const k=cat(a.cat);return `<tr><td data-l="Nombre"><b>${esc(fullN(a))}</b></td><td data-l="Categoría">${k?`<span class="badge" style="--c:${okColor(k.color)}">${esc(k.nombre)}</span>`:miss(id)}</td><td data-l="Género">${GEN[a.genero]||miss(id)}</td><td data-l="Objetivo">${EST[a.obj]?`<span class="ob ${a.obj}">${EST[a.obj]}</span>`:miss(id)}</td><td data-l="Clases" class="num"><button class="cnt" data-a="aluVer" data-id="${esc(id)}" aria-label="Ver las clases de ${esc(fullN(a))}" title="Ver sus clases">${cnt[id]||0}</button></td><td data-l=""><button class="ghost" data-a="aluEdit" data-id="${esc(id)}">Editar</button></td></tr>`}).join('')
-    :`<tr><td colspan="6" class="muted">${Object.keys(S.alu).length?'Ningún alumno coincide con la búsqueda.':'Todavía no hay alumnos. Se crean solos al cargarlos en una clase, o con "+ Nuevo alumno".'}</td></tr>`;
-}
-function migrar(){
-  const R=resolver(''),jobs=[];
-  for(const [id,a] of Object.entries(S.ag)){
-    const x=clone({clases:a.clases,exc:a.exc});let ch=false;
-    for(const c of Object.values(x.clases||{})){const R2=null;const m=(c.alumnos||[]).map(n=>{if(isAid(n))return n;ch=true;return R.get(n)});c.alumnos=[...new Set(m.filter(Boolean))];void R2}
-    for(const e of Object.values(x.exc||{})){for(const k of ['ausentes','extra'])if(e[k])e[k]=e[k].map(n=>{if(isAid(n))return n;ch=true;return R.get(n)}).filter(Boolean)}
-    if(ch)jobs.push([id,x]);
-  }
-  commit(b=>{for(const [id,p] of R.creates)aluOps(b,id,p);for(const [id,x] of jobs)agendaOps(b,id,x)},`${pl(R.creates.length,'ficha creada','fichas creadas')}. Completá el género de cada uno.`).catch(()=>{});
-}
-
 /* ---------- Ajustes (solo Editor) ---------- */
 const hourOpts=(sel,from,to)=>{let h='';for(let i=from;i<=to;i++)h+=opt(i,pad(i)+':00',sel);return h};
 const halfOpts=(sel,from,to)=>{let h='';for(let i=from*2;i<=to*2;i++)h+=opt(i/2,mh(i*30),sel);return h};
@@ -644,13 +398,13 @@ const act={
   copiar:copyDisp,exportar,importar,migrar,
   catMig(){const cv=catsViejas(),ids=Object.keys(cv);if(!ids.length)return;
     const chunks=[];for(let i=0;i<ids.length;i+=200)chunks.push(ids.slice(i,i+200));
-    (async()=>{try{for(const ch of chunks)await commit(b=>{for(const id of ch)aluOps(b,id,{...S.alu[id],cat:cv[id]})});const sin=ids.filter(i=>!cv[i]).length;toast(`Categorías convertidas en ${pl(ids.length,'alumno','alumnos')}${sin?` · ${sin} sin reconocer`:''}`);renderAlumnos()}catch(e){}})()},
+    (async()=>{try{for(const ch of chunks)await commit(b=>{for(const id of ch)aluOps(b,id,{...S.alu[id],cat:cv[id]})});const sin=ids.filter(i=>!cv[i]).length;toast(`Categorías convertidas en ${pl(ids.length,'alumno','alumnos')}${sin?` · ${sin} sin reconocer`:''}`);dibujarAlumnos()}catch(e){}})()},
   apeMig(){const sa=sinApellido(),ids=Object.keys(sa);if(!ids.length)return;
     const chunks=[];for(let i=0;i<ids.length;i+=200)chunks.push(ids.slice(i,i+200));
-    (async()=>{try{for(const ch of chunks)await commit(b=>{for(const id of ch)aluOps(b,id,{...S.alu[id],...sa[id]})});toast(`Apellido separado en ${pl(ids.length,'alumno','alumnos')}`);renderAlumnos()}catch(e){}})()},
+    (async()=>{try{for(const ch of chunks)await commit(b=>{for(const id of ch)aluOps(b,id,{...S.alu[id],...sa[id]})});toast(`Apellido separado en ${pl(ids.length,'alumno','alumnos')}`);dibujarAlumnos()}catch(e){}})()},
   objMig(){const sg=objSugeridos(),ids=Object.keys(sg);if(!ids.length)return;
     const chunks=[];for(let i=0;i<ids.length;i+=200)chunks.push(ids.slice(i,i+200));
-    (async()=>{try{for(const ch of chunks)await commit(b=>{for(const id of ch)aluOps(b,id,{...S.alu[id],obj:sg[id]})});toast(`Objetivo completado en ${pl(ids.length,'alumno','alumnos')}`);renderAlumnos()}catch(e){}})()},
+    (async()=>{try{for(const ch of chunks)await commit(b=>{for(const id of ch)aluOps(b,id,{...S.alu[id],obj:sg[id]})});toast(`Objetivo completado en ${pl(ids.length,'alumno','alumnos')}`);dibujarAlumnos()}catch(e){}})()},
   cambiar(){abrirBienvenida(S.authed?'rol':'buscar')},
   porque(b){openPol(b.dataset.d,b.dataset.h,b.dataset.i)},
   saveCanc(){const c=clone(S.cfg);c.cancel=$('#cH').value;c.politica=$('#cP').value.trim();saveCfg(c)},
@@ -685,9 +439,9 @@ const act={
     if(S.frE){toast('Terminá de editar la franja abierta (Listo o Cancelar)');return}
     const p={nombre:String(P.nombre||'').trim()||'Instructor',telefono:String(P.tel||'').trim(),franjas:P.fr.slice().sort((x,y)=>x.dia-y.dia||x.desde-y.desde)};
     commit(b=>{b.set(ref('instructores',id),p);if(old!==em){if(old)b.delete(ref('staff',old));if(em)b.set(ref('staff',em),{instId:id})}},'Cambios guardados').then(()=>{S.dirty=false;renderInstCard()}).catch(()=>{})},
-  compStart(b){const q=compQueue(b?.dataset?.id);if(!q.length)return;S.comp={q,saved:0,total:q.length};S.aluEdit=null;S.aluVer=null;renderAlumnos();$('#compCard')?.scrollIntoView({behavior:'smooth',block:'start'})},
-  compSkip(){const C=S.comp;if(!C||C.q.length<2){toast('Es el único que falta');return}C.q.push(C.q.shift());renderAlumnos()},
-  compEnd(){S.comp=null;renderAlumnos()},
+  compStart(b){const q=compQueue(b?.dataset?.id);if(!q.length)return;S.comp={q,saved:0,total:q.length};S.aluEdit=null;S.aluVer=null;dibujarAlumnos();$('#compCard')?.scrollIntoView({behavior:'smooth',block:'start'})},
+  compSkip(){const C=S.comp;if(!C||C.q.length<2){toast('Es el único que falta');return}C.q.push(C.q.shift());dibujarAlumnos()},
+  compEnd(){S.comp=null;dibujarAlumnos()},
   compName(b){const box=$('#compNm');if(!box)return;box.hidden=!box.hidden;b.setAttribute('aria-expanded',String(!box.hidden));if(!box.hidden)$('#cN')?.focus()},
   compSave(){const C=S.comp,c=$('#compCard');if(!C||!c)return;const id=C.q[0],a=S.alu[id];if(!a)return;
     const v=n=>c.querySelector(`input[name=${n}]:checked`)?.value;
@@ -698,23 +452,23 @@ const act={
       p.nombre=nm;p.apellido=ap}
     if(incompleto(p)){toast('Completá todos los datos');return}
     const btn=$('#compBtn');if(btn)btn.disabled=true;
-    commit(b=>aluOps(b,id,p)).then(()=>{C.saved++;C.q.shift();C.q=C.q.filter(x=>S.alu[x]&&incompleto(S.alu[x]));renderAlumnos();$('#compCard')?.scrollIntoView({block:'nearest'})}).catch(()=>{compCheck()})},
-  aluVer(b){S.comp=null;S.aluEdit=null;S.aluDel=null;S.aluVer=b.dataset.id;renderAlumnos();$('#aluVer')?.scrollIntoView({behavior:'smooth',block:'start'})},
+    commit(b=>aluOps(b,id,p)).then(()=>{C.saved++;C.q.shift();C.q=C.q.filter(x=>S.alu[x]&&incompleto(S.alu[x]));dibujarAlumnos();$('#compCard')?.scrollIntoView({block:'nearest'})}).catch(()=>{compCheck()})},
+  aluVer(b){S.comp=null;S.aluEdit=null;S.aluDel=null;S.aluVer=b.dataset.id;dibujarAlumnos();$('#aluVer')?.scrollIntoView({behavior:'smooth',block:'start'})},
   aluSort(b){const c=b.dataset.c;S.as=S.as.col===c?{col:c,dir:-S.as.dir}:{col:c,dir:1};fillAlu();$('#aluHead [data-c='+c+']')?.focus()},
   aluInv(){S.as={col:S.as.col,dir:-S.as.dir};fillAlu()},
-  aluVerX(){S.aluVer=null;renderAlumnos()},
-  aluAbrir(b){if(!S.ag[b.dataset.i]?.clases?.[b.dataset.c]){toast('Esa clase ya no existe');renderAlumnos();return}openClase({iid:b.dataset.i,cid:b.dataset.c,ds:b.dataset.d})},
-  aluNew(){S.comp=null;S.aluVer=null;S.aluEdit='new';S.aluDel=null;renderAlumnos()},
-  aluEdit(b){S.comp=null;S.aluVer=null;S.aluEdit=b.dataset.id;S.aluDel=null;renderAlumnos();$('#aluForm')?.scrollIntoView({behavior:'smooth',block:'start'})},
-  aluCancel(){S.aluEdit=null;S.aluDel=null;renderAlumnos()},
+  aluVerX(){S.aluVer=null;dibujarAlumnos()},
+  aluAbrir(b){if(!S.ag[b.dataset.i]?.clases?.[b.dataset.c]){toast('Esa clase ya no existe');dibujarAlumnos();return}openClase({iid:b.dataset.i,cid:b.dataset.c,ds:b.dataset.d})},
+  aluNew(){S.comp=null;S.aluVer=null;S.aluEdit='new';S.aluDel=null;dibujarAlumnos()},
+  aluEdit(b){S.comp=null;S.aluVer=null;S.aluEdit=b.dataset.id;S.aluDel=null;dibujarAlumnos();$('#aluForm')?.scrollIntoView({behavior:'smooth',block:'start'})},
+  aluCancel(){S.aluEdit=null;S.aluDel=null;dibujarAlumnos()},
   aluSave(){const nm=$('#uN').value.trim().replace(/\s+/g,' '),ap=$('#uA').value.trim().replace(/\s+/g,' ');if(!nm){toast('Escribí el nombre');return}
     const id=S.aluEdit==='new'?gid('a-'):S.aluEdit;
     const dup=Object.entries(S.alu).find(([k,a])=>k!==id&&norm(fullN(a))===norm(nm+' '+ap));if(dup){toast('Ya existe un alumno con ese nombre');return}
     const p={nombre:nm,apellido:ap,telefono:$('#uT').value.trim(),cat:$('#uC').value,genero:document.querySelector('input[name=ug]:checked')?.value||'',obj:document.querySelector('input[name=uo]:checked')?.value||''};
-    commit(b=>aluOps(b,id,p),'Alumno guardado').then(()=>{S.aluEdit=null;renderAlumnos()}).catch(()=>{})},
+    commit(b=>aluOps(b,id,p),'Alumno guardado').then(()=>{S.aluEdit=null;dibujarAlumnos()}).catch(()=>{})},
   aluDel(){const id=S.aluEdit,n=aluCount()[id]||0;if(n){toast(`Está anotado en ${pl(n,'clase','clases')}. Quitalo de ${n===1?'esa clase':'esas clases'} primero.`);return}
-    if(S.aluDel!==id){S.aluDel=id;renderAlumnos();return}
-    commit(b=>{b.delete(ref('alumnos',id));b.delete(ref('alumnosPub',id))},'Alumno eliminado').then(()=>{S.aluEdit=null;S.aluDel=null;renderAlumnos()}).catch(()=>{})}
+    if(S.aluDel!==id){S.aluDel=id;dibujarAlumnos();return}
+    commit(b=>{b.delete(ref('alumnos',id));b.delete(ref('alumnosPub',id))},'Alumno eliminado').then(()=>{S.aluEdit=null;S.aluDel=null;dibujarAlumnos()}).catch(()=>{})}
 };
 
 /* ---------- render & events ---------- */
@@ -774,8 +528,8 @@ function render(){
   const lg=$('#login');lg.hidden=S.authed||S.setup;lg.textContent=meId()?'Cambiar':'Ingresar';
   $('#logout').hidden=!S.authed;
   renderPie();
-  if(S.tab==='mis')dibujarMisHorarios();else if(S.tab==='semana')renderSemana();else if(S.tab==='disponibles')renderDisp();
-  else if(S.tab==='alumnos')renderAlumnos();else if(S.tab==='perfil')dibujarPerfil();else renderAjustes();
+  if(S.tab==='mis')dibujarMisHorarios();else if(S.tab==='semana')renderSemana();else if(S.tab==='disponibles')dibujarDisponibles();
+  else if(S.tab==='alumnos')dibujarAlumnos();else if(S.tab==='perfil')dibujarPerfil();else renderAjustes();
 }
 function refresh(){
   refrescarBusqueda();

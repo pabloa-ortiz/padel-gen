@@ -41,6 +41,11 @@ Cada pase de Editor e Instructor hace dos chequeos más: si `index.html` importa
 - **Huella:** idéntica a `huella-1.2.0.json` (12 escrituras). Probado: cambiando en `aluOps` el campo `telefono` por `telef0no` la comparación da FAIL; poniendo un `import` del SDK en `index.html` da FAIL el chequeo 1.
 - **Capturas:** las 21 son iguales byte a byte a las de la etapa 3 (una captura, `pc-reducir-mov-Alumno-mis`, salió distinta en una corrida suelta por una animación; repetida, igual).
 
+## Chequeos de las vistas Disponibles y Alumnos (etapa 5b)
+- **En la regresión:** cada pase de Editor e Instructor hace dos chequeos más (E5b): (1) si `index.html` importa `js/vistas/disponibles.js` y `js/vistas/alumnos.js`, que ambos se sirvan como JavaScript, exporten su función de dibujo (`dibujarDisponibles`, `dibujarAlumnos`, `dayText`, `openCpd`, `copyDisp`, `fillAlu`, `aluVerCard`, `compQueue`, `migrar`; y `filters`, `insts`, `resolver`, `waAlu` en `js/comunes.js`) y que `index.html` ya no defina esas funciones; (2) que `dispItems` ordene por hora, `dayText` arme el texto de WhatsApp del jueves 3, y `incompleto`, `aluCount` y `resolver` anden. Con la etapa 5b la regresión da **331 chequeos OK** (con `--huella-comparar`).
+- **Probado que fallan:** cambiando el orden de `dispItems` da FAIL el chequeo 2 en los 9 pases; quitando el `export` de `compQueue`, o volviendo a definir `dayText` en `index.html`, la app deja de cargar y dan FAIL decenas de chequeos.
+- **Huella y capturas:** huella idéntica a `huella-1.2.0.json` (12 escrituras) y las 21 capturas iguales byte a byte a las de `main`.
+
 ## Regla de trabajo
 1. En cada hilo de código: se escriben pruebas detalladas del cambio nuevo (como `t7.js`) y se corre `regresion.js`. No se vuelven a correr los `t2` a `t7` de los cambios anteriores.
 2. Al terminar el cambio, se le suman uno o dos chequeos cortos a `regresion.js`.

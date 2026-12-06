@@ -78,6 +78,19 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} E5a las vistas viven en js/vistas/ y exportan su función de dibujo (index.html ya no las define)`,!e5.usa||(e5.defsEnIndex.length===0&&e5.exp===0&&!e5.err),e5);
  ok(`${tag} E5a js/comunes.js arma el título de página y TODAY es una fecha`,!e5.usa||(/<h1>Hola<\/h1>/.test(e5.pageH)&&/class="sub">sub</.test(e5.pageH)&&e5.placeOf===''&&e5.hoy),e5);
 
+ // E5b Disponibles y Alumnos viven en js/vistas/ (disponibles.js y alumnos.js); index.html ya no define sus funciones
+ const e5b=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/vistas/disponibles.js')&&x.textContent.includes('js/vistas/alumnos.js'));if(!imp)return{usa:false};
+  try{const V='?v=1.3.0',html=await (await fetch('/index.html')).text(),mime={};for(const f of ['disponibles','alumnos'])mime[f]=(await fetch('/js/vistas/'+f+'.js'+V)).headers.get('content-type');
+   const d=await import('/js/vistas/disponibles.js'+V),a=await import('/js/vistas/alumnos.js'+V),c=await import('/js/comunes.js'+V);
+   const its=d.dispItems('2026-12-03'),txt=d.dayText('2026-12-03'),cnt=a.aluCount();
+   return{usa:true,mime,defsEnIndex:['renderDisp','renderAlumnos','dispItems','itemText','dayText','openCpd','copyDisp','fillAlu','aluVerCard','compCard','compQueue','aluCount','migrar'].filter(k=>new RegExp('function '+k+'\b').test(html)),
+    exp:[typeof d.dibujarDisponibles,typeof d.dayText,typeof d.openCpd,typeof d.copyDisp,typeof a.dibujarAlumnos,typeof a.fillAlu,typeof a.aluVerCard,typeof a.compQueue,typeof a.migrar,typeof c.filters,typeof c.insts,typeof c.resolver,typeof c.waAlu].filter(x=>x!=='function').length,
+    items:its.length,ordenado:its.every((x,i)=>!i||its[i-1].h<=x.h),kinds:[...new Set(its.map(x=>x.kind))].sort().join(),txt:txt.split(String.fromCharCode(10))[0],pasado:d.dayText('2020-01-01'),
+    inc:[a.incompleto({}),a.incompleto({cat:'3',genero:'dama',obj:'comp'})],cnt:typeof cnt,cnt1:Object.values(cnt).some(n=>n>0),
+    res:(()=>{const R=c.resolver('3');const id=R.get('Zoe Nueva');return{creates:R.creates.length,nom:R.creates[0]?.[1]?.nombre,ape:R.creates[0]?.[1]?.apellido,igual:R.get('zoe nueva')===id}})(),split:c.splitN('Ana María Pérez')}}catch(e){return{usa:true,err:String(e)}}});
+ ok(`${tag} E5b Disponibles y Alumnos viven en js/vistas/ (MIME de JavaScript, exportan su función de dibujo, index.html ya no las define)`,!e5b.usa||(!e5b.err&&e5b.exp===0&&e5b.defsEnIndex.length===0&&Object.values(e5b.mime).every(m=>/javascript/.test(m))),e5b);
+ ok(`${tag} E5b dispItems ordena por hora y dayText arma el texto de WhatsApp; incompleto, aluCount y resolver andan`,!e5b.usa||(e5b.items>0&&e5b.ordenado&&e5b.txt==='🎾 *Lugares libres · Jueves 3/12*'&&e5b.pasado===''&&e5b.inc[0]===true&&e5b.inc[1]===false&&e5b.cnt==='object'&&e5b.cnt1&&e5b.res.creates===1&&e5b.res.nom==='Zoe'&&e5b.res.ape==='Nueva'&&e5b.res.igual&&e5b.split.apellido==='Pérez'),e5b);
+
  await go(p,'#semana');
  ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
  // 1.2 C1 barra de navegación
