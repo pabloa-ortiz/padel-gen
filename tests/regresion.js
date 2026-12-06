@@ -40,6 +40,10 @@ async function staff(p,errs,tag,cel,rol){
  const tabs=await p.evaluate(()=>[...document.querySelectorAll('[data-tab]')].filter(a=>!a.hidden).map(a=>a.dataset.tab));
  const want=rol==='Editor'?['semana','disponibles','alumnos','ajustes']:['semana','disponibles','alumnos','perfil'];
  ok(`${tag} pestañas`,want.every(t=>tabs.includes(t))&&(rol==='Editor'?!tabs.includes('perfil'):!tabs.includes('ajustes')),tabs);
+ // E1 estilos: hay reglas CSS aplicadas (inline o en css/estilos.css) y las variables de color de la marca llegaron
+ const est=await p.evaluate(()=>{const cs=getComputedStyle(document.body),rs=[...document.styleSheets].reduce((n,h)=>{try{return n+h.cssRules.length}catch{return n}},0),l=document.querySelector('link[href*="css/estilos.css"]');return{bg:cs.backgroundColor,lime:getComputedStyle(document.documentElement).getPropertyValue('--lime').trim(),reglas:rs,enlace:l?!!l.sheet:null}});
+ ok(`${tag} E1 estilos aplicados (fondo, --lime, reglas)`,est.bg==='rgb(24, 24, 24)'&&est.lime==='#bdf500'&&est.reglas>300,est);
+ ok(`${tag} E1 si index.html enlaza css/estilos.css, la hoja cargó`,est.enlace!==false,est);
 
  await go(p,'#semana');
  ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
