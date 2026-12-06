@@ -26,6 +26,9 @@ La huella es la lista de lo que la app guardó en Firebase (operación + ruta + 
 - Para que sea comparable, el script fija `Math.random` (los ids nuevos salen siempre iguales) y el reloj. Además normaliza cualquier texto con fecha y hora actual (ISO con hora) como `<fecha-hora>`; en la 1.2.0 no hay ninguno.
 - Si un cambio de código **debe** cambiar lo que se guarda (no debería en la reestructura), se vuelve a generar la huella y se avisa a Pablo.
 
+## Chequeos de estilos (etapa 1)
+Cada pase de Editor e Instructor comprueba que los estilos llegaron: fondo `rgb(24, 24, 24)`, variable `--lime` = `#bdf500`, más de 300 reglas CSS cargadas y, si `index.html` enlaza `css/estilos.css`, que esa hoja haya cargado. Si falta el archivo CSS o el enlace está mal, da FAIL (probado: sin `css/estilos.css` da 9 FAIL). Con la etapa 1 la regresión da 241 chequeos OK.
+
 ## Regla de trabajo
 1. En cada hilo de código: se escriben pruebas detalladas del cambio nuevo (como `t7.js`) y se corre `regresion.js`. No se vuelven a correr los `t2` a `t7` de los cambios anteriores.
 2. Al terminar el cambio, se le suman uno o dos chequeos cortos a `regresion.js`.
