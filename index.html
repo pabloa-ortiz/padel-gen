@@ -41,29 +41,22 @@ import { $, esc, DN, DL, pad, ymd, pd, add, wd, monday, gid, clone, fmtD, fmtLon
 import { APP_VERSION, NOVEDADES } from './js/version.js?v=1.3.0';
 import { DISP_MIN, EST, GEN, objAlu, objOf, cupoOf, isAid, sedes, CATN, CDEF, cats, sede, cancha, capOf, ocupadas, cat, evAlu, evOf, nivelOf, dispOf, dispTxt, dispOcc, nivV, nivLbl, nivCat, hours, DUR, hm, mh, solapa, slots, frT, isStaff, isDual, canEdit, canCreate, frCubre, permitido, cubierta, cancRule, cancLbl, POL_DEF, polTxt, cancLim, minsTo, cancOk, occ, pass } from './js/reglas.js?v=1.3.0';
 import { S, LS, LSK, DEF } from './js/estado.js?v=1.3.0';
+import { TODAY, instName, SPAL, sedeCol, frLbl, frChips, fullN, cmpAlu, nameOf, meId, toast, navBtns, weekLbl, pageH, notes, placeOf, offBtn, waLink } from './js/comunes.js?v=1.3.0';
+import { dibujarBienvenida, abrirBienvenida, cerrarBienvenida, iniciarBienvenida, bienvenidaAbierta, refrescarBusqueda } from './js/vistas/bienvenida.js?v=1.3.0';
+import { dibujarMisHorarios } from './js/vistas/mis-horarios.js?v=1.3.0';
+import { dibujarPerfil } from './js/vistas/perfil.js?v=1.3.0';
 
 
-const TODAY=ymd(new Date());
 
-let D=null,W={step:'rol'};
-const dlg=$('#dlg'),F=$('#df'),wel=$('#wel');
+let D=null;
+const dlg=$('#dlg'),F=$('#df');
 
 /* ---------- helpers ---------- */
 const PAL=['#d4d4d4','#9bc53d','#fde74c','#fa7921','#e55934','#ff8fa3','#c77dff','#5bc0eb','#2ec4b6','#bdf500'];
 const fmtN=v=>v.toLocaleString('es-AR',{maximumFractionDigits:2});
-const instName=id=>S.ag[id]?.nombre||'Instructor';
 const insts=()=>Object.entries(S.ag).sort((a,b)=>String(a[1].nombre||'').localeCompare(String(b[1].nombre||'')));
 const MODOK='padelGen.modo';
-const SPAL=['#97C459','#85B7EB','#F0997B','#AFA9EC','#5DCAA5','#ED93B1','#FAC775'];
-const sedeCol=sid=>{const i=sedes().findIndex(x=>x.id===sid);return i<0?'#B4B2A9':SPAL[i%SPAL.length]};
-const frLbl=z=>`${frT(z.desde)}–${frT(z.hasta)} · ${sede(z.sede)?.nombre||'Cualquier sede'}`;
-function frChips(frs,dia,editable){return (frs||[]).map((z,i)=>({z,i})).filter(x=>+x.z.dia===dia).sort((a,b)=>a.z.desde-b.z.desde)
-  .map(({z,i})=>editable?`<button type="button" class="frc" style="--c:${sedeCol(z.sede)}" data-a="frEdit" data-i="${i}" aria-label="Editar franja ${esc(frLbl(z))}">${esc(frLbl(z))}</button>`:`<span class="frc" style="--c:${sedeCol(z.sede)}">${esc(frLbl(z))}</span>`).join('')}
 const emailOf=id=>Object.entries(S.staff).find(([,i])=>i===id)?.[0]||'';
-/* alumnos: nombre y apellido por separado; las fichas viejas pueden tener todo en "nombre" */
-const fullN=a=>[a?.nombre,a?.apellido].map(x=>String(x||'').trim()).filter(Boolean).join(' ');
-const sortK=a=>norm(a?.apellido?a.apellido+' '+a.nombre:a?.nombre);
-const cmpAlu=(x,y)=>sortK(x).localeCompare(sortK(y),'es');
 /* orden de la tabla de Alumnos: x,y = [id,ficha]; los "sin cargar" van siempre al final */
 const ALU_COLS=[['nom','Nombre completo'],['cat','Categoría'],['gen','Género'],['obj','Objetivo'],['cla','Clases']];
 function aluSort(x,y,cnt){
@@ -79,12 +72,7 @@ const aluHead=()=>ALU_COLS.map(([c,t])=>{const on=S.as.col===c,asc=(c==='cla')?S
 /* separa un nombre completo: la última palabra es el apellido */
 const splitN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return w.length<2?{nombre:w.join(' '),apellido:''}:{nombre:w.slice(0,-1).join(' '),apellido:w[w.length-1]}};
 const aluIdOf=n=>{const k=norm(n);return k?Object.entries(S.alu).find(([,a])=>norm(fullN(a))===k)?.[0]:undefined};
-const nameOf=x=>fullN(S.alu[x])||fullN(S.aluPub[x])||(isAid(x)?'Alumno':String(x));
-const meId=()=>S.me&&S.me!=='nuevo'?S.me:null;
 
-function toast(t,btn,fn){const e=$('#toast');e.textContent=t;e.classList.toggle('act',!!btn);
-  if(btn){const b=document.createElement('button');b.type='button';b.className='tb';b.textContent=btn;b.onclick=()=>{clearTimeout(toast.t);e.classList.remove('on','act');fn()};e.append(b)}
-  e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on','act'),btn?6000:3500)}
 
 function rebuild(){
   const m={};
@@ -117,24 +105,13 @@ function filters(){
   return chips+(rest.length?`<div class="fadd"><button type="button" class="ghost" data-fm aria-expanded="false" aria-haspopup="true">+ Filtro</button><div class="fmenu" hidden>${rest.map(([k,l])=>`<button type="button" data-fadd="${k}">${l}</button>`).join('')}</div></div>`:'');
 }
 function weekNav(){const e=add(S.week,6);return `<div class="wk"><button class="ic" data-a="prev" aria-label="Semana anterior">‹</button><span class="wl">${fmtD(S.week)} – ${fmtD(e)}</span><button class="ic" data-a="next" aria-label="Semana siguiente">›</button><button class="ghost" data-a="hoy">Hoy</button></div>`}
-function navBtns(){return `<button class="ic" data-a="prev" aria-label="Semana anterior">‹</button><button class="ic" data-a="next" aria-label="Semana siguiente">›</button><button class="ghost" data-a="hoy">Hoy</button>`}
-const weekLbl=()=>`${fmtD(S.week)} – ${fmtD(add(S.week,6))}`;
-const pageH=(t,sub,acts)=>`<div class="page-h"><div><h1>${t}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>${acts?`<div class="acts">${acts}</div>`:''}</div>`;
 function dotsHtml(o){const n=o.cnt,cu=cupoOf(o.c);return Array.from({length:cu},(_,i)=>`<i class="${i<o.nFij?'on':i<n?'es':''}"></i>`).join('')+(n>cu?`<span class="more">+${n-cu}</span>`:'')}
-function notes(){
-  let h='';
-  if(S.setup)h+=`<p class="note">Falta configurar Firebase: completá <b>config.js</b> siguiendo la guía LEEME.md.</p>`;
-  if(S.note)h+=`<p class="note">${esc(S.note)}</p>`;
-  return h;
-}
-const placeOf=c=>sede(c.sede)?.nombre||'';
 /* WhatsApp de un alumno (solo staff): número de Argentina sin 0 ni 15 → se agrega 549 */
 const waNum=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===11&&d[0]==='0')d=d.slice(1);if(d.length===10)d='549'+d;else if(d.length===12&&d.startsWith('54'))d='549'+d.slice(2);return d.length>=8?d:''};
 const aluByName=n=>{const k=norm(n);if(!k)return null;return Object.keys(S.alu).find(id=>norm(fullN(S.alu[id]))===k)||null};
 const WA_IC='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
 const waAlu=(id,cls,label)=>{const a=S.alu[id],tel=waNum(a?.telefono);if(!tel)return '';const msg=`Hola ${String(a.nombre||'').trim()}, `,t=`WhatsApp a ${fullN(a)}`;
   return `<a class="${cls}" href="https://wa.me/${tel}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener" aria-label="${esc(t)}" title="${esc(t)}">${label||WA_IC}</a>`};
-const offBtn=(cls,ds,hora,iid)=>`<button type="button" class="${cls} off" data-a="porque" data-i="${esc(iid)}" data-d="${ds}" data-h="${esc(hora)}" title="¿Por qué ya no puedo cancelar?">Avisar que falto</button>`;
 /* diálogo "¿Por qué ya no puedo cancelar?": explica el plazo, muestra la política y, si la clase no empezó, ofrece avisar igual por WhatsApp */
 function openPol(ds,hora,iid){const d=$('#pol'),l=new Date(cancLim(ds,hora)),cl=`la clase del ${fmtLong(ds)} a las ${hora}`;
   const tel=String(S.ag[iid]?.telefono||'').replace(/\D/g,''),empezo=minsTo(ds,hora)<=0,wa=!empezo&&tel.length>=8;
@@ -143,81 +120,6 @@ function openPol(ds,hora,iid){const d=$('#pol'),l=new Date(cancLim(ds,hora)),cl=
   const a=$('#polWa');a.hidden=!wa;$('#polN').hidden=!wa;
   if(wa)a.href=`https://wa.me/${tel}?text=${encodeURIComponent(`Hola ${instName(iid)}, soy ${nameOf(meId())}. No voy a poder ir a ${cl}. Sé que es fuera de plazo y se abona el 50%. ¡Gracias!`)}`;
   try{d.showModal()}catch(e){d.setAttribute('open','')}}
-const waLink=(iid,msg,label)=>{const tel=String(S.ag[iid]?.telefono||'').replace(/\D/g,'');return tel.length>=8?`<a class="wa" href="https://wa.me/${tel}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener">${label}</a>`:''};
-
-/* ---------- Bienvenida (sin sesión) ---------- */
-function openWel(step){W.step=step||'rol';drawWel();try{wel.showModal()}catch(e){wel.setAttribute('open','')}}
-function closeWel(){try{wel.close()}catch(e){wel.removeAttribute('open')}}
-function drawWel(){
-  const b=$('#wb');
-  if(W.step==='rol'){
-    b.innerHTML=`<h2 id="welT">¡Hola! ¿Cómo querés entrar?</h2><div class="choice">
-    <button type="button" data-w="alumno"><b>Soy alumno</b><span>Mirá tus horarios y los lugares disponibles</span></button>
-    <button type="button" data-w="inst"><b>Soy instructor</b><span>Ingresá con tu cuenta de Google para manejar tus clases</span></button></div>`;
-  }else{
-    b.innerHTML=`<h2 id="welT">Buscá tu nombre</h2><p class="muted">Si ya te anotaron en alguna clase, escribí tu nombre y elegilo de la lista.</p>
-    <label>Nombre y apellido<input id="wq" autocomplete="off" placeholder="Escribí al menos 3 letras"></label>
-    <div class="res" id="wr" aria-live="polite"></div>
-    <button type="button" class="ghost" data-w="nuevo">Nunca agendé una clase</button>
-    <p><button type="button" class="linkb" data-w="volver">← Volver</button></p>`;
-    fillWr();setTimeout(()=>$('#wq')?.focus(),30);
-  }
-}
-function fillWr(){
-  const r=$('#wr');if(!r)return;const q=norm($('#wq')?.value);
-  if(!S.ready){r.innerHTML='<p class="muted">Cargando nombres…</p>';return}
-  if(q.length<3){r.innerHTML='';return}
-  const words=q.split(' ');
-  const hits=Object.entries(S.aluPub).filter(([,a])=>{const n=norm(fullN(a));return words.every(w=>n.includes(w))}).sort((a,b)=>cmpAlu(a[1],b[1])).slice(0,8);
-  r.innerHTML=hits.length?hits.map(([id,a])=>`<button type="button" data-w="pick" data-id="${esc(id)}">${esc(fullN(a))}</button>`).join(''):'<p class="muted">No encontramos ese nombre. Revisá cómo lo escribiste o elegí "Nunca agendé una clase".</p>';
-}
-wel.addEventListener('click',e=>{
-  const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;
-  if(w==='alumno')openWel('buscar');
-  else if(w==='volver')openWel('rol');
-  else if(w==='inst'){closeWel();login()}
-  else if(w==='nuevo'){S.me='nuevo';LS.set(LSK,'nuevo');closeWel();S.tab='disponibles';location.hash='disponibles';render()}
-  else if(w==='pick'){S.me=b.dataset.id;LS.set(LSK,S.me);closeWel();S.tab='mis';location.hash='mis';render()}
-});
-wel.addEventListener('input',e=>{if(e.target.id==='wq')fillWr()});
-function login(){ingresar().catch(e=>{if(e?.code!=='auth/popup-closed-by-user'&&e?.code!=='auth/cancelled-popup-request')toast(e?.code==='auth/unauthorized-domain'?'Este dominio no está autorizado en Firebase (ver LEEME.md)':'No se pudo ingresar. Si el navegador bloqueó la ventana, permitila y probá de nuevo.')})}
-
-/* ---------- Mis horarios (alumno) ---------- */
-function renderMis(){
-  const id=meId();
-  if(!id||!S.aluPub[id]){$('#main').innerHTML=notes()+pageH('Mis horarios')+`<p class="note">No encontramos tu nombre en la agenda. <button class="linkb" data-a="cambiar">Buscarlo de nuevo</button></p>`;return}
-  const fixed=[];
-  for(const [iid,a] of Object.entries(S.ag))for(const [cid,c] of Object.entries(a.clases||{})){
-    if(c.tipo!=='esp'&&(c.ids||[]).includes(id)&&(!c.hasta||c.hasta>=TODAY))fixed.push({iid,c});
-  }
-  fixed.sort((x,y)=>x.c.dia-y.c.dia||String(x.c.hora).localeCompare(String(y.c.hora)));
-  const now=new Date(),nowM=now.getHours()*60+now.getMinutes();let nx=null;
-  for(let i=0;i<28&&!nx;i++){const ds=ymd(add(now,i));for(const o of occ(ds).filter(o=>o.al.includes(id)&&!o.canc).sort((a,b)=>a.hora.localeCompare(b.hora))){const m=hm(o.hora);if(i===0&&m+DUR<=nowM)continue;nx={o,ds,i,m};break}}
-  let hero;
-  if(nx){const {o,ds,i,m}=nx,k=nivCat(o.niv),diff=m-nowM;
-    const cd=i===0?(diff<=0?'En curso':diff<60?`en ${diff} min`:`en ${Math.floor(diff/60)} h ${diff%60} min`):i===1?'mañana':`en ${i} días`;
-    const dl=i===0?'Hoy':i===1?'Mañana':`${DL[wd(pd(ds))]} ${pd(ds).getDate()}`;
-    const tel=String(S.ag[o.iid]?.telefono||'').replace(/\D/g,'');
-    const msg=`Hola ${instName(o.iid)}, soy ${nameOf(id)}. Aviso que no voy a poder ir a la clase del ${fmtLong(ds)} a las ${o.hora}.`;
-    hero=`<section class="card hero span2"><div class="top-r"><span>Tu próxima clase</span><span class="cd">${cd}</span></div>
-    <div class="big"><span>${o.hora}</span><span>${dl}</span></div>
-    <p>${esc(placeOf(o.c)||'Clase')} · con ${esc(instName(o.iid))}<br>${[k?esc(k.nombre):'',EST[o.obj]||'',o.fij.includes(id)?'turno fijo':o.reps.includes(id)?'reemplazo':'esporádico'].filter(Boolean).join(' · ')}</p>
-    ${!cancOk(ds,o.hora)?offBtn('wa-d',ds,o.hora,o.iid):tel.length>=8?`<a class="wa-d" href="https://wa.me/${tel}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener">Avisar que falto</a>`:''}</section>`;
-  }else hero=`<section class="card span2"><h2>Sin clases próximas</h2><p class="sub">No tenés clases en las próximas semanas. Mirá los <a href="#disponibles">horarios disponibles</a>.</p></section>`;
-  const fixedCard=`<section class="card span2"><div class="ch"><h2>Tus turnos fijos</h2><span class="sub">${pl(fixed.length,'turno','turnos')}</span></div>${fixed.length?`<ul class="fixed">${fixed.map(({iid,c})=>{const k=nivCat(nivelOf(c.ids||c.alumnos));return `<li><b>${DL[+c.dia]} ${esc(c.hora)}</b><span>${esc(placeOf(c))}</span><span class="sub">con ${esc(instName(iid))}${k?' · '+esc(k.nombre):''}${EST[objOf(c.ids||c.alumnos)]?' · '+EST[objOf(c.ids||c.alumnos)]:''}</span></li>`}).join('')}</ul>`:'<p class="empty">No tenés turnos fijos por ahora.</p>'}</section>`;
-  let body='',n=0;
-  for(let i=0;i<7;i++){const d=add(S.week,i),ds=ymd(d);if(ds<TODAY)continue;
-    const its=occ(ds).filter(o=>o.al.includes(id)||o.aus.includes(id)).sort((a,b)=>a.hora.localeCompare(b.hora));
-    for(const o of its){n++;
-      const k=nivCat(o.niv),aus=o.aus.includes(id),rec=o.extra.includes(id),rp=o.reps.includes(id);
-      const st=o.canc?'<span class="st no">Cancelada</span>':aus?'<span class="st au">Avisaste que faltás</span>':rp?'<span class="st rc">Reemplazo</span>':rec?'<span class="st rc">Esporádico</span>':'<span class="st ok">Confirmada</span>';
-      const msg=`Hola ${instName(o.iid)}, soy ${nameOf(id)}. Aviso que no voy a poder ir a la clase del ${fmtLong(ds)} a las ${o.hora}.`;
-      body+=`<li class="it"><span class="hh">${o.hora}<br><span class="sub">${DN[i]} ${d.getDate()}</span></span><div class="ii"><b>${esc(placeOf(o.c)||'Clase')}${st}</b><span class="sub">con ${esc(instName(o.iid))}${k?' · '+esc(k.nombre):''}${EST[o.obj]?' · '+EST[o.obj]:''}</span></div>${o.canc||aus||minsTo(ds,o.hora)<=0?'':cancOk(ds,o.hora)?waLink(o.iid,msg,'Avisar que falto'):offBtn('wa',ds,o.hora,o.iid)}</li>`;
-    }
-  }
-  const week=`<section class="card span4"><div class="ch"><h2>Semana ${weekLbl()}</h2><div class="acts">${navBtns()}</div></div><p class="sub">${pl(n,'clase','clases')} en esta semana</p>${body?`<ul class="dl">${body}</ul>`:`<p class="empty">No tenés clases esta semana. Mirá los <a href="#disponibles">horarios disponibles</a>.</p>`}</section>`;
-  $('#main').innerHTML=notes()+pageH(`Hola, ${esc(String(nameOf(id)).split(' ')[0])}`,`¿No sos ${esc(nameOf(id))}? <button class="linkb" data-a="cambiar">Cambiar</button>`)+`<div class="bento">${hero}${fixedCard}${week}</div>`;
-}
 
 /* ---------- Semana ---------- */
 function chip(o,cc){
@@ -675,18 +577,6 @@ function migrar(){
   commit(b=>{for(const [id,p] of R.creates)aluOps(b,id,p);for(const [id,x] of jobs)agendaOps(b,id,x)},`${pl(R.creates.length,'ficha creada','fichas creadas')}. Completá el género de cada uno.`).catch(()=>{});
 }
 
-/* ---------- Mi perfil (instructor, solo lectura) ---------- */
-function renderPerfil(){
-  const a=S.ag[S.myId];
-  if(!a){$('#main').innerHTML=notes()+pageH('Mi perfil')+'<p class="note">Tu cuenta no tiene un perfil de instructor.</p>';return}
-  const fr=(a.franjas||[]).slice().sort((x,y)=>x.dia-y.dia||x.desde-y.desde);
-  $('#main').innerHTML=notes()+pageH('Mi perfil','Estos datos los maneja el administrador.')+`<div class="set"><section class="card"><h2>${esc(a.nombre||'Instructor')}</h2>
-  <dl class="kv"><dt>WhatsApp</dt><dd>${esc(a.telefono||'Sin cargar')}</dd><dt>Cuenta</dt><dd>${esc(S.email)}</dd><dt>Clases cargadas</dt><dd>${Object.keys(a.clases||{}).length}</dd></dl>
-  <h3>Horas disponibles para clases nuevas</h3>
-  ${fr.length?`<div class="frw">${DL.map((n,d)=>`<div class="frd"><b>${DN[d]}</b><div class="frl">${frChips(fr,d,false)||'<span class="sub">Sin horario</span>'}</div></div>`).join('')}</div><p class="sub">Solo podés cargar turnos dentro de estos horarios y sedes.</p>`:'<p class="muted">Sin franjas cargadas. Pedile al administrador que cargue tus horarios.</p>'}
-  <p class="muted">Estos datos los maneja el administrador. Si hay que cambiar algo, avisale. Tus clases las cargás y editás vos desde la pestaña Semana.</p></section></div>`;
-}
-
 /* ---------- Ajustes (solo Editor) ---------- */
 const hourOpts=(sel,from,to)=>{let h='';for(let i=from;i<=to;i++)h+=opt(i,pad(i)+':00',sel);return h};
 const halfOpts=(sel,from,to)=>{let h='';for(let i=from*2;i<=to*2;i++)h+=opt(i/2,mh(i*30),sel);return h};
@@ -761,7 +651,7 @@ const act={
   objMig(){const sg=objSugeridos(),ids=Object.keys(sg);if(!ids.length)return;
     const chunks=[];for(let i=0;i<ids.length;i+=200)chunks.push(ids.slice(i,i+200));
     (async()=>{try{for(const ch of chunks)await commit(b=>{for(const id of ch)aluOps(b,id,{...S.alu[id],obj:sg[id]})});toast(`Objetivo completado en ${pl(ids.length,'alumno','alumnos')}`);renderAlumnos()}catch(e){}})()},
-  cambiar(){openWel(S.authed?'rol':'buscar')},
+  cambiar(){abrirBienvenida(S.authed?'rol':'buscar')},
   porque(b){openPol(b.dataset.d,b.dataset.h,b.dataset.i)},
   saveCanc(){const c=clone(S.cfg);c.cancel=$('#cH').value;c.politica=$('#cP').value.trim();saveCfg(c)},
   rmRow(b){b.closest('.row').remove();S.dirty=true},
@@ -884,11 +774,11 @@ function render(){
   const lg=$('#login');lg.hidden=S.authed||S.setup;lg.textContent=meId()?'Cambiar':'Ingresar';
   $('#logout').hidden=!S.authed;
   renderPie();
-  if(S.tab==='mis')renderMis();else if(S.tab==='semana')renderSemana();else if(S.tab==='disponibles')renderDisp();
-  else if(S.tab==='alumnos')renderAlumnos();else if(S.tab==='perfil')renderPerfil();else renderAjustes();
+  if(S.tab==='mis')dibujarMisHorarios();else if(S.tab==='semana')renderSemana();else if(S.tab==='disponibles')renderDisp();
+  else if(S.tab==='alumnos')renderAlumnos();else if(S.tab==='perfil')dibujarPerfil();else renderAjustes();
 }
 function refresh(){
-  if(wel.open&&W.step==='buscar')fillWr();
+  refrescarBusqueda();
   if(S.tab==='ajustes'&&S.dirty)return;
   if(S.tab==='alumnos'&&$('#aluBody')){fillAlu();const v=$('#aluVer');if(v){if(S.aluVer&&S.alu[S.aluVer])v.outerHTML=aluVerCard(S.aluVer);else{S.aluVer=null;v.remove()}}return}
   render();
@@ -996,12 +886,12 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='aq'){S.aq=e.target.value;fillAlu();return}if(e.target.closest('.set'))S.dirty=true});
 addEventListener('hashchange',()=>{S.tab=location.hash.slice(1);S.dirty=false;render()});
 matchMedia('(max-width:760px)').addEventListener('change',()=>{if(S.tab==='semana')render()});
-$('#login').addEventListener('click',()=>openWel('rol'));
+$('#login').addEventListener('click',()=>abrirBienvenida('rol'));
 $('#logout').addEventListener('click',()=>salir());
 
 /* ---------- data ---------- */
 const subscribe=()=>suscribir({refresh,rebuild,checkDual,renderRole,render,listo:afterReady});
-function afterReady(){checkDual();render();if(!S.authed&&!S.me&&!wel.open)openWel('rol')}
+function afterReady(){checkDual();render();if(!S.authed&&!S.me&&!bienvenidaAbierta())abrirBienvenida('rol')}
 function start(){
   if(!hayConfig()){S.setup=true;S.ready=true;render();return}
   conectar();
@@ -1011,7 +901,7 @@ function start(){
       if(esAdmin(S.email)){S.role='admin';S.isAdm=true}
       try{const st=await leerStaff(S.email);if(st.exists()){S.myId=String(st.data().instId||'')||null;if(S.myId&&(!S.isAdm||LS.get(MODOK)==='inst'))S.role='inst'}}catch(e){}
       if(S.role==='alumno')S.note=`Tu cuenta (${S.email}) no está asociada a ningún instructor. Pedile al administrador que te agregue con este correo.`;
-      if(wel.open)closeWel();
+      if(bienvenidaAbierta())cerrarBienvenida();
     }
     S.f.inst=S.role==='inst'&&S.myId?S.myId:'';S.fOn.clear();
     S.tab=location.hash?location.hash.slice(1):null;
@@ -1019,6 +909,7 @@ function start(){
   });
 }
 usarAvisos(toast);
+iniciarBienvenida({render});
 render();start();
 </script>
 </body>

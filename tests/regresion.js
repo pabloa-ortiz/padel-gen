@@ -69,6 +69,15 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} E4 el SDK de Firebase se importa solo en js/firebase.js`,!e4.usa||(e4.sdkEnIndex===false&&e4.exp.length===0),e4);
  ok(`${tag} E4 toPublic no deja pasar nombres ni notas; commit sin conexión avisa y falla`,!e4.usa||(e4.pub.n===2&&e4.pub.ids.length===1&&!e4.pub.alum&&!e4.pub.notas&&e4.sinConexion.rechazo===0&&e4.sinConexion.msgs[0]==='La app no está conectada a la base de datos'),e4);
 
+ // E5a vistas iniciales: bienvenida, Mis horarios y Mi perfil viven en js/vistas/ y las piezas comunes en js/comunes.js
+ const e5=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/vistas\/bienvenida\.js/.test(x.textContent));if(!imp)return{usa:false};
+  try{const html=await (await fetch('/index.html')).text(),V='?v=1.3.0',b=await import('/js/vistas/bienvenida.js'+V),mi=await import('/js/vistas/mis-horarios.js'+V),pf=await import('/js/vistas/perfil.js'+V),c=await import('/js/comunes.js'+V);
+   return{usa:true,defsEnIndex:['renderMis','renderPerfil','drawWel','fillWr','openWel'].filter(k=>new RegExp('function '+k+'\\b').test(html)),
+    exp:[typeof b.dibujarBienvenida,typeof b.abrirBienvenida,typeof b.iniciarBienvenida,typeof mi.dibujarMisHorarios,typeof pf.dibujarPerfil,typeof c.toast,typeof c.pageH].filter(x=>x!=='function').length,
+    pageH:c.pageH('Hola','sub'),placeOf:c.placeOf({sede:'sede-inexistente'}),hoy:/^\d{4}-\d\d-\d\d$/.test(c.TODAY)}}catch(e){return{usa:true,err:String(e)}}});
+ ok(`${tag} E5a las vistas viven en js/vistas/ y exportan su función de dibujo (index.html ya no las define)`,!e5.usa||(e5.defsEnIndex.length===0&&e5.exp===0&&!e5.err),e5);
+ ok(`${tag} E5a js/comunes.js arma el título de página y TODAY es una fecha`,!e5.usa||(/<h1>Hola<\/h1>/.test(e5.pageH)&&/class="sub">sub</.test(e5.pageH)&&e5.placeOf===''&&e5.hoy),e5);
+
  await go(p,'#semana');
  ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
  // 1.2 C1 barra de navegación
