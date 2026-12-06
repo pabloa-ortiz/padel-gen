@@ -57,3 +57,6 @@ Los chequeos están en tres funciones: `staff()` (Editor e Instructor), `modoIns
 - En celular la grilla muestra un día: el script toca el jueves antes de buscar tarjetas.
 - El `ERR_FAILED` de las fuentes de Google se ignora (el simulador no tiene internet).
 - Para que el script pruebe la versión que se sube, el chequeo de Novedades exige que el primer bloque sea `APP_VERSION`.
+
+## Chequeos de las vistas iniciales (etapa 5a)
+- **En la regresión:** cada pase de Editor e Instructor hace dos chequeos más (E5a): (1) que `js/vistas/bienvenida.js`, `mis-horarios.js` y `perfil.js` exporten `dibujarBienvenida` / `dibujarMisHorarios` / `dibujarPerfil` (más `abrirBienvenida`, `iniciarBienvenida` y las piezas `toast` y `pageH` de `js/comunes.js`) y que `index.html` ya no defina `renderMis`, `renderPerfil`, `drawWel`, `fillWr` ni `openWel`; (2) que `pageH` arme el título y `TODAY` sea una fecha `AAAA-MM-DD`. Con la etapa 5a la regresión da **313 chequeos OK** (con `--huella-comparar`; la huella sigue idéntica a `huella-1.2.0.json` y las 21 capturas salen iguales byte a byte a las de la etapa 4).
