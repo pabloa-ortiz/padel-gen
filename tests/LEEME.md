@@ -32,6 +32,10 @@ Cada pase de Editor e Instructor comprueba que los estilos llegaron: fondo `rgb(
 ## Chequeos de util.js y version.js (etapa 2)
 Cada pase de Editor e Instructor hace dos chequeos más: si `index.html` importa `js/util.js` y `js/version.js`, los carga desde el navegador y comprueba que las fechas y los textos dan lo mismo que antes (`ymd`, `pd`, `esc`, `norm`, `fmtLong`, `monday`, `wd`, `pl`) y que el pie de la app muestra `APP_VERSION` y coincide con la primera entrada de `NOVEDADES`. Si el archivo falta o una función cambia, da FAIL (probado: rompiendo `ymd` dan FAIL los chequeos E2 de todos los pases). Con la etapa 2 la regresión da 259 chequeos OK.
 
+## Chequeos de reglas.js y estado.js (etapa 3)
+- **Pruebas rápidas sin navegador:** `npm run test:reglas` (o `node --no-warnings tests/reglas.test.mjs`). Cargan `js/reglas.js` y `js/estado.js` directo en Node y comprueban 67 casos: nivel del turno (damas +1, tope 9, redondeo, escala damas), dispersión, objetivo, cupo, horarios cada 30 min, franjas, permisos, plazo de cancelación (17:00 del día anterior, 50 % y 100 % en el texto de la política, `h24`, `0`), ocurrencias (`occ`, vista staff y vista alumno), filtros y ocupación de canchas (incluye las 9 fechas que controla el bloqueo: esa y 8 semanas más). Salen con código 1 si algo falla. No hace falta Playwright.
+- **En la regresión:** cada pase de Editor e Instructor hace dos chequeos más: si `index.html` importa `js/reglas.js` y `js/estado.js`, carga `reglas.js` desde el navegador y comprueba horarios, franjas, cupo, textos y que `occ('2026-12-03')` lee el estado compartido (clases del jueves 3, canceladas, canchas). Probado: cambiando `DUR=60` por `30` dan FAIL los chequeos E3 de todos los pases. Con la etapa 3 la regresión da 277 chequeos OK (con `--huella-comparar`, 277; sin él, 275).
+
 ## Regla de trabajo
 1. En cada hilo de código: se escriben pruebas detalladas del cambio nuevo (como `t7.js`) y se corre `regresion.js`. No se vuelven a correr los `t2` a `t7` de los cambios anteriores.
 2. Al terminar el cambio, se le suman uno o dos chequeos cortos a `regresion.js`.

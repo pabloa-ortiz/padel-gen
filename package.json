@@ -2,7 +2,8 @@
   "name": "padel-gen",
   "private": true,
   "scripts": {
-    "dev": "node dev.js"
+    "dev": "node dev.js",
+    "test:reglas": "node --no-warnings tests/reglas.test.mjs"
   },
   "devDependencies": {
     "live-server": "1.2.2"
