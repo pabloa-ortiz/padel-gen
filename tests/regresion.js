@@ -91,6 +91,17 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} E5b Disponibles y Alumnos viven en js/vistas/ (MIME de JavaScript, exportan su función de dibujo, index.html ya no las define)`,!e5b.usa||(!e5b.err&&e5b.exp===0&&e5b.defsEnIndex.length===0&&Object.values(e5b.mime).every(m=>/javascript/.test(m))),e5b);
  ok(`${tag} E5b dispItems ordena por hora y dayText arma el texto de WhatsApp; incompleto, aluCount y resolver andan`,!e5b.usa||(e5b.items>0&&e5b.ordenado&&e5b.txt==='🎾 *Lugares libres · Jueves 3/12*'&&e5b.pasado===''&&e5b.inc[0]===true&&e5b.inc[1]===false&&e5b.cnt==='object'&&e5b.cnt1&&e5b.res.creates===1&&e5b.res.nom==='Zoe'&&e5b.res.ape==='Nueva'&&e5b.res.igual&&e5b.split.apellido==='Pérez'),e5b);
 
+ // E5c Ajustes vive en js/vistas/ajustes.js; index.html ya no define sus funciones
+ const e5c=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/vistas/ajustes.js'));if(!imp)return{usa:false};
+  try{const V='?v=1.3.0',html=await (await fetch('/index.html')).text(),mime=(await fetch('/js/vistas/ajustes.js'+V)).headers.get('content-type');
+   const a=await import('/js/vistas/ajustes.js'+V),E=await import('/js/estado.js'+V),old=E.S.staff;E.S.staff={'ana@x.com':'i9'};const em=[a.emailOf('i9'),a.emailOf('nadie')];E.S.staff=old;
+   const sr=document.createElement('div');sr.innerHTML=a.sedeRow({id:'s9',nombre:'Sede <9>'});
+   return{usa:true,mime,defsEnIndex:['renderAjustes','renderInstCard','instCard','instBody','keepPf','openPf','exportar','importar','sedeRow','catRow','hourOpts','halfOpts'].filter(k=>new RegExp('(function|const) '+k+'\b').test(html)),
+    exp:[typeof a.dibujarAjustes,typeof a.sedeRow,typeof a.emailOf,typeof a.keepPf,typeof a.openPf,typeof a.renderInstCard,typeof a.exportar,typeof a.importar].filter(x=>x!=='function').length,
+    em,fila:sr.querySelector('.row.sede')?.dataset.id,nom:sr.querySelector('.sn')?.value}}catch(e){return{usa:true,err:String(e)}}});
+ ok(`${tag} E5c Ajustes vive en js/vistas/ajustes.js (MIME de JavaScript, exporta su función de dibujo, index.html ya no la define)`,!e5c.usa||(!e5c.err&&e5c.exp===0&&e5c.defsEnIndex.length===0&&/javascript/.test(e5c.mime)),e5c);
+ ok(`${tag} E5c emailOf busca el correo de un instructor y sedeRow arma la fila de una sede`,!e5c.usa||(e5c.em[0]==='ana@x.com'&&e5c.em[1]===''&&e5c.fila==='s9'&&e5c.nom==='Sede <9>'),e5c);
+
  await go(p,'#semana');
  ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
  // 1.2 C1 barra de navegación
