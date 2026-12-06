@@ -29,9 +29,6 @@ La huella es la lista de lo que la app guardó en Firebase (operación + ruta + 
 ## Chequeos de estilos (etapa 1)
 Cada pase de Editor e Instructor comprueba que los estilos llegaron: fondo `rgb(24, 24, 24)`, variable `--lime` = `#bdf500`, más de 300 reglas CSS cargadas y, si `index.html` enlaza `css/estilos.css`, que esa hoja haya cargado. Si falta el archivo CSS o el enlace está mal, da FAIL (probado: sin `css/estilos.css` da 9 FAIL). Con la etapa 1 la regresión da 241 chequeos OK.
 
-## Chequeos de util.js y version.js (etapa 2)
-Cada pase de Editor e Instructor hace dos chequeos más: si `index.html` importa `js/util.js` y `js/version.js`, los carga desde el navegador y comprueba que las fechas y los textos dan lo mismo que antes (`ymd`, `pd`, `esc`, `norm`, `fmtLong`, `monday`, `wd`, `pl`) y que el pie de la app muestra `APP_VERSION` y coincide con la primera entrada de `NOVEDADES`. Si el archivo falta o una función cambia, da FAIL (probado: rompiendo `ymd` dan FAIL los chequeos E2 de todos los pases). Con la etapa 2 la regresión da 259 chequeos OK.
-
 ## Regla de trabajo
 1. En cada hilo de código: se escriben pruebas detalladas del cambio nuevo (como `t7.js`) y se corre `regresion.js`. No se vuelven a correr los `t2` a `t7` de los cambios anteriores.
 2. Al terminar el cambio, se le suman uno o dos chequeos cortos a `regresion.js`.

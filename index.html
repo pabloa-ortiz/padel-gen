@@ -40,12 +40,54 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, onSnapshot, getDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { FIREBASE_CONFIG, ADMIN_EMAILS } from './config.js';
-import { $, esc, DN, DL, pad, ymd, pd, add, wd, monday, gid, clone, fmtD, fmtLong, okColor, opt, pl, norm } from './js/util.js?v=1.3.0';
-import { APP_VERSION, NOVEDADES } from './js/version.js?v=1.3.0';
 
+/* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
+const APP_VERSION='1.2.0';
 /* aviso de niveles dispares (solo staff): diferencia mínima de categorías entre los que van */
 const DISP_MIN=2;
+/* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá y en README.md */
+const NOVEDADES=[
+  {v:'1.2.0',f:'5 dic 2026',items:[
+    'Semana: los botones ‹ › Hoy y "+ Nueva clase" ahora están justo encima de la grilla, junto con las fechas de la semana.',
+    'Semana: si el texto de una tarjeta es largo se corta con "…". Pasá el mouse por la tarjeta para verlo deslizarse, o sobre el texto para ver todos los datos.',
+    'Semana: si hay varias clases a la misma hora se muestran en un carrusel. Pasalas con las flechas ‹ › o deslizando con el dedo.',
+    'Tocá 📋 al lado de cada día en la Semana para copiar los lugares libres de ese día, listos para mandar por WhatsApp.',
+    'Las clases con alumnos de niveles muy distintos muestran un ⚠ en la grilla, en las clases de hoy y al abrir la clase, con el detalle de quién es quién.',
+    'Si sos Editor y también das clases, tocá tu rol arriba a la derecha para ver la app como instructor y volver. Para activarlo, poné tu correo en tu ficha de instructor en Ajustes.',
+    'Alumnos: podés ordenar la tabla tocando el título de cada columna (otro toque invierte el orden). En el celular, con "Ordenar por".',
+  ]},
+  {v:'1.1.0',f:'3 dic 2026',items:[
+    'Turnos y franjas cada 30 minutos (por ejemplo 18:30). La grilla sigue por hora, y si dos clases se pisan se ven lado a lado.',
+    'Alumnos con nombre y apellido por separado. La lista se ordena por apellido.',
+    'Si escribís en una clase un nombre que no está en la lista, aparece el aviso "Ficha nueva" con sugerencias de nombres parecidos.',
+    'Tocando el número de clases de un alumno ves sus turnos, sus próximas clases y sus faltas, con un botón Abrir.',
+    'WhatsApp del alumno (opcional), para escribirle desde su panel o desde la clase.',
+    'Un turno sin alumnos se cancela con un toque (✕) desde la grilla, y se puede deshacer.',
+    'Los alumnos pueden avisar que faltan hasta las 17:00 del día anterior. Pasado ese horario, ven la política y pueden avisar por WhatsApp. El horario se cambia en Ajustes → Cancelaciones.',
+    'Los filtros se agregan con "+ Filtro" en Semana y en Horarios disponibles.',
+    'En el celular, al tocar "Falta" ya no se abre el teclado.',
+    'El número de versión y estas novedades se ven al pie de la app.']},
+  {v:'1.0.0',f:'2 dic 2026',items:[
+    'Primera versión. Incluye la agenda por sede e instructor, los tres roles, Mis horarios y Horarios disponibles para alumnos, la lista de alumnos y el respaldo de datos.']}];
 
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DN=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const DL=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const wd=d=>(d.getDay()+6)%7;
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return add(x,-wd(x))};
+const gid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clone=o=>JSON.parse(JSON.stringify(o||{}));
+const fmtD=d=>d.toLocaleDateString('es-AR',{day:'numeric',month:'short'});
+const fmtLong=s=>{const d=pd(s);return DL[wd(d)].toLowerCase()+' '+d.getDate()+'/'+(d.getMonth()+1)};
+const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#8a97a8';
+const opt=(v,l,sel)=>`<option value="${esc(v)}"${String(v)===String(sel)?' selected':''}>${esc(l)}</option>`;
+const pl=(n,a,b)=>n+' '+(n===1?a:b);
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 const EST={comp:'Competitivo',recr:'Recreativo'};
 const GEN={dama:'Dama',caballero:'Caballero'};
 const objAlu=x=>S.alu[x]?.obj||S.aluPub[x]?.obj||'';

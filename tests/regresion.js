@@ -44,12 +44,6 @@ async function staff(p,errs,tag,cel,rol){
  const est=await p.evaluate(()=>{const cs=getComputedStyle(document.body),rs=[...document.styleSheets].reduce((n,h)=>{try{return n+h.cssRules.length}catch{return n}},0),l=document.querySelector('link[href*="css/estilos.css"]');return{bg:cs.backgroundColor,lime:getComputedStyle(document.documentElement).getPropertyValue('--lime').trim(),reglas:rs,enlace:l?!!l.sheet:null}});
  ok(`${tag} E1 estilos aplicados (fondo, --lime, reglas)`,est.bg==='rgb(24, 24, 24)'&&est.lime==='#bdf500'&&est.reglas>300,est);
  ok(`${tag} E1 si index.html enlaza css/estilos.css, la hoja cargó`,est.enlace!==false,est);
- // E2 util.js y version.js: si index.html los importa, cargan bien y hacen lo mismo que antes
- const e2=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/util\.js/.test(x.textContent)&&/js\/version\.js/.test(x.textContent));if(!imp)return{usa:false};
-  try{const u=await import('/js/util.js?v=e2test'),v=await import('/js/version.js?v=e2test');const f=new Date(2026,11,2);
-   return{usa:true,ymd:u.ymd(f),pd:u.pd('2026-12-02').getDate(),esc:u.esc('<a "b">'),norm:u.norm('  Ñandú  Pérez '),largo:u.fmtLong('2026-12-02'),lun:u.ymd(u.monday(f)),dia:u.wd(f),pl:u.pl(2,'clase','clases'),pie:document.querySelector('#appv')?.textContent||'',ver:v.APP_VERSION,nov:Array.isArray(v.NOVEDADES)&&v.NOVEDADES[0].v}}catch(e){return{usa:true,error:String(e)}}});
- ok(`${tag} E2 util.js: fechas y textos`,!e2.usa||(e2.ymd==='2026-12-02'&&e2.pd===2&&e2.esc==='&lt;a &quot;b&quot;&gt;'&&e2.norm==='nandu perez'&&e2.largo==='miércoles 2/12'&&e2.lun==='2026-11-30'&&e2.dia===2&&e2.pl==='2 clases'),e2);
- ok(`${tag} E2 version.js: el pie muestra APP_VERSION`,!e2.usa||(e2.pie.includes('v'+e2.ver)&&e2.nov===e2.ver),e2);
 
  await go(p,'#semana');
  ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
