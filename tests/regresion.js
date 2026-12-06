@@ -83,7 +83,7 @@ async function staff(p,errs,tag,cel,rol){
   try{const V='?v=1.3.0',html=await (await fetch('/index.html')).text(),mime={};for(const f of ['disponibles','alumnos'])mime[f]=(await fetch('/js/vistas/'+f+'.js'+V)).headers.get('content-type');
    const d=await import('/js/vistas/disponibles.js'+V),a=await import('/js/vistas/alumnos.js'+V),c=await import('/js/comunes.js'+V);
    const its=d.dispItems('2026-12-03'),txt=d.dayText('2026-12-03'),cnt=a.aluCount();
-   return{usa:true,mime,defsEnIndex:['renderDisp','renderAlumnos','dispItems','itemText','dayText','openCpd','copyDisp','fillAlu','aluVerCard','compCard','compQueue','aluCount','migrar'].filter(k=>new RegExp('function '+k+'\b').test(html)),
+   return{usa:true,mime,defsEnIndex:['renderDisp','renderAlumnos','dispItems','itemText','dayText','openCpd','copyDisp','fillAlu','aluVerCard','compCard','compQueue','aluCount','migrar'].filter(k=>new RegExp('function '+k+'\\b').test(html)),
     exp:[typeof d.dibujarDisponibles,typeof d.dayText,typeof d.openCpd,typeof d.copyDisp,typeof a.dibujarAlumnos,typeof a.fillAlu,typeof a.aluVerCard,typeof a.compQueue,typeof a.migrar,typeof c.filters,typeof c.insts,typeof c.resolver,typeof c.waAlu].filter(x=>x!=='function').length,
     items:its.length,ordenado:its.every((x,i)=>!i||its[i-1].h<=x.h),kinds:[...new Set(its.map(x=>x.kind))].sort().join(),txt:txt.split(String.fromCharCode(10))[0],pasado:d.dayText('2020-01-01'),
     inc:[a.incompleto({}),a.incompleto({cat:'3',genero:'dama',obj:'comp'})],cnt:typeof cnt,cnt1:Object.values(cnt).some(n=>n>0),
@@ -96,7 +96,7 @@ async function staff(p,errs,tag,cel,rol){
   try{const V='?v=1.3.0',html=await (await fetch('/index.html')).text(),mime=(await fetch('/js/vistas/ajustes.js'+V)).headers.get('content-type');
    const a=await import('/js/vistas/ajustes.js'+V),E=await import('/js/estado.js'+V),old=E.S.staff;E.S.staff={'ana@x.com':'i9'};const em=[a.emailOf('i9'),a.emailOf('nadie')];E.S.staff=old;
    const sr=document.createElement('div');sr.innerHTML=a.sedeRow({id:'s9',nombre:'Sede <9>'});
-   return{usa:true,mime,defsEnIndex:['renderAjustes','renderInstCard','instCard','instBody','keepPf','openPf','exportar','importar','sedeRow','catRow','hourOpts','halfOpts'].filter(k=>new RegExp('(function|const) '+k+'\b').test(html)),
+   return{usa:true,mime,defsEnIndex:['renderAjustes','renderInstCard','instCard','instBody','keepPf','openPf','exportar','importar','sedeRow','catRow','hourOpts','halfOpts'].filter(k=>new RegExp('(function|const) '+k+'\\b').test(html)),
     exp:[typeof a.dibujarAjustes,typeof a.sedeRow,typeof a.emailOf,typeof a.keepPf,typeof a.openPf,typeof a.renderInstCard,typeof a.exportar,typeof a.importar].filter(x=>x!=='function').length,
     em,fila:sr.querySelector('.row.sede')?.dataset.id,nom:sr.querySelector('.sn')?.value}}catch(e){return{usa:true,err:String(e)}}});
  ok(`${tag} E5c Ajustes vive en js/vistas/ajustes.js (MIME de JavaScript, exporta su función de dibujo, index.html ya no la define)`,!e5c.usa||(!e5c.err&&e5c.exp===0&&e5c.defsEnIndex.length===0&&/javascript/.test(e5c.mime)),e5c);
@@ -119,11 +119,30 @@ async function staff(p,errs,tag,cel,rol){
    const ch=document.createElement('div');ch.innerHTML='<span class="cw" title="Jue 18:00 · Sede&#10;Pablo"></span>';s.openDet(ch);const det={n:$('#cdetL').querySelectorAll('li').length,abre:$('#cdet').open};
    $('#cdet').querySelector('[data-cdet="x"]').click();det.cierra=!$('#cdet').open;
    const ev=$('.ev .cw')?.closest('.ev'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches,hov=matchMedia('(hover:hover) and (pointer:fine)').matches;let runs=-1;if(ev){e.mqStart(ev);runs=ev.querySelectorAll('.run').length;e.mqStop(ev)}
-   return{usa:true,mime,defsEnIndex:['renderSemana','chip','openCx','cancelRapida','closeCx','dotsHtml','carMove','mqStart','mqStop','openDet'].filter(k=>new RegExp('(function|const|let) '+k+'\b').test(html)),
+   return{usa:true,mime,defsEnIndex:['renderSemana','chip','openCx','cancelRapida','closeCx','dotsHtml','carMove','mqStart','mqStop','openDet'].filter(k=>new RegExp('(function|const|let) '+k+'\\b').test(html)),
     exp:[typeof s.dibujarSemana,typeof s.openCx,typeof s.closeCx,typeof s.cancelRapida,typeof s.openDet,typeof s.iniciarSemana,typeof e.carMove,typeof e.mqStart,typeof e.mqStop,typeof e.swipeConsumido,typeof e.iniciarEfectos].filter(x=>x!=='function').length,
     redib,m1,m2,det,rm,hov,runs,swipe:e.swipeConsumido()}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E5d Semana y efectos viven en js/ (MIME de JavaScript, exportan sus funciones, index.html ya no las define)`,!e5d.usa||(!e5d.err&&e5d.exp===0&&e5d.defsEnIndex.length===0&&e5d.mime.every(m=>/javascript/.test(m))),e5d);
  ok(`${tag} E5d dibujarSemana redibuja la misma grilla; el carrusel (carMove) cambia de tarjeta, da la vuelta y cierra el cartelito; el detalle abre y cierra; la marquesina respeta "reducir movimiento"`,!e5d.usa||(!e5d.err&&e5d.redib.igual&&e5d.redib.cuenta&&e5d.redib.ev>0&&e5d.m1.hid==='101'&&e5d.m1.cc==='2/3'&&/2 de 3/.test(e5d.m1.aria)&&e5d.m1.mem===1&&e5d.m1.cxCerrado&&e5d.m2.hid==='110'&&e5d.m2.cc==='3/3'&&e5d.det.n===2&&e5d.det.abre&&e5d.det.cierra&&((e5d.rm||!e5d.hov)?e5d.runs===0:e5d.runs>=0)&&e5d.swipe===false),e5d);
+
+ // E5e el diálogo de Clase vive en js/dialogo-clase.js; index.html ya no lo define
+ const e5e=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/dialogo-clase.js'));if(!imp)return{usa:false};
+  try{const V='?v=1.3.0',html=await (await fetch('/index.html')).text(),mime=(await fetch('/js/dialogo-clase.js'+V)).headers.get('content-type');
+   const d=await import('/js/dialogo-clase.js'+V),$=q=>document.querySelector(q),w=ms=>new Promise(r=>setTimeout(r,ms));
+   const piezas={id:[d.aluIdOf('ana gómez'),d.aluIdOf('Nadie Nuevo')],nuevo:[d.esNuevo('Nadie Nuevo'),d.esNuevo('Ana Gómez'),d.esNuevo('')],parec:d.parecidos('Ana Gomes'),rep:/<option value="[^"]+" label="[^"]*mismo nivel y objetivo/.test(d.repOptions([],'comp',7))};
+   d.openClase({iid:'i1',cid:'c1',ds:'2026-12-03'});await w(80);
+   const F=$('#df'),ab={abre:$('#dlg').open,titulo:F.querySelector('h2')?.textContent,al:[F.querySelector('[name=al0]')?.value,F.querySelector('[name=al1]')?.value],slots:F.querySelectorAll('.slot').length,faltas:F.querySelectorAll('button[data-x=falta]').length,
+    dentro:d.dialogoContiene(F.querySelector('button[data-x=falta]')),fuera:d.dialogoContiene(document.body),lvl:F.querySelector('#lvlBox')?.textContent.replace(/\s+/g,' ').trim()};
+   F.querySelector('button[data-x=falta]').click();await w(60);
+   const fa={aus:F.querySelectorAll('.slot.aus').length,rep:F.querySelectorAll('[name=rep0]').length,al0off:F.querySelector('[name=al0]')?.disabled};
+   F.querySelector('button[data-x=falta]').click();await w(60);fa.vuelve=F.querySelectorAll('.slot.aus').length===0&&F.querySelectorAll('[name=rep0]').length===0;
+   F.querySelector('button[data-x=slot][data-i="3"]').click();await w(60);const cupo=F.querySelector('legend')?.textContent;
+   d.closeDlg();await w(60);const cierra=!$('#dlg').open;
+   d.openClase({ds:'2026-12-03',hora:'09:00'});await w(80);const nueva={titulo:F.querySelector('h2')?.textContent,sinBaja:!F.querySelector('button[data-x=del]'),cupo:F.querySelector('legend')?.textContent};d.closeDlg();await w(60);
+   return{usa:true,mime,defsEnIndex:['openClase','closeDlg','drawDlg','readDlg','saveDlg','removeClase','dlgIds','lvlText','updLvl','updNuevos','repOptions','parecidos','nfHtml','horasOk','sedesOk','aluIdOf','aluByName','esNuevo'].filter(k=>new RegExp('(function|const|let) '+k+'\\b').test(html)),
+    exp:[typeof d.openClase,typeof d.closeDlg,typeof d.iniciarDialogoClase,typeof d.dialogoContiene,typeof d.aluIdOf,typeof d.aluByName,typeof d.esNuevo,typeof d.parecidos,typeof d.repOptions].filter(x=>x!=='function').length,piezas,ab,fa,cupo,cierra,nueva}}catch(er){return{usa:true,err:String(er)}}});
+ ok(`${tag} E5e el diálogo de Clase vive en js/dialogo-clase.js (MIME de JavaScript, exporta sus funciones, index.html ya no las define)`,!e5e.usa||(!e5e.err&&e5e.exp===0&&e5e.defsEnIndex.length===0&&/javascript/.test(e5e.mime)),e5e);
+ ok(`${tag} E5e openClase arma el formulario (alumnos, 4 lugares, Falta con reemplazo, cupo), closeDlg lo cierra; aluIdOf, esNuevo, parecidos y repOptions andan`,!e5e.usa||(!e5e.err&&e5e.piezas.id[0]==='a-1'&&!e5e.piezas.id[1]&&e5e.piezas.nuevo.join()==='true,false,false'&&e5e.piezas.parec.includes('Ana Gómez')&&e5e.piezas.rep&&e5e.ab.abre&&e5e.ab.titulo==='Editar clase'&&e5e.ab.al.join()==='Ana Gómez,Juan Pérez'&&e5e.ab.slots===4&&e5e.ab.faltas===2&&e5e.ab.dentro&&!e5e.ab.fuera&&/Nivel del turno/.test(e5e.ab.lvl)&&e5e.fa.aus===1&&e5e.fa.rep===1&&e5e.fa.al0off&&e5e.fa.vuelve&&/cupo de esta clase: 3/.test(e5e.cupo)&&e5e.cierra&&e5e.nueva.titulo==='Nueva clase'&&e5e.nueva.sinBaja&&/cupo de esta clase: 4/.test(e5e.nueva.cupo)),e5e);
 
  ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
  // 1.2 C1 barra de navegación
