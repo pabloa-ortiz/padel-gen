@@ -18,7 +18,7 @@ async function mk(b,vp,cel,email,link,rm){
  const ctx=await b.newContext({viewport:vp,isMobile:!!cel,hasTouch:!!cel,reducedMotion:rm?'reduce':'no-preference',timezoneId:'America/Argentina/Buenos_Aires'});
  const n=++ctxN;ctx.setDefaultTimeout(4000);
  await ctx.exposeFunction('__anotar',w=>{huella.push({pase:n,...w})});
- // Math.random fijo: los ids nuevos (gid) salen iguales en cada corrida y la huella es comparable
+ // Math.random fijo: los ids nuevos (crearId) salen iguales en cada corrida y la huella es comparable
  await ctx.addInitScript(()=>{let x=12345;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648}});
  await ctx.addInitScript(([e,l])=>{if(e&&!sessionStorage.getItem('init')){localStorage.setItem('mockEmail',e);if(l)localStorage.setItem('mockLink','1');sessionStorage.setItem('init','1')}},[email,link]);
  await ctx.route('**/*',async q=>{const u=q.request().url();
@@ -47,36 +47,36 @@ async function staff(p,errs,tag,cel,rol){
  // E2 util.js y version.js: si index.html los importa, cargan bien y hacen lo mismo que antes
  const e2=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/util\.js/.test(x.textContent)&&/js\/version\.js/.test(x.textContent));if(!imp)return{usa:false};
   try{const u=await import('/js/util.js?v=e2test'),v=await import('/js/version.js?v=e2test');const f=new Date(2026,11,2);
-   return{usa:true,ymd:u.ymd(f),pd:u.pd('2026-12-02').getDate(),esc:u.esc('<a "b">'),norm:u.norm('  Ñandú  Pérez '),largo:u.fmtLong('2026-12-02'),lun:u.ymd(u.monday(f)),dia:u.wd(f),pl:u.pl(2,'clase','clases'),pie:document.querySelector('#appv')?.textContent||'',ver:v.APP_VERSION,nov:Array.isArray(v.NOVEDADES)&&v.NOVEDADES[0].v}}catch(e){return{usa:true,error:String(e)}}});
+   return{usa:true,ymd:u.formatearFecha(f),pd:u.parsearFecha('2026-12-02').getDate(),esc:u.escaparHtml('<a "b">'),norm:u.normalizarTexto('  Ñandú  Pérez '),largo:u.fechaLarga('2026-12-02'),lun:u.formatearFecha(u.lunesDe(f)),dia:u.diaDeSemana(f),pl:u.pluralizar(2,'clase','clases'),pie:document.querySelector('#appv')?.textContent||'',ver:v.APP_VERSION,nov:Array.isArray(v.NOVEDADES)&&v.NOVEDADES[0].v}}catch(e){return{usa:true,error:String(e)}}});
  ok(`${tag} E2 util.js: fechas y textos`,!e2.usa||(e2.ymd==='2026-12-02'&&e2.pd===2&&e2.esc==='&lt;a &quot;b&quot;&gt;'&&e2.norm==='nandu perez'&&e2.largo==='miércoles 2/12'&&e2.lun==='2026-11-30'&&e2.dia===2&&e2.pl==='2 clases'),e2);
  ok(`${tag} E2 version.js: el pie muestra APP_VERSION`,!e2.usa||(e2.pie.includes('v'+e2.ver)&&e2.nov===e2.ver),e2);
 
  // E3 reglas.js y estado.js: si index.html los importa, cargan bien y calculan lo mismo que antes
  const e3=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/reglas\.js/.test(x.textContent)&&/js\/estado\.js/.test(x.textContent));if(!imp)return{usa:false};
-  try{const r=await import('/js/reglas.js?v=e3test'),z={dia:0,desde:8,hasta:10,sede:''},os=r.occ('2026-12-03');
-   return{usa:true,hm:r.hm('18:30'),mh:r.mh(1110),sol:[r.solapa('18:00','18:30'),r.solapa('18:00','19:00')],frT:[r.frT(8),r.frT(8.5)],fr:[r.frCubre(z,0,540,'s1'),r.frCubre(z,0,570,'s1')],cupo:[r.cupoOf({}),r.cupoOf({cupo:2})],canc:r.cancLbl('d17'),
-    niv:r.nivLbl({cv:7,dam:false}),jue:os.length,cancel:os.filter(o=>o.canc).length,sedeCap:(r.sedes()||[]).map(s=>r.capOf(s.id)),slots:r.slots().length}}catch(e){return{usa:true,err:String(e)}}});
+  try{const r=await import('/js/reglas.js?v=e3test'),z={dia:0,desde:8,hasta:10,sede:''},os=r.clasesDelDia('2026-12-03');
+   return{usa:true,hm:r.horaAMinutos('18:30'),mh:r.minutosAHora(1110),sol:[r.seSuperponen('18:00','18:30'),r.seSuperponen('18:00','19:00')],frT:[r.textoHoraFranja(8),r.textoHoraFranja(8.5)],fr:[r.franjaCubre(z,0,540,'s1'),r.franjaCubre(z,0,570,'s1')],cupo:[r.cupoDeClase({}),r.cupoDeClase({cupo:2})],canc:r.textoReglaCancelacion('d17'),
+    niv:r.etiquetaDeNivel({cv:7,dam:false}),jue:os.length,cancel:os.filter(o=>o.canc).length,sedeCap:(r.listaSedes()||[]).map(s=>r.canchasDeSede(s.id)),slots:r.horariosPosibles().length}}catch(e){return{usa:true,err:String(e)}}});
  ok(`${tag} E3 reglas.js: horarios, franjas, cupo y textos`,!e3.usa||(e3.hm===1110&&e3.mh==='18:30'&&e3.sol[0]===true&&e3.sol[1]===false&&e3.frT[0]==='08'&&e3.frT[1]==='08:30'&&e3.fr[0]===true&&e3.fr[1]===false&&e3.cupo[0]===4&&e3.cupo[1]===2&&e3.canc==='Hasta las 17:00 del día anterior'&&e3.niv==='7ma cab'),e3);
  ok(`${tag} E3 reglas.js lee el estado compartido (clases del jueves 3, canceladas, canchas)`,!e3.usa||(e3.jue>=3&&e3.cancel>=1&&e3.sedeCap.length>=1&&e3.slots>=16),e3);
  
  // E4 firebase.js: si index.html lo importa, el SDK de Firebase vive SOLO ahí y las piezas de escritura funcionan
  const e4=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/firebase\.js/.test(x.textContent));if(!imp)return{usa:false};
   try{const html=await (await fetch('/index.html')).text(),m=await import('/js/firebase.js?v=e4test'),msgs=[];
-   const pub=m.toPublic({clases:{c1:{dia:0,desde:8,alumnos:['a-1','Texto libre'],notas:'privado'}},exc:{}}).clases.c1;
-   m.usarAvisos(t=>msgs.push(t));let rechazo=null;try{await m.commit(()=>{})}catch(e){rechazo=e}
-   return{usa:true,sdkEnIndex:/gstatic\.com\/firebasejs/.test(html),exp:['commit','ref','suscribir','toPublic','agendaOps','aluOps','saveAgenda','guardarConfig','conectar','ingresar','salir'].filter(k=>typeof m[k]!=='function'),
+   const pub=m.copiaPublica({clases:{c1:{dia:0,desde:8,alumnos:['a-1','Texto libre'],notas:'privado'}},exc:{}}).clases.c1;
+   m.usarAvisos(t=>msgs.push(t));let rechazo=null;try{await m.guardarLote(()=>{})}catch(e){rechazo=e}
+   return{usa:true,sdkEnIndex:/gstatic\.com\/firebasejs/.test(html),exp:['guardarLote','referencia','suscribir','copiaPublica','escribirAgenda','escribirAlumno','guardarAgenda','guardarConfig','conectar','ingresar','salir'].filter(k=>typeof m[k]!=='function'),
     pub:{n:pub.n,ids:pub.ids,alum:'alumnos' in pub,notas:'notas' in pub},sinConexion:{rechazo,msgs}}}catch(e){return{usa:true,err:String(e)}}});
  ok(`${tag} E4 el SDK de Firebase se importa solo en js/firebase.js`,!e4.usa||(e4.sdkEnIndex===false&&e4.exp.length===0),e4);
- ok(`${tag} E4 toPublic no deja pasar nombres ni notas; commit sin conexión avisa y falla`,!e4.usa||(e4.pub.n===2&&e4.pub.ids.length===1&&!e4.pub.alum&&!e4.pub.notas&&e4.sinConexion.rechazo===0&&e4.sinConexion.msgs[0]==='La app no está conectada a la base de datos'),e4);
+ ok(`${tag} E4 copiaPublica no deja pasar nombres ni notas; guardarLote sin conexión avisa y falla`,!e4.usa||(e4.pub.n===2&&e4.pub.ids.length===1&&!e4.pub.alum&&!e4.pub.notas&&e4.sinConexion.rechazo===0&&e4.sinConexion.msgs[0]==='La app no está conectada a la base de datos'),e4);
 
  // E5a vistas iniciales: bienvenida, Mis horarios y Mi perfil viven en js/vistas/ y las piezas comunes en js/comunes.js
  const e5=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/vistas\/bienvenida\.js/.test(x.textContent));if(!imp)return{usa:false};
   try{const html=await (await fetch('/index.html')).text(),V='?v=1.3.0',b=await import('/js/vistas/bienvenida.js'+V),mi=await import('/js/vistas/mis-horarios.js'+V),pf=await import('/js/vistas/perfil.js'+V),c=await import('/js/comunes.js'+V);
    return{usa:true,defsEnIndex:['renderMis','renderPerfil','drawWel','fillWr','openWel'].filter(k=>new RegExp('function '+k+'\\b').test(html)),
-    exp:[typeof b.dibujarBienvenida,typeof b.abrirBienvenida,typeof b.iniciarBienvenida,typeof mi.dibujarMisHorarios,typeof pf.dibujarPerfil,typeof c.toast,typeof c.pageH].filter(x=>x!=='function').length,
-    pageH:c.pageH('Hola','sub'),placeOf:c.placeOf({sede:'sede-inexistente'}),hoy:/^\d{4}-\d\d-\d\d$/.test(c.TODAY)}}catch(e){return{usa:true,err:String(e)}}});
+    exp:[typeof b.dibujarBienvenida,typeof b.abrirBienvenida,typeof b.iniciarBienvenida,typeof mi.dibujarMisHorarios,typeof pf.dibujarPerfil,typeof c.mostrarAviso,typeof c.encabezadoPaginaHtml].filter(x=>x!=='function').length,
+    pageH:c.encabezadoPaginaHtml('Hola','sub'),placeOf:c.nombreDeSedeDeClase({sede:'sede-inexistente'}),hoy:/^\d{4}-\d\d-\d\d$/.test(c.HOY)}}catch(e){return{usa:true,err:String(e)}}});
  ok(`${tag} E5a las vistas viven en js/vistas/ y exportan su función de dibujo (index.html ya no las define)`,!e5.usa||(e5.defsEnIndex.length===0&&e5.exp===0&&!e5.err),e5);
- ok(`${tag} E5a js/comunes.js arma el título de página y TODAY es una fecha`,!e5.usa||(/<h1>Hola<\/h1>/.test(e5.pageH)&&/class="sub">sub</.test(e5.pageH)&&e5.placeOf===''&&e5.hoy),e5);
+ ok(`${tag} E5a js/comunes.js arma el título de página y HOY es una fecha`,!e5.usa||(/<h1>Hola<\/h1>/.test(e5.pageH)&&/class="sub">sub</.test(e5.pageH)&&e5.placeOf===''&&e5.hoy),e5);
 
  // E5b Disponibles y Alumnos viven en js/vistas/ (disponibles.js y alumnos.js); index.html ya no define sus funciones
  const e5b=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/vistas/disponibles.js')&&x.textContent.includes('js/vistas/alumnos.js'));if(!imp)return{usa:false};
@@ -84,17 +84,17 @@ async function staff(p,errs,tag,cel,rol){
    const d=await import('/js/vistas/disponibles.js'+V),a=await import('/js/vistas/alumnos.js'+V),c=await import('/js/comunes.js'+V);
    const its=d.dispItems('2026-12-03'),txt=d.dayText('2026-12-03'),cnt=a.aluCount();
    return{usa:true,mime,defsEnIndex:['renderDisp','renderAlumnos','dispItems','itemText','dayText','openCpd','copyDisp','fillAlu','aluVerCard','compCard','compQueue','aluCount','migrar'].filter(k=>new RegExp('function '+k+'\\b').test(html)),
-    exp:[typeof d.dibujarDisponibles,typeof d.dayText,typeof d.openCpd,typeof d.copyDisp,typeof a.dibujarAlumnos,typeof a.fillAlu,typeof a.aluVerCard,typeof a.compQueue,typeof a.migrar,typeof c.filters,typeof c.insts,typeof c.resolver,typeof c.waAlu].filter(x=>x!=='function').length,
+    exp:[typeof d.dibujarDisponibles,typeof d.dayText,typeof d.openCpd,typeof d.copyDisp,typeof a.dibujarAlumnos,typeof a.fillAlu,typeof a.aluVerCard,typeof a.compQueue,typeof a.migrar,typeof c.filtrosHtml,typeof c.listaInstructores,typeof c.resolverAlumnos,typeof c.enlaceWhatsAppAlumno].filter(x=>x!=='function').length,
     items:its.length,ordenado:its.every((x,i)=>!i||its[i-1].h<=x.h),kinds:[...new Set(its.map(x=>x.kind))].sort().join(),txt:txt.split(String.fromCharCode(10))[0],pasado:d.dayText('2020-01-01'),
     inc:[a.incompleto({}),a.incompleto({cat:'3',genero:'dama',obj:'comp'})],cnt:typeof cnt,cnt1:Object.values(cnt).some(n=>n>0),
-    res:(()=>{const R=c.resolver('3');const id=R.get('Zoe Nueva');return{creates:R.creates.length,nom:R.creates[0]?.[1]?.nombre,ape:R.creates[0]?.[1]?.apellido,igual:R.get('zoe nueva')===id}})(),split:c.splitN('Ana María Pérez')}}catch(e){return{usa:true,err:String(e)}}});
+    res:(()=>{const R=c.resolverAlumnos('3');const id=R.get('Zoe Nueva');return{creates:R.creates.length,nom:R.creates[0]?.[1]?.nombre,ape:R.creates[0]?.[1]?.apellido,igual:R.get('zoe nueva')===id}})(),split:c.separarNombre('Ana María Pérez')}}catch(e){return{usa:true,err:String(e)}}});
  ok(`${tag} E5b Disponibles y Alumnos viven en js/vistas/ (MIME de JavaScript, exportan su función de dibujo, index.html ya no las define)`,!e5b.usa||(!e5b.err&&e5b.exp===0&&e5b.defsEnIndex.length===0&&Object.values(e5b.mime).every(m=>/javascript/.test(m))),e5b);
- ok(`${tag} E5b dispItems ordena por hora y dayText arma el texto de WhatsApp; incompleto, aluCount y resolver andan`,!e5b.usa||(e5b.items>0&&e5b.ordenado&&e5b.txt==='🎾 *Lugares libres · Jueves 3/12*'&&e5b.pasado===''&&e5b.inc[0]===true&&e5b.inc[1]===false&&e5b.cnt==='object'&&e5b.cnt1&&e5b.res.creates===1&&e5b.res.nom==='Zoe'&&e5b.res.ape==='Nueva'&&e5b.res.igual&&e5b.split.apellido==='Pérez'),e5b);
+ ok(`${tag} E5b dispItems ordena por hora y dayText arma el texto de WhatsApp; incompleto, aluCount y resolverAlumnos andan`,!e5b.usa||(e5b.items>0&&e5b.ordenado&&e5b.txt==='🎾 *Lugares libres · Jueves 3/12*'&&e5b.pasado===''&&e5b.inc[0]===true&&e5b.inc[1]===false&&e5b.cnt==='object'&&e5b.cnt1&&e5b.res.creates===1&&e5b.res.nom==='Zoe'&&e5b.res.ape==='Nueva'&&e5b.res.igual&&e5b.split.apellido==='Pérez'),e5b);
 
  // E5c Ajustes vive en js/vistas/ajustes.js; index.html ya no define sus funciones
  const e5c=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/vistas/ajustes.js'));if(!imp)return{usa:false};
   try{const V='?v=1.3.0',html=await (await fetch('/index.html')).text(),mime=(await fetch('/js/vistas/ajustes.js'+V)).headers.get('content-type');
-   const a=await import('/js/vistas/ajustes.js'+V),E=await import('/js/estado.js'+V),old=E.S.staff;E.S.staff={'ana@x.com':'i9'};const em=[a.emailOf('i9'),a.emailOf('nadie')];E.S.staff=old;
+   const a=await import('/js/vistas/ajustes.js'+V),E=await import('/js/estado.js'+V),old=E.estado.staff;E.estado.staff={'ana@x.com':'i9'};const em=[a.emailOf('i9'),a.emailOf('nadie')];E.estado.staff=old;
    const sr=document.createElement('div');sr.innerHTML=a.sedeRow({id:'s9',nombre:'Sede <9>'});
    return{usa:true,mime,defsEnIndex:['renderAjustes','renderInstCard','instCard','instBody','keepPf','openPf','exportar','importar','sedeRow','catRow','hourOpts','halfOpts'].filter(k=>new RegExp('(function|const) '+k+'\\b').test(html)),
     exp:[typeof a.dibujarAjustes,typeof a.sedeRow,typeof a.emailOf,typeof a.keepPf,typeof a.openPf,typeof a.renderInstCard,typeof a.exportar,typeof a.importar].filter(x=>x!=='function').length,
@@ -111,19 +111,19 @@ async function staff(p,errs,tag,cel,rol){
    const t0=txt(),c0=cnt();s.dibujarSemana();const redib={igual:txt()===t0,cuenta:cnt()===c0,ev:$('#main').querySelectorAll('.ev').length};
    const car=document.createElement('div');car.className='ev car';car.dataset.car='prueba|1';
    car.innerHTML='<div class="cs" data-id="a|1"></div><div class="cs" data-id="b|2" hidden></div><div class="cs" data-id="c|3" hidden></div><div class="cnav"><button type="button" class="cv pv" data-cv="-1"></button><span class="cc">1/3</span><button type="button" class="cv nx" data-cv="1"></button></div>';
-   document.body.append(car);const cx=$('#cxp');cx.hidden=false;E.S.cx={x:1};
-   e.carMove(car,1);const hid=()=>[...car.querySelectorAll(':scope>.cs')].map(x=>x.hidden?1:0).join('');
-   const m1={hid:hid(),cc:car.querySelector('.cc').textContent,aria:car.querySelector('.nx').getAttribute('aria-label'),mem:E.S.car['prueba|1']?.i,cxCerrado:cx.hidden&&E.S.cx===null};
-   e.carMove(car,-1);e.carMove(car,-1);const m2={hid:hid(),cc:car.querySelector('.cc').textContent};
-   car.remove();delete E.S.car['prueba|1'];
+   document.body.append(car);const cx=$('#cxp');cx.hidden=false;E.estado.cx={x:1};
+   e.moverCarrusel(car,1);const hid=()=>[...car.querySelectorAll(':scope>.cs')].map(x=>x.hidden?1:0).join('');
+   const m1={hid:hid(),cc:car.querySelector('.cc').textContent,aria:car.querySelector('.nx').getAttribute('aria-label'),mem:E.estado.car['prueba|1']?.i,cxCerrado:cx.hidden&&E.estado.cx===null};
+   e.moverCarrusel(car,-1);e.moverCarrusel(car,-1);const m2={hid:hid(),cc:car.querySelector('.cc').textContent};
+   car.remove();delete E.estado.car['prueba|1'];
    const ch=document.createElement('div');ch.innerHTML='<span class="cw" title="Jue 18:00 · Sede&#10;Pablo"></span>';s.openDet(ch);const det={n:$('#cdetL').querySelectorAll('li').length,abre:$('#cdet').open};
    $('#cdet').querySelector('[data-cdet="x"]').click();det.cierra=!$('#cdet').open;
-   const ev=$('.ev .cw')?.closest('.ev'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches,hov=matchMedia('(hover:hover) and (pointer:fine)').matches;let runs=-1;if(ev){e.mqStart(ev);runs=ev.querySelectorAll('.run').length;e.mqStop(ev)}
+   const ev=$('.ev .cw')?.closest('.ev'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches,hov=matchMedia('(hover:hover) and (pointer:fine)').matches;let runs=-1;if(ev){e.iniciarMarquesina(ev);runs=ev.querySelectorAll('.run').length;e.detenerMarquesina(ev)}
    return{usa:true,mime,defsEnIndex:['renderSemana','chip','openCx','cancelRapida','closeCx','dotsHtml','carMove','mqStart','mqStop','openDet'].filter(k=>new RegExp('(function|const|let) '+k+'\\b').test(html)),
-    exp:[typeof s.dibujarSemana,typeof s.openCx,typeof s.closeCx,typeof s.cancelRapida,typeof s.openDet,typeof s.iniciarSemana,typeof e.carMove,typeof e.mqStart,typeof e.mqStop,typeof e.swipeConsumido,typeof e.iniciarEfectos].filter(x=>x!=='function').length,
-    redib,m1,m2,det,rm,hov,runs,swipe:e.swipeConsumido()}}catch(er){return{usa:true,err:String(er)}}});
+    exp:[typeof s.dibujarSemana,typeof s.openCx,typeof s.closeCx,typeof s.cancelRapida,typeof s.openDet,typeof s.iniciarSemana,typeof e.moverCarrusel,typeof e.iniciarMarquesina,typeof e.detenerMarquesina,typeof e.deslizamientoConsumido,typeof e.iniciarEfectos].filter(x=>x!=='function').length,
+    redib,m1,m2,det,rm,hov,runs,swipe:e.deslizamientoConsumido()}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E5d Semana y efectos viven en js/ (MIME de JavaScript, exportan sus funciones, index.html ya no las define)`,!e5d.usa||(!e5d.err&&e5d.exp===0&&e5d.defsEnIndex.length===0&&e5d.mime.every(m=>/javascript/.test(m))),e5d);
- ok(`${tag} E5d dibujarSemana redibuja la misma grilla; el carrusel (carMove) cambia de tarjeta, da la vuelta y cierra el cartelito; el detalle abre y cierra; la marquesina respeta "reducir movimiento"`,!e5d.usa||(!e5d.err&&e5d.redib.igual&&e5d.redib.cuenta&&e5d.redib.ev>0&&e5d.m1.hid==='101'&&e5d.m1.cc==='2/3'&&/2 de 3/.test(e5d.m1.aria)&&e5d.m1.mem===1&&e5d.m1.cxCerrado&&e5d.m2.hid==='110'&&e5d.m2.cc==='3/3'&&e5d.det.n===2&&e5d.det.abre&&e5d.det.cierra&&((e5d.rm||!e5d.hov)?e5d.runs===0:e5d.runs>=0)&&e5d.swipe===false),e5d);
+ ok(`${tag} E5d dibujarSemana redibuja la misma grilla; el carrusel (moverCarrusel) cambia de tarjeta, da la vuelta y cierra el cartelito; el detalle abre y cierra; la marquesina respeta "reducir movimiento"`,!e5d.usa||(!e5d.err&&e5d.redib.igual&&e5d.redib.cuenta&&e5d.redib.ev>0&&e5d.m1.hid==='101'&&e5d.m1.cc==='2/3'&&/2 de 3/.test(e5d.m1.aria)&&e5d.m1.mem===1&&e5d.m1.cxCerrado&&e5d.m2.hid==='110'&&e5d.m2.cc==='3/3'&&e5d.det.n===2&&e5d.det.abre&&e5d.det.cierra&&((e5d.rm||!e5d.hov)?e5d.runs===0:e5d.runs>=0)&&e5d.swipe===false),e5d);
 
  // E5e el diálogo de Clase vive en js/dialogo-clase.js; index.html ya no lo define
  const e5e=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/dialogo-clase.js'));if(!imp)return{usa:false};
@@ -143,6 +143,19 @@ async function staff(p,errs,tag,cel,rol){
     exp:[typeof d.openClase,typeof d.closeDlg,typeof d.iniciarDialogoClase,typeof d.dialogoContiene,typeof d.aluIdOf,typeof d.aluByName,typeof d.esNuevo,typeof d.parecidos,typeof d.repOptions].filter(x=>x!=='function').length,piezas,ab,fa,cupo,cierra,nueva}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E5e el diálogo de Clase vive en js/dialogo-clase.js (MIME de JavaScript, exporta sus funciones, index.html ya no las define)`,!e5e.usa||(!e5e.err&&e5e.exp===0&&e5e.defsEnIndex.length===0&&/javascript/.test(e5e.mime)),e5e);
  ok(`${tag} E5e openClase arma el formulario (alumnos, 4 lugares, Falta con reemplazo, cupo), closeDlg lo cierra; aluIdOf, esNuevo, parecidos y repOptions andan`,!e5e.usa||(!e5e.err&&e5e.piezas.id[0]==='a-1'&&!e5e.piezas.id[1]&&e5e.piezas.nuevo.join()==='true,false,false'&&e5e.piezas.parec.includes('Ana Gómez')&&e5e.piezas.rep&&e5e.ab.abre&&e5e.ab.titulo==='Editar clase'&&e5e.ab.al.join()==='Ana Gómez,Juan Pérez'&&e5e.ab.slots===4&&e5e.ab.faltas===2&&e5e.ab.dentro&&!e5e.ab.fuera&&/Nivel del turno/.test(e5e.ab.lvl)&&e5e.fa.aus===1&&e5e.fa.rep===1&&e5e.fa.al0off&&e5e.fa.vuelve&&/cupo de esta clase: 3/.test(e5e.cupo)&&e5e.cierra&&e5e.nueva.titulo==='Nueva clase'&&e5e.nueva.sinBaja&&/cupo de esta clase: 4/.test(e5e.nueva.cupo)),e5e);
+
+ // E6b nombres claros en los módulos base: se exportan los nombres nuevos; cancha() y sortK ya no; el estado se llama estado (ya no S)
+ const e6b=await p.evaluate(async()=>{
+  try{const V='?v=1.3.0',U=await import('/js/util.js'+V),E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V),C=await import('/js/comunes.js'+V),F=await import('/js/firebase.js'+V),X=await import('/js/efectos.js'+V);
+   const falta=[[U,['escaparHtml','DIAS_CORTOS','DIAS_LARGOS','conDosDigitos','formatearFecha','parsearFecha','sumarDias','diaDeSemana','lunesDe','crearId','copiaProfunda','fechaCorta','fechaLarga','colorValido','opcionHtml','pluralizar','normalizarTexto']],
+    [E,['estado','almacenLocal','CLAVE_ALUMNO_LOCAL','CONFIG_POR_DEFECTO']],
+    [R,['clasesDelDia','pasaFiltros','nivelDelGrupo','listaSedes','sedePorId','categoriaPorId','canchasOcupadas','horaAMinutos','DURACION_MIN','esStaff','puedeEditar','textoReglaCancelacion','OBJETIVOS','GENEROS']],
+    [C,['HOY','mostrarAviso','nombreDeAlumno','encabezadoPaginaHtml','filtrosHtml','resolverAlumnos','enlaceWhatsAppAlumno','compararAlumnos']],
+    [F,['guardarLote','referencia','copiaPublica','escribirAgenda','escribirAlumno','guardarAgenda','guardarConfig','suscribir']],
+    [X,['moverCarrusel','deslizamientoConsumido','iniciarMarquesina','detenerMarquesina','CONSULTA_SIN_HOVER','iniciarEfectos']]].flatMap(([m,ns])=>ns.filter(n=>!(n in m)));
+   const sobra=[['cancha',R],['sortK',C],['claveDeOrden',C],['S',E],['LS',E]].filter(([n,m])=>n in m).map(([n])=>n);
+   return{usa:true,falta,sobra,estado:typeof E.estado,filas:R.clasesDelDia('2026-12-03').length}}catch(er){return{usa:true,err:String(er)}}});
+ ok(`${tag} E6b los módulos base exportan los nombres nuevos; cancha() y sortK ya no existen; el estado es "estado" (no "S")`,!e6b.err&&e6b.falta.length===0&&e6b.sobra.length===0&&e6b.estado==='object'&&e6b.filas>=3,e6b);
 
  ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
  // 1.2 C1 barra de navegación
@@ -217,7 +230,7 @@ async function alumno(p,errs,tag,cel){
 // Usa los data-a / ids de index.html (si cambian los nombres en una etapa, este pase avisa FAIL).
 async function escrituras(p,errs,tag){
  const n=()=>huella.length;let n0=n();const w=ms=>p.waitForTimeout(ms);
- // 1) Alumno nuevo (aluOps: alumnos + alumnosPub)
+ // 1) Alumno nuevo (escribirAlumno: alumnos + alumnosPub)
  await go(p,'#alumnos');await p.click('[data-a=aluNew]');await w(400);await p.fill('#uN','Prueba');await w(150);await p.fill('#uA','Huella');await w(150);await p.click('[data-a=aluSave]');await w(400);
  ok(`${tag} escribe: alumno nuevo`,n()>n0,n()-n0);n0=n();
  // 2) Ajustes: cancelaciones, academia, colores y alta de instructor
@@ -258,4 +271,10 @@ const hDiff=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
   await pase(`${dev} Alumno`,b,vp,cel,null,false,rm,(p,errs)=>alumno(p,errs,`${dev} Alumno`,cel));
  }
  console.log('\n=== escrituras (huella)');await pase('pc Editor escrituras',b,{width:1280,height:900},false,'pablo@x.com',false,false,(p,errs)=>escrituras(p,errs,'pc Editor escrituras'));
+ // E6b: ningún nombre viejo de los módulos base queda en index.html ni en js/ (palabra entera; sin contar propiedades ".x", textos entre comillas ni ids "#x")
+ {const VIEJOS=['esc','DN','DL','pad','ymd','pd','add','wd','monday','gid','clone','fmtD','fmtLong','okColor','opt','pl','norm','LS','LSK','DEF','DISP_MIN','EST','GEN','objAlu','objOf','cupoOf','isAid','CATN','CDEF','cats','capOf','ocupadas','evAlu','evOf','nivelOf','dispOf','dispTxt','dispOcc','nivV','nivLbl','nivCat','hours','DUR','hm','mh','solapa','slots','frT','isStaff','isDual','canEdit','canCreate','frCubre','permitido','cancRule','cancLbl','POL_DEF','polTxt','cancLim','minsTo','cancOk','occ','pass','TODAY','instName','SPAL','sedeCol','frLbl','frChips','fullN','sortK','cmpAlu','nameOf','meId','toast','navBtns','weekLbl','pageH','notes','placeOf','offBtn','waLink','insts','filters','splitN','resolver','waNum','WA_IC','waAlu','db','auth','ADMINS','ref','toPublic','agendaOps','aluOps','commit','saveAgenda','errMsg','cerrarCx','carMove','carT','carSwiped','swipeConsumido','MQ_NOHOVER','MQ_HOVER','MQ_RM','mqStart','mqStop'],LS_=['sede','sedes','cat'];
+  const re=new RegExp('(?<![\\p{L}\\p{N}_$.\'"/#-])('+VIEJOS.map(n=>n.replace(/\$/g,'\\$')).join('|')+')(?![\\p{L}\\p{N}_$-])','u'),reS=/(?<![\p{L}\p{N}_$.'"\/#-])S\.[a-zA-Z]/u;
+  const arch=['index.html'];const rec=d=>{for(const x of fs.readdirSync(path.join(W,d),{withFileTypes:true})){const r=d+'/'+x.name;x.isDirectory()?rec(r):/\.js$/.test(x.name)&&arch.push(r)}};try{rec('js')}catch{}
+  const hallazgos=[];for(const a of arch)leer(a).split('\n').forEach((l,i)=>{const m=l.match(re)||l.match(reS);if(m)hallazgos.push(a+':'+(i+1)+' '+m[0])});
+  ok('E6b ningún nombre viejo de util, estado, reglas, comunes, firebase y efectos queda en index.html ni en js/',arch.length>1&&hallazgos.length===0,hallazgos.slice(0,10))}
  await b.close();huellaFinal();console.log(`\n${total-fails}/${total} OK, ${fails} FAIL`);process.exit(fails?1:0)})();
