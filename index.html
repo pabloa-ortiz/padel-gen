@@ -7,14 +7,28 @@
 <meta name="description" content="Horarios de clases de pádel: turnos, sedes, canchas y lugares disponibles.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%20width%3D%2296%22%20height%3D%2296%22%20role%3D%22img%22%20aria-label%3D%22Padel%20Gen%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2222%22%20fill%3D%22%23BDF500%22/%3E%3Cg%20transform%3D%22translate%2826.5%2020%29%22%3E%3Cpath%20d%3D%22M38%205H15L5%2015V51H38V28H22%22%20fill%3D%22none%22%20stroke%3D%22%23181818%22%20stroke-width%3D%2211%22%20stroke-linejoin%3D%22miter%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link
+  href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600&display=swap"
+  rel="stylesheet">
 <link rel="stylesheet" href="css/estilos.css?v=1.3.0">
 </head>
 <body>
 <header class="top">
   <div class="tt">
-    <div class="brand"><svg aria-label="Padel Gen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 451 72" role="img"><rect width="72" height="72" rx="17" fill="#BDF500"/><g transform="translate(19.5 13.5) scale(.75)"><path d="M38 5H15L5 15V51H38V28H22" fill="none" stroke="#181818" stroke-width="11" stroke-linejoin="miter"/></g><g transform="translate(94 8)" fill="none" stroke-width="10" stroke-linejoin="miter"><g stroke="#F4F4F4"><path transform="translate(0 0)" d="M5 51V13L13 5H30V29H5"/><path transform="translate(43 0)" d="M5 51V13L13 5H30V51M5 31H30"/><path transform="translate(86 0)" d="M5 5H22L30 13V43L22 51H5Z"/><path transform="translate(129 0)" d="M30 5H5V51H30M5 28H25"/><path transform="translate(172 0)" d="M5 5V51H30"/></g><g stroke="#BDF500"><path transform="translate(230 0)" d="M30 5H13L5 13V51H30V28H18"/><path transform="translate(273 0)" d="M30 5H5V51H30M5 28H25"/><path transform="translate(316 0)" d="M0 0H10V56H0ZM25 0H35V56H25ZM0 0H11L35 56H24Z" stroke="none" fill="#BDF500"/></g></g></svg><div class="brand-t"><span class="bl">ACADEMY MANAGEMENT</span><p class="ac" id="acad">Academia de pádel</p></div></div>
-    <div class="hdr-r"><span class="pill" id="role">Cargando…</span><button id="login" class="ghost sm" hidden>Ingresar</button><button id="logout" class="ghost sm" hidden>Salir</button></div>
+    <div class="brand"><svg aria-label="Padel Gen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 451 72"
+      role="img"><rect width="72" height="72" rx="17" fill="#BDF500"/><g
+      transform="translate(19.5 13.5) scale(.75)"><path d="M38 5H15L5 15V51H38V28H22" fill="none" stroke="#181818"
+      stroke-width="11" stroke-linejoin="miter"/></g><g transform="translate(94 8)" fill="none" stroke-width="10"
+      stroke-linejoin="miter"><g stroke="#F4F4F4"><path transform="translate(0 0)" d="M5 51V13L13 5H30V29H5"/><path
+      transform="translate(43 0)" d="M5 51V13L13 5H30V51M5 31H30"/><path transform="translate(86 0)"
+      d="M5 5H22L30 13V43L22 51H5Z"/><path transform="translate(129 0)" d="M30 5H5V51H30M5 28H25"/><path
+      transform="translate(172 0)" d="M5 5V51H30"/></g><g stroke="#BDF500"><path transform="translate(230 0)"
+      d="M30 5H13L5 13V51H30V28H18"/><path transform="translate(273 0)" d="M30 5H5V51H30M5 28H25"/><path
+      transform="translate(316 0)" d="M0 0H10V56H0ZM25 0H35V56H25ZM0 0H11L35 56H24Z" stroke="none"
+      fill="#BDF500"/></g></g></svg><div class="brand-t"><span class="bl">ACADEMY MANAGEMENT</span><p class="ac"
+      id="acad">Academia de pádel</p></div></div>
+    <div class="hdr-r"><span class="pill" id="role">Cargando…</span><button id="login" class="ghost sm"
+      hidden>Ingresar</button><button id="logout" class="ghost sm" hidden>Salir</button></div>
   </div>
   <nav class="tabs" aria-label="Secciones">
     <a href="#mis" data-tab="mis" hidden>Mis horarios</a>
@@ -27,270 +41,1114 @@
 </header>
 <main id="main"><p class="muted">Cargando agenda…</p></main>
 <p class="appv" id="appv">Padel Gen</p>
-<dialog id="nov" aria-labelledby="novT"><div class="wbox"><h2 id="novT">Novedades</h2><div class="vers" id="novL"></div><div class="acts"><button type="button" class="ghost" data-nov="x">Cerrar</button></div></div></dialog>
-<dialog id="cpd" aria-labelledby="cpdT"><div class="wbox"><h2 id="cpdT">Lugares libres</h2><p class="sub" id="cpdF" hidden>Según los filtros de la grilla</p><pre id="cpdT2"></pre><div class="acts"><button type="button" class="ghost" data-cpd2="x">Cerrar</button><button type="button" class="pri" data-cpd2="ok">Copiar</button></div></div></dialog>
-<dialog id="cdet" aria-labelledby="cdetT"><div class="wbox"><h2 id="cdetT">Clase</h2><ul id="cdetL"></ul><div class="acts"><button type="button" class="ghost" data-cdet="x">Cerrar</button></div></div></dialog>
+<dialog id="nov" aria-labelledby="novT"><div class="wbox"><h2 id="novT">Novedades</h2><div class="vers"
+  id="novL"></div><div class="acts"><button type="button" class="ghost"
+  data-nov="x">Cerrar</button></div></div></dialog>
+<dialog id="cpd" aria-labelledby="cpdT"><div class="wbox"><h2 id="cpdT">Lugares libres</h2><p class="sub" id="cpdF"
+  hidden>Según los filtros de la grilla</p><pre id="cpdT2"></pre><div class="acts"><button type="button" class="ghost"
+  data-cpd2="x">Cerrar</button><button type="button" class="pri" data-cpd2="ok">Copiar</button></div></div></dialog>
+<dialog id="cdet" aria-labelledby="cdetT"><div class="wbox"><h2 id="cdetT">Clase</h2><ul id="cdetL"></ul><div
+  class="acts"><button type="button" class="ghost" data-cdet="x">Cerrar</button></div></div></dialog>
 <dialog id="dlg"><form id="df" novalidate></form></dialog>
 <dialog id="wel" aria-labelledby="welT"><div class="wbox" id="wb"></div></dialog>
-<dialog id="pol" aria-labelledby="polT"><div class="wbox"><h2 id="polT">¿Por qué ya no puedo cancelar?</h2><p class="why" id="polW"></p><h3>Política de cancelaciones</h3><p class="rules" id="polX"></p><div class="acts"><a class="wa" id="polWa" data-pol="wa" target="_blank" rel="noopener">Avisar a mi instructor</a><button type="button" class="ghost" data-pol="x">Entendido</button></div><p class="muted" id="polN">Avisando ahora se abona el 50% en lugar del 100%.</p></div></dialog>
+<dialog id="pol" aria-labelledby="polT"><div class="wbox"><h2 id="polT">¿Por qué ya no puedo cancelar?</h2><p
+  class="why" id="polW"></p><h3>Política de cancelaciones</h3><p class="rules" id="polX"></p><div class="acts"><a
+  class="wa" id="polWa" data-pol="wa" target="_blank" rel="noopener">Avisar a mi instructor</a><button type="button"
+  class="ghost" data-pol="x">Entendido</button></div><p class="muted"
+  id="polN">Avisando ahora se abona el 50% en lugar del 100%.</p></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cxp" role="dialog" aria-label="Cancelar clase" hidden></div>
 <script type="module">
-import { usarAvisos, hayConfig, conectar, referencia, ingresar, salir, alCambiarSesion, esAdmin, leerStaff, suscribir, copiaPublica, escribirAgenda, escribirAlumno, guardarLote, guardarAgenda, guardarConfig } from './js/firebase.js?v=1.3.0';
-import { $, escaparHtml, DIAS_CORTOS, conDosDigitos, formatearFecha, parsearFecha, sumarDias, diaDeSemana, lunesDe, crearId, copiaProfunda, fechaCorta, fechaLarga, colorValido, pluralizar, normalizarTexto } from './js/util.js?v=1.3.0';
+/* index.html — el programa principal de Padel Gen (módulo ES, sin compilación).
+   Qué hace: importa todos los módulos de js/ y los conecta: el arranque (iniciar), el dibujo de la pantalla según la
+   pestaña (dibujar), los permisos por rol, la tabla de acciones de clic (acciones, por data-a) y los eventos de
+   teclado, hash y formularios. Casi todo lo demás vive en js/ (reglas, firebase, vistas, diálogo de Clase).
+   Ojo: cada pantalla tiene su archivo en js/vistas/; el mapa completo está en notas/ARQUITECTURA.md. */
+import {
+  usarAvisos,
+  hayConfig,
+  conectar,
+  referencia,
+  salir,
+  alCambiarSesion,
+  esAdmin,
+  leerStaff,
+  suscribir,
+  escribirAgenda,
+  escribirAlumno,
+  guardarLote,
+  guardarConfig
+} from './js/firebase.js?v=1.3.0';
+import {
+  $,
+  escaparHtml,
+  conDosDigitos,
+  formatearFecha,
+  sumarDias,
+  diaDeSemana,
+  lunesDe,
+  crearId,
+  copiaProfunda,
+  fechaLarga,
+  pluralizar,
+  normalizarTexto
+} from './js/util.js?v=1.3.0';
 import { APP_VERSION, NOVEDADES } from './js/version.js?v=1.3.0';
-import { DISPERSION_MINIMA, objetivoDeAlumno, esIdDeAlumno, COLORES_CATEGORIA, listaCategorias, sedePorId, categoriaPorId, valorPorId, textoDispersion, dispersionDeClase, numeroDeNivel, nivelComoCategoria, DURACION_MIN, horaAMinutos, minutosAHora, textoHoraFranja, esStaff, esEditorInstructor, puedeCrear, franjaCubre, horaCubierta, reglaCancelacion, textoReglaCancelacion, POLITICA_POR_DEFECTO, textoPolitica, limiteCancelacion, minutosHastaClase, aunSePuedeAvisar, pasaFiltros } from './js/reglas.js?v=1.3.0';
-import { estado, almacenLocal, CLAVE_ALUMNO_LOCAL, CONFIG_POR_DEFECTO } from './js/estado.js?v=1.3.0';
-import { nombreDeInstructor, PALETA_SEDES, colorDeSede, textoFranja, fichasDeFranjas, nombreCompleto, nombreDeAlumno, idAlumnoActual, mostrarAviso, botonesDeSemanaHtml, textoSemana, encabezadoPaginaHtml, avisosHtml, nombreDeSedeDeClase, botonFaltaBloqueadoHtml, filtrosHtml } from './js/comunes.js?v=1.3.0';
-import { dibujarBienvenida, abrirBienvenida, cerrarBienvenida, iniciarBienvenida, bienvenidaAbierta, refrescarBusqueda } from './js/vistas/bienvenida.js?v=1.3.0';
+import {
+  COLORES_CATEGORIA,
+  sedePorId,
+  esStaff,
+  esEditorInstructor,
+  textoPolitica,
+  limiteCancelacion,
+  minutosHastaClase
+} from './js/reglas.js?v=1.3.0';
+import { estado, almacenLocal } from './js/estado.js?v=1.3.0';
+import {
+  nombreDeInstructor,
+  textoFranja,
+  nombreCompleto,
+  nombreDeAlumno,
+  idAlumnoActual,
+  mostrarAviso
+} from './js/comunes.js?v=1.3.0';
+import {
+  abrirBienvenida,
+  cerrarBienvenida,
+  iniciarBienvenida,
+  bienvenidaAbierta,
+  refrescarBusqueda
+} from './js/vistas/bienvenida.js?v=1.3.0';
 import { dibujarMisHorarios } from './js/vistas/mis-horarios.js?v=1.3.0';
 import { dibujarPerfil } from './js/vistas/perfil.js?v=1.3.0';
-import { dibujarDisponibles, textoDelDia, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=1.3.0';
-import { dibujarAjustes, filaSede, correoDeInstructor, guardarBorradorInstructor, abrirFichaInstructor, redibujarFichaInstructor, exportar, importar } from './js/vistas/ajustes.js?v=1.3.0';
-import { dibujarSemana, cerrarCancelacionRapida, abrirCancelacionRapida, confirmarCancelacionRapida, abrirDetalleClase, iniciarSemana } from './js/vistas/semana.js?v=1.3.0';
+import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=1.3.0';
+import {
+  dibujarAjustes,
+  filaSede,
+  correoDeInstructor,
+  guardarBorradorInstructor,
+  abrirFichaInstructor,
+  redibujarFichaInstructor,
+  exportar,
+  importar
+} from './js/vistas/ajustes.js?v=1.3.0';
+import {
+  dibujarSemana,
+  cerrarCancelacionRapida,
+  abrirCancelacionRapida,
+  confirmarCancelacionRapida,
+  abrirDetalleClase,
+  iniciarSemana
+} from './js/vistas/semana.js?v=1.3.0';
 import { moverCarrusel, deslizamientoConsumido, CONSULTA_SIN_HOVER, iniciarEfectos } from './js/efectos.js?v=1.3.0';
 import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=1.3.0';
-import { dibujarAlumnos, rellenarTablaAlumnos, dibujarFichaAlumno, colaDeCompletar, validarTarjetaCompletar, tieneDatosFaltantes, clasesPorAlumno, categoriasPorMigrar, alumnosSinApellido, objetivosSugeridos, crearFichasFaltantes } from './js/vistas/alumnos.js?v=1.3.0';
+import {
+  dibujarAlumnos,
+  rellenarTablaAlumnos,
+  dibujarFichaAlumno,
+  colaDeCompletar,
+  validarTarjetaCompletar,
+  tieneDatosFaltantes,
+  clasesPorAlumno,
+  categoriasPorMigrar,
+  alumnosSinApellido,
+  objetivosSugeridos,
+  crearFichasFaltantes
+} from './js/vistas/alumnos.js?v=1.3.0';
 
 /* ---------- helpers ---------- */
-const CLAVE_MODO_LOCAL='padelGen.modo';
+const CLAVE_MODO_LOCAL = 'padelGen.modo';
 
-function armarAgendas(){
-  const m={};
-  for(const [id,p] of Object.entries(estado.inst)){const a=estado.agd[id]||{};m[id]={...p,clases:a.clases||{},exc:a.exc||{},_pub:estado.pub}}
-  estado.ag=m;revisarDobleRol();refrescar();
+/* junta cada instructor con su agenda en estado.ag (nombre, franjas, clases y excepciones) */
+function armarAgendas() {
+  const agendas = {};
+  for (const [id, instructor] of Object.entries(estado.inst)) {
+    const datosAgenda = estado.agd[id] || {};
+    agendas[id] = { ...instructor, clases: datosAgenda.clases || {}, exc: datosAgenda.exc || {}, _pub: estado.pub };
+  }
+  estado.ag = agendas;
+  revisarDobleRol();
+  refrescar();
 }
 
-/* ---------- writes ---------- (copiaPublica, escribirAgenda, escribirAlumno, guardarLote y guardarAgenda viven ahora en js/firebase.js) */
-const guardarConfiguracion=c=>guardarConfig(c).then(()=>{estado.dirty=false;if(estado.tab==='ajustes')dibujarAjustes()}).catch(()=>{});
+/* ---------- writes ---------- (copiaPublica, escribirAgenda, escribirAlumno, guardarLote y guardarAgenda viven ahora
+   en js/firebase.js) */
+const guardarConfiguracion = config =>
+  guardarConfig(config)
+    .then(() => {
+      estado.dirty = false;
+      if (estado.tab === 'ajustes') dibujarAjustes();
+    })
+    .catch(() => {});
 
 /* ---------- shared bits ---------- */
-/* diálogo "¿Por qué ya no puedo cancelar?": explica el plazo, muestra la política y, si la clase no empezó, ofrece avisar igual por WhatsApp */
-function abrirPolitica(fechaTexto,hora,idInstructor){const d=$('#pol'),l=new Date(limiteCancelacion(fechaTexto,hora)),cl=`la clase del ${fechaLarga(fechaTexto)} a las ${hora}`;
-  const tel=String(estado.ag[idInstructor]?.telefono||'').replace(/\D/g,''),empezo=minutosHastaClase(fechaTexto,hora)<=0,wa=!empezo&&tel.length>=8;
-  $('#polW').textContent=empezo?`${cl[0].toUpperCase()+cl.slice(1)} ya empezó, así que ya no se puede avisar la falta.`:`El plazo para avisar que faltás a ${cl} venció el ${fechaLarga(formatearFecha(l))} a las ${conDosDigitos(l.getHours())}:${conDosDigitos(l.getMinutes())}.${wa?' Si igual no podés ir, podés avisarle a tu instructor.':' Si igual no podés ir, avisale a tu instructor.'}`;
-  $('#polX').textContent=textoPolitica();
-  const a=$('#polWa');a.hidden=!wa;$('#polN').hidden=!wa;
-  if(wa)a.href=`https://wa.me/${tel}?text=${encodeURIComponent(`Hola ${nombreDeInstructor(idInstructor)}, soy ${nombreDeAlumno(idAlumnoActual())}. No voy a poder ir a ${cl}. Sé que es fuera de plazo y se abona el 50%. ¡Gracias!`)}`;
-  try{d.showModal()}catch(e){d.setAttribute('open','')}}
+/* diálogo "¿Por qué ya no puedo cancelar?": explica el plazo, muestra la política y, si la clase no empezó, ofrece
+   avisar igual por WhatsApp */
+function abrirPolitica(fechaTexto, hora, idInstructor) {
+  const dialogo = $('#pol'),
+    limite = new Date(limiteCancelacion(fechaTexto, hora)),
+    textoClase = `la clase del ${fechaLarga(fechaTexto)} a las ${hora}`;
+  const tel = String(estado.ag[idInstructor]?.telefono || '').replace(/\D/g, ''),
+    empezo = minutosHastaClase(fechaTexto, hora) <= 0,
+    puedeWhatsApp = !empezo && tel.length >= 8;
+  $('#polW').textContent = empezo
+    ? `${textoClase[0].toUpperCase() + textoClase.slice(1)} ya empezó, así que ya no se puede avisar la falta.`
+    : `El plazo para avisar que faltás a ${textoClase} venció el ${fechaLarga(formatearFecha(limite))} a las ` +
+      `${conDosDigitos(limite.getHours())}:${conDosDigitos(limite.getMinutes())}.${
+        puedeWhatsApp
+          ? ' Si igual no podés ir, podés avisarle a tu instructor.'
+          : ' Si igual no podés ir, avisale a tu instructor.'
+      }`;
+  $('#polX').textContent = textoPolitica();
+  const enlace = $('#polWa');
+  enlace.hidden = !puedeWhatsApp;
+  $('#polN').hidden = !puedeWhatsApp;
+  if (puedeWhatsApp)
+    enlace.href = `https://wa.me/${tel}?text=${encodeURIComponent(
+      `Hola ${nombreDeInstructor(idInstructor)}, soy ` +
+        `${nombreDeAlumno(idAlumnoActual())}. No voy a poder ir a ${textoClase}. Sé que es fuera de plazo y se abona ` +
+        `el ` +
+        `50%. ` +
+        `¡Gracias!`
+    )}`;
+  try {
+    dialogo.showModal();
+  } catch (e) {
+    dialogo.setAttribute('open', '');
+  }
+}
 
-/* ---------- Semana ---------- (la pantalla, la cancelación rápida y el detalle viven ahora en js/vistas/semana.js; las animaciones en js/efectos.js) */
+/* ---------- Semana ---------- (la pantalla, la cancelación rápida y el detalle viven ahora en js/vistas/semana.js; las
+   animaciones en js/efectos.js) */
 
 /* ---------- Clase dialog ---------- (el diálogo de Clase vive ahora en js/dialogo-clase.js) */
 
-/* ---------- Ajustes (solo Editor) ---------- (la pantalla, la ficha de instructor y el respaldo viven ahora en js/vistas/ajustes.js) */
-const elementos=sel=>[...document.querySelectorAll(sel)];
-const acciones={
-  prev(){estado.week=sumarDias(estado.week,-7);dibujar()},next(){estado.week=sumarDias(estado.week,7);dibujar()},
-  hoy(){estado.week=lunesDe(new Date());estado.day=diaDeSemana(new Date());dibujar()},
-  nueva(){const now=new Date();abrirClase({ds:formatearFecha(sumarDias(estado.week,now>=estado.week&&now<sumarDias(estado.week,7)?diaDeSemana(now):0))})},
-  copiar:copiarDisponibles,exportar,importar,migrar:crearFichasFaltantes,
-  catMig(){const cv=categoriasPorMigrar(),ids=Object.keys(cv);if(!ids.length)return;
-    const chunks=[];for(let i=0;i<ids.length;i+=200)chunks.push(ids.slice(i,i+200));
-    (async()=>{try{for(const ch of chunks)await guardarLote(b=>{for(const id of ch)escribirAlumno(b,id,{...estado.alu[id],cat:cv[id]})});const sin=ids.filter(i=>!cv[i]).length;mostrarAviso(`Categorías convertidas en ${pluralizar(ids.length,'alumno','alumnos')}${sin?` · ${sin} sin reconocer`:''}`);dibujarAlumnos()}catch(e){}})()},
-  apeMig(){const sa=alumnosSinApellido(),ids=Object.keys(sa);if(!ids.length)return;
-    const chunks=[];for(let i=0;i<ids.length;i+=200)chunks.push(ids.slice(i,i+200));
-    (async()=>{try{for(const ch of chunks)await guardarLote(b=>{for(const id of ch)escribirAlumno(b,id,{...estado.alu[id],...sa[id]})});mostrarAviso(`Apellido separado en ${pluralizar(ids.length,'alumno','alumnos')}`);dibujarAlumnos()}catch(e){}})()},
-  objMig(){const sg=objetivosSugeridos(),ids=Object.keys(sg);if(!ids.length)return;
-    const chunks=[];for(let i=0;i<ids.length;i+=200)chunks.push(ids.slice(i,i+200));
-    (async()=>{try{for(const ch of chunks)await guardarLote(b=>{for(const id of ch)escribirAlumno(b,id,{...estado.alu[id],obj:sg[id]})});mostrarAviso(`Objetivo completado en ${pluralizar(ids.length,'alumno','alumnos')}`);dibujarAlumnos()}catch(e){}})()},
-  cambiar(){abrirBienvenida(estado.authed?'rol':'buscar')},
-  porque(b){abrirPolitica(b.dataset.d,b.dataset.h,b.dataset.i)},
-  saveCanc(){const c=copiaProfunda(estado.cfg);c.cancel=$('#cH').value;c.politica=$('#cP').value.trim();guardarConfiguracion(c)},
-  rmRow(b){b.closest('.row').remove();estado.dirty=true},
-  addSede(){$('#sR').insertAdjacentHTML('beforeend',filaSede({}));estado.dirty=true},
-  saveAcad(){const c=copiaProfunda(estado.cfg);c.academia=$('#aN').value.trim()||'Academia de pádel';c.horaInicio=+$('#aI').value;c.horaFin=+$('#aF').value;if(c.horaFin<=c.horaInicio){mostrarAviso('El horario de fin tiene que ser posterior al de inicio');return}guardarConfiguracion(c)},
-  saveSedes(){const c=copiaProfunda(estado.cfg);c.sedes=elementos('#sR .row').map(r=>{const id=r.dataset.id||crearId('s'),old=sedePorId(id),nm=r.querySelector('.sn').value.trim();if(!nm)return null;
-    const n=Math.max(0,parseInt(r.querySelector('.sc').value)||0);return {id,nombre:nm,n,canchas:old?.canchas||[]}}).filter(Boolean);guardarConfiguracion(c)},
-  saveCats(){const c=copiaProfunda(estado.cfg);c.catColors={};for(let v=1;v<=9;v++){const r=document.querySelector(`input[name=cc-${v}]:checked`);c.catColors[v]=r?r.value:COLORES_CATEGORIA[v]}guardarConfiguracion(c)},
-  toggleInst(b){const id=b.dataset.id;guardarBorradorInstructor();if(estado.editInst===id&&estado.pf){estado.editInst=null;estado.pf=null;estado.dirty=false}else abrirFichaInstructor(id);redibujarFichaInstructor();$('#instCard .irow.open')?.scrollIntoView({behavior:'smooth',block:'nearest'})},
-  frAdd(b){guardarBorradorInstructor();const d=+b.dataset.d,prev=estado.pf.fr.filter(z=>+z.dia===d).sort((x,y)=>y.hasta-x.hasta)[0],hi=+estado.cfg.horaInicio||7,hf=+estado.cfg.horaFin||23;
-    const de=prev?Math.min(hf-1,prev.hasta):Math.max(hi,8);estado.frE={dia:d,i:null,z:{dia:d,desde:de,hasta:Math.min(hf,de+4),sede:prev?.sede||''}};estado.frC=null;redibujarFichaInstructor()},
-  frEdit(b){guardarBorradorInstructor();const i=+b.dataset.i,z=estado.pf.fr[i];estado.frE={dia:+z.dia,i,z:{...z}};estado.frC=null;redibujarFichaInstructor()},
-  frOk(){guardarBorradorInstructor();const E=estado.frE;if(!E)return;const z={dia:E.dia,desde:+$('#feA').value,hasta:+$('#feB').value,sede:$('#feS').value};
-    if(z.hasta<=z.desde){E.z=z;E.err='La hora de fin tiene que ser posterior a la de inicio.';redibujarFichaInstructor();return}
-    if(z.hasta-z.desde<1){E.z=z;E.err='La franja tiene que durar al menos 1 hora (lo que dura una clase).';redibujarFichaInstructor();return}
-    const o=estado.pf.fr.find((x,i)=>i!==E.i&&+x.dia===z.dia&&z.desde<+x.hasta&&z.hasta>+x.desde);
-    if(o){E.z=z;E.err=`Se superpone con ${textoFranja(o)}.`;redibujarFichaInstructor();return}
-    if(E.i!=null)estado.pf.fr[E.i]=z;else estado.pf.fr.push(z);estado.frE=null;estado.dirty=true;redibujarFichaInstructor()},
-  frDel(){guardarBorradorInstructor();const E=estado.frE;if(!E||E.i==null)return;estado.pf.fr.splice(E.i,1);estado.frE=null;estado.dirty=true;redibujarFichaInstructor()},
-  frCancel(){guardarBorradorInstructor();estado.frE=null;estado.frC=null;redibujarFichaInstructor()},
-  frCopy(b){guardarBorradorInstructor();estado.frC=+b.dataset.d;estado.frE=null;redibujarFichaInstructor()},
-  frCopyOk(){guardarBorradorInstructor();const d=estado.frC,ks=[...document.querySelectorAll('input[name=frcp]:checked')].map(x=>+x.value);if(!ks.length){mostrarAviso('Elegí al menos un día');return}
-    const src=estado.pf.fr.filter(z=>+z.dia===d);estado.pf.fr=estado.pf.fr.filter(z=>!ks.includes(+z.dia)).concat(...ks.map(k=>src.map(z=>({...z,dia:k}))));estado.frC=null;estado.dirty=true;redibujarFichaInstructor();mostrarAviso(`Horarios copiados a ${pluralizar(ks.length,'día','días')}`)},
- delInst(b){const id=b.dataset.id;if(estado.delInst!==id){guardarBorradorInstructor();estado.delInst=id;redibujarFichaInstructor();return}estado.delInst=null;estado.editInst=null;estado.pf=null;estado.dirty=false;const em=correoDeInstructor(id);
-    guardarLote(x=>{x.delete(referencia('instructores',id));x.delete(referencia('agendas',id));x.delete(referencia('publico',id));if(em)x.delete(referencia('staff',em))},'Instructor eliminado').catch(()=>{})},
-  newInst(){const id=crearId('i-');guardarLote(b=>{b.set(referencia('instructores',id),{nombre:'Nuevo instructor',telefono:'',franjas:[]});escribirAgenda(b,id,{})},'Instructor creado: completá sus datos').then(()=>{estado.editInst=id;estado.pf={id,nombre:'Nuevo instructor',tel:'',em:'',fr:[]};estado.frE=null;estado.frC=null;dibujarAjustes();$('#instCard .irow.open')?.scrollIntoView({behavior:'smooth',block:'start'})}).catch(()=>{})},
-  savePerfil(){guardarBorradorInstructor();const P=estado.pf;if(!P||!estado.ag[P.id])return;const id=P.id;
-    const em=String(P.em||'').trim().toLowerCase(),old=correoDeInstructor(id);
-    if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){mostrarAviso('Revisá el correo');return}
-    if(em&&estado.staff[em]&&estado.staff[em]!==id){mostrarAviso('Ese correo ya está asociado a '+nombreDeInstructor(estado.staff[em]));return}
-    if(estado.frE){mostrarAviso('Terminá de editar la franja abierta (Listo o Cancelar)');return}
-    const p={nombre:String(P.nombre||'').trim()||'Instructor',telefono:String(P.tel||'').trim(),franjas:P.fr.slice().sort((x,y)=>x.dia-y.dia||x.desde-y.desde)};
-    guardarLote(b=>{b.set(referencia('instructores',id),p);if(old!==em){if(old)b.delete(referencia('staff',old));if(em)b.set(referencia('staff',em),{instId:id})}},'Cambios guardados').then(()=>{estado.dirty=false;redibujarFichaInstructor()}).catch(()=>{})},
-  compStart(b){const q=colaDeCompletar(b?.dataset?.id);if(!q.length)return;estado.comp={q,saved:0,total:q.length};estado.aluEdit=null;estado.aluVer=null;dibujarAlumnos();$('#compCard')?.scrollIntoView({behavior:'smooth',block:'start'})},
-  compSkip(){const C=estado.comp;if(!C||C.q.length<2){mostrarAviso('Es el único que falta');return}C.q.push(C.q.shift());dibujarAlumnos()},
-  compEnd(){estado.comp=null;dibujarAlumnos()},
-  compName(b){const box=$('#compNm');if(!box)return;box.hidden=!box.hidden;b.setAttribute('aria-expanded',String(!box.hidden));if(!box.hidden)$('#cN')?.focus()},
-  compSave(){const C=estado.comp,c=$('#compCard');if(!C||!c)return;const id=C.q[0],a=estado.alu[id];if(!a)return;
-    const v=n=>c.querySelector(`input[name=${n}]:checked`)?.value;
-    const p={...a,cat:v('cc')||a.cat||'',genero:v('cg')||a.genero||'',obj:v('co')||a.obj||''};
-    if(!$('#compNm')?.hidden){const nm=$('#cN').value.trim().replace(/\s+/g,' '),ap=$('#cA').value.trim().replace(/\s+/g,' ');
-      if(!nm){mostrarAviso('Escribí el nombre');return}
-      if(Object.entries(estado.alu).some(([k,x])=>k!==id&&normalizarTexto(nombreCompleto(x))===normalizarTexto(nm+' '+ap))){mostrarAviso('Ya existe un alumno con ese nombre');return}
-      p.nombre=nm;p.apellido=ap}
-    if(tieneDatosFaltantes(p)){mostrarAviso('Completá todos los datos');return}
-    const btn=$('#compBtn');if(btn)btn.disabled=true;
-    guardarLote(b=>escribirAlumno(b,id,p)).then(()=>{C.saved++;C.q.shift();C.q=C.q.filter(x=>estado.alu[x]&&tieneDatosFaltantes(estado.alu[x]));dibujarAlumnos();$('#compCard')?.scrollIntoView({block:'nearest'})}).catch(()=>{validarTarjetaCompletar()})},
-  aluVer(b){estado.comp=null;estado.aluEdit=null;estado.aluDel=null;estado.aluVer=b.dataset.id;dibujarAlumnos();$('#aluVer')?.scrollIntoView({behavior:'smooth',block:'start'})},
-  aluSort(b){const c=b.dataset.c;estado.as=estado.as.col===c?{col:c,dir:-estado.as.dir}:{col:c,dir:1};rellenarTablaAlumnos();$('#aluHead [data-c='+c+']')?.focus()},
-  aluInv(){estado.as={col:estado.as.col,dir:-estado.as.dir};rellenarTablaAlumnos()},
-  aluVerX(){estado.aluVer=null;dibujarAlumnos()},
-  aluAbrir(b){if(!estado.ag[b.dataset.i]?.clases?.[b.dataset.c]){mostrarAviso('Esa clase ya no existe');dibujarAlumnos();return}abrirClase({iid:b.dataset.i,cid:b.dataset.c,ds:b.dataset.d})},
-  aluNew(){estado.comp=null;estado.aluVer=null;estado.aluEdit='new';estado.aluDel=null;dibujarAlumnos()},
-  aluEdit(b){estado.comp=null;estado.aluVer=null;estado.aluEdit=b.dataset.id;estado.aluDel=null;dibujarAlumnos();$('#aluForm')?.scrollIntoView({behavior:'smooth',block:'start'})},
-  aluCancel(){estado.aluEdit=null;estado.aluDel=null;dibujarAlumnos()},
-  aluSave(){const nm=$('#uN').value.trim().replace(/\s+/g,' '),ap=$('#uA').value.trim().replace(/\s+/g,' ');if(!nm){mostrarAviso('Escribí el nombre');return}
-    const id=estado.aluEdit==='new'?crearId('a-'):estado.aluEdit;
-    const dup=Object.entries(estado.alu).find(([k,a])=>k!==id&&normalizarTexto(nombreCompleto(a))===normalizarTexto(nm+' '+ap));if(dup){mostrarAviso('Ya existe un alumno con ese nombre');return}
-    const p={nombre:nm,apellido:ap,telefono:$('#uT').value.trim(),cat:$('#uC').value,genero:document.querySelector('input[name=ug]:checked')?.value||'',obj:document.querySelector('input[name=uo]:checked')?.value||''};
-    guardarLote(b=>escribirAlumno(b,id,p),'Alumno guardado').then(()=>{estado.aluEdit=null;dibujarAlumnos()}).catch(()=>{})},
-  aluDel(){const id=estado.aluEdit,n=clasesPorAlumno()[id]||0;if(n){mostrarAviso(`Está anotado en ${pluralizar(n,'clase','clases')}. Quitalo de ${n===1?'esa clase':'esas clases'} primero.`);return}
-    if(estado.aluDel!==id){estado.aluDel=id;dibujarAlumnos();return}
-    guardarLote(b=>{b.delete(referencia('alumnos',id));b.delete(referencia('alumnosPub',id))},'Alumno eliminado').then(()=>{estado.aluEdit=null;estado.aluDel=null;dibujarAlumnos()}).catch(()=>{})}
+/* ---------- Ajustes (solo Editor) ---------- (la pantalla, la ficha de instructor y el respaldo viven ahora en
+   js/vistas/ajustes.js) */
+const elementos = sel => [...document.querySelectorAll(sel)];
+const acciones = {
+  prev() {
+    estado.week = sumarDias(estado.week, -7);
+    dibujar();
+  },
+  next() {
+    estado.week = sumarDias(estado.week, 7);
+    dibujar();
+  },
+  hoy() {
+    estado.week = lunesDe(new Date());
+    estado.day = diaDeSemana(new Date());
+    dibujar();
+  },
+  nueva() {
+    const now = new Date();
+    abrirClase({
+      ds: formatearFecha(
+        sumarDias(estado.week, now >= estado.week && now < sumarDias(estado.week, 7) ? diaDeSemana(now) : 0)
+      )
+    });
+  },
+  copiar: copiarDisponibles,
+  exportar,
+  importar,
+  migrar: crearFichasFaltantes,
+  catMig() {
+    const categorias = categoriasPorMigrar(),
+      ids = Object.keys(categorias);
+    if (!ids.length) return;
+    const chunks = [];
+    for (let i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
+    (async () => {
+      try {
+        for (const grupo of chunks)
+          await guardarLote(b => {
+            for (const id of grupo) escribirAlumno(b, id, { ...estado.alu[id], cat: categorias[id] });
+          });
+        const sin = ids.filter(i => !categorias[i]).length;
+        mostrarAviso(
+          `Categorías convertidas en ${pluralizar(ids.length, 'alumno', 'alumnos')}${
+            sin ? ` · ${sin} sin reconocer` : ''
+          }`
+        );
+        dibujarAlumnos();
+      } catch (e) {}
+    })();
+  },
+  apeMig() {
+    const fichasSinApellido = alumnosSinApellido(),
+      ids = Object.keys(fichasSinApellido);
+    if (!ids.length) return;
+    const chunks = [];
+    for (let i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
+    (async () => {
+      try {
+        for (const grupo of chunks)
+          await guardarLote(b => {
+            for (const id of grupo) escribirAlumno(b, id, { ...estado.alu[id], ...fichasSinApellido[id] });
+          });
+        mostrarAviso(`Apellido separado en ${pluralizar(ids.length, 'alumno', 'alumnos')}`);
+        dibujarAlumnos();
+      } catch (e) {}
+    })();
+  },
+  objMig() {
+    const objetivos = objetivosSugeridos(),
+      ids = Object.keys(objetivos);
+    if (!ids.length) return;
+    const chunks = [];
+    for (let i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
+    (async () => {
+      try {
+        for (const grupo of chunks)
+          await guardarLote(b => {
+            for (const id of grupo) escribirAlumno(b, id, { ...estado.alu[id], obj: objetivos[id] });
+          });
+        mostrarAviso(`Objetivo completado en ${pluralizar(ids.length, 'alumno', 'alumnos')}`);
+        dibujarAlumnos();
+      } catch (e) {}
+    })();
+  },
+  cambiar() {
+    abrirBienvenida(estado.authed ? 'rol' : 'buscar');
+  },
+  porque(boton) {
+    abrirPolitica(boton.dataset.d, boton.dataset.h, boton.dataset.i);
+  },
+  saveCanc() {
+    const config = copiaProfunda(estado.cfg);
+    config.cancel = $('#cH').value;
+    config.politica = $('#cP').value.trim();
+    guardarConfiguracion(config);
+  },
+  rmRow(boton) {
+    boton.closest('.row').remove();
+    estado.dirty = true;
+  },
+  addSede() {
+    $('#sR').insertAdjacentHTML('beforeend', filaSede({}));
+    estado.dirty = true;
+  },
+  saveAcad() {
+    const config = copiaProfunda(estado.cfg);
+    config.academia = $('#aN').value.trim() || 'Academia de pádel';
+    config.horaInicio = +$('#aI').value;
+    config.horaFin = +$('#aF').value;
+    if (config.horaFin <= config.horaInicio) {
+      mostrarAviso('El horario de fin tiene que ser posterior al de inicio');
+      return;
+    }
+    guardarConfiguracion(config);
+  },
+  saveSedes() {
+    const config = copiaProfunda(estado.cfg);
+    config.sedes = elementos('#sR .row')
+      .map(r => {
+        const id = r.dataset.id || crearId('s'),
+          old = sedePorId(id),
+          nombre = r.querySelector('.sn').value.trim();
+        if (!nombre) return null;
+        const canchas = Math.max(0, parseInt(r.querySelector('.sc').value) || 0);
+        return { id, nombre: nombre, n: canchas, canchas: old?.canchas || [] };
+      })
+      .filter(Boolean);
+    guardarConfiguracion(config);
+  },
+  saveCats() {
+    const config = copiaProfunda(estado.cfg);
+    config.catColors = {};
+    for (let valor = 1; valor <= 9; valor++) {
+      const marcado = document.querySelector(`input[name=cc-${valor}]:checked`);
+      config.catColors[valor] = marcado ? marcado.value : COLORES_CATEGORIA[valor];
+    }
+    guardarConfiguracion(config);
+  },
+  toggleInst(boton) {
+    const id = boton.dataset.id;
+    guardarBorradorInstructor();
+    if (estado.editInst === id && estado.pf) {
+      estado.editInst = null;
+      estado.pf = null;
+      estado.dirty = false;
+    } else abrirFichaInstructor(id);
+    redibujarFichaInstructor();
+    $('#instCard .irow.open')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  },
+  frAdd(boton) {
+    guardarBorradorInstructor();
+    const dia = +boton.dataset.d,
+      prev = estado.pf.fr.filter(z => +z.dia === dia).sort((x, y) => y.hasta - x.hasta)[0],
+      horaInicio = +estado.cfg.horaInicio || 7,
+      horaFin = +estado.cfg.horaFin || 23;
+    const desde = prev ? Math.min(horaFin - 1, prev.hasta) : Math.max(horaInicio, 8);
+    estado.frE = {
+      dia: dia,
+      i: null,
+      z: { dia: dia, desde: desde, hasta: Math.min(horaFin, desde + 4), sede: prev?.sede || '' }
+    };
+    estado.frC = null;
+    redibujarFichaInstructor();
+  },
+  frEdit(boton) {
+    guardarBorradorInstructor();
+    const posicion = +boton.dataset.i,
+      franja = estado.pf.fr[posicion];
+    estado.frE = { dia: +franja.dia, i: posicion, z: { ...franja } };
+    estado.frC = null;
+    redibujarFichaInstructor();
+  },
+  frOk() {
+    guardarBorradorInstructor();
+    const edicion = estado.frE;
+    if (!edicion) return;
+    const franja = { dia: edicion.dia, desde: +$('#feA').value, hasta: +$('#feB').value, sede: $('#feS').value };
+    if (franja.hasta <= franja.desde) {
+      edicion.z = franja;
+      edicion.err = 'La hora de fin tiene que ser posterior a la de inicio.';
+      redibujarFichaInstructor();
+      return;
+    }
+    if (franja.hasta - franja.desde < 1) {
+      edicion.z = franja;
+      edicion.err = 'La franja tiene que durar al menos 1 hora (lo que dura una clase).';
+      redibujarFichaInstructor();
+      return;
+    }
+    const superpuesta = estado.pf.fr.find(
+      (x, i) => i !== edicion.i && +x.dia === franja.dia && franja.desde < +x.hasta && franja.hasta > +x.desde
+    );
+    if (superpuesta) {
+      edicion.z = franja;
+      edicion.err = `Se superpone con ${textoFranja(superpuesta)}.`;
+      redibujarFichaInstructor();
+      return;
+    }
+    if (edicion.i != null) estado.pf.fr[edicion.i] = franja;
+    else estado.pf.fr.push(franja);
+    estado.frE = null;
+    estado.dirty = true;
+    redibujarFichaInstructor();
+  },
+  frDel() {
+    guardarBorradorInstructor();
+    const edicion = estado.frE;
+    if (!edicion || edicion.i == null) return;
+    estado.pf.fr.splice(edicion.i, 1);
+    estado.frE = null;
+    estado.dirty = true;
+    redibujarFichaInstructor();
+  },
+  frCancel() {
+    guardarBorradorInstructor();
+    estado.frE = null;
+    estado.frC = null;
+    redibujarFichaInstructor();
+  },
+  frCopy(boton) {
+    guardarBorradorInstructor();
+    estado.frC = +boton.dataset.d;
+    estado.frE = null;
+    redibujarFichaInstructor();
+  },
+  frCopyOk() {
+    guardarBorradorInstructor();
+    const dia = estado.frC,
+      dias = [...document.querySelectorAll('input[name=frcp]:checked')].map(x => +x.value);
+    if (!dias.length) {
+      mostrarAviso('Elegí al menos un día');
+      return;
+    }
+    const src = estado.pf.fr.filter(z => +z.dia === dia);
+    estado.pf.fr = estado.pf.fr
+      .filter(z => !dias.includes(+z.dia))
+      .concat(...dias.map(k => src.map(z => ({ ...z, dia: k }))));
+    estado.frC = null;
+    estado.dirty = true;
+    redibujarFichaInstructor();
+    mostrarAviso(`Horarios copiados a ${pluralizar(dias.length, 'día', 'días')}`);
+  },
+  delInst(boton) {
+    const id = boton.dataset.id;
+    if (estado.delInst !== id) {
+      guardarBorradorInstructor();
+      estado.delInst = id;
+      redibujarFichaInstructor();
+      return;
+    }
+    estado.delInst = null;
+    estado.editInst = null;
+    estado.pf = null;
+    estado.dirty = false;
+    const correo = correoDeInstructor(id);
+    guardarLote(x => {
+      x.delete(referencia('instructores', id));
+      x.delete(referencia('agendas', id));
+      x.delete(referencia('publico', id));
+      if (correo) x.delete(referencia('staff', correo));
+    }, 'Instructor eliminado').catch(() => {});
+  },
+  newInst() {
+    const id = crearId('i-');
+    guardarLote(b => {
+      b.set(referencia('instructores', id), { nombre: 'Nuevo instructor', telefono: '', franjas: [] });
+      escribirAgenda(b, id, {});
+    }, 'Instructor creado: completá sus datos')
+      .then(() => {
+        estado.editInst = id;
+        estado.pf = { id, nombre: 'Nuevo instructor', tel: '', em: '', fr: [] };
+        estado.frE = null;
+        estado.frC = null;
+        dibujarAjustes();
+        $('#instCard .irow.open')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      })
+      .catch(() => {});
+  },
+  savePerfil() {
+    guardarBorradorInstructor();
+    const borrador = estado.pf;
+    if (!borrador || !estado.ag[borrador.id]) return;
+    const id = borrador.id;
+    const correo = String(borrador.em || '')
+        .trim()
+        .toLowerCase(),
+      old = correoDeInstructor(id);
+    if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+      mostrarAviso('Revisá el correo');
+      return;
+    }
+    if (correo && estado.staff[correo] && estado.staff[correo] !== id) {
+      mostrarAviso('Ese correo ya está asociado a ' + nombreDeInstructor(estado.staff[correo]));
+      return;
+    }
+    if (estado.frE) {
+      mostrarAviso('Terminá de editar la franja abierta (Listo o Cancelar)');
+      return;
+    }
+    const datos = {
+      nombre: String(borrador.nombre || '').trim() || 'Instructor',
+      telefono: String(borrador.tel || '').trim(),
+      franjas: borrador.fr.slice().sort((x, y) => x.dia - y.dia || x.desde - y.desde)
+    };
+    guardarLote(b => {
+      b.set(referencia('instructores', id), datos);
+      if (old !== correo) {
+        if (old) b.delete(referencia('staff', old));
+        if (correo) b.set(referencia('staff', correo), { instId: id });
+      }
+    }, 'Cambios guardados')
+      .then(() => {
+        estado.dirty = false;
+        redibujarFichaInstructor();
+      })
+      .catch(() => {});
+  },
+  compStart(boton) {
+    const cola = colaDeCompletar(boton?.dataset?.id);
+    if (!cola.length) return;
+    estado.comp = { q: cola, saved: 0, total: cola.length };
+    estado.aluEdit = null;
+    estado.aluVer = null;
+    dibujarAlumnos();
+    $('#compCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  compSkip() {
+    const completar = estado.comp;
+    if (!completar || completar.q.length < 2) {
+      mostrarAviso('Es el único que falta');
+      return;
+    }
+    completar.q.push(completar.q.shift());
+    dibujarAlumnos();
+  },
+  compEnd() {
+    estado.comp = null;
+    dibujarAlumnos();
+  },
+  compName(boton) {
+    const box = $('#compNm');
+    if (!box) return;
+    box.hidden = !box.hidden;
+    boton.setAttribute('aria-expanded', String(!box.hidden));
+    if (!box.hidden) $('#cN')?.focus();
+  },
+  compSave() {
+    const completar = estado.comp,
+      tarjeta = $('#compCard');
+    if (!completar || !tarjeta) return;
+    const id = completar.q[0],
+      alumno = estado.alu[id];
+    if (!alumno) return;
+    const valorElegido = nombre => tarjeta.querySelector(`input[name=${nombre}]:checked`)?.value;
+    const datos = {
+      ...alumno,
+      cat: valorElegido('cc') || alumno.cat || '',
+      genero: valorElegido('cg') || alumno.genero || '',
+      obj: valorElegido('co') || alumno.obj || ''
+    };
+    if (!$('#compNm')?.hidden) {
+      const nombre = $('#cN').value.trim().replace(/\s+/g, ' '),
+        apellido = $('#cA').value.trim().replace(/\s+/g, ' ');
+      if (!nombre) {
+        mostrarAviso('Escribí el nombre');
+        return;
+      }
+      if (
+        Object.entries(estado.alu).some(
+          ([k, x]) => k !== id && normalizarTexto(nombreCompleto(x)) === normalizarTexto(nombre + ' ' + apellido)
+        )
+      ) {
+        mostrarAviso('Ya existe un alumno con ese nombre');
+        return;
+      }
+      datos.nombre = nombre;
+      datos.apellido = apellido;
+    }
+    if (tieneDatosFaltantes(datos)) {
+      mostrarAviso('Completá todos los datos');
+      return;
+    }
+    const btn = $('#compBtn');
+    if (btn) btn.disabled = true;
+    guardarLote(b => escribirAlumno(b, id, datos))
+      .then(() => {
+        completar.saved++;
+        completar.q.shift();
+        completar.q = completar.q.filter(x => estado.alu[x] && tieneDatosFaltantes(estado.alu[x]));
+        dibujarAlumnos();
+        $('#compCard')?.scrollIntoView({ block: 'nearest' });
+      })
+      .catch(() => {
+        validarTarjetaCompletar();
+      });
+  },
+  aluVer(boton) {
+    estado.comp = null;
+    estado.aluEdit = null;
+    estado.aluDel = null;
+    estado.aluVer = boton.dataset.id;
+    dibujarAlumnos();
+    $('#aluVer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  aluSort(boton) {
+    const columna = boton.dataset.c;
+    estado.as = estado.as.col === columna ? { col: columna, dir: -estado.as.dir } : { col: columna, dir: 1 };
+    rellenarTablaAlumnos();
+    $('#aluHead [data-c=' + columna + ']')?.focus();
+  },
+  aluInv() {
+    estado.as = { col: estado.as.col, dir: -estado.as.dir };
+    rellenarTablaAlumnos();
+  },
+  aluVerX() {
+    estado.aluVer = null;
+    dibujarAlumnos();
+  },
+  aluAbrir(boton) {
+    if (!estado.ag[boton.dataset.i]?.clases?.[boton.dataset.c]) {
+      mostrarAviso('Esa clase ya no existe');
+      dibujarAlumnos();
+      return;
+    }
+    abrirClase({ iid: boton.dataset.i, cid: boton.dataset.c, ds: boton.dataset.d });
+  },
+  aluNew() {
+    estado.comp = null;
+    estado.aluVer = null;
+    estado.aluEdit = 'new';
+    estado.aluDel = null;
+    dibujarAlumnos();
+  },
+  aluEdit(boton) {
+    estado.comp = null;
+    estado.aluVer = null;
+    estado.aluEdit = boton.dataset.id;
+    estado.aluDel = null;
+    dibujarAlumnos();
+    $('#aluForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  aluCancel() {
+    estado.aluEdit = null;
+    estado.aluDel = null;
+    dibujarAlumnos();
+  },
+  aluSave() {
+    const nombre = $('#uN').value.trim().replace(/\s+/g, ' '),
+      apellido = $('#uA').value.trim().replace(/\s+/g, ' ');
+    if (!nombre) {
+      mostrarAviso('Escribí el nombre');
+      return;
+    }
+    const id = estado.aluEdit === 'new' ? crearId('a-') : estado.aluEdit;
+    const dup = Object.entries(estado.alu).find(
+      ([k, a]) => k !== id && normalizarTexto(nombreCompleto(a)) === normalizarTexto(nombre + ' ' + apellido)
+    );
+    if (dup) {
+      mostrarAviso('Ya existe un alumno con ese nombre');
+      return;
+    }
+    const datos = {
+      nombre: nombre,
+      apellido: apellido,
+      telefono: $('#uT').value.trim(),
+      cat: $('#uC').value,
+      genero: document.querySelector('input[name=ug]:checked')?.value || '',
+      obj: document.querySelector('input[name=uo]:checked')?.value || ''
+    };
+    guardarLote(b => escribirAlumno(b, id, datos), 'Alumno guardado')
+      .then(() => {
+        estado.aluEdit = null;
+        dibujarAlumnos();
+      })
+      .catch(() => {});
+  },
+  aluDel() {
+    const id = estado.aluEdit,
+      cantidad = clasesPorAlumno()[id] || 0;
+    if (cantidad) {
+      mostrarAviso(
+        `Está anotado en ${pluralizar(cantidad, 'clase', 'clases')}. Quitalo de ${
+          cantidad === 1 ? 'esa clase' : 'esas clases'
+        } primero.`
+      );
+      return;
+    }
+    if (estado.aluDel !== id) {
+      estado.aluDel = id;
+      dibujarAlumnos();
+      return;
+    }
+    guardarLote(b => {
+      b.delete(referencia('alumnos', id));
+      b.delete(referencia('alumnosPub', id));
+    }, 'Alumno eliminado')
+      .then(() => {
+        estado.aluEdit = null;
+        estado.aluDel = null;
+        dibujarAlumnos();
+      })
+      .catch(() => {});
+  }
 };
 
 /* ---------- dibujar y eventos ---------- */
-function pestanasPermitidas(){
-  if(estado.role==='admin')return ['semana','disponibles','alumnos','ajustes'];
-  if(estado.role==='inst')return ['semana','disponibles','alumnos','perfil'];
-  return idAlumnoActual()?['mis','semana','disponibles']:['semana','disponibles'];
+function pestanasPermitidas() {
+  if (estado.role === 'admin') return ['semana', 'disponibles', 'alumnos', 'ajustes'];
+  if (estado.role === 'inst') return ['semana', 'disponibles', 'alumnos', 'perfil'];
+  return idAlumnoActual() ? ['mis', 'semana', 'disponibles'] : ['semana', 'disponibles'];
 }
 /* pie con la versión; para Editor e instructores suma "Novedades" con un puntito hasta que las abren */
-const CLAVE_NOVEDADES_VISTAS='padelGen.novedadesVistas';
-function dibujarPie(){const staff=estado.role==='admin'||estado.role==='inst',nuevo=staff&&almacenLocal.get(CLAVE_NOVEDADES_VISTAS)!==APP_VERSION;
-  $('#appv').innerHTML=`<span>Padel Gen · v${APP_VERSION}</span>${staff?` · <button type="button" class="linkb" data-nov="open">Novedades${nuevo?'<i class="dot" aria-label="nuevo"></i>':''}</button>`:''}`}
-function abrirNovedades(){$('#novL').innerHTML=NOVEDADES.map(n=>`<section><h3>Versión ${escaparHtml(n.v)}<small>${escaparHtml(n.f)}</small></h3><ul>${n.items.map(i=>`<li>${escaparHtml(i)}</li>`).join('')}</ul></section>`).join('');
-  const d=$('#nov');try{d.showModal()}catch(e){d.setAttribute('open','')}almacenLocal.set(CLAVE_NOVEDADES_VISTAS,APP_VERSION);dibujarPie()}
-function dibujarRol(){
-  let r=$('#role');const dual=estado.ready&&(estado.role==='admin'||estado.role==='inst')&&esEditorInstructor();
-  if((r.tagName==='BUTTON')!==dual){const n=document.createElement(dual?'button':'span');n.id='role';n.className='pill'+(dual?' pillb':'');if(dual)n.type='button';r.replaceWith(n);r=n}
-  if(!estado.ready)r.textContent='Cargando…';
-  else if(estado.role==='admin')r.innerHTML=dual?'Editor <i aria-hidden="true">⇄</i>':'Editor';
-  else if(estado.role==='inst')r.innerHTML=`Instructor · <b>${escaparHtml(nombreDeInstructor(estado.myId))}</b>${dual?'<i aria-hidden="true">⇄</i>':''}`;
-  else if(idAlumnoActual()&&estado.aluPub[idAlumnoActual()])r.innerHTML=`Alumno · <b>${escaparHtml(nombreDeAlumno(idAlumnoActual()))}</b>`;
-  else r.textContent='Vista alumno';
-  if(dual){const t=estado.role==='admin'?'Cambiar a vista de Instructor':'Cambiar a vista de Editor';r.setAttribute('aria-label',t);r.title=t}
+const CLAVE_NOVEDADES_VISTAS = 'padelGen.novedadesVistas';
+/* dibuja el pie con la versión; Editor e instructores ven además 'Novedades' */
+function dibujarPie() {
+  const staff = estado.role === 'admin' || estado.role === 'inst',
+    nuevo = staff && almacenLocal.get(CLAVE_NOVEDADES_VISTAS) !== APP_VERSION;
+  $('#appv').innerHTML = `<span>Padel Gen · v${APP_VERSION}</span>${
+    staff
+      ? ` · <button type="button" class="linkb"
+    data-nov="open">Novedades${nuevo ? '<i class="dot" aria-label="nuevo"></i>' : ''}</button>`
+      : ''
+  }`;
 }
-function cerrarTodosLosDialogos(){
-  cerrarDialogo();cerrarCancelacionRapida();
-  ['#cpd','#cdet','#nov'].forEach(q=>{const d=$(q);if(d.open){try{d.close()}catch(e){d.removeAttribute('open')}}});
+/* abre el diálogo de Novedades y marca la versión actual como vista */
+function abrirNovedades() {
+  $('#novL').innerHTML = NOVEDADES.map(
+    n =>
+      `<section><h3>Versión ${escaparHtml(n.v)}<small>${escaparHtml(n.f)}</small></h3><ul>${n.items
+        .map(i => `<li>${escaparHtml(i)}</li>`)
+        .join('')}</ul></section>`
+  ).join('');
+  const dialogo = $('#nov');
+  try {
+    dialogo.showModal();
+  } catch (e) {
+    dialogo.setAttribute('open', '');
+  }
+  almacenLocal.set(CLAVE_NOVEDADES_VISTAS, APP_VERSION);
+  dibujarPie();
 }
-function cambiarVista(){
-  if(!estado.ready||!esEditorInstructor())return;
-  if(estado.dirty){mostrarAviso('Guardá o descartá los cambios de Ajustes antes de cambiar de vista');return}
+/* dibuja la etiqueta del rol arriba a la derecha (botón ⇄ si el Editor también es instructor) */
+function dibujarRol() {
+  let rol = $('#role');
+  const dual = estado.ready && (estado.role === 'admin' || estado.role === 'inst') && esEditorInstructor();
+  if ((rol.tagName === 'BUTTON') !== dual) {
+    const nuevo = document.createElement(dual ? 'button' : 'span');
+    nuevo.id = 'role';
+    nuevo.className = 'pill' + (dual ? ' pillb' : '');
+    if (dual) nuevo.type = 'button';
+    rol.replaceWith(nuevo);
+    rol = nuevo;
+  }
+  if (!estado.ready) rol.textContent = 'Cargando…';
+  else if (estado.role === 'admin') rol.innerHTML = dual ? 'Editor <i aria-hidden="true">⇄</i>' : 'Editor';
+  else if (estado.role === 'inst')
+    rol.innerHTML = `Instructor · <b>${escaparHtml(nombreDeInstructor(estado.myId))}</b>${
+      dual ? '<i aria-hidden="true">⇄</i>' : ''
+    }`;
+  else if (idAlumnoActual() && estado.aluPub[idAlumnoActual()])
+    rol.innerHTML = `Alumno · <b>${escaparHtml(nombreDeAlumno(idAlumnoActual()))}</b>`;
+  else rol.textContent = 'Vista alumno';
+  if (dual) {
+    const texto = estado.role === 'admin' ? 'Cambiar a vista de Instructor' : 'Cambiar a vista de Editor';
+    rol.setAttribute('aria-label', texto);
+    rol.title = texto;
+  }
+}
+/* cierra el diálogo de Clase, la cancelación rápida y los diálogos de copiar, detalle y novedades */
+function cerrarTodosLosDialogos() {
+  cerrarDialogo();
+  cerrarCancelacionRapida();
+  ['#cpd', '#cdet', '#nov'].forEach(q => {
+    const dialogo = $(q);
+    if (dialogo.open) {
+      try {
+        dialogo.close();
+      } catch (e) {
+        dialogo.removeAttribute('open');
+      }
+    }
+  });
+}
+/* el Editor que también es instructor cambia entre vista Editor y vista Instructor */
+function cambiarVista() {
+  if (!estado.ready || !esEditorInstructor()) return;
+  if (estado.dirty) {
+    mostrarAviso('Guardá o descartá los cambios de Ajustes antes de cambiar de vista');
+    return;
+  }
   cerrarTodosLosDialogos();
-  estado.editInst=null;estado.pf=null;estado.frE=null;estado.frC=null;estado.aluEdit=null;estado.aluDel=null;estado.aluVer=null;estado.comp=null;estado.delInst=null;estado.confirmImp=null;
-  estado.role=estado.role==='admin'?'inst':'admin';
-  for(const k in estado.f)estado.f[k]='';
-  if(estado.role==='inst')estado.f.inst=estado.myId;
+  estado.editInst = null;
+  estado.pf = null;
+  estado.frE = null;
+  estado.frC = null;
+  estado.aluEdit = null;
+  estado.aluDel = null;
+  estado.aluVer = null;
+  estado.comp = null;
+  estado.delInst = null;
+  estado.confirmImp = null;
+  estado.role = estado.role === 'admin' ? 'inst' : 'admin';
+  for (const campo in estado.f) estado.f[campo] = '';
+  if (estado.role === 'inst') estado.f.inst = estado.myId;
   estado.fOn.clear();
-  if(!pestanasPermitidas().includes(estado.tab)){estado.tab='semana';location.hash='semana'}
-  almacenLocal.set(CLAVE_MODO_LOCAL,estado.role);
+  if (!pestanasPermitidas().includes(estado.tab)) {
+    estado.tab = 'semana';
+    location.hash = 'semana';
+  }
+  almacenLocal.set(CLAVE_MODO_LOCAL, estado.role);
   dibujar();
-  mostrarAviso(estado.role==='inst'?'Ahora ves la app como Instructor':'Ahora ves la app como Editor');
+  mostrarAviso(estado.role === 'inst' ? 'Ahora ves la app como Instructor' : 'Ahora ves la app como Editor');
   $('#role').focus();
 }
 /* si el instructor al que está vinculado el Editor ya no existe, vuelve a la vista de Editor */
-function revisarDobleRol(){
-  if(!estado.ready||!estado.isAdm||estado.role!=='inst'||esEditorInstructor())return;
-  estado.role='admin';almacenLocal.set(CLAVE_MODO_LOCAL,'admin');estado.f.inst='';estado.fOn.clear();
-  if(!pestanasPermitidas().includes(estado.tab))estado.tab='semana';
+function revisarDobleRol() {
+  if (!estado.ready || !estado.isAdm || estado.role !== 'inst' || esEditorInstructor()) return;
+  estado.role = 'admin';
+  almacenLocal.set(CLAVE_MODO_LOCAL, 'admin');
+  estado.f.inst = '';
+  estado.fOn.clear();
+  if (!pestanasPermitidas().includes(estado.tab)) estado.tab = 'semana';
   mostrarAviso('Tu correo ya no está vinculado a un instructor');
 }
-function dibujar(){
-  const tabs=pestanasPermitidas();
-  if(!estado.tab||!tabs.includes(estado.tab))estado.tab=tabs.includes(location.hash.slice(1))?location.hash.slice(1):(esStaff()?'semana':idAlumnoActual()?'mis':'disponibles');
-  document.querySelectorAll('[data-tab]').forEach(a=>{a.hidden=!tabs.includes(a.dataset.tab);a.classList.toggle('on',a.dataset.tab===estado.tab)});
-  const t=estado.cfg.academia||'Academia de pádel';$('#acad').textContent=t;document.title='Padel Gen · '+t;
+/* elige la pestaña que corresponde y dibuja la pantalla (Mis horarios, Semana, Disponibles, Alumnos, Perfil o
+   Ajustes) */
+function dibujar() {
+  const tabs = pestanasPermitidas();
+  if (!estado.tab || !tabs.includes(estado.tab))
+    estado.tab = tabs.includes(location.hash.slice(1))
+      ? location.hash.slice(1)
+      : esStaff()
+        ? 'semana'
+        : idAlumnoActual()
+          ? 'mis'
+          : 'disponibles';
+  document.querySelectorAll('[data-tab]').forEach(a => {
+    a.hidden = !tabs.includes(a.dataset.tab);
+    a.classList.toggle('on', a.dataset.tab === estado.tab);
+  });
+  const nombreAcademia = estado.cfg.academia || 'Academia de pádel';
+  $('#acad').textContent = nombreAcademia;
+  document.title = 'Padel Gen · ' + nombreAcademia;
   dibujarRol();
-  const lg=$('#login');lg.hidden=estado.authed||estado.setup;lg.textContent=idAlumnoActual()?'Cambiar':'Ingresar';
-  $('#logout').hidden=!estado.authed;
+  const botonIngresar = $('#login');
+  botonIngresar.hidden = estado.authed || estado.setup;
+  botonIngresar.textContent = idAlumnoActual() ? 'Cambiar' : 'Ingresar';
+  $('#logout').hidden = !estado.authed;
   dibujarPie();
-  if(estado.tab==='mis')dibujarMisHorarios();else if(estado.tab==='semana')dibujarSemana();else if(estado.tab==='disponibles')dibujarDisponibles();
-  else if(estado.tab==='alumnos')dibujarAlumnos();else if(estado.tab==='perfil')dibujarPerfil();else dibujarAjustes();
+  if (estado.tab === 'mis') dibujarMisHorarios();
+  else if (estado.tab === 'semana') dibujarSemana();
+  else if (estado.tab === 'disponibles') dibujarDisponibles();
+  else if (estado.tab === 'alumnos') dibujarAlumnos();
+  else if (estado.tab === 'perfil') dibujarPerfil();
+  else dibujarAjustes();
 }
-function refrescar(){
+/* cuando llegan datos nuevos de Firebase, actualiza la pantalla sin pisar lo que se está escribiendo */
+function refrescar() {
   refrescarBusqueda();
-  if(estado.tab==='ajustes'&&estado.dirty)return;
-  if(estado.tab==='alumnos'&&$('#aluBody')){rellenarTablaAlumnos();const v=$('#aluVer');if(v){if(estado.aluVer&&estado.alu[estado.aluVer])v.outerHTML=dibujarFichaAlumno(estado.aluVer);else{estado.aluVer=null;v.remove()}}return}
+  if (estado.tab === 'ajustes' && estado.dirty) return;
+  if (estado.tab === 'alumnos' && $('#aluBody')) {
+    rellenarTablaAlumnos();
+    const ficha = $('#aluVer');
+    if (ficha) {
+      if (estado.aluVer && estado.alu[estado.aluVer]) ficha.outerHTML = dibujarFichaAlumno(estado.aluVer);
+      else {
+        estado.aluVer = null;
+        ficha.remove();
+      }
+    }
+    return;
+  }
   dibujar();
 }
-const cerrarMenusFiltro=()=>document.querySelectorAll('.fmenu').forEach(m=>{m.hidden=true;m.previousElementSibling?.setAttribute('aria-expanded','false')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){cerrarMenusFiltro();cerrarCancelacionRapida()}});
-addEventListener('scroll',()=>cerrarCancelacionRapida(),true);addEventListener('resize',()=>cerrarCancelacionRapida());
-document.addEventListener('click',e=>{
+/* cierra los menús '+ Filtro' que estén abiertos */
+const cerrarMenusFiltro = () =>
+  document.querySelectorAll('.fmenu').forEach(m => {
+    m.hidden = true;
+    m.previousElementSibling?.setAttribute('aria-expanded', 'false');
+  });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    cerrarMenusFiltro();
+    cerrarCancelacionRapida();
+  }
+});
+addEventListener('scroll', () => cerrarCancelacionRapida(), true);
+addEventListener('resize', () => cerrarCancelacionRapida());
+document.addEventListener('click', e => {
   /* filtros: abrir el menú "+ Filtro", agregar o quitar una ficha */
-  const fm=e.target.closest('[data-fm]');if(fm){const m=fm.nextElementSibling,abrir=m.hidden;cerrarMenusFiltro();m.hidden=!abrir;fm.setAttribute('aria-expanded',String(abrir));return}
-  if(!e.target.closest('.fmenu'))cerrarMenusFiltro();
+  const botonMenu = e.target.closest('[data-fm]');
+  if (botonMenu) {
+    const menu = botonMenu.nextElementSibling,
+      abrir = menu.hidden;
+    cerrarMenusFiltro();
+    menu.hidden = !abrir;
+    botonMenu.setAttribute('aria-expanded', String(abrir));
+    return;
+  }
+  if (!e.target.closest('.fmenu')) cerrarMenusFiltro();
   /* cancelación rápida de un turno vacío */
-  const cx=e.target.closest('[data-cx]');if(cx){const ab=cx.getAttribute('aria-expanded')==='true';cerrarCancelacionRapida();if(!ab)abrirCancelacionRapida(cx);return}
-  if(e.target.closest('[data-cxok]')){confirmarCancelacionRapida();return}
-  if(e.target.closest('[data-cxno]')){cerrarCancelacionRapida();return}
-  if(!e.target.closest('#cxp'))cerrarCancelacionRapida();
-  const fa=e.target.closest('[data-fadd]');if(fa){const k=fa.dataset.fadd;estado.fOn.add(k);dibujar();setTimeout(()=>{const sel=document.querySelector(`select[data-f="${k}"]`);sel?.focus();try{sel?.showPicker?.()}catch(x){}},30);return}
-  const fx=e.target.closest('[data-fx]');if(fx){const k=fx.dataset.fx;estado.fOn.delete(k);estado.f[k]='';dibujar();return}
-  const a=e.target.closest('[data-a]');
-  if(a&&!dialogoContiene(a)){e.preventDefault();acciones[a.dataset.a]?.(a);return}
-  const cp=e.target.closest('[data-cpd]');if(cp){e.stopPropagation();abrirCopiarDia(cp);return}
-  const dc=e.target.closest('[data-day]');if(dc){estado.day=+dc.dataset.day;dibujar();return}
-  const cv=e.target.closest('[data-cv]');if(cv){e.stopPropagation();moverCarrusel(cv.closest('.ev.car'),+cv.dataset.cv);return}
-  if(deslizamientoConsumido())return;
-  if(!esStaff()&&CONSULTA_SIN_HOVER.matches){const dc2=e.target.closest('.ev .chip');if(dc2){abrirDetalleClase(dc2);return}}
-  const ch=e.target.closest('button.chip');if(ch){abrirClase({iid:ch.dataset.i,cid:ch.dataset.c,ds:ch.dataset.d});return}
-  const hf=e.target.closest('.half.can');if(hf&&!e.target.closest('.chip,.cx'))abrirClase({ds:hf.closest('.dcol').dataset.ds,hora:hf.dataset.h});
+  const botonCancelar = e.target.closest('[data-cx]');
+  if (botonCancelar) {
+    const abierto = botonCancelar.getAttribute('aria-expanded') === 'true';
+    cerrarCancelacionRapida();
+    if (!abierto) abrirCancelacionRapida(botonCancelar);
+    return;
+  }
+  if (e.target.closest('[data-cxok]')) {
+    confirmarCancelacionRapida();
+    return;
+  }
+  if (e.target.closest('[data-cxno]')) {
+    cerrarCancelacionRapida();
+    return;
+  }
+  if (!e.target.closest('#cxp')) cerrarCancelacionRapida();
+  const botonAgregar = e.target.closest('[data-fadd]');
+  if (botonAgregar) {
+    const clave = botonAgregar.dataset.fadd;
+    estado.fOn.add(clave);
+    dibujar();
+    setTimeout(() => {
+      const sel = document.querySelector(`select[data-f="${clave}"]`);
+      sel?.focus();
+      try {
+        sel?.showPicker?.();
+      } catch (x) {}
+    }, 30);
+    return;
+  }
+  const botonQuitar = e.target.closest('[data-fx]');
+  if (botonQuitar) {
+    const clave = botonQuitar.dataset.fx;
+    estado.fOn.delete(clave);
+    estado.f[clave] = '';
+    dibujar();
+    return;
+  }
+  const elemento = e.target.closest('[data-a]');
+  if (elemento && !dialogoContiene(elemento)) {
+    e.preventDefault();
+    acciones[elemento.dataset.a]?.(elemento);
+    return;
+  }
+  const botonCopiar = e.target.closest('[data-cpd]');
+  if (botonCopiar) {
+    e.stopPropagation();
+    abrirCopiarDia(botonCopiar);
+    return;
+  }
+  const botonDia = e.target.closest('[data-day]');
+  if (botonDia) {
+    estado.day = +botonDia.dataset.day;
+    dibujar();
+    return;
+  }
+  const botonCarrusel = e.target.closest('[data-cv]');
+  if (botonCarrusel) {
+    e.stopPropagation();
+    moverCarrusel(botonCarrusel.closest('.ev.car'), +botonCarrusel.dataset.cv);
+    return;
+  }
+  if (deslizamientoConsumido()) return;
+  if (!esStaff() && CONSULTA_SIN_HOVER.matches) {
+    const dc2 = e.target.closest('.ev .chip');
+    if (dc2) {
+      abrirDetalleClase(dc2);
+      return;
+    }
+  }
+  const tarjeta = e.target.closest('button.chip');
+  if (tarjeta) {
+    abrirClase({ iid: tarjeta.dataset.i, cid: tarjeta.dataset.c, ds: tarjeta.dataset.d });
+    return;
+  }
+  const mitad = e.target.closest('.half.can');
+  if (mitad && !e.target.closest('.chip,.cx'))
+    abrirClase({ ds: mitad.closest('.dcol').dataset.ds, hora: mitad.dataset.h });
 });
-document.addEventListener('click',e=>{if(e.target.closest('button#role'))cambiarVista()});
-$('#appv').addEventListener('click',e=>{if(e.target.closest('[data-nov="open"]'))abrirNovedades()});
-$('#nov').addEventListener('click',e=>{const d=$('#nov');if(e.target.closest('[data-nov="x"]')||e.target===d){try{d.close()}catch(x){d.removeAttribute('open')}}});
-$('#pol').addEventListener('click',e=>{const d=$('#pol');if(e.target.closest('[data-pol]')||e.target===d){try{d.close()}catch(x){d.removeAttribute('open')}}});
-document.addEventListener('change',e=>{
-  if(e.target.id==='impF'){const f=e.target.files?.[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d||typeof d!=='object'||!(d.config||d.instructores))throw 0;estado.confirmImp={name:f.name,data:d};dibujarAjustes()}catch(x){mostrarAviso('El archivo no es un respaldo válido')}});return}
-  if(e.target.closest('#compCard')){validarTarjetaCompletar();return}
-  const as=e.target.closest('[data-as]');if(as){estado.as={col:as.value,dir:1};rellenarTablaAlumnos();return}
-  const af=e.target.closest('[data-af]');if(af){estado.af[af.dataset.af]=af.value;rellenarTablaAlumnos();return}
-  const s=e.target.closest('[data-f]');if(s){estado.f[s.dataset.f]=s.value;dibujar();return}
-  if(e.target.closest('.set'))estado.dirty=true;
+document.addEventListener('click', e => {
+  if (e.target.closest('button#role')) cambiarVista();
 });
-document.addEventListener('input',e=>{if(e.target.id==='aq'){estado.aq=e.target.value;rellenarTablaAlumnos();return}if(e.target.closest('.set'))estado.dirty=true});
-addEventListener('hashchange',()=>{estado.tab=location.hash.slice(1);estado.dirty=false;dibujar()});
-matchMedia('(max-width:760px)').addEventListener('change',()=>{if(estado.tab==='semana')dibujar()});
-$('#login').addEventListener('click',()=>abrirBienvenida('rol'));
-$('#logout').addEventListener('click',()=>salir());
+$('#appv').addEventListener('click', e => {
+  if (e.target.closest('[data-nov="open"]')) abrirNovedades();
+});
+$('#nov').addEventListener('click', e => {
+  const dialogo = $('#nov');
+  if (e.target.closest('[data-nov="x"]') || e.target === dialogo) {
+    try {
+      dialogo.close();
+    } catch (x) {
+      dialogo.removeAttribute('open');
+    }
+  }
+});
+$('#pol').addEventListener('click', e => {
+  const dialogo = $('#pol');
+  if (e.target.closest('[data-pol]') || e.target === dialogo) {
+    try {
+      dialogo.close();
+    } catch (x) {
+      dialogo.removeAttribute('open');
+    }
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'impF') {
+    const archivo = e.target.files?.[0];
+    if (!archivo) return;
+    archivo.text().then(t => {
+      try {
+        const respaldo = JSON.parse(t);
+        if (!respaldo || typeof respaldo !== 'object' || !(respaldo.config || respaldo.instructores)) throw 0;
+        estado.confirmImp = { name: archivo.name, data: respaldo };
+        dibujarAjustes();
+      } catch (x) {
+        mostrarAviso('El archivo no es un respaldo válido');
+      }
+    });
+    return;
+  }
+  if (e.target.closest('#compCard')) {
+    validarTarjetaCompletar();
+    return;
+  }
+  const selectorOrden = e.target.closest('[data-as]');
+  if (selectorOrden) {
+    estado.as = { col: selectorOrden.value, dir: 1 };
+    rellenarTablaAlumnos();
+    return;
+  }
+  const filtroAlumnos = e.target.closest('[data-af]');
+  if (filtroAlumnos) {
+    estado.af[filtroAlumnos.dataset.af] = filtroAlumnos.value;
+    rellenarTablaAlumnos();
+    return;
+  }
+  const filtroGrilla = e.target.closest('[data-f]');
+  if (filtroGrilla) {
+    estado.f[filtroGrilla.dataset.f] = filtroGrilla.value;
+    dibujar();
+    return;
+  }
+  if (e.target.closest('.set')) estado.dirty = true;
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'aq') {
+    estado.aq = e.target.value;
+    rellenarTablaAlumnos();
+    return;
+  }
+  if (e.target.closest('.set')) estado.dirty = true;
+});
+addEventListener('hashchange', () => {
+  estado.tab = location.hash.slice(1);
+  estado.dirty = false;
+  dibujar();
+});
+matchMedia('(max-width:760px)').addEventListener('change', () => {
+  if (estado.tab === 'semana') dibujar();
+});
+$('#login').addEventListener('click', () => abrirBienvenida('rol'));
+$('#logout').addEventListener('click', () => salir());
 
 /* ---------- data ---------- */
-const suscribirDatos=()=>suscribir({refrescar,armarAgendas,revisarDobleRol,dibujarRol,dibujar,listo:alTenerDatos});
-function alTenerDatos(){revisarDobleRol();dibujar();if(!estado.authed&&!estado.me&&!bienvenidaAbierta())abrirBienvenida('rol')}
-function iniciar(){
-  if(!hayConfig()){estado.setup=true;estado.ready=true;dibujar();return}
+const suscribirDatos = () =>
+  suscribir({ refrescar, armarAgendas, revisarDobleRol, dibujarRol, dibujar, listo: alTenerDatos });
+/* primera vez que llegaron los datos: dibuja y, si no hay alumno ni sesión, abre la bienvenida */
+function alTenerDatos() {
+  revisarDobleRol();
+  dibujar();
+  if (!estado.authed && !estado.me && !bienvenidaAbierta()) abrirBienvenida('rol');
+}
+/* arranque de la app: sin config.js muestra la guía; si no, conecta con Firebase, detecta el rol (Editor, instructor o
+   alumno) al iniciar sesión y empieza a escuchar los datos */
+function iniciar() {
+  if (!hayConfig()) {
+    estado.setup = true;
+    estado.ready = true;
+    dibujar();
+    return;
+  }
   conectar();
-  alCambiarSesion(async u=>{
-    estado.email=u?.email?String(u.email).toLowerCase():null;estado.authed=!!u;estado.role='alumno';estado.myId=null;estado.note='';estado.staff={};estado.isAdm=false;
-    if(estado.email){
-      if(esAdmin(estado.email)){estado.role='admin';estado.isAdm=true}
-      try{const st=await leerStaff(estado.email);if(st.exists()){estado.myId=String(st.data().instId||'')||null;if(estado.myId&&(!estado.isAdm||almacenLocal.get(CLAVE_MODO_LOCAL)==='inst'))estado.role='inst'}}catch(e){}
-      if(estado.role==='alumno')estado.note=`Tu cuenta (${estado.email}) no está asociada a ningún instructor. Pedile al administrador que te agregue con este correo.`;
-      if(bienvenidaAbierta())cerrarBienvenida();
+  alCambiarSesion(async u => {
+    estado.email = u?.email ? String(u.email).toLowerCase() : null;
+    estado.authed = !!u;
+    estado.role = 'alumno';
+    estado.myId = null;
+    estado.note = '';
+    estado.staff = {};
+    estado.isAdm = false;
+    if (estado.email) {
+      if (esAdmin(estado.email)) {
+        estado.role = 'admin';
+        estado.isAdm = true;
+      }
+      try {
+        const vinculo = await leerStaff(estado.email);
+        if (vinculo.exists()) {
+          estado.myId = String(vinculo.data().instId || '') || null;
+          if (estado.myId && (!estado.isAdm || almacenLocal.get(CLAVE_MODO_LOCAL) === 'inst')) estado.role = 'inst';
+        }
+      } catch (e) {}
+      if (estado.role === 'alumno')
+        estado.note =
+          `Tu cuenta (${estado.email}) no está asociada a ningún instructor. Pedile al administrador que ` +
+          `te ` +
+          `agregue con este correo.`;
+      if (bienvenidaAbierta()) cerrarBienvenida();
     }
-    estado.f.inst=estado.role==='inst'&&estado.myId?estado.myId:'';estado.fOn.clear();
-    estado.tab=location.hash?location.hash.slice(1):null;
-    suscribirDatos();dibujar();
+    estado.f.inst = estado.role === 'inst' && estado.myId ? estado.myId : '';
+    estado.fOn.clear();
+    estado.tab = location.hash ? location.hash.slice(1) : null;
+    suscribirDatos();
+    dibujar();
   });
 }
 usarAvisos(mostrarAviso);
-iniciarEfectos({cerrarCancelacionRapida:cerrarCancelacionRapida});iniciarSemana();iniciarDialogoClase();
-iniciarBienvenida({dibujar});
-dibujar();iniciar();
+iniciarEfectos({ cerrarCancelacionRapida: cerrarCancelacionRapida });
+iniciarSemana();
+iniciarDialogoClase();
+iniciarBienvenida({ dibujar });
+dibujar();
+iniciar();
 </script>
 </body>
 </html>
