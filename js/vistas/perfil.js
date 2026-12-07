@@ -1,7 +1,7 @@
 /* Vista Mi perfil (etapa 5a): pantalla de solo lectura del instructor (WhatsApp, cuenta, clases cargadas y franjas).
    Qué exporta: dibujarPerfil (arma el HTML y lo pone en #main).
    Usa: js/estado.js (estado), js/util.js y js/comunes.js (avisosHtml, encabezadoPaginaHtml, fichasDeFranjas).
-   Lo llama: render() en index.html cuando la pestaña es "perfil". */
+   Lo llama: dibujar() en index.html cuando la pestaña es "perfil". */
 import { $, escaparHtml, DIAS_CORTOS, DIAS_LARGOS } from '../util.js?v=1.3.0';
 import { estado } from '../estado.js?v=1.3.0';
 import { avisosHtml, encabezadoPaginaHtml, fichasDeFranjas } from '../comunes.js?v=1.3.0';

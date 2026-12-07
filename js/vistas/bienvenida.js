@@ -1,21 +1,21 @@
 /* Vista Bienvenida (etapa 5a): la ventana de entrada ("Soy alumno / Soy instructor"), la búsqueda de nombre del alumno y el login con Google.
    Qué exporta: dibujarBienvenida (dibuja el paso actual), abrirBienvenida, cerrarBienvenida, iniciarBienvenida (conecta los clics), bienvenidaAbierta y refrescarBusqueda.
    Usa: js/estado.js (estado, almacenLocal, CLAVE_ALUMNO_LOCAL), js/util.js, js/firebase.js (ingresar) y js/comunes.js (mostrarAviso, nombreCompleto, compararAlumnos).
-   Lo llama: index.html (main). Para volver a dibujar la app recibe render como parámetro (así no se importan en círculo). */
+   Lo llama: index.html (main). Para volver a dibujar la app recibe dibujar como parámetro (así no se importan en círculo). */
 import { $, escaparHtml, normalizarTexto } from '../util.js?v=1.3.0';
 import { estado, almacenLocal, CLAVE_ALUMNO_LOCAL } from '../estado.js?v=1.3.0';
 import { ingresar } from '../firebase.js?v=1.3.0';
 import { mostrarAviso, nombreCompleto, compararAlumnos } from '../comunes.js?v=1.3.0';
 
-const wel=$('#wel');
-let W={step:'rol'};
+const dialogoBienvenida=$('#wel');
+let pasoBienvenida={step:'rol'};
 
 /* ---------- Bienvenida (sin sesión) ---------- */
-export function abrirBienvenida(step){W.step=step||'rol';dibujarBienvenida();try{wel.showModal()}catch(e){wel.setAttribute('open','')}}
-export function cerrarBienvenida(){try{wel.close()}catch(e){wel.removeAttribute('open')}}
+export function abrirBienvenida(step){pasoBienvenida.step=step||'rol';dibujarBienvenida();try{dialogoBienvenida.showModal()}catch(e){dialogoBienvenida.setAttribute('open','')}}
+export function cerrarBienvenida(){try{dialogoBienvenida.close()}catch(e){dialogoBienvenida.removeAttribute('open')}}
 export function dibujarBienvenida(){
   const b=$('#wb');
-  if(W.step==='rol'){
+  if(pasoBienvenida.step==='rol'){
     b.innerHTML=`<h2 id="welT">¡Hola! ¿Cómo querés entrar?</h2><div class="choice">
     <button type="button" data-w="alumno"><b>Soy alumno</b><span>Mirá tus horarios y los lugares disponibles</span></button>
     <button type="button" data-w="inst"><b>Soy instructor</b><span>Ingresá con tu cuenta de Google para manejar tus clases</span></button></div>`;
@@ -36,20 +36,20 @@ function rellenarBusqueda(){
   const hits=Object.entries(estado.aluPub).filter(([,a])=>{const n=normalizarTexto(nombreCompleto(a));return words.every(w=>n.includes(w))}).sort((a,b)=>compararAlumnos(a[1],b[1])).slice(0,8);
   r.innerHTML=hits.length?hits.map(([id,a])=>`<button type="button" data-w="pick" data-id="${escaparHtml(id)}">${escaparHtml(nombreCompleto(a))}</button>`).join(''):'<p class="muted">No encontramos ese nombre. Revisá cómo lo escribiste o elegí "Nunca agendé una clase".</p>';
 }
-/* iniciarBienvenida: conecta los clics de la ventana. main (index.html) le pasa render para no importarlo en círculo. */
-export function iniciarBienvenida({render}){
-wel.addEventListener('click',e=>{
+/* iniciarBienvenida: conecta los clics de la ventana. main (index.html) le pasa dibujar para no importarlo en círculo. */
+export function iniciarBienvenida({dibujar}){
+dialogoBienvenida.addEventListener('click',e=>{
   const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;
   if(w==='alumno')abrirBienvenida('buscar');
   else if(w==='volver')abrirBienvenida('rol');
-  else if(w==='inst'){cerrarBienvenida();login()}
-  else if(w==='nuevo'){estado.me='nuevo';almacenLocal.set(CLAVE_ALUMNO_LOCAL,'nuevo');cerrarBienvenida();estado.tab='disponibles';location.hash='disponibles';render()}
-  else if(w==='pick'){estado.me=b.dataset.id;almacenLocal.set(CLAVE_ALUMNO_LOCAL,estado.me);cerrarBienvenida();estado.tab='mis';location.hash='mis';render()}
+  else if(w==='inst'){cerrarBienvenida();iniciarSesion()}
+  else if(w==='nuevo'){estado.me='nuevo';almacenLocal.set(CLAVE_ALUMNO_LOCAL,'nuevo');cerrarBienvenida();estado.tab='disponibles';location.hash='disponibles';dibujar()}
+  else if(w==='pick'){estado.me=b.dataset.id;almacenLocal.set(CLAVE_ALUMNO_LOCAL,estado.me);cerrarBienvenida();estado.tab='mis';location.hash='mis';dibujar()}
 });
-wel.addEventListener('input',e=>{if(e.target.id==='wq')rellenarBusqueda()});
+dialogoBienvenida.addEventListener('input',e=>{if(e.target.id==='wq')rellenarBusqueda()});
 }
-/* login: abre la ventana de Google; si falla, avisa con un cartel */
-function login(){ingresar().catch(e=>{if(e?.code!=='auth/popup-closed-by-user'&&e?.code!=='auth/cancelled-popup-request')mostrarAviso(e?.code==='auth/unauthorized-domain'?'Este dominio no está autorizado en Firebase (ver LEEME.md)':'No se pudo ingresar. Si el navegador bloqueó la ventana, permitila y probá de nuevo.')})}
+/* iniciarSesion: abre la ventana de Google; si falla, avisa con un cartel */
+function iniciarSesion(){ingresar().catch(e=>{if(e?.code!=='auth/popup-closed-by-user'&&e?.code!=='auth/cancelled-popup-request')mostrarAviso(e?.code==='auth/unauthorized-domain'?'Este dominio no está autorizado en Firebase (ver LEEME.md)':'No se pudo ingresar. Si el navegador bloqueó la ventana, permitila y probá de nuevo.')})}
 /* Para main: ¿está abierta la ventana? y "si está buscando nombre, actualizá la lista" (cuando llegan datos nuevos) */
-export const bienvenidaAbierta=()=>wel.open;
-export function refrescarBusqueda(){if(wel.open&&W.step==='buscar')rellenarBusqueda()}
+export const bienvenidaAbierta=()=>dialogoBienvenida.open;
+export function refrescarBusqueda(){if(dialogoBienvenida.open&&pasoBienvenida.step==='buscar')rellenarBusqueda()}

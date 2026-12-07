@@ -44,20 +44,20 @@ export const esAdmin = email => CORREOS_EDITORES.includes(email);
 export const leerStaff = email => getDoc(doc(baseDatos, 'staff', email));
 
 /* ---------- leer en vivo ---------- */
-// pantalla = funciones de la pantalla que hay que avisarles cuando llegan datos: { refresh, rebuild, checkDual, renderRole, render, listo }
+// pantalla = funciones de la pantalla que hay que avisarles cuando llegan datos: { refrescar, armarAgendas, revisarDobleRol, dibujarRol, dibujar, listo }
 export function suscribir(pantalla) {
-  const { refresh, rebuild, checkDual, renderRole, render, listo } = pantalla;
+  const { refrescar, armarAgendas, revisarDobleRol, dibujarRol, dibujar, listo } = pantalla;
   unsubs.forEach(u => u()); unsubs = []; const recibidos = new Set(); estado.ready = false;
   const staff = esStaff(), necesarios = estado.isAdm ? 5 : 4;
   const llegoDato = k => { recibidos.add(k); if (recibidos.size >= necesarios && !estado.ready) { estado.ready = true; clearTimeout(timerCarga); if (estado.note.startsWith('No se pudieron')) estado.note = ''; listo() } };
-  const fallo = e => { estado.note = e?.code === 'permission-denied' ? 'No hay permiso para leer estos datos. Revisá las reglas de Firestore (LEEME.md).' : 'Se perdió la conexión con la agenda. Recargá la página.'; estado.ready = true; render() };
-  clearTimeout(timerCarga); timerCarga = setTimeout(() => { if (!estado.ready) { estado.note = 'No se pudieron cargar los datos todavía. Revisá la conexión.'; estado.ready = true; render() } }, 10000);
-  unsubs.push(onSnapshot(doc(baseDatos, 'config', 'main'), s => { estado.cfg = { ...CONFIG_POR_DEFECTO, ...(s.exists() ? s.data() : {}) }; llegoDato('c'); refresh() }, fallo));
-  unsubs.push(onSnapshot(collection(baseDatos, 'instructores'), q => { const m = {}; q.forEach(d => { m[d.id] = d.data() }); estado.inst = m; llegoDato('i'); rebuild() }, fallo));
-  unsubs.push(onSnapshot(collection(baseDatos, staff ? 'agendas' : 'publico'), q => { const m = {}; q.forEach(d => { m[d.id] = d.data() }); estado.agd = m; estado.pub = !staff; llegoDato('a'); rebuild() }, fallo));
-  if (staff) unsubs.push(onSnapshot(collection(baseDatos, 'alumnos'), q => { const m = {}; q.forEach(d => { m[d.id] = d.data() }); estado.alu = m; estado.aluPub = {}; llegoDato('u'); refresh() }, fallo));
-  else unsubs.push(onSnapshot(collection(baseDatos, 'alumnosPub'), q => { const m = {}; q.forEach(d => { m[d.id] = d.data() }); estado.aluPub = m; estado.alu = {}; llegoDato('u'); refresh() }, fallo));
-  if (estado.isAdm) unsubs.push(onSnapshot(collection(baseDatos, 'staff'), q => { const m = {}; q.forEach(d => { m[d.id] = d.data().instId }); estado.staff = m; estado.myId = m[estado.email] || null; llegoDato('s'); checkDual(); renderRole(); refresh() }, fallo));
+  const fallo = e => { estado.note = e?.code === 'permission-denied' ? 'No hay permiso para leer estos datos. Revisá las reglas de Firestore (LEEME.md).' : 'Se perdió la conexión con la agenda. Recargá la página.'; estado.ready = true; dibujar() };
+  clearTimeout(timerCarga); timerCarga = setTimeout(() => { if (!estado.ready) { estado.note = 'No se pudieron cargar los datos todavía. Revisá la conexión.'; estado.ready = true; dibujar() } }, 10000);
+  unsubs.push(onSnapshot(doc(baseDatos, 'config', 'main'), s => { estado.cfg = { ...CONFIG_POR_DEFECTO, ...(s.exists() ? s.data() : {}) }; llegoDato('c'); refrescar() }, fallo));
+  unsubs.push(onSnapshot(collection(baseDatos, 'instructores'), q => { const m = {}; q.forEach(d => { m[d.id] = d.data() }); estado.inst = m; llegoDato('i'); armarAgendas() }, fallo));
+  unsubs.push(onSnapshot(collection(baseDatos, staff ? 'agendas' : 'publico'), q => { const m = {}; q.forEach(d => { m[d.id] = d.data() }); estado.agd = m; estado.pub = !staff; llegoDato('a'); armarAgendas() }, fallo));
+  if (staff) unsubs.push(onSnapshot(collection(baseDatos, 'alumnos'), q => { const m = {}; q.forEach(d => { m[d.id] = d.data() }); estado.alu = m; estado.aluPub = {}; llegoDato('u'); refrescar() }, fallo));
+  else unsubs.push(onSnapshot(collection(baseDatos, 'alumnosPub'), q => { const m = {}; q.forEach(d => { m[d.id] = d.data() }); estado.aluPub = m; estado.alu = {}; llegoDato('u'); refrescar() }, fallo));
+  if (estado.isAdm) unsubs.push(onSnapshot(collection(baseDatos, 'staff'), q => { const m = {}; q.forEach(d => { m[d.id] = d.data().instId }); estado.staff = m; estado.myId = m[estado.email] || null; llegoDato('s'); revisarDobleRol(); dibujarRol(); refrescar() }, fallo));
 }
 
 /* ---------- escribir ---------- */
