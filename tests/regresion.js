@@ -301,4 +301,20 @@ const hDiff=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
   const arch=['index.html'];const rec=d=>{for(const x of fs.readdirSync(path.join(W,d),{withFileTypes:true})){const r=d+'/'+x.name;x.isDirectory()?rec(r):/\.js$/.test(x.name)&&arch.push(r)}};try{rec('js')}catch{}
   const hallazgos=[];for(const a of arch){const t=sinComentarios(leer(a));t.split('\n').forEach((l,i)=>{const m=l.match(re)||l.match(reDef)||l.match(reLlama)||l.match(reImp);if(m)hallazgos.push(a+':'+(i+1)+' '+m[0].slice(0,40))})}
   ok('E6c ningún nombre viejo de las vistas, el diálogo e index.html queda en el código',arch.length>1&&hallazgos.length===0,hallazgos.slice(0,10))}
+ // E6d: ninguna línea de más de 120 caracteres (salvo el ícono embebido de index.html), cada archivo js/ abre con un comentario y cada función de nivel superior tiene una línea de comentario arriba
+ {const arch=['index.html'];const rec=d=>{for(const x of fs.readdirSync(path.join(W,d),{withFileTypes:true})){const r=d+'/'+x.name;x.isDirectory()?rec(r):/\.js$/.test(x.name)&&arch.push(r)}};try{rec('js')}catch{}
+  const largas=[],sinCom=[],sinCab=[];
+  for(const a of arch){const ls=leer(a).split('\n');
+   ls.forEach((l,i)=>{if([...l].length>120&&!l.includes('data:image/svg+xml'))largas.push(a+':'+(i+1)+' ('+[...l].length+')')});
+   if(a!=='index.html'&&!/^(\/\/|\/\*)/.test(ls[0]))sinCab.push(a);
+   ls.forEach((l,i)=>{if(/^(export\s+)?(async\s+)?function\s+\w+|^(export\s+)?const\s+\w+\s*=\s*(async\s*)?(\([^)]*\)|\w+)\s*=>/.test(l)){const prev=(ls[i-1]||'').trim();if(!(/\*\/$/.test(prev)||/^\/\//.test(prev)))sinCom.push(a+':'+(i+1)+' '+l.slice(0,40))}})}
+  ok('E6d ninguna línea de js/ ni de index.html pasa de 120 caracteres (salvo el ícono embebido)',arch.length>1&&largas.length===0,largas.slice(0,10));
+  ok('E6d cada archivo de js/ abre con un comentario',arch.length>1&&sinCab.length===0,sinCab);
+  ok('E6d cada función de nivel superior tiene una línea de comentario arriba',arch.length>1&&sinCom.length===0,sinCom.slice(0,10))}
+ // E6d (paso 2): ninguna variable local (const o let) se llama con una letra suelta ni ds, iid, cid o sid (i, j, e, x, y y _ quedan para bucles y lambdas cortas)
+ {const arch=['index.html'];const rec=d=>{for(const x of fs.readdirSync(path.join(W,d),{withFileTypes:true})){const r=d+'/'+x.name;x.isDirectory()?rec(r):/\.js$/.test(x.name)&&arch.push(r)}};try{rec('js')}catch{}
+  const sinComentarios=t=>t.replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g,' ')).replace(/(^|[ \t])\/\/.*$/gm,'$1');
+  const re=/\b(?:const|let)\s+(?:[abcdfghklmnopqrstvwz]|ds|iid|cid|sid)\s*(?:=|;|,)|\b(?:function\s+\w+|\w+\s*=)\s*\((?:[^)]*,\s*)?(?:ds|iid|cid|sid)\b/;
+  const hallazgos=[];for(const a of arch)sinComentarios(leer(a)).split('\n').forEach((l,i)=>{const m=l.match(re);if(m)hallazgos.push(a+':'+(i+1)+' '+m[0].slice(0,40))});
+  ok('E6d ninguna variable local de js/ ni de index.html se llama con una letra suelta ni ds, iid, cid o sid',arch.length>1&&hallazgos.length===0,hallazgos.slice(0,10))}
  await b.close();huellaFinal();console.log(`\n${total-fails}/${total} OK, ${fails} FAIL`);process.exit(fails?1:0)})();

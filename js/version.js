@@ -7,29 +7,60 @@
 // Si cambiás el número también hay que actualizar el ?v=… de los imports y del CSS en index.html.
 
 /* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
-export const APP_VERSION='1.2.0';
+export const APP_VERSION = '1.2.0';
 
-/* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá y en README.md */
-export const NOVEDADES=[
-  {v:'1.2.0',f:'5 dic 2026',items:[
-    'Semana: los botones ‹ › Hoy y "+ Nueva clase" ahora están justo encima de la grilla, junto con las fechas de la semana.',
-    'Semana: si el texto de una tarjeta es largo se corta con "…". Pasá el mouse por la tarjeta para verlo deslizarse, o sobre el texto para ver todos los datos.',
-    'Semana: si hay varias clases a la misma hora se muestran en un carrusel. Pasalas con las flechas ‹ › o deslizando con el dedo.',
-    'Tocá 📋 al lado de cada día en la Semana para copiar los lugares libres de ese día, listos para mandar por WhatsApp.',
-    'Las clases con alumnos de niveles muy distintos muestran un ⚠ en la grilla, en las clases de hoy y al abrir la clase, con el detalle de quién es quién.',
-    'Si sos Editor y también das clases, tocá tu rol arriba a la derecha para ver la app como instructor y volver. Para activarlo, poné tu correo en tu ficha de instructor en Ajustes.',
-    'Alumnos: podés ordenar la tabla tocando el título de cada columna (otro toque invierte el orden). En el celular, con "Ordenar por".',
-  ]},
-  {v:'1.1.0',f:'3 dic 2026',items:[
-    'Turnos y franjas cada 30 minutos (por ejemplo 18:30). La grilla sigue por hora, y si dos clases se pisan se ven lado a lado.',
-    'Alumnos con nombre y apellido por separado. La lista se ordena por apellido.',
-    'Si escribís en una clase un nombre que no está en la lista, aparece el aviso "Ficha nueva" con sugerencias de nombres parecidos.',
-    'Tocando el número de clases de un alumno ves sus turnos, sus próximas clases y sus faltas, con un botón Abrir.',
-    'WhatsApp del alumno (opcional), para escribirle desde su panel o desde la clase.',
-    'Un turno sin alumnos se cancela con un toque (✕) desde la grilla, y se puede deshacer.',
-    'Los alumnos pueden avisar que faltan hasta las 17:00 del día anterior. Pasado ese horario, ven la política y pueden avisar por WhatsApp. El horario se cambia en Ajustes → Cancelaciones.',
-    'Los filtros se agregan con "+ Filtro" en Semana y en Horarios disponibles.',
-    'En el celular, al tocar "Falta" ya no se abre el teclado.',
-    'El número de versión y estas novedades se ven al pie de la app.']},
-  {v:'1.0.0',f:'2 dic 2026',items:[
-    'Primera versión. Incluye la agenda por sede e instructor, los tres roles, Mis horarios y Horarios disponibles para alumnos, la lista de alumnos y el respaldo de datos.']}];
+/* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá
+   y en README.md */
+export const NOVEDADES = [
+  {
+    v: '1.2.0',
+    f: '5 dic 2026',
+    items: [
+      'Semana: los botones ‹ › Hoy y "+ Nueva clase" ahora están justo encima de la grilla, junto con las fechas de ' +
+        'la ' +
+        'semana.',
+      'Semana: si el texto de una tarjeta es largo se corta con "…". Pasá el mouse por la tarjeta para verlo ' +
+        'deslizarse, o sobre el texto para ver todos los datos.',
+      'Semana: si hay varias clases a la misma hora se muestran en un carrusel. Pasalas con las flechas ‹ › o ' +
+        'deslizando con el dedo.',
+      'Tocá 📋 al lado de cada día en la Semana para copiar los lugares libres de ese día, listos para mandar por ' +
+        'WhatsApp.',
+      'Las clases con alumnos de niveles muy distintos muestran un ⚠ en la grilla, en las clases de hoy y al abrir ' +
+        'la ' +
+        'clase, con el detalle de quién es quién.',
+      'Si sos Editor y también das clases, tocá tu rol arriba a la derecha para ver la app como instructor y volver. ' +
+        'Para activarlo, poné tu correo en tu ficha de instructor en Ajustes.',
+      'Alumnos: podés ordenar la tabla tocando el título de cada columna (otro toque invierte el orden). En el ' +
+        'celular, ' +
+        'con "Ordenar por".'
+    ]
+  },
+  {
+    v: '1.1.0',
+    f: '3 dic 2026',
+    items: [
+      'Turnos y franjas cada 30 minutos (por ejemplo 18:30). La grilla sigue por hora, y si dos clases se pisan se ' +
+        'ven ' +
+        'lado a lado.',
+      'Alumnos con nombre y apellido por separado. La lista se ordena por apellido.',
+      'Si escribís en una clase un nombre que no está en la lista, aparece el aviso "Ficha nueva" con sugerencias de ' +
+        'nombres parecidos.',
+      'Tocando el número de clases de un alumno ves sus turnos, sus próximas clases y sus faltas, con un botón Abrir.',
+      'WhatsApp del alumno (opcional), para escribirle desde su panel o desde la clase.',
+      'Un turno sin alumnos se cancela con un toque (✕) desde la grilla, y se puede deshacer.',
+      'Los alumnos pueden avisar que faltan hasta las 17:00 del día anterior. Pasado ese horario, ven la política y ' +
+        'pueden avisar por WhatsApp. El horario se cambia en Ajustes → Cancelaciones.',
+      'Los filtros se agregan con "+ Filtro" en Semana y en Horarios disponibles.',
+      'En el celular, al tocar "Falta" ya no se abre el teclado.',
+      'El número de versión y estas novedades se ven al pie de la app.'
+    ]
+  },
+  {
+    v: '1.0.0',
+    f: '2 dic 2026',
+    items: [
+      'Primera versión. Incluye la agenda por sede e instructor, los tres roles, Mis horarios y Horarios disponibles ' +
+        'para alumnos, la lista de alumnos y el respaldo de datos.'
+    ]
+  }
+];
