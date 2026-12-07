@@ -45,34 +45,33 @@ import { nombreDeInstructor, PALETA_SEDES, colorDeSede, textoFranja, fichasDeFra
 import { dibujarBienvenida, abrirBienvenida, cerrarBienvenida, iniciarBienvenida, bienvenidaAbierta, refrescarBusqueda } from './js/vistas/bienvenida.js?v=1.3.0';
 import { dibujarMisHorarios } from './js/vistas/mis-horarios.js?v=1.3.0';
 import { dibujarPerfil } from './js/vistas/perfil.js?v=1.3.0';
-import { dibujarDisponibles, dayText, openCpd, copyDisp } from './js/vistas/disponibles.js?v=1.3.0';
-import { dibujarAjustes, sedeRow, emailOf, keepPf, openPf, renderInstCard, exportar, importar } from './js/vistas/ajustes.js?v=1.3.0';
-import { dibujarSemana, closeCx, openCx, cancelRapida, openDet, iniciarSemana } from './js/vistas/semana.js?v=1.3.0';
+import { dibujarDisponibles, textoDelDia, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=1.3.0';
+import { dibujarAjustes, filaSede, correoDeInstructor, guardarBorradorInstructor, abrirFichaInstructor, redibujarFichaInstructor, exportar, importar } from './js/vistas/ajustes.js?v=1.3.0';
+import { dibujarSemana, cerrarCancelacionRapida, abrirCancelacionRapida, confirmarCancelacionRapida, abrirDetalleClase, iniciarSemana } from './js/vistas/semana.js?v=1.3.0';
 import { moverCarrusel, deslizamientoConsumido, CONSULTA_SIN_HOVER, iniciarEfectos } from './js/efectos.js?v=1.3.0';
-import { openClase, closeDlg, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=1.3.0';
-import { dibujarAlumnos, fillAlu, aluVerCard, compQueue, compCheck, incompleto, aluCount, catsViejas, sinApellido, objSugeridos, migrar } from './js/vistas/alumnos.js?v=1.3.0';
+import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=1.3.0';
+import { dibujarAlumnos, rellenarTablaAlumnos, dibujarFichaAlumno, colaDeCompletar, validarTarjetaCompletar, tieneDatosFaltantes, clasesPorAlumno, categoriasPorMigrar, alumnosSinApellido, objetivosSugeridos, crearFichasFaltantes } from './js/vistas/alumnos.js?v=1.3.0';
 
 /* ---------- helpers ---------- */
-const MODOK='padelGen.modo';
+const CLAVE_MODO_LOCAL='padelGen.modo';
 
-function rebuild(){
+function armarAgendas(){
   const m={};
   for(const [id,p] of Object.entries(estado.inst)){const a=estado.agd[id]||{};m[id]={...p,clases:a.clases||{},exc:a.exc||{},_pub:estado.pub}}
-  estado.ag=m;checkDual();refresh();
+  estado.ag=m;revisarDobleRol();refrescar();
 }
 
 /* ---------- writes ---------- (copiaPublica, escribirAgenda, escribirAlumno, guardarLote y guardarAgenda viven ahora en js/firebase.js) */
-const saveCfg=c=>guardarConfig(c).then(()=>{estado.dirty=false;if(estado.tab==='ajustes')dibujarAjustes()}).catch(()=>{});
+const guardarConfiguracion=c=>guardarConfig(c).then(()=>{estado.dirty=false;if(estado.tab==='ajustes')dibujarAjustes()}).catch(()=>{});
 
 /* ---------- shared bits ---------- */
-function weekNav(){const e=sumarDias(estado.week,6);return `<div class="wk"><button class="ic" data-a="prev" aria-label="Semana anterior">‹</button><span class="wl">${fechaCorta(estado.week)} – ${fechaCorta(e)}</span><button class="ic" data-a="next" aria-label="Semana siguiente">›</button><button class="ghost" data-a="hoy">Hoy</button></div>`}
 /* diálogo "¿Por qué ya no puedo cancelar?": explica el plazo, muestra la política y, si la clase no empezó, ofrece avisar igual por WhatsApp */
-function openPol(ds,hora,iid){const d=$('#pol'),l=new Date(limiteCancelacion(ds,hora)),cl=`la clase del ${fechaLarga(ds)} a las ${hora}`;
-  const tel=String(estado.ag[iid]?.telefono||'').replace(/\D/g,''),empezo=minutosHastaClase(ds,hora)<=0,wa=!empezo&&tel.length>=8;
+function abrirPolitica(fechaTexto,hora,idInstructor){const d=$('#pol'),l=new Date(limiteCancelacion(fechaTexto,hora)),cl=`la clase del ${fechaLarga(fechaTexto)} a las ${hora}`;
+  const tel=String(estado.ag[idInstructor]?.telefono||'').replace(/\D/g,''),empezo=minutosHastaClase(fechaTexto,hora)<=0,wa=!empezo&&tel.length>=8;
   $('#polW').textContent=empezo?`${cl[0].toUpperCase()+cl.slice(1)} ya empezó, así que ya no se puede avisar la falta.`:`El plazo para avisar que faltás a ${cl} venció el ${fechaLarga(formatearFecha(l))} a las ${conDosDigitos(l.getHours())}:${conDosDigitos(l.getMinutes())}.${wa?' Si igual no podés ir, podés avisarle a tu instructor.':' Si igual no podés ir, avisale a tu instructor.'}`;
   $('#polX').textContent=textoPolitica();
   const a=$('#polWa');a.hidden=!wa;$('#polN').hidden=!wa;
-  if(wa)a.href=`https://wa.me/${tel}?text=${encodeURIComponent(`Hola ${nombreDeInstructor(iid)}, soy ${nombreDeAlumno(idAlumnoActual())}. No voy a poder ir a ${cl}. Sé que es fuera de plazo y se abona el 50%. ¡Gracias!`)}`;
+  if(wa)a.href=`https://wa.me/${tel}?text=${encodeURIComponent(`Hola ${nombreDeInstructor(idInstructor)}, soy ${nombreDeAlumno(idAlumnoActual())}. No voy a poder ir a ${cl}. Sé que es fuera de plazo y se abona el 50%. ¡Gracias!`)}`;
   try{d.showModal()}catch(e){d.setAttribute('open','')}}
 
 /* ---------- Semana ---------- (la pantalla, la cancelación rápida y el detalle viven ahora en js/vistas/semana.js; las animaciones en js/efectos.js) */
@@ -80,56 +79,56 @@ function openPol(ds,hora,iid){const d=$('#pol'),l=new Date(limiteCancelacion(ds,
 /* ---------- Clase dialog ---------- (el diálogo de Clase vive ahora en js/dialogo-clase.js) */
 
 /* ---------- Ajustes (solo Editor) ---------- (la pantalla, la ficha de instructor y el respaldo viven ahora en js/vistas/ajustes.js) */
-const rows=sel=>[...document.querySelectorAll(sel)];
-const act={
-  prev(){estado.week=sumarDias(estado.week,-7);render()},next(){estado.week=sumarDias(estado.week,7);render()},
-  hoy(){estado.week=lunesDe(new Date());estado.day=diaDeSemana(new Date());render()},
-  nueva(){const now=new Date();openClase({ds:formatearFecha(sumarDias(estado.week,now>=estado.week&&now<sumarDias(estado.week,7)?diaDeSemana(now):0))})},
-  copiar:copyDisp,exportar,importar,migrar,
-  catMig(){const cv=catsViejas(),ids=Object.keys(cv);if(!ids.length)return;
+const elementos=sel=>[...document.querySelectorAll(sel)];
+const acciones={
+  prev(){estado.week=sumarDias(estado.week,-7);dibujar()},next(){estado.week=sumarDias(estado.week,7);dibujar()},
+  hoy(){estado.week=lunesDe(new Date());estado.day=diaDeSemana(new Date());dibujar()},
+  nueva(){const now=new Date();abrirClase({ds:formatearFecha(sumarDias(estado.week,now>=estado.week&&now<sumarDias(estado.week,7)?diaDeSemana(now):0))})},
+  copiar:copiarDisponibles,exportar,importar,migrar:crearFichasFaltantes,
+  catMig(){const cv=categoriasPorMigrar(),ids=Object.keys(cv);if(!ids.length)return;
     const chunks=[];for(let i=0;i<ids.length;i+=200)chunks.push(ids.slice(i,i+200));
     (async()=>{try{for(const ch of chunks)await guardarLote(b=>{for(const id of ch)escribirAlumno(b,id,{...estado.alu[id],cat:cv[id]})});const sin=ids.filter(i=>!cv[i]).length;mostrarAviso(`Categorías convertidas en ${pluralizar(ids.length,'alumno','alumnos')}${sin?` · ${sin} sin reconocer`:''}`);dibujarAlumnos()}catch(e){}})()},
-  apeMig(){const sa=sinApellido(),ids=Object.keys(sa);if(!ids.length)return;
+  apeMig(){const sa=alumnosSinApellido(),ids=Object.keys(sa);if(!ids.length)return;
     const chunks=[];for(let i=0;i<ids.length;i+=200)chunks.push(ids.slice(i,i+200));
     (async()=>{try{for(const ch of chunks)await guardarLote(b=>{for(const id of ch)escribirAlumno(b,id,{...estado.alu[id],...sa[id]})});mostrarAviso(`Apellido separado en ${pluralizar(ids.length,'alumno','alumnos')}`);dibujarAlumnos()}catch(e){}})()},
-  objMig(){const sg=objSugeridos(),ids=Object.keys(sg);if(!ids.length)return;
+  objMig(){const sg=objetivosSugeridos(),ids=Object.keys(sg);if(!ids.length)return;
     const chunks=[];for(let i=0;i<ids.length;i+=200)chunks.push(ids.slice(i,i+200));
     (async()=>{try{for(const ch of chunks)await guardarLote(b=>{for(const id of ch)escribirAlumno(b,id,{...estado.alu[id],obj:sg[id]})});mostrarAviso(`Objetivo completado en ${pluralizar(ids.length,'alumno','alumnos')}`);dibujarAlumnos()}catch(e){}})()},
   cambiar(){abrirBienvenida(estado.authed?'rol':'buscar')},
-  porque(b){openPol(b.dataset.d,b.dataset.h,b.dataset.i)},
-  saveCanc(){const c=copiaProfunda(estado.cfg);c.cancel=$('#cH').value;c.politica=$('#cP').value.trim();saveCfg(c)},
+  porque(b){abrirPolitica(b.dataset.d,b.dataset.h,b.dataset.i)},
+  saveCanc(){const c=copiaProfunda(estado.cfg);c.cancel=$('#cH').value;c.politica=$('#cP').value.trim();guardarConfiguracion(c)},
   rmRow(b){b.closest('.row').remove();estado.dirty=true},
-  addSede(){$('#sR').insertAdjacentHTML('beforeend',sedeRow({}));estado.dirty=true},
-  saveAcad(){const c=copiaProfunda(estado.cfg);c.academia=$('#aN').value.trim()||'Academia de pádel';c.horaInicio=+$('#aI').value;c.horaFin=+$('#aF').value;if(c.horaFin<=c.horaInicio){mostrarAviso('El horario de fin tiene que ser posterior al de inicio');return}saveCfg(c)},
-  saveSedes(){const c=copiaProfunda(estado.cfg);c.sedes=rows('#sR .row').map(r=>{const id=r.dataset.id||crearId('s'),old=sedePorId(id),nm=r.querySelector('.sn').value.trim();if(!nm)return null;
-    const n=Math.max(0,parseInt(r.querySelector('.sc').value)||0);return {id,nombre:nm,n,canchas:old?.canchas||[]}}).filter(Boolean);saveCfg(c)},
-  saveCats(){const c=copiaProfunda(estado.cfg);c.catColors={};for(let v=1;v<=9;v++){const r=document.querySelector(`input[name=cc-${v}]:checked`);c.catColors[v]=r?r.value:COLORES_CATEGORIA[v]}saveCfg(c)},
-  toggleInst(b){const id=b.dataset.id;keepPf();if(estado.editInst===id&&estado.pf){estado.editInst=null;estado.pf=null;estado.dirty=false}else openPf(id);renderInstCard();$('#instCard .irow.open')?.scrollIntoView({behavior:'smooth',block:'nearest'})},
-  frAdd(b){keepPf();const d=+b.dataset.d,prev=estado.pf.fr.filter(z=>+z.dia===d).sort((x,y)=>y.hasta-x.hasta)[0],hi=+estado.cfg.horaInicio||7,hf=+estado.cfg.horaFin||23;
-    const de=prev?Math.min(hf-1,prev.hasta):Math.max(hi,8);estado.frE={dia:d,i:null,z:{dia:d,desde:de,hasta:Math.min(hf,de+4),sede:prev?.sede||''}};estado.frC=null;renderInstCard()},
-  frEdit(b){keepPf();const i=+b.dataset.i,z=estado.pf.fr[i];estado.frE={dia:+z.dia,i,z:{...z}};estado.frC=null;renderInstCard()},
-  frOk(){keepPf();const E=estado.frE;if(!E)return;const z={dia:E.dia,desde:+$('#feA').value,hasta:+$('#feB').value,sede:$('#feS').value};
-    if(z.hasta<=z.desde){E.z=z;E.err='La hora de fin tiene que ser posterior a la de inicio.';renderInstCard();return}
-    if(z.hasta-z.desde<1){E.z=z;E.err='La franja tiene que durar al menos 1 hora (lo que dura una clase).';renderInstCard();return}
+  addSede(){$('#sR').insertAdjacentHTML('beforeend',filaSede({}));estado.dirty=true},
+  saveAcad(){const c=copiaProfunda(estado.cfg);c.academia=$('#aN').value.trim()||'Academia de pádel';c.horaInicio=+$('#aI').value;c.horaFin=+$('#aF').value;if(c.horaFin<=c.horaInicio){mostrarAviso('El horario de fin tiene que ser posterior al de inicio');return}guardarConfiguracion(c)},
+  saveSedes(){const c=copiaProfunda(estado.cfg);c.sedes=elementos('#sR .row').map(r=>{const id=r.dataset.id||crearId('s'),old=sedePorId(id),nm=r.querySelector('.sn').value.trim();if(!nm)return null;
+    const n=Math.max(0,parseInt(r.querySelector('.sc').value)||0);return {id,nombre:nm,n,canchas:old?.canchas||[]}}).filter(Boolean);guardarConfiguracion(c)},
+  saveCats(){const c=copiaProfunda(estado.cfg);c.catColors={};for(let v=1;v<=9;v++){const r=document.querySelector(`input[name=cc-${v}]:checked`);c.catColors[v]=r?r.value:COLORES_CATEGORIA[v]}guardarConfiguracion(c)},
+  toggleInst(b){const id=b.dataset.id;guardarBorradorInstructor();if(estado.editInst===id&&estado.pf){estado.editInst=null;estado.pf=null;estado.dirty=false}else abrirFichaInstructor(id);redibujarFichaInstructor();$('#instCard .irow.open')?.scrollIntoView({behavior:'smooth',block:'nearest'})},
+  frAdd(b){guardarBorradorInstructor();const d=+b.dataset.d,prev=estado.pf.fr.filter(z=>+z.dia===d).sort((x,y)=>y.hasta-x.hasta)[0],hi=+estado.cfg.horaInicio||7,hf=+estado.cfg.horaFin||23;
+    const de=prev?Math.min(hf-1,prev.hasta):Math.max(hi,8);estado.frE={dia:d,i:null,z:{dia:d,desde:de,hasta:Math.min(hf,de+4),sede:prev?.sede||''}};estado.frC=null;redibujarFichaInstructor()},
+  frEdit(b){guardarBorradorInstructor();const i=+b.dataset.i,z=estado.pf.fr[i];estado.frE={dia:+z.dia,i,z:{...z}};estado.frC=null;redibujarFichaInstructor()},
+  frOk(){guardarBorradorInstructor();const E=estado.frE;if(!E)return;const z={dia:E.dia,desde:+$('#feA').value,hasta:+$('#feB').value,sede:$('#feS').value};
+    if(z.hasta<=z.desde){E.z=z;E.err='La hora de fin tiene que ser posterior a la de inicio.';redibujarFichaInstructor();return}
+    if(z.hasta-z.desde<1){E.z=z;E.err='La franja tiene que durar al menos 1 hora (lo que dura una clase).';redibujarFichaInstructor();return}
     const o=estado.pf.fr.find((x,i)=>i!==E.i&&+x.dia===z.dia&&z.desde<+x.hasta&&z.hasta>+x.desde);
-    if(o){E.z=z;E.err=`Se superpone con ${textoFranja(o)}.`;renderInstCard();return}
-    if(E.i!=null)estado.pf.fr[E.i]=z;else estado.pf.fr.push(z);estado.frE=null;estado.dirty=true;renderInstCard()},
-  frDel(){keepPf();const E=estado.frE;if(!E||E.i==null)return;estado.pf.fr.splice(E.i,1);estado.frE=null;estado.dirty=true;renderInstCard()},
-  frCancel(){keepPf();estado.frE=null;estado.frC=null;renderInstCard()},
-  frCopy(b){keepPf();estado.frC=+b.dataset.d;estado.frE=null;renderInstCard()},
-  frCopyOk(){keepPf();const d=estado.frC,ks=[...document.querySelectorAll('input[name=frcp]:checked')].map(x=>+x.value);if(!ks.length){mostrarAviso('Elegí al menos un día');return}
-    const src=estado.pf.fr.filter(z=>+z.dia===d);estado.pf.fr=estado.pf.fr.filter(z=>!ks.includes(+z.dia)).concat(...ks.map(k=>src.map(z=>({...z,dia:k}))));estado.frC=null;estado.dirty=true;renderInstCard();mostrarAviso(`Horarios copiados a ${pluralizar(ks.length,'día','días')}`)},
- delInst(b){const id=b.dataset.id;if(estado.delInst!==id){keepPf();estado.delInst=id;renderInstCard();return}estado.delInst=null;estado.editInst=null;estado.pf=null;estado.dirty=false;const em=emailOf(id);
+    if(o){E.z=z;E.err=`Se superpone con ${textoFranja(o)}.`;redibujarFichaInstructor();return}
+    if(E.i!=null)estado.pf.fr[E.i]=z;else estado.pf.fr.push(z);estado.frE=null;estado.dirty=true;redibujarFichaInstructor()},
+  frDel(){guardarBorradorInstructor();const E=estado.frE;if(!E||E.i==null)return;estado.pf.fr.splice(E.i,1);estado.frE=null;estado.dirty=true;redibujarFichaInstructor()},
+  frCancel(){guardarBorradorInstructor();estado.frE=null;estado.frC=null;redibujarFichaInstructor()},
+  frCopy(b){guardarBorradorInstructor();estado.frC=+b.dataset.d;estado.frE=null;redibujarFichaInstructor()},
+  frCopyOk(){guardarBorradorInstructor();const d=estado.frC,ks=[...document.querySelectorAll('input[name=frcp]:checked')].map(x=>+x.value);if(!ks.length){mostrarAviso('Elegí al menos un día');return}
+    const src=estado.pf.fr.filter(z=>+z.dia===d);estado.pf.fr=estado.pf.fr.filter(z=>!ks.includes(+z.dia)).concat(...ks.map(k=>src.map(z=>({...z,dia:k}))));estado.frC=null;estado.dirty=true;redibujarFichaInstructor();mostrarAviso(`Horarios copiados a ${pluralizar(ks.length,'día','días')}`)},
+ delInst(b){const id=b.dataset.id;if(estado.delInst!==id){guardarBorradorInstructor();estado.delInst=id;redibujarFichaInstructor();return}estado.delInst=null;estado.editInst=null;estado.pf=null;estado.dirty=false;const em=correoDeInstructor(id);
     guardarLote(x=>{x.delete(referencia('instructores',id));x.delete(referencia('agendas',id));x.delete(referencia('publico',id));if(em)x.delete(referencia('staff',em))},'Instructor eliminado').catch(()=>{})},
   newInst(){const id=crearId('i-');guardarLote(b=>{b.set(referencia('instructores',id),{nombre:'Nuevo instructor',telefono:'',franjas:[]});escribirAgenda(b,id,{})},'Instructor creado: completá sus datos').then(()=>{estado.editInst=id;estado.pf={id,nombre:'Nuevo instructor',tel:'',em:'',fr:[]};estado.frE=null;estado.frC=null;dibujarAjustes();$('#instCard .irow.open')?.scrollIntoView({behavior:'smooth',block:'start'})}).catch(()=>{})},
-  savePerfil(){keepPf();const P=estado.pf;if(!P||!estado.ag[P.id])return;const id=P.id;
-    const em=String(P.em||'').trim().toLowerCase(),old=emailOf(id);
+  savePerfil(){guardarBorradorInstructor();const P=estado.pf;if(!P||!estado.ag[P.id])return;const id=P.id;
+    const em=String(P.em||'').trim().toLowerCase(),old=correoDeInstructor(id);
     if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){mostrarAviso('Revisá el correo');return}
     if(em&&estado.staff[em]&&estado.staff[em]!==id){mostrarAviso('Ese correo ya está asociado a '+nombreDeInstructor(estado.staff[em]));return}
     if(estado.frE){mostrarAviso('Terminá de editar la franja abierta (Listo o Cancelar)');return}
     const p={nombre:String(P.nombre||'').trim()||'Instructor',telefono:String(P.tel||'').trim(),franjas:P.fr.slice().sort((x,y)=>x.dia-y.dia||x.desde-y.desde)};
-    guardarLote(b=>{b.set(referencia('instructores',id),p);if(old!==em){if(old)b.delete(referencia('staff',old));if(em)b.set(referencia('staff',em),{instId:id})}},'Cambios guardados').then(()=>{estado.dirty=false;renderInstCard()}).catch(()=>{})},
-  compStart(b){const q=compQueue(b?.dataset?.id);if(!q.length)return;estado.comp={q,saved:0,total:q.length};estado.aluEdit=null;estado.aluVer=null;dibujarAlumnos();$('#compCard')?.scrollIntoView({behavior:'smooth',block:'start'})},
+    guardarLote(b=>{b.set(referencia('instructores',id),p);if(old!==em){if(old)b.delete(referencia('staff',old));if(em)b.set(referencia('staff',em),{instId:id})}},'Cambios guardados').then(()=>{estado.dirty=false;redibujarFichaInstructor()}).catch(()=>{})},
+  compStart(b){const q=colaDeCompletar(b?.dataset?.id);if(!q.length)return;estado.comp={q,saved:0,total:q.length};estado.aluEdit=null;estado.aluVer=null;dibujarAlumnos();$('#compCard')?.scrollIntoView({behavior:'smooth',block:'start'})},
   compSkip(){const C=estado.comp;if(!C||C.q.length<2){mostrarAviso('Es el único que falta');return}C.q.push(C.q.shift());dibujarAlumnos()},
   compEnd(){estado.comp=null;dibujarAlumnos()},
   compName(b){const box=$('#compNm');if(!box)return;box.hidden=!box.hidden;b.setAttribute('aria-expanded',String(!box.hidden));if(!box.hidden)$('#cN')?.focus()},
@@ -140,14 +139,14 @@ const act={
       if(!nm){mostrarAviso('Escribí el nombre');return}
       if(Object.entries(estado.alu).some(([k,x])=>k!==id&&normalizarTexto(nombreCompleto(x))===normalizarTexto(nm+' '+ap))){mostrarAviso('Ya existe un alumno con ese nombre');return}
       p.nombre=nm;p.apellido=ap}
-    if(incompleto(p)){mostrarAviso('Completá todos los datos');return}
+    if(tieneDatosFaltantes(p)){mostrarAviso('Completá todos los datos');return}
     const btn=$('#compBtn');if(btn)btn.disabled=true;
-    guardarLote(b=>escribirAlumno(b,id,p)).then(()=>{C.saved++;C.q.shift();C.q=C.q.filter(x=>estado.alu[x]&&incompleto(estado.alu[x]));dibujarAlumnos();$('#compCard')?.scrollIntoView({block:'nearest'})}).catch(()=>{compCheck()})},
+    guardarLote(b=>escribirAlumno(b,id,p)).then(()=>{C.saved++;C.q.shift();C.q=C.q.filter(x=>estado.alu[x]&&tieneDatosFaltantes(estado.alu[x]));dibujarAlumnos();$('#compCard')?.scrollIntoView({block:'nearest'})}).catch(()=>{validarTarjetaCompletar()})},
   aluVer(b){estado.comp=null;estado.aluEdit=null;estado.aluDel=null;estado.aluVer=b.dataset.id;dibujarAlumnos();$('#aluVer')?.scrollIntoView({behavior:'smooth',block:'start'})},
-  aluSort(b){const c=b.dataset.c;estado.as=estado.as.col===c?{col:c,dir:-estado.as.dir}:{col:c,dir:1};fillAlu();$('#aluHead [data-c='+c+']')?.focus()},
-  aluInv(){estado.as={col:estado.as.col,dir:-estado.as.dir};fillAlu()},
+  aluSort(b){const c=b.dataset.c;estado.as=estado.as.col===c?{col:c,dir:-estado.as.dir}:{col:c,dir:1};rellenarTablaAlumnos();$('#aluHead [data-c='+c+']')?.focus()},
+  aluInv(){estado.as={col:estado.as.col,dir:-estado.as.dir};rellenarTablaAlumnos()},
   aluVerX(){estado.aluVer=null;dibujarAlumnos()},
-  aluAbrir(b){if(!estado.ag[b.dataset.i]?.clases?.[b.dataset.c]){mostrarAviso('Esa clase ya no existe');dibujarAlumnos();return}openClase({iid:b.dataset.i,cid:b.dataset.c,ds:b.dataset.d})},
+  aluAbrir(b){if(!estado.ag[b.dataset.i]?.clases?.[b.dataset.c]){mostrarAviso('Esa clase ya no existe');dibujarAlumnos();return}abrirClase({iid:b.dataset.i,cid:b.dataset.c,ds:b.dataset.d})},
   aluNew(){estado.comp=null;estado.aluVer=null;estado.aluEdit='new';estado.aluDel=null;dibujarAlumnos()},
   aluEdit(b){estado.comp=null;estado.aluVer=null;estado.aluEdit=b.dataset.id;estado.aluDel=null;dibujarAlumnos();$('#aluForm')?.scrollIntoView({behavior:'smooth',block:'start'})},
   aluCancel(){estado.aluEdit=null;estado.aluDel=null;dibujarAlumnos()},
@@ -156,24 +155,24 @@ const act={
     const dup=Object.entries(estado.alu).find(([k,a])=>k!==id&&normalizarTexto(nombreCompleto(a))===normalizarTexto(nm+' '+ap));if(dup){mostrarAviso('Ya existe un alumno con ese nombre');return}
     const p={nombre:nm,apellido:ap,telefono:$('#uT').value.trim(),cat:$('#uC').value,genero:document.querySelector('input[name=ug]:checked')?.value||'',obj:document.querySelector('input[name=uo]:checked')?.value||''};
     guardarLote(b=>escribirAlumno(b,id,p),'Alumno guardado').then(()=>{estado.aluEdit=null;dibujarAlumnos()}).catch(()=>{})},
-  aluDel(){const id=estado.aluEdit,n=aluCount()[id]||0;if(n){mostrarAviso(`Está anotado en ${pluralizar(n,'clase','clases')}. Quitalo de ${n===1?'esa clase':'esas clases'} primero.`);return}
+  aluDel(){const id=estado.aluEdit,n=clasesPorAlumno()[id]||0;if(n){mostrarAviso(`Está anotado en ${pluralizar(n,'clase','clases')}. Quitalo de ${n===1?'esa clase':'esas clases'} primero.`);return}
     if(estado.aluDel!==id){estado.aluDel=id;dibujarAlumnos();return}
     guardarLote(b=>{b.delete(referencia('alumnos',id));b.delete(referencia('alumnosPub',id))},'Alumno eliminado').then(()=>{estado.aluEdit=null;estado.aluDel=null;dibujarAlumnos()}).catch(()=>{})}
 };
 
-/* ---------- render & events ---------- */
-function allowedTabs(){
+/* ---------- dibujar y eventos ---------- */
+function pestanasPermitidas(){
   if(estado.role==='admin')return ['semana','disponibles','alumnos','ajustes'];
   if(estado.role==='inst')return ['semana','disponibles','alumnos','perfil'];
   return idAlumnoActual()?['mis','semana','disponibles']:['semana','disponibles'];
 }
 /* pie con la versión; para Editor e instructores suma "Novedades" con un puntito hasta que las abren */
-const NOVK='padelGen.novedadesVistas';
-function renderPie(){const staff=estado.role==='admin'||estado.role==='inst',nuevo=staff&&almacenLocal.get(NOVK)!==APP_VERSION;
+const CLAVE_NOVEDADES_VISTAS='padelGen.novedadesVistas';
+function dibujarPie(){const staff=estado.role==='admin'||estado.role==='inst',nuevo=staff&&almacenLocal.get(CLAVE_NOVEDADES_VISTAS)!==APP_VERSION;
   $('#appv').innerHTML=`<span>Padel Gen · v${APP_VERSION}</span>${staff?` · <button type="button" class="linkb" data-nov="open">Novedades${nuevo?'<i class="dot" aria-label="nuevo"></i>':''}</button>`:''}`}
-function openNov(){$('#novL').innerHTML=NOVEDADES.map(n=>`<section><h3>Versión ${escaparHtml(n.v)}<small>${escaparHtml(n.f)}</small></h3><ul>${n.items.map(i=>`<li>${escaparHtml(i)}</li>`).join('')}</ul></section>`).join('');
-  const d=$('#nov');try{d.showModal()}catch(e){d.setAttribute('open','')}almacenLocal.set(NOVK,APP_VERSION);renderPie()}
-function renderRole(){
+function abrirNovedades(){$('#novL').innerHTML=NOVEDADES.map(n=>`<section><h3>Versión ${escaparHtml(n.v)}<small>${escaparHtml(n.f)}</small></h3><ul>${n.items.map(i=>`<li>${escaparHtml(i)}</li>`).join('')}</ul></section>`).join('');
+  const d=$('#nov');try{d.showModal()}catch(e){d.setAttribute('open','')}almacenLocal.set(CLAVE_NOVEDADES_VISTAS,APP_VERSION);dibujarPie()}
+function dibujarRol(){
   let r=$('#role');const dual=estado.ready&&(estado.role==='admin'||estado.role==='inst')&&esEditorInstructor();
   if((r.tagName==='BUTTON')!==dual){const n=document.createElement(dual?'button':'span');n.id='role';n.className='pill'+(dual?' pillb':'');if(dual)n.type='button';r.replaceWith(n);r=n}
   if(!estado.ready)r.textContent='Cargando…';
@@ -183,115 +182,115 @@ function renderRole(){
   else r.textContent='Vista alumno';
   if(dual){const t=estado.role==='admin'?'Cambiar a vista de Instructor':'Cambiar a vista de Editor';r.setAttribute('aria-label',t);r.title=t}
 }
-function closeAllDlg(){
-  closeDlg();closeCx();
+function cerrarTodosLosDialogos(){
+  cerrarDialogo();cerrarCancelacionRapida();
   ['#cpd','#cdet','#nov'].forEach(q=>{const d=$(q);if(d.open){try{d.close()}catch(e){d.removeAttribute('open')}}});
 }
-function switchMode(){
+function cambiarVista(){
   if(!estado.ready||!esEditorInstructor())return;
   if(estado.dirty){mostrarAviso('Guardá o descartá los cambios de Ajustes antes de cambiar de vista');return}
-  closeAllDlg();
+  cerrarTodosLosDialogos();
   estado.editInst=null;estado.pf=null;estado.frE=null;estado.frC=null;estado.aluEdit=null;estado.aluDel=null;estado.aluVer=null;estado.comp=null;estado.delInst=null;estado.confirmImp=null;
   estado.role=estado.role==='admin'?'inst':'admin';
   for(const k in estado.f)estado.f[k]='';
   if(estado.role==='inst')estado.f.inst=estado.myId;
   estado.fOn.clear();
-  if(!allowedTabs().includes(estado.tab)){estado.tab='semana';location.hash='semana'}
-  almacenLocal.set(MODOK,estado.role);
-  render();
+  if(!pestanasPermitidas().includes(estado.tab)){estado.tab='semana';location.hash='semana'}
+  almacenLocal.set(CLAVE_MODO_LOCAL,estado.role);
+  dibujar();
   mostrarAviso(estado.role==='inst'?'Ahora ves la app como Instructor':'Ahora ves la app como Editor');
   $('#role').focus();
 }
 /* si el instructor al que está vinculado el Editor ya no existe, vuelve a la vista de Editor */
-function checkDual(){
+function revisarDobleRol(){
   if(!estado.ready||!estado.isAdm||estado.role!=='inst'||esEditorInstructor())return;
-  estado.role='admin';almacenLocal.set(MODOK,'admin');estado.f.inst='';estado.fOn.clear();
-  if(!allowedTabs().includes(estado.tab))estado.tab='semana';
+  estado.role='admin';almacenLocal.set(CLAVE_MODO_LOCAL,'admin');estado.f.inst='';estado.fOn.clear();
+  if(!pestanasPermitidas().includes(estado.tab))estado.tab='semana';
   mostrarAviso('Tu correo ya no está vinculado a un instructor');
 }
-function render(){
-  const tabs=allowedTabs();
+function dibujar(){
+  const tabs=pestanasPermitidas();
   if(!estado.tab||!tabs.includes(estado.tab))estado.tab=tabs.includes(location.hash.slice(1))?location.hash.slice(1):(esStaff()?'semana':idAlumnoActual()?'mis':'disponibles');
   document.querySelectorAll('[data-tab]').forEach(a=>{a.hidden=!tabs.includes(a.dataset.tab);a.classList.toggle('on',a.dataset.tab===estado.tab)});
   const t=estado.cfg.academia||'Academia de pádel';$('#acad').textContent=t;document.title='Padel Gen · '+t;
-  renderRole();
+  dibujarRol();
   const lg=$('#login');lg.hidden=estado.authed||estado.setup;lg.textContent=idAlumnoActual()?'Cambiar':'Ingresar';
   $('#logout').hidden=!estado.authed;
-  renderPie();
+  dibujarPie();
   if(estado.tab==='mis')dibujarMisHorarios();else if(estado.tab==='semana')dibujarSemana();else if(estado.tab==='disponibles')dibujarDisponibles();
   else if(estado.tab==='alumnos')dibujarAlumnos();else if(estado.tab==='perfil')dibujarPerfil();else dibujarAjustes();
 }
-function refresh(){
+function refrescar(){
   refrescarBusqueda();
   if(estado.tab==='ajustes'&&estado.dirty)return;
-  if(estado.tab==='alumnos'&&$('#aluBody')){fillAlu();const v=$('#aluVer');if(v){if(estado.aluVer&&estado.alu[estado.aluVer])v.outerHTML=aluVerCard(estado.aluVer);else{estado.aluVer=null;v.remove()}}return}
-  render();
+  if(estado.tab==='alumnos'&&$('#aluBody')){rellenarTablaAlumnos();const v=$('#aluVer');if(v){if(estado.aluVer&&estado.alu[estado.aluVer])v.outerHTML=dibujarFichaAlumno(estado.aluVer);else{estado.aluVer=null;v.remove()}}return}
+  dibujar();
 }
-const closeFm=()=>document.querySelectorAll('.fmenu').forEach(m=>{m.hidden=true;m.previousElementSibling?.setAttribute('aria-expanded','false')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeFm();closeCx()}});
-addEventListener('scroll',()=>closeCx(),true);addEventListener('resize',()=>closeCx());
+const cerrarMenusFiltro=()=>document.querySelectorAll('.fmenu').forEach(m=>{m.hidden=true;m.previousElementSibling?.setAttribute('aria-expanded','false')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){cerrarMenusFiltro();cerrarCancelacionRapida()}});
+addEventListener('scroll',()=>cerrarCancelacionRapida(),true);addEventListener('resize',()=>cerrarCancelacionRapida());
 document.addEventListener('click',e=>{
   /* filtros: abrir el menú "+ Filtro", agregar o quitar una ficha */
-  const fm=e.target.closest('[data-fm]');if(fm){const m=fm.nextElementSibling,abrir=m.hidden;closeFm();m.hidden=!abrir;fm.setAttribute('aria-expanded',String(abrir));return}
-  if(!e.target.closest('.fmenu'))closeFm();
+  const fm=e.target.closest('[data-fm]');if(fm){const m=fm.nextElementSibling,abrir=m.hidden;cerrarMenusFiltro();m.hidden=!abrir;fm.setAttribute('aria-expanded',String(abrir));return}
+  if(!e.target.closest('.fmenu'))cerrarMenusFiltro();
   /* cancelación rápida de un turno vacío */
-  const cx=e.target.closest('[data-cx]');if(cx){const ab=cx.getAttribute('aria-expanded')==='true';closeCx();if(!ab)openCx(cx);return}
-  if(e.target.closest('[data-cxok]')){cancelRapida();return}
-  if(e.target.closest('[data-cxno]')){closeCx();return}
-  if(!e.target.closest('#cxp'))closeCx();
-  const fa=e.target.closest('[data-fadd]');if(fa){const k=fa.dataset.fadd;estado.fOn.add(k);render();setTimeout(()=>{const sel=document.querySelector(`select[data-f="${k}"]`);sel?.focus();try{sel?.showPicker?.()}catch(x){}},30);return}
-  const fx=e.target.closest('[data-fx]');if(fx){const k=fx.dataset.fx;estado.fOn.delete(k);estado.f[k]='';render();return}
+  const cx=e.target.closest('[data-cx]');if(cx){const ab=cx.getAttribute('aria-expanded')==='true';cerrarCancelacionRapida();if(!ab)abrirCancelacionRapida(cx);return}
+  if(e.target.closest('[data-cxok]')){confirmarCancelacionRapida();return}
+  if(e.target.closest('[data-cxno]')){cerrarCancelacionRapida();return}
+  if(!e.target.closest('#cxp'))cerrarCancelacionRapida();
+  const fa=e.target.closest('[data-fadd]');if(fa){const k=fa.dataset.fadd;estado.fOn.add(k);dibujar();setTimeout(()=>{const sel=document.querySelector(`select[data-f="${k}"]`);sel?.focus();try{sel?.showPicker?.()}catch(x){}},30);return}
+  const fx=e.target.closest('[data-fx]');if(fx){const k=fx.dataset.fx;estado.fOn.delete(k);estado.f[k]='';dibujar();return}
   const a=e.target.closest('[data-a]');
-  if(a&&!dialogoContiene(a)){e.preventDefault();act[a.dataset.a]?.(a);return}
-  const cp=e.target.closest('[data-cpd]');if(cp){e.stopPropagation();openCpd(cp);return}
-  const dc=e.target.closest('[data-day]');if(dc){estado.day=+dc.dataset.day;render();return}
+  if(a&&!dialogoContiene(a)){e.preventDefault();acciones[a.dataset.a]?.(a);return}
+  const cp=e.target.closest('[data-cpd]');if(cp){e.stopPropagation();abrirCopiarDia(cp);return}
+  const dc=e.target.closest('[data-day]');if(dc){estado.day=+dc.dataset.day;dibujar();return}
   const cv=e.target.closest('[data-cv]');if(cv){e.stopPropagation();moverCarrusel(cv.closest('.ev.car'),+cv.dataset.cv);return}
   if(deslizamientoConsumido())return;
-  if(!esStaff()&&CONSULTA_SIN_HOVER.matches){const dc2=e.target.closest('.ev .chip');if(dc2){openDet(dc2);return}}
-  const ch=e.target.closest('button.chip');if(ch){openClase({iid:ch.dataset.i,cid:ch.dataset.c,ds:ch.dataset.d});return}
-  const hf=e.target.closest('.half.can');if(hf&&!e.target.closest('.chip,.cx'))openClase({ds:hf.closest('.dcol').dataset.ds,hora:hf.dataset.h});
+  if(!esStaff()&&CONSULTA_SIN_HOVER.matches){const dc2=e.target.closest('.ev .chip');if(dc2){abrirDetalleClase(dc2);return}}
+  const ch=e.target.closest('button.chip');if(ch){abrirClase({iid:ch.dataset.i,cid:ch.dataset.c,ds:ch.dataset.d});return}
+  const hf=e.target.closest('.half.can');if(hf&&!e.target.closest('.chip,.cx'))abrirClase({ds:hf.closest('.dcol').dataset.ds,hora:hf.dataset.h});
 });
-document.addEventListener('click',e=>{if(e.target.closest('button#role'))switchMode()});
-$('#appv').addEventListener('click',e=>{if(e.target.closest('[data-nov="open"]'))openNov()});
+document.addEventListener('click',e=>{if(e.target.closest('button#role'))cambiarVista()});
+$('#appv').addEventListener('click',e=>{if(e.target.closest('[data-nov="open"]'))abrirNovedades()});
 $('#nov').addEventListener('click',e=>{const d=$('#nov');if(e.target.closest('[data-nov="x"]')||e.target===d){try{d.close()}catch(x){d.removeAttribute('open')}}});
 $('#pol').addEventListener('click',e=>{const d=$('#pol');if(e.target.closest('[data-pol]')||e.target===d){try{d.close()}catch(x){d.removeAttribute('open')}}});
 document.addEventListener('change',e=>{
   if(e.target.id==='impF'){const f=e.target.files?.[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d||typeof d!=='object'||!(d.config||d.instructores))throw 0;estado.confirmImp={name:f.name,data:d};dibujarAjustes()}catch(x){mostrarAviso('El archivo no es un respaldo válido')}});return}
-  if(e.target.closest('#compCard')){compCheck();return}
-  const as=e.target.closest('[data-as]');if(as){estado.as={col:as.value,dir:1};fillAlu();return}
-  const af=e.target.closest('[data-af]');if(af){estado.af[af.dataset.af]=af.value;fillAlu();return}
-  const s=e.target.closest('[data-f]');if(s){estado.f[s.dataset.f]=s.value;render();return}
+  if(e.target.closest('#compCard')){validarTarjetaCompletar();return}
+  const as=e.target.closest('[data-as]');if(as){estado.as={col:as.value,dir:1};rellenarTablaAlumnos();return}
+  const af=e.target.closest('[data-af]');if(af){estado.af[af.dataset.af]=af.value;rellenarTablaAlumnos();return}
+  const s=e.target.closest('[data-f]');if(s){estado.f[s.dataset.f]=s.value;dibujar();return}
   if(e.target.closest('.set'))estado.dirty=true;
 });
-document.addEventListener('input',e=>{if(e.target.id==='aq'){estado.aq=e.target.value;fillAlu();return}if(e.target.closest('.set'))estado.dirty=true});
-addEventListener('hashchange',()=>{estado.tab=location.hash.slice(1);estado.dirty=false;render()});
-matchMedia('(max-width:760px)').addEventListener('change',()=>{if(estado.tab==='semana')render()});
+document.addEventListener('input',e=>{if(e.target.id==='aq'){estado.aq=e.target.value;rellenarTablaAlumnos();return}if(e.target.closest('.set'))estado.dirty=true});
+addEventListener('hashchange',()=>{estado.tab=location.hash.slice(1);estado.dirty=false;dibujar()});
+matchMedia('(max-width:760px)').addEventListener('change',()=>{if(estado.tab==='semana')dibujar()});
 $('#login').addEventListener('click',()=>abrirBienvenida('rol'));
 $('#logout').addEventListener('click',()=>salir());
 
 /* ---------- data ---------- */
-const subscribe=()=>suscribir({refresh,rebuild,checkDual,renderRole,render,listo:afterReady});
-function afterReady(){checkDual();render();if(!estado.authed&&!estado.me&&!bienvenidaAbierta())abrirBienvenida('rol')}
-function start(){
-  if(!hayConfig()){estado.setup=true;estado.ready=true;render();return}
+const suscribirDatos=()=>suscribir({refrescar,armarAgendas,revisarDobleRol,dibujarRol,dibujar,listo:alTenerDatos});
+function alTenerDatos(){revisarDobleRol();dibujar();if(!estado.authed&&!estado.me&&!bienvenidaAbierta())abrirBienvenida('rol')}
+function iniciar(){
+  if(!hayConfig()){estado.setup=true;estado.ready=true;dibujar();return}
   conectar();
   alCambiarSesion(async u=>{
     estado.email=u?.email?String(u.email).toLowerCase():null;estado.authed=!!u;estado.role='alumno';estado.myId=null;estado.note='';estado.staff={};estado.isAdm=false;
     if(estado.email){
       if(esAdmin(estado.email)){estado.role='admin';estado.isAdm=true}
-      try{const st=await leerStaff(estado.email);if(st.exists()){estado.myId=String(st.data().instId||'')||null;if(estado.myId&&(!estado.isAdm||almacenLocal.get(MODOK)==='inst'))estado.role='inst'}}catch(e){}
+      try{const st=await leerStaff(estado.email);if(st.exists()){estado.myId=String(st.data().instId||'')||null;if(estado.myId&&(!estado.isAdm||almacenLocal.get(CLAVE_MODO_LOCAL)==='inst'))estado.role='inst'}}catch(e){}
       if(estado.role==='alumno')estado.note=`Tu cuenta (${estado.email}) no está asociada a ningún instructor. Pedile al administrador que te agregue con este correo.`;
       if(bienvenidaAbierta())cerrarBienvenida();
     }
     estado.f.inst=estado.role==='inst'&&estado.myId?estado.myId:'';estado.fOn.clear();
     estado.tab=location.hash?location.hash.slice(1):null;
-    subscribe();render();
+    suscribirDatos();dibujar();
   });
 }
 usarAvisos(mostrarAviso);
-iniciarEfectos({cerrarCancelacionRapida:closeCx});iniciarSemana();iniciarDialogoClase();
-iniciarBienvenida({render});
-render();start();
+iniciarEfectos({cerrarCancelacionRapida:cerrarCancelacionRapida});iniciarSemana();iniciarDialogoClase();
+iniciarBienvenida({dibujar});
+dibujar();iniciar();
 </script>
 </body>
 </html>
