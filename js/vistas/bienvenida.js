@@ -1,11 +1,11 @@
 /* Vista Bienvenida (etapa 5a): la ventana de entrada ("Soy alumno / Soy instructor"), la búsqueda de nombre del alumno y el login con Google.
    Qué exporta: dibujarBienvenida (dibuja el paso actual), abrirBienvenida, cerrarBienvenida, iniciarBienvenida (conecta los clics), bienvenidaAbierta y refrescarBusqueda.
-   Usa: js/estado.js (S, LS, LSK), js/util.js, js/firebase.js (ingresar) y js/comunes.js (toast, fullN, cmpAlu).
+   Usa: js/estado.js (estado, almacenLocal, CLAVE_ALUMNO_LOCAL), js/util.js, js/firebase.js (ingresar) y js/comunes.js (mostrarAviso, nombreCompleto, compararAlumnos).
    Lo llama: index.html (main). Para volver a dibujar la app recibe render como parámetro (así no se importan en círculo). */
-import { $, esc, norm } from '../util.js?v=1.3.0';
-import { S, LS, LSK } from '../estado.js?v=1.3.0';
+import { $, escaparHtml, normalizarTexto } from '../util.js?v=1.3.0';
+import { estado, almacenLocal, CLAVE_ALUMNO_LOCAL } from '../estado.js?v=1.3.0';
 import { ingresar } from '../firebase.js?v=1.3.0';
-import { toast, fullN, cmpAlu } from '../comunes.js?v=1.3.0';
+import { mostrarAviso, nombreCompleto, compararAlumnos } from '../comunes.js?v=1.3.0';
 
 const wel=$('#wel');
 let W={step:'rol'};
@@ -29,12 +29,12 @@ export function dibujarBienvenida(){
   }
 }
 function rellenarBusqueda(){
-  const r=$('#wr');if(!r)return;const q=norm($('#wq')?.value);
-  if(!S.ready){r.innerHTML='<p class="muted">Cargando nombres…</p>';return}
+  const r=$('#wr');if(!r)return;const q=normalizarTexto($('#wq')?.value);
+  if(!estado.ready){r.innerHTML='<p class="muted">Cargando nombres…</p>';return}
   if(q.length<3){r.innerHTML='';return}
   const words=q.split(' ');
-  const hits=Object.entries(S.aluPub).filter(([,a])=>{const n=norm(fullN(a));return words.every(w=>n.includes(w))}).sort((a,b)=>cmpAlu(a[1],b[1])).slice(0,8);
-  r.innerHTML=hits.length?hits.map(([id,a])=>`<button type="button" data-w="pick" data-id="${esc(id)}">${esc(fullN(a))}</button>`).join(''):'<p class="muted">No encontramos ese nombre. Revisá cómo lo escribiste o elegí "Nunca agendé una clase".</p>';
+  const hits=Object.entries(estado.aluPub).filter(([,a])=>{const n=normalizarTexto(nombreCompleto(a));return words.every(w=>n.includes(w))}).sort((a,b)=>compararAlumnos(a[1],b[1])).slice(0,8);
+  r.innerHTML=hits.length?hits.map(([id,a])=>`<button type="button" data-w="pick" data-id="${escaparHtml(id)}">${escaparHtml(nombreCompleto(a))}</button>`).join(''):'<p class="muted">No encontramos ese nombre. Revisá cómo lo escribiste o elegí "Nunca agendé una clase".</p>';
 }
 /* iniciarBienvenida: conecta los clics de la ventana. main (index.html) le pasa render para no importarlo en círculo. */
 export function iniciarBienvenida({render}){
@@ -43,13 +43,13 @@ wel.addEventListener('click',e=>{
   if(w==='alumno')abrirBienvenida('buscar');
   else if(w==='volver')abrirBienvenida('rol');
   else if(w==='inst'){cerrarBienvenida();login()}
-  else if(w==='nuevo'){S.me='nuevo';LS.set(LSK,'nuevo');cerrarBienvenida();S.tab='disponibles';location.hash='disponibles';render()}
-  else if(w==='pick'){S.me=b.dataset.id;LS.set(LSK,S.me);cerrarBienvenida();S.tab='mis';location.hash='mis';render()}
+  else if(w==='nuevo'){estado.me='nuevo';almacenLocal.set(CLAVE_ALUMNO_LOCAL,'nuevo');cerrarBienvenida();estado.tab='disponibles';location.hash='disponibles';render()}
+  else if(w==='pick'){estado.me=b.dataset.id;almacenLocal.set(CLAVE_ALUMNO_LOCAL,estado.me);cerrarBienvenida();estado.tab='mis';location.hash='mis';render()}
 });
 wel.addEventListener('input',e=>{if(e.target.id==='wq')rellenarBusqueda()});
 }
 /* login: abre la ventana de Google; si falla, avisa con un cartel */
-function login(){ingresar().catch(e=>{if(e?.code!=='auth/popup-closed-by-user'&&e?.code!=='auth/cancelled-popup-request')toast(e?.code==='auth/unauthorized-domain'?'Este dominio no está autorizado en Firebase (ver LEEME.md)':'No se pudo ingresar. Si el navegador bloqueó la ventana, permitila y probá de nuevo.')})}
+function login(){ingresar().catch(e=>{if(e?.code!=='auth/popup-closed-by-user'&&e?.code!=='auth/cancelled-popup-request')mostrarAviso(e?.code==='auth/unauthorized-domain'?'Este dominio no está autorizado en Firebase (ver LEEME.md)':'No se pudo ingresar. Si el navegador bloqueó la ventana, permitila y probá de nuevo.')})}
 /* Para main: ¿está abierta la ventana? y "si está buscando nombre, actualizá la lista" (cuando llegan datos nuevos) */
 export const bienvenidaAbierta=()=>wel.open;
 export function refrescarBusqueda(){if(wel.open&&W.step==='buscar')rellenarBusqueda()}
