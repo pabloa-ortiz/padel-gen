@@ -2,9 +2,24 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 1.2.0**
+**Versión actual: 1.3.0**
 
 ## Notas de versión
+
+### [1.3.0] — 2026-12-12
+
+**Cambiado**
+- Orden interno del código, sin cambios visibles para quien usa la app: lo que antes era un solo `index.html` gigante ahora está dividido en archivos con nombres claros, y las variables y funciones tienen nombres enteros en castellano (por ejemplo `estado.agendas` en lugar de `S.ag`). No cambian los datos de Firebase, `config.js` ni `firestore.rules`. La app hace exactamente lo mismo que la 1.2.0 (se comprobó con una regresión completa: mismas pantallas y mismas escrituras en Firebase).
+
+**Cómo está organizado**
+- `index.html`: el esqueleto de la página y el arranque de la app.
+- `css/estilos.css`: todos los estilos.
+- `js/util.js`: funciones chicas de fechas y textos. `js/version.js`: número de versión y Novedades.
+- `js/reglas.js`: las reglas de negocio (niveles, canchas, lugares libres, filtros). `js/estado.js`: lo que la app sabe en cada momento.
+- `js/firebase.js`: la conexión con Firebase (leer, escribir, suscribirse). `js/comunes.js`: piezas de pantalla compartidas. `js/efectos.js`: animaciones (marquesina y carrusel).
+- `js/dialogo-clase.js`: el diálogo para abrir, crear y editar una clase.
+- `js/vistas/`: una pantalla por archivo (`bienvenida`, `mis-horarios`, `perfil`, `disponibles`, `alumnos`, `ajustes`, `semana`).
+- `tests/`: regresión (`npm run test:reglas` y `tests/regresion.js`). Se corre desde la carpeta con `npm run dev` para probar en la PC con el Firebase de pruebas (`config.pruebas.js`, que no se sube).
 
 ### [1.2.0] — 2026-12-05
 
