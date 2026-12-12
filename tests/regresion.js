@@ -55,7 +55,7 @@ async function staff(p,errs,tag,cel,rol){
  const e3=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/reglas\.js/.test(x.textContent)&&/js\/estado\.js/.test(x.textContent));if(!imp)return{usa:false};
   try{const r=await import('/js/reglas.js?v=e3test'),z={dia:0,desde:8,hasta:10,sede:''},os=r.clasesDelDia('2026-12-03');
    return{usa:true,hm:r.horaAMinutos('18:30'),mh:r.minutosAHora(1110),sol:[r.seSuperponen('18:00','18:30'),r.seSuperponen('18:00','19:00')],frT:[r.textoHoraFranja(8),r.textoHoraFranja(8.5)],fr:[r.franjaCubre(z,0,540,'s1'),r.franjaCubre(z,0,570,'s1')],cupo:[r.cupoDeClase({}),r.cupoDeClase({cupo:2})],canc:r.textoReglaCancelacion('d17'),
-    niv:r.etiquetaDeNivel({cv:7,dam:false}),jue:os.length,cancel:os.filter(o=>o.canc).length,sedeCap:(r.listaSedes()||[]).map(s=>r.canchasDeSede(s.id)),slots:r.horariosPosibles().length}}catch(e){return{usa:true,err:String(e)}}});
+    niv:r.etiquetaDeNivel({cv:7,dam:false}),jue:os.length,cancel:os.filter(o=>o.cancelada).length,sedeCap:(r.listaSedes()||[]).map(s=>r.canchasDeSede(s.id)),slots:r.horariosPosibles().length}}catch(e){return{usa:true,err:String(e)}}});
  ok(`${tag} E3 reglas.js: horarios, franjas, cupo y textos`,!e3.usa||(e3.hm===1110&&e3.mh==='18:30'&&e3.sol[0]===true&&e3.sol[1]===false&&e3.frT[0]==='08'&&e3.frT[1]==='08:30'&&e3.fr[0]===true&&e3.fr[1]===false&&e3.cupo[0]===4&&e3.cupo[1]===2&&e3.canc==='Hasta las 17:00 del día anterior'&&e3.niv==='7ma cab'),e3);
  ok(`${tag} E3 reglas.js lee el estado compartido (clases del jueves 3, canceladas, canchas)`,!e3.usa||(e3.jue>=3&&e3.cancel>=1&&e3.sedeCap.length>=1&&e3.slots>=16),e3);
  
@@ -111,11 +111,11 @@ async function staff(p,errs,tag,cel,rol){
    const t0=txt(),c0=cnt();s.dibujarSemana();const redib={igual:txt()===t0,cuenta:cnt()===c0,ev:$('#main').querySelectorAll('.ev').length};
    const car=document.createElement('div');car.className='ev car';car.dataset.car='prueba|1';
    car.innerHTML='<div class="cs" data-id="a|1"></div><div class="cs" data-id="b|2" hidden></div><div class="cs" data-id="c|3" hidden></div><div class="cnav"><button type="button" class="cv pv" data-cv="-1"></button><span class="cc">1/3</span><button type="button" class="cv nx" data-cv="1"></button></div>';
-   document.body.append(car);const cx=$('#cxp');cx.hidden=false;E.estado.cx={x:1};
+   document.body.append(car);const cx=$('#cxp');cx.hidden=false;E.estado.cancelacionRapida={x:1};
    e.moverCarrusel(car,1);const hid=()=>[...car.querySelectorAll(':scope>.cs')].map(x=>x.hidden?1:0).join('');
-   const m1={hid:hid(),cc:car.querySelector('.cc').textContent,aria:car.querySelector('.nx').getAttribute('aria-label'),mem:E.estado.car['prueba|1']?.i,cxCerrado:cx.hidden&&E.estado.cx===null};
+   const m1={hid:hid(),cc:car.querySelector('.cc').textContent,aria:car.querySelector('.nx').getAttribute('aria-label'),mem:E.estado.carruseles['prueba|1']?.i,cxCerrado:cx.hidden&&E.estado.cancelacionRapida===null};
    e.moverCarrusel(car,-1);e.moverCarrusel(car,-1);const m2={hid:hid(),cc:car.querySelector('.cc').textContent};
-   car.remove();delete E.estado.car['prueba|1'];
+   car.remove();delete E.estado.carruseles['prueba|1'];
    const ch=document.createElement('div');ch.innerHTML='<span class="cw" title="Jue 18:00 · Sede&#10;Pablo"></span>';s.abrirDetalleClase(ch);const det={n:$('#cdetL').querySelectorAll('li').length,abre:$('#cdet').open};
    $('#cdet').querySelector('[data-cdet="x"]').click();det.cierra=!$('#cdet').open;
    const ev=$('.ev .cw')?.closest('.ev'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches,hov=matchMedia('(hover:hover) and (pointer:fine)').matches;let runs=-1;if(ev){e.iniciarMarquesina(ev);runs=ev.querySelectorAll('.run').length;e.detenerMarquesina(ev)}
@@ -130,7 +130,7 @@ async function staff(p,errs,tag,cel,rol){
   try{const V='?v=1.3.0',html=await (await fetch('/index.html')).text(),mime=(await fetch('/js/dialogo-clase.js'+V)).headers.get('content-type');
    const d=await import('/js/dialogo-clase.js'+V),$=q=>document.querySelector(q),w=ms=>new Promise(r=>setTimeout(r,ms));
    const piezas={id:[d.idAlumnoPorNombre('ana gómez'),d.idAlumnoPorNombre('Nadie Nuevo')],nuevo:[d.esFichaNueva('Nadie Nuevo'),d.esFichaNueva('Ana Gómez'),d.esFichaNueva('')],parec:d.nombresParecidos('Ana Gomes'),rep:/<option value="[^"]+" label="[^"]*mismo nivel y objetivo/.test(d.opcionesReemplazo([],'comp',7))};
-   d.abrirClase({iid:'i1',cid:'c1',ds:'2026-12-03'});await w(80);
+   d.abrirClase({idInstructor:'i1',idClase:'c1',fechaTexto:'2026-12-03'});await w(80);
    const F=$('#df'),ab={abre:$('#dlg').open,titulo:F.querySelector('h2')?.textContent,al:[F.querySelector('[name=al0]')?.value,F.querySelector('[name=al1]')?.value],slots:F.querySelectorAll('.slot').length,faltas:F.querySelectorAll('button[data-x=falta]').length,
     dentro:d.dialogoContiene(F.querySelector('button[data-x=falta]')),fuera:d.dialogoContiene(document.body),lvl:F.querySelector('#lvlBox')?.textContent.replace(/\s+/g,' ').trim()};
    F.querySelector('button[data-x=falta]').click();await w(60);
@@ -138,7 +138,7 @@ async function staff(p,errs,tag,cel,rol){
    F.querySelector('button[data-x=falta]').click();await w(60);fa.vuelve=F.querySelectorAll('.slot.aus').length===0&&F.querySelectorAll('[name=rep0]').length===0;
    F.querySelector('button[data-x=slot][data-i="3"]').click();await w(60);const cupo=F.querySelector('legend')?.textContent;
    d.cerrarDialogo();await w(60);const cierra=!$('#dlg').open;
-   d.abrirClase({ds:'2026-12-03',hora:'09:00'});await w(80);const nueva={titulo:F.querySelector('h2')?.textContent,sinBaja:!F.querySelector('button[data-x=del]'),cupo:F.querySelector('legend')?.textContent};d.cerrarDialogo();await w(60);
+   d.abrirClase({fechaTexto:'2026-12-03',hora:'09:00'});await w(80);const nueva={titulo:F.querySelector('h2')?.textContent,sinBaja:!F.querySelector('button[data-x=del]'),cupo:F.querySelector('legend')?.textContent};d.cerrarDialogo();await w(60);
    return{usa:true,mime,defsEnIndex:['abrirClase','cerrarDialogo','dibujarDialogo','leerDialogo','guardarDialogo','darDeBajaClase','idsDelDialogo','textoNivelDialogo','actualizarNivel','actualizarAvisosFichaNueva','opcionesReemplazo','nombresParecidos','avisoFichaNuevaHtml','horasPermitidas','sedesPermitidas','idAlumnoPorNombre','esFichaNueva'].filter(k=>new RegExp('(function|const|let) '+k+'\\b').test(html)),
     exp:[typeof d.abrirClase,typeof d.cerrarDialogo,typeof d.iniciarDialogoClase,typeof d.dialogoContiene,typeof d.idAlumnoPorNombre,typeof d.esFichaNueva,typeof d.nombresParecidos,typeof d.opcionesReemplazo].filter(x=>x!=='function').length,piezas,ab,fa,cupo,cierra,nueva}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E5e el diálogo de Clase vive en js/dialogo-clase.js (MIME de JavaScript, exporta sus funciones, index.html ya no las define)`,!e5e.usa||(!e5e.err&&e5e.exp===0&&e5e.defsEnIndex.length===0&&/javascript/.test(e5e.mime)),e5e);
@@ -156,6 +156,13 @@ async function staff(p,errs,tag,cel,rol){
    const sobra=[['cancha',R],['sortK',C],['claveDeOrden',C],['S',E],['LS',E]].filter(([n,m])=>n in m).map(([n])=>n);
    return{usa:true,falta,sobra,estado:typeof E.estado,filas:R.clasesDelDia('2026-12-03').length}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E6b los módulos base exportan los nombres nuevos; cancha() y sortK ya no existen; el estado es "estado" (no "S")`,!e6b.err&&e6b.falta.length===0&&e6b.sobra.length===0&&e6b.estado==='object'&&e6b.filas>=3,e6b);
+ // E6e: estado, lo que devuelve clasesDelDia y los filtros tienen los campos con nombre claro
+ const e6e=await p.evaluate(async()=>{try{const V='?v=1.3.0',E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V);
+  const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','aviso','faltaConfigurar'];
+  const claves=Object.keys(E.estado),filt=Object.keys(E.estado.filtros),o=R.clasesDelDia('2026-12-03')[0]||{},co=Object.keys(o);
+  const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos'];
+  return{usa:true,faltan:nuevos.filter(x=>!claves.includes(x)),sobran:claves.filter(x=>!nuevos.includes(x)&&x!=='cancelacionRapida'&&x!=='completar'),filt:filt.join(),occFaltan:occ.filter(x=>!co.includes(x)),occSobran:co.filter(x=>!occ.includes(x))}}catch(er){return{usa:true,err:String(er)}}});
+ ok(`${tag} E6e estado, filtros y clasesDelDia tienen los campos nuevos (y ninguno viejo)`,!e6e.err&&e6e.faltan.length===0&&e6e.sobran.length===0&&e6e.filt==='sede,instructor,categoria,juegaEn,objetivo'&&e6e.occFaltan.length===0&&e6e.occSobran.length===0,e6e);
 
  // E6c nombres claros en las vistas y el diálogo: se exportan los nombres nuevos; los viejos ya no; aluIdOf y aluByName son una sola función
  const e6c=await p.evaluate(async()=>{
@@ -301,6 +308,16 @@ const hDiff=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
   const arch=['index.html'];const rec=d=>{for(const x of fs.readdirSync(path.join(W,d),{withFileTypes:true})){const r=d+'/'+x.name;x.isDirectory()?rec(r):/\.js$/.test(x.name)&&arch.push(r)}};try{rec('js')}catch{}
   const hallazgos=[];for(const a of arch){const t=sinComentarios(leer(a));t.split('\n').forEach((l,i)=>{const m=l.match(re)||l.match(reDef)||l.match(reLlama)||l.match(reImp);if(m)hallazgos.push(a+':'+(i+1)+' '+m[0].slice(0,40))})}
   ok('E6c ningún nombre viejo de las vistas, el diálogo e index.html queda en el código',arch.length>1&&hallazgos.length===0,hallazgos.slice(0,10))}
+ // E6e: ningún campo viejo de estado, de clasesDelDia ni de dialogoActual queda como propiedad (sin comentarios ni textos entre comillas); y estado tiene exactamente los campos nuevos
+ {const sinComentarios=t=>t.replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g,' ')).replace(/(^|[ \t])\/\/.*$/gm,'$1');
+  const ESTADO='cfg|inst|agd|ag|alu|aluPub|pub|role|email|myId|isAdm|authed|me|tab|week|day|f|fOn|aq|af|as|aluEdit|aluDel|aluVer|car|ready|dirty|editInst|pf|frE|frC|delInst|confirmImp|note|setup|cx|comp';
+  const OCC='iid|cid|c|ds|canc|al|fij|aus|extra|reps|cnt|nFij|nEsp|ex|obj|niv|gd|fijTot',DLG='iid|orig|o0|cid|ds|c|cancD|warn|del|msg|slots';
+  const reglas=[[new RegExp('\\bestado\\.('+ESTADO+')\\b'),'estado.campoViejo'],[/\bestado\.filtros\.(inst|cat|rama|estilo)\b/,'filtros.campoViejo'],
+   [new RegExp('\\b(ocurrencia|ocurrenciaA|ocurrenciaB)\\.('+OCC+')\\b'),'ocurrencia.campoViejo'],[new RegExp('\\bdialogoActual\\.('+DLG+')\\b'),'dialogoActual.campoViejo'],[/\bdatos\.(iid|cid|ds)\b/,'datos.campoViejo'],[/\bisAdm\b/,'isAdm']];
+  const arch=['index.html','tests/reglas.test.mjs'];const rec=d=>{for(const x of fs.readdirSync(path.join(W,d),{withFileTypes:true})){const r=d+'/'+x.name;x.isDirectory()?rec(r):/\.js$/.test(x.name)&&arch.push(r)}};try{rec('js')}catch{}
+  const hallazgos=[];for(const a of arch){let t;try{t=sinComentarios(leer(a))}catch{continue}t.split('\n').forEach((l,i)=>{const sinTextos=l.replace(/'[^'\n]*'/g,"''");for(const [re,n] of reglas){const m=sinTextos.match(re);if(m)hallazgos.push(a+':'+(i+1)+' '+m[0])}})}
+  ok('E6e ningún campo viejo de estado, de clasesDelDia ni de dialogoActual queda en el código ni en reglas.test.mjs',arch.length>2&&hallazgos.length===0,hallazgos.slice(0,10))}
+
  // E6d: ninguna línea de más de 120 caracteres (salvo el ícono embebido de index.html), cada archivo js/ abre con un comentario y cada función de nivel superior tiene una línea de comentario arriba
  {const arch=['index.html'];const rec=d=>{for(const x of fs.readdirSync(path.join(W,d),{withFileTypes:true})){const r=d+'/'+x.name;x.isDirectory()?rec(r):/\.js$/.test(x.name)&&arch.push(r)}};try{rec('js')}catch{}
   const largas=[],sinCom=[],sinCab=[];

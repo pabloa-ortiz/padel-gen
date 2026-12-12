@@ -42,7 +42,7 @@ export function moverCarrusel(car, direccion) {
   if (indiceNuevo === cur) return;
   detenerMarquesina(car);
   tarjetas.forEach((x, i) => (x.hidden = i !== indiceNuevo));
-  estado.car[car.dataset.car] = { id: tarjetas[indiceNuevo].dataset.id, i: indiceNuevo };
+  estado.carruseles[car.dataset.car] = { id: tarjetas[indiceNuevo].dataset.id, i: indiceNuevo };
   car.querySelector('.cnav .cc').textContent = `${indiceNuevo + 1}/${cantidad}`;
   car.querySelector('[data-cv="-1"]').setAttribute('aria-label', `Clase anterior (${indiceNuevo + 1} de ${cantidad})`);
   car.querySelector('[data-cv="1"]').setAttribute('aria-label', `Clase siguiente (${indiceNuevo + 1} de ${cantidad})`);

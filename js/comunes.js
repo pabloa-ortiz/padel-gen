@@ -20,7 +20,7 @@ import { listaSedes, sedePorId, textoHoraFranja, esIdDeAlumno, listaCategorias }
 
 export const HOY = formatearFecha(new Date());
 /* nombre del instructor con ese id ('Instructor' si no se encuentra) */
-export const nombreDeInstructor = id => estado.ag[id]?.nombre || 'Instructor';
+export const nombreDeInstructor = id => estado.agendas[id]?.nombre || 'Instructor';
 export const PALETA_SEDES = ['#97C459', '#85B7EB', '#F0997B', '#AFA9EC', '#5DCAA5', '#ED93B1', '#FAC775'];
 /* color de una sede según su lugar en la lista de sedes */
 export const colorDeSede = idSede => {
@@ -29,8 +29,9 @@ export const colorDeSede = idSede => {
 };
 /* texto de una franja: '18:00–21:00 · Sede' */
 export const textoFranja = franja =>
-  `${textoHoraFranja(franja.desde)}–${textoHoraFranja(franja.hasta)} · ${sedePorId(franja.sede)?.nombre
-  || 'Cualquier sede'}`;
+  `${textoHoraFranja(franja.desde)}–${textoHoraFranja(franja.hasta)} · ${
+    sedePorId(franja.sede)?.nombre || 'Cualquier sede'
+  }`;
 /* las franjas de un día como fichas de color (botones si se pueden editar, texto si no) */
 export function fichasDeFranjas(frs, dia, editable) {
   return (frs || [])
@@ -58,11 +59,12 @@ const claveDeOrden = alumno =>
 export const compararAlumnos = (alumnoA, alumnoB) => claveDeOrden(alumnoA).localeCompare(claveDeOrden(alumnoB), 'es');
 /* nombre completo del alumno con ese id ('Alumno' si la ficha no está) */
 export const nombreDeAlumno = idAlumno =>
-  nombreCompleto(estado.alu[idAlumno]) ||
-  nombreCompleto(estado.aluPub[idAlumno]) ||
+  nombreCompleto(estado.alumnos[idAlumno]) ||
+  nombreCompleto(estado.alumnosPublicos[idAlumno]) ||
   (esIdDeAlumno(idAlumno) ? 'Alumno' : String(idAlumno));
 /* id del alumno que usa la app (null si no eligió o es 'nuevo') */
-export const idAlumnoActual = () => (estado.me && estado.me !== 'nuevo' ? estado.me : null);
+export const idAlumnoActual = () =>
+  estado.alumnoActual && estado.alumnoActual !== 'nuevo' ? estado.alumnoActual : null;
 /* muestra el cartelito de abajo con un texto y, opcional, un botón (texto + función) */
 export function mostrarAviso(texto, btn, accion) {
   const cartel = $('#toast');
@@ -90,7 +92,7 @@ export function botonesDeSemanaHtml() {
   aria-label="Semana siguiente">›</button><button class="ghost" data-a="hoy">Hoy</button>`;
 }
 /* rango de la semana que se ve: '1 dic – 7 dic' */
-export const textoSemana = () => `${fechaCorta(estado.week)} – ${fechaCorta(sumarDias(estado.week, 6))}`;
+export const textoSemana = () => `${fechaCorta(estado.lunesSemana)} – ${fechaCorta(sumarDias(estado.lunesSemana, 6))}`;
 /* encabezado de cada pantalla: título, subtítulo opcional y botones opcionales */
 export const encabezadoPaginaHtml = (titulo, sub, acts) =>
   `<div class="page-h"><div><h1>${titulo}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${
@@ -102,9 +104,9 @@ export const encabezadoPaginaHtml = (titulo, sub, acts) =>
 /* avisos de arriba de la pantalla: falta configurar Firebase o un error de datos */
 export function avisosHtml() {
   let html = '';
-  if (estado.setup)
+  if (estado.faltaConfigurar)
     html += `<p class="note">Falta configurar Firebase: completá <b>config.js</b> siguiendo la guía LEEME.md.</p>`;
-  if (estado.note) html += `<p class="note">${escaparHtml(estado.note)}</p>`;
+  if (estado.aviso) html += `<p class="note">${escaparHtml(estado.aviso)}</p>`;
   return html;
 }
 /* nombre de la sede de un turno ('' si no tiene) */
@@ -115,7 +117,7 @@ export const botonFaltaBloqueadoHtml = (cls, fechaTexto, hora, idInstructor) =>
   data-h="${escaparHtml(hora)}" title="¿Por qué ya no puedo cancelar?">Avisar que falto</button>`;
 /* enlace de WhatsApp al instructor con un mensaje ya escrito ('' si no tiene teléfono) */
 export const enlaceWhatsAppInstructor = (idInstructor, msg, label) => {
-  const tel = String(estado.ag[idInstructor]?.telefono || '').replace(/\D/g, '');
+  const tel = String(estado.agendas[idInstructor]?.telefono || '').replace(/\D/g, '');
   return tel.length >= 8
     ? `<a class="wa" href="https://wa.me/${tel}?text=${escaparHtml(encodeURIComponent(msg))}" target="_blank"
     rel="noopener">${label}</a>`
@@ -123,7 +125,16 @@ export const enlaceWhatsAppInstructor = (idInstructor, msg, label) => {
 };
 /* instructores como [id, datos], ordenados por nombre */
 export const listaInstructores = () =>
-  Object.entries(estado.ag).sort((a, b) => String(a[1].nombre || '').localeCompare(String(b[1].nombre || '')));
+  Object.entries(estado.agendas).sort((a, b) => String(a[1].nombre || '').localeCompare(String(b[1].nombre || '')));
+/* qué campo de estado.filtros corresponde a cada valor de data-f / data-fx / data-fadd (esos valores del HTML no
+   cambian) */
+export const CAMPO_DE_FILTRO = {
+  sede: 'sede',
+  inst: 'instructor',
+  cat: 'categoria',
+  rama: 'juegaEn',
+  estilo: 'objetivo'
+};
 /* la barra de filtros (sede, instructor, categoría, juega en, objetivo) con el menú '+ Filtro' */
 export function filtrosHtml() {
   /* cada filtro se muestra como ficha si se agregó con "+ Filtro" o si tiene un valor elegido */
@@ -131,48 +142,50 @@ export function filtrosHtml() {
     [
       'sede',
       'Sede',
-      opcionHtml('', 'Todas', estado.f.sede) +
+      opcionHtml('', 'Todas', estado.filtros.sede) +
         listaSedes()
-          .map(s => opcionHtml(s.id, s.nombre, estado.f.sede))
+          .map(s => opcionHtml(s.id, s.nombre, estado.filtros.sede))
           .join('')
     ],
     [
       'inst',
       'Instructor',
-      opcionHtml('', 'Todos', estado.f.inst) +
+      opcionHtml('', 'Todos', estado.filtros.instructor) +
         listaInstructores()
-          .map(([id, a]) => opcionHtml(id, a.nombre || 'Instructor', estado.f.inst))
+          .map(([id, a]) => opcionHtml(id, a.nombre || 'Instructor', estado.filtros.instructor))
           .join('')
     ],
     [
       'cat',
       'Categoría',
-      opcionHtml('', 'Todas', estado.f.cat) +
+      opcionHtml('', 'Todas', estado.filtros.categoria) +
         listaCategorias()
-          .map(c => opcionHtml(c.id, c.nombre, estado.f.cat))
+          .map(c => opcionHtml(c.id, c.nombre, estado.filtros.categoria))
           .join('')
     ],
     [
       'rama',
       'Juega en',
-      opcionHtml('', 'Todas', estado.f.rama) +
-        opcionHtml('c', 'Caballeros', estado.f.rama) +
-        opcionHtml('d', 'Damas', estado.f.rama)
+      opcionHtml('', 'Todas', estado.filtros.juegaEn) +
+        opcionHtml('c', 'Caballeros', estado.filtros.juegaEn) +
+        opcionHtml('d', 'Damas', estado.filtros.juegaEn)
     ],
     [
       'estilo',
       'Objetivo',
-      opcionHtml('', 'Todas', estado.f.estilo) +
-        opcionHtml('comp', 'Competitivo', estado.f.estilo) +
-        opcionHtml('recr', 'Recreativo', estado.f.estilo)
+      opcionHtml('', 'Todas', estado.filtros.objetivo) +
+        opcionHtml('comp', 'Competitivo', estado.filtros.objetivo) +
+        opcionHtml('recr', 'Recreativo', estado.filtros.objetivo)
     ]
   ];
-  const vis = definicion => estado.fOn.has(definicion[0]) || !!estado.f[definicion[0]];
+  const vis = definicion =>
+    estado.filtrosVisibles.has(definicion[0]) || !!estado.filtros[CAMPO_DE_FILTRO[definicion[0]]];
   const chips = defs
     .filter(vis)
     .map(
       ([k, l, o]) =>
-        `<span class="fchip${estado.f[k] ? ' on' : ''}"><label>${l}:<select data-f="${k}">${o}</select></label><button
+        `<span class="fchip${estado.filtros[CAMPO_DE_FILTRO[k]] ? ' on' : ''}"><label>${l}:<select
+        data-f="${k}">${o}</select></label><button
         type="button" class="fx" data-fx="${k}" aria-label="Quitar filtro ${l}">✕</button></span>`
     )
     .join('');
@@ -202,10 +215,10 @@ export const separarNombre = texto => {
 };
 /* busca alumnos por nombre y crea las fichas que falten */
 export function resolverAlumnos(catId) {
-  const pool = new Map(Object.entries(estado.alu).map(([id, a]) => [normalizarTexto(nombreCompleto(a)), id])),
+  const pool = new Map(Object.entries(estado.alumnos).map(([id, a]) => [normalizarTexto(nombreCompleto(a)), id])),
     creates = [];
   const get = nombre => {
-    if (esIdDeAlumno(nombre) && estado.alu[nombre]) return nombre;
+    if (esIdDeAlumno(nombre) && estado.alumnos[nombre]) return nombre;
     const clave = normalizarTexto(nombre);
     if (!clave) return null;
     if (pool.has(clave)) return pool.get(clave);
@@ -235,7 +248,7 @@ export const ICONO_WHATSAPP =
   '1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
 /* enlace de WhatsApp al alumno ('' si no tiene teléfono cargado) */
 export const enlaceWhatsAppAlumno = (id, cls, label) => {
-  const alumno = estado.alu[id],
+  const alumno = estado.alumnos[id],
     tel = numeroWhatsApp(alumno?.telefono);
   if (!tel) return '';
   const msg = `Hola ${String(alumno.nombre || '').trim()}, `,

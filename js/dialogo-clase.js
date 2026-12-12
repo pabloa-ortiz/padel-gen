@@ -75,7 +75,7 @@ const formatearNumero = numero => numero.toLocaleString('es-AR', { maximumFracti
 const idAlumnoPorNombre = nombre => {
   const clave = normalizarTexto(nombre);
   return clave
-    ? Object.entries(estado.alu).find(([, a]) => normalizarTexto(nombreCompleto(a)) === clave)?.[0]
+    ? Object.entries(estado.alumnos).find(([, a]) => normalizarTexto(nombreCompleto(a)) === clave)?.[0]
     : undefined;
 };
 
@@ -87,23 +87,26 @@ const sedesPermitidas = (idInstructor, fechaTexto, hora) =>
   listaSedes()
     .map(x => x.id)
     .filter(id => permitidoEnFranja(idInstructor, fechaTexto, hora, id));
-/* abre el diálogo para crear un turno nuevo o editar uno existente (p trae iid, ds = fecha, hora y cid si es
-   existente) */
+/* abre el diálogo para crear un turno nuevo o editar uno existente (datos trae idInstructor, fechaTexto, hora e
+   idClase si es existente) */
 function abrirClase(datos) {
   if (!esStaff()) return;
-  const isNew = !datos.cid;
+  const isNew = !datos.idClase;
   const idInstructor =
-    datos.iid || (estado.role === 'admin' ? estado.f.inst || estado.myId || listaInstructores()[0]?.[0] : estado.myId);
-  if (!idInstructor || !estado.ag[idInstructor]) {
+    datos.idInstructor ||
+    (estado.rol === 'admin'
+      ? estado.filtros.instructor || estado.miIdInstructor || listaInstructores()[0]?.[0]
+      : estado.miIdInstructor);
+  if (!idInstructor || !estado.agendas[idInstructor]) {
     mostrarAviso(
-      estado.role === 'admin' ? 'Primero creá un instructor en Ajustes' : 'Tu cuenta no tiene un perfil de instructor'
+      estado.rol === 'admin' ? 'Primero creá un instructor en Ajustes' : 'Tu cuenta no tiene un perfil de instructor'
     );
     return;
   }
   if (!puedeEditar(idInstructor)) return;
-  const agenda = estado.ag[idInstructor],
-    fechaTexto = datos.ds || HOY;
-  if (isNew && estado.role !== 'admin' && !(agenda.franjas || []).length) {
+  const agenda = estado.agendas[idInstructor],
+    fechaTexto = datos.fechaTexto || HOY;
+  if (isNew && estado.rol !== 'admin' && !(agenda.franjas || []).length) {
     mostrarAviso('Pedile al administrador que cargue tus horarios');
     return;
   }
@@ -112,20 +115,20 @@ function abrirClase(datos) {
         dia: diaDeSemana(parsearFecha(fechaTexto)),
         desde: fechaTexto,
         hora: datos.hora || horasEnPunto()[0],
-        sede: estado.f.sede || listaSedes()[0]?.id || '',
+        sede: estado.filtros.sede || listaSedes()[0]?.id || '',
         cupo: 4,
         alumnos: [],
         notas: ''
       }
-    : copiaProfunda(agenda.clases?.[datos.cid]);
-  if (isNew && estado.role !== 'admin') {
+    : copiaProfunda(agenda.clases?.[datos.idClase]);
+  if (isNew && estado.rol !== 'admin') {
     const horas = horasPermitidas(idInstructor, fechaTexto);
     if (!horas.includes(clase.hora)) clase.hora = horas.find(h => h >= clase.hora) || horas[0] || clase.hora;
     const sedes = sedesPermitidas(idInstructor, fechaTexto, clase.hora);
     if (!sedes.includes(clase.sede)) clase.sede = sedes[0] || '';
   }
   const legacy = clase.tipo === 'esp',
-    excepcion = isNew ? {} : copiaProfunda((agenda.exc || {})[datos.cid + '|' + fechaTexto]);
+    excepcion = isNew ? {} : copiaProfunda((agenda.exc || {})[datos.idClase + '|' + fechaTexto]);
   const reemp = excepcion.reemp || {},
     aus = excepcion.ausentes || [];
   const fij = legacy ? [] : clase.alumnos || [],
@@ -142,20 +145,20 @@ function abrirClase(datos) {
     .concat(esp.map(x => ({ name: nombreDeAlumno(x), fijo: false, aus: false, rep: '' })));
   const cupo = Math.min(4, Math.max(cupoDeClase(clase), list.length));
   dialogoActual = {
-    iid: idInstructor,
-    orig: idInstructor,
-    o0: isNew ? null : { f: legacy ? clase.fecha : fechaTexto, h: clase.hora, s: clase.sede },
-    cid: datos.cid || null,
-    ds: fechaTexto,
+    idInstructor: idInstructor,
+    instructorOriginal: idInstructor,
+    original: isNew ? null : { f: legacy ? clase.fecha : fechaTexto, h: clase.hora, s: clase.sede },
+    idClase: datos.idClase || null,
+    fechaTexto: fechaTexto,
     fecha: legacy ? clase.fecha : fechaTexto,
-    c: clase,
+    clase: clase,
     legacy,
-    cancD: !!(excepcion.cancelada || (legacy && clase.cancelada)),
-    warn: false,
-    del: false,
-    msg: ''
+    canceladaEsaFecha: !!(excepcion.cancelada || (legacy && clase.cancelada)),
+    avisado: false,
+    dandoDeBaja: false,
+    mensaje: ''
   };
-  dialogoActual.slots = [0, 1, 2, 3].map(i => ({
+  dialogoActual.lugares = [0, 1, 2, 3].map(i => ({
     on: i < cupo,
     name: list[i]?.name || '',
     fijo: !!list[i]?.fijo,
@@ -182,7 +185,7 @@ function cerrarDialogo() {
 /* ids de los que van según lo cargado en el diálogo (nombres conocidos) */
 function idsDelDialogo() {
   const id = idAlumnoPorNombre;
-  return dialogoActual.slots
+  return dialogoActual.lugares
     .filter(x => x.on && x.name)
     .flatMap(x => (x.aus ? (x.rep ? [x.rep] : []) : [x.name]))
     .map(id)
@@ -196,9 +199,9 @@ function textoNivelDialogo() {
   /* detalle de niveles dispares: de mayor a menor nivel; las damas con su categoría y el valor ajustado */
   const detalleDispersion = dispersion
     ? `<span class="dsp">⚠ Niveles dispares (diferencia ${dispersion.dif}): ${[...new Set(dispersion.xs)]
-        .sort((a, b) => valorDeAlumno(estado.alu[a]) - valorDeAlumno(estado.alu[b]))
+        .sort((a, b) => valorDeAlumno(estado.alumnos[a]) - valorDeAlumno(estado.alumnos[b]))
         .map(x => {
-          const alumno = estado.alu[x],
+          const alumno = estado.alumnos[x],
             valor = valorDeAlumno(alumno);
           return (
             escaparHtml(nombreDeAlumno(x)) +
@@ -221,7 +224,7 @@ function textoNivelDialogo() {
 /* recalcula y muestra el nivel del turno cuando cambian los alumnos escritos en el formulario */
 function actualizarNivel() {
   if (!dialogoActual) return;
-  const lugares = dialogoActual.slots;
+  const lugares = dialogoActual.lugares;
   formulario.querySelectorAll('.slot').forEach((el, i) => {
     const campoAlumno = el.querySelector('[name^=al]'),
       campoReemplazo = el.querySelector('[name^=rep]');
@@ -253,7 +256,7 @@ function nombresParecidos(texto) {
   const clave = normalizarTexto(texto),
     palabras = clave.split(' ').filter(x => x.length > 1);
   if (!palabras.length) return [];
-  const all = Object.values(estado.alu).map(nombreCompleto).filter(Boolean),
+  const all = Object.values(estado.alumnos).map(nombreCompleto).filter(Boolean),
     palabrasDe = texto => normalizarTexto(texto).split(' ');
   let parecidos = all.filter(x => palabras.every(p => palabrasDe(x).some(y => y.startsWith(p))));
   if (!parecidos.length) parecidos = all.filter(x => distanciaEdicion(normalizarTexto(x), clave) <= 2);
@@ -291,7 +294,7 @@ function opcionesReemplazo(omitir, objetivo, nivel) {
   const rank = alumno =>
     (nivel && valorDeAlumno(alumno) === nivel ? 0 : 2) +
     (objetivo && objetivo !== 'mix' && alumno.obj === objetivo ? 0 : 1);
-  return Object.values(estado.alu)
+  return Object.values(estado.alumnos)
     .filter(a => !omitidos.has(normalizarTexto(nombreCompleto(a))))
     .sort((x, y) => rank(x) - rank(y) || compararAlumnos(x, y))
     .map(a => {
@@ -307,26 +310,26 @@ function opcionesReemplazo(omitir, objetivo, nivel) {
 }
 /* arma todo el formulario del diálogo (fecha, hora, sede, cupo, lugares, notas y botones) */
 function dibujarDialogo() {
-  const { c: clase } = dialogoActual,
-    adm = estado.role === 'admin',
+  const { clase } = dialogoActual,
+    adm = estado.rol === 'admin',
     nombreDia = dialogoActual.fecha ? DIAS_LARGOS[diaDeSemana(parsearFecha(dialogoActual.fecha))].toLowerCase() : '',
     textoFecha = dialogoActual.fecha ? fechaLarga(dialogoActual.fecha) : 'el día elegido';
-  const nOn = dialogoActual.slots.filter(s => s.on).length,
-    canAus = !!dialogoActual.cid && !dialogoActual.legacy && !dialogoActual.cancD;
+  const nOn = dialogoActual.lugares.filter(s => s.on).length,
+    canAus = !!dialogoActual.idClase && !dialogoActual.legacy && !dialogoActual.canceladaEsaFecha;
   formulario.innerHTML =
-    `<header><h2>${dialogoActual.cid ? 'Editar clase' : 'Nueva clase'}</h2><button type="button"
+    `<header><h2>${dialogoActual.idClase ? 'Editar clase' : 'Nueva clase'}</h2><button type="button"
   class="ic" data-x="close" aria-label="Cerrar">×</button></header>
-  <datalist id="aluList">${Object.values(estado.alu)
+  <datalist id="aluList">${Object.values(estado.alumnos)
     .sort(compararAlumnos)
     .map(a => `<option value="${escaparHtml(nombreCompleto(a))}">`)
     .join('')}</datalist>
   <datalist id="repList">${(() => {
-    const pres = dialogoActual.slots
+    const pres = dialogoActual.lugares
       .filter(x => x.on && x.name && !x.aus)
       .map(x => idAlumnoPorNombre(x.name))
       .filter(Boolean);
     return opcionesReemplazo(
-      dialogoActual.slots.filter(x => x.on && x.name).map(x => x.name),
+      dialogoActual.lugares.filter(x => x.on && x.name).map(x => x.name),
       objetivoDeGrupo(pres),
       nivelDelGrupo(pres)?.cv
     );
@@ -335,17 +338,23 @@ function dibujarDialogo() {
   ${
     adm
       ? `<label class="w">Instructor<select name="inst">${listaInstructores()
-          .map(([id, a]) => opcionHtml(id, a.nombre || 'Instructor', dialogoActual.iid))
+          .map(([id, a]) => opcionHtml(id, a.nombre || 'Instructor', dialogoActual.idInstructor))
           .join('')}</select></label>`
       : `<p class="w muted" style="margin:0">Instructor: <b>${escaparHtml(
-          nombreDeInstructor(dialogoActual.iid)
+          nombreDeInstructor(dialogoActual.idInstructor)
         )}</b></p>`
   }
   <label>Fecha<input type="date" name="fecha" value="${escaparHtml(dialogoActual.fecha)}"></label>
   <label>Hora<select name="hora">${(() => {
-    let horas = adm ? horariosPosibles() : horasPermitidas(dialogoActual.iid, dialogoActual.fecha || dialogoActual.ds);
-    if (dialogoActual.o0 && dialogoActual.fecha === dialogoActual.o0.f && !horas.includes(dialogoActual.o0.h))
-      horas = horas.concat([dialogoActual.o0.h]);
+    let horas = adm
+      ? horariosPosibles()
+      : horasPermitidas(dialogoActual.idInstructor, dialogoActual.fecha || dialogoActual.fechaTexto);
+    if (
+      dialogoActual.original &&
+      dialogoActual.fecha === dialogoActual.original.f &&
+      !horas.includes(dialogoActual.original.h)
+    )
+      horas = horas.concat([dialogoActual.original.h]);
     if (clase.hora && !horas.includes(clase.hora) && adm) horas = horas.concat([clase.hora]);
     horas = [...new Set(horas)].sort();
     return horas.length
@@ -364,21 +373,25 @@ function dibujarDialogo() {
           .map(s => opcionHtml(s.id, s.nombre, clase.sede))
           .join('')
       : (() => {
-          let sedes = sedesPermitidas(dialogoActual.iid, dialogoActual.fecha || dialogoActual.ds, clase.hora);
+          let sedes = sedesPermitidas(
+            dialogoActual.idInstructor,
+            dialogoActual.fecha || dialogoActual.fechaTexto,
+            clase.hora
+          );
           if (
-            dialogoActual.o0 &&
-            dialogoActual.fecha === dialogoActual.o0.f &&
-            clase.hora === dialogoActual.o0.h &&
-            !sedes.includes(dialogoActual.o0.s)
+            dialogoActual.original &&
+            dialogoActual.fecha === dialogoActual.original.f &&
+            clase.hora === dialogoActual.original.h &&
+            !sedes.includes(dialogoActual.original.s)
           )
-            sedes = [dialogoActual.o0.s].concat(sedes);
+            sedes = [dialogoActual.original.s].concat(sedes);
           return sedes.length
             ? sedes.map(id => opcionHtml(id, sedePorId(id)?.nombre || 'Sin sede', clase.sede)).join('')
             : '<option value="">Sin sedes en ese horario</option>';
         })()
   }</select></label>
   <fieldset class="w"><legend>Alumnos (máximo 4) · cupo de esta clase: ${nOn}</legend><p class="lvl" id="lvlBox"
-  aria-live="polite">${textoNivelDialogo()}</p><div class="al">${dialogoActual.slots
+  aria-live="polite">${textoNivelDialogo()}</p><div class="al">${dialogoActual.lugares
     .map((s, i) => {
       const ausente = canAus && s.aus,
         showF = canAus && s.on && s.fijo && s.name;
@@ -406,8 +419,9 @@ function dibujarDialogo() {
       showF
         ? `<button type="button" class="falta${ausente ? ' on' : ''}" data-x="falta" data-i="${i}"
         aria-pressed="${ausente}"
-    title="${ausente ? 'Tocá si al final viene' : 'Marcá si avisó que falta el '
-    + escaparHtml(textoFecha)}">Falta</button>`
+    title="${
+      ausente ? 'Tocá si al final viene' : 'Marcá si avisó que falta el ' + escaparHtml(textoFecha)
+    }">Falta</button>`
         : ''
     }
     <button type="button" class="ic x" data-x="slot" data-i="${i}" aria-pressed="${!s.on}"
@@ -424,8 +438,8 @@ function dibujarDialogo() {
     })
     .join('')}</div>
   <p class="hint" style="margin-top:8px">★ fijo: viene todos los ${escaparHtml(nombreDia)}. Sin estrella: ` +
-  `esporádico, ` +
-  `solo ` +
+    `esporádico, ` +
+    `solo ` +
     `el ` +
     `${escaparHtml(textoFecha)}.${
       canAus ? ` <b>Falta</b>: avisó que no viene el ${escaparHtml(textoFecha)}; podés cargar un reemplazo.` : ''
@@ -435,58 +449,60 @@ function dibujarDialogo() {
   )}</textarea></label>
   </div>
   ${
-    dialogoActual.cid
+    dialogoActual.idClase
       ? `<section class="once"><h3>Solo el ${escaparHtml(textoFecha)}</h3><label class="chk"><input
-  type="checkbox" name="cancD"${dialogoActual.cancD ? ' checked' : ''}> Cancelar la clase solo esta fecha (lluvia, ` +
+  type="checkbox" name="cancD"${dialogoActual.canceladaEsaFecha ? ' checked' : ''}> ` +
+        `Cancelar la clase solo esta fecha ` +
+        `(lluvia, ` +
         `feriado…)</label></section>`
       : ''
   }
-  ${dialogoActual.msg ? `<p class="warn" role="alert">${escaparHtml(dialogoActual.msg)}</p>` : ''}
+  ${dialogoActual.mensaje ? `<p class="warn" role="alert">${escaparHtml(dialogoActual.mensaje)}</p>` : ''}
   <footer>${
-    dialogoActual.cid
+    dialogoActual.idClase
       ? `<button type="button" class="dang"
-  data-x="del">${dialogoActual.del ? '¿Seguro? Tocá de nuevo' : 'Eliminar turno'}</button>${
+  data-x="del">${dialogoActual.dandoDeBaja ? '¿Seguro? Tocá de nuevo' : 'Eliminar turno'}</button>${
     dialogoActual.legacy ? '' : '<button type="button" class="ghost" data-x="fin">Dar de baja desde esta fecha</button>'
   }`
       : ''
   }<div class="acts"
   style="margin-left:auto"><button type="button" class="ghost" data-x="close">Cerrar</button><button
-  class="pri">${dialogoActual.warn ? 'Guardar igual' : 'Guardar'}</button></div></footer>`;
+  class="pri">${dialogoActual.avisado ? 'Guardar igual' : 'Guardar'}</button></div></footer>`;
 }
 /* pasa lo escrito en el formulario a dialogoActual (todavía no guarda nada) */
 function leerDialogo() {
   const datosForm = new FormData(formulario),
     leer = campo => String(datosForm.get(campo) ?? '').trim(),
-    clase = dialogoActual.c;
-  if (datosForm.has('inst')) dialogoActual.iid = leer('inst');
+    clase = dialogoActual.clase;
+  if (datosForm.has('inst')) dialogoActual.idInstructor = leer('inst');
   dialogoActual.fecha = leer('fecha');
   clase.hora = leer('hora');
   clase.sede = leer('sede');
   clase.notas = leer('notas');
-  dialogoActual.slots.forEach((s, i) => {
+  dialogoActual.lugares.forEach((s, i) => {
     if (datosForm.has('al' + i)) s.name = leer('al' + i);
     if (datosForm.has('rep' + i)) s.rep = leer('rep' + i);
   });
-  clase.cupo = dialogoActual.slots.filter(s => s.on).length;
-  if (formulario.querySelector('[name=cancD]')) dialogoActual.cancD = datosForm.has('cancD');
+  clase.cupo = dialogoActual.lugares.filter(s => s.on).length;
+  if (formulario.querySelector('[name=cancD]')) dialogoActual.canceladaEsaFecha = datosForm.has('cancD');
 }
 /* valida lo cargado (franjas, canchas de las próximas 8 semanas, fichas nuevas) y lo guarda en Firestore */
 async function guardarDialogo() {
   leerDialogo();
-  const clase = dialogoActual.c,
+  const clase = dialogoActual.clase,
     fecha = dialogoActual.fecha,
-    canAus = !!dialogoActual.cid && !dialogoActual.legacy && !dialogoActual.cancD;
+    canAus = !!dialogoActual.idClase && !dialogoActual.legacy && !dialogoActual.canceladaEsaFecha;
   if (!fecha) {
-    dialogoActual.msg = 'Elegí la fecha.';
+    dialogoActual.mensaje = 'Elegí la fecha.';
     dibujarDialogo();
     return;
   }
-  if (!estado.ag[dialogoActual.iid]) {
-    dialogoActual.msg = 'Elegí un instructor.';
+  if (!estado.agendas[dialogoActual.idInstructor]) {
+    dialogoActual.mensaje = 'Elegí un instructor.';
     dibujarDialogo();
     return;
   }
-  const conNombre = dialogoActual.slots.filter(s => s.on && s.name),
+  const conNombre = dialogoActual.lugares.filter(s => s.on && s.name),
     fijS = conNombre.filter(s => s.fijo),
     espN = conNombre.filter(s => !s.fijo).map(s => s.name);
   const ausS = canAus ? fijS.filter(s => s.aus) : [],
@@ -496,25 +512,26 @@ async function guardarDialogo() {
     s => present.includes(normalizarTexto(s.rep)) || normalizarTexto(s.rep) === normalizarTexto(s.name)
   );
   if (bad) {
-    dialogoActual.msg = `${bad.rep} ya está en esta clase: elegí otro reemplazo para ${bad.name}.`;
-    dialogoActual.warn = false;
+    dialogoActual.mensaje = `${bad.rep} ya está en esta clase: elegí otro reemplazo para ${bad.name}.`;
+    dialogoActual.avisado = false;
     dibujarDialogo();
     return;
   }
   if (new Set(repS.map(s => normalizarTexto(s.rep))).size < repS.length) {
-    dialogoActual.msg = 'El mismo alumno no puede reemplazar a dos personas.';
+    dialogoActual.mensaje = 'El mismo alumno no puede reemplazar a dos personas.';
     dibujarDialogo();
     return;
   }
-  if (estado.role !== 'admin') {
+  if (estado.rol !== 'admin') {
     const same =
-      dialogoActual.o0 &&
-      fecha === dialogoActual.o0.f &&
-      clase.hora === dialogoActual.o0.h &&
-      clase.sede === dialogoActual.o0.s;
-    if (!same && !permitidoEnFranja(dialogoActual.iid, fecha, clase.hora, clase.sede)) {
-      dialogoActual.msg = `Ese día, hora y sede están fuera de tus horarios. Elegí un horario dentro de tus franjas.`;
-      dialogoActual.warn = false;
+      dialogoActual.original &&
+      fecha === dialogoActual.original.f &&
+      clase.hora === dialogoActual.original.h &&
+      clase.sede === dialogoActual.original.s;
+    if (!same && !permitidoEnFranja(dialogoActual.idInstructor, fecha, clase.hora, clase.sede)) {
+      dialogoActual.mensaje =
+        `Ese día, hora y sede están fuera de tus horarios. Elegí un horario dentro de tus franjas.`;
+      dialogoActual.avisado = false;
       dibujarDialogo();
       return;
     }
@@ -525,10 +542,10 @@ async function guardarDialogo() {
       ? [fecha]
       : [0, 1, 2, 3, 4, 5, 6, 7, 8].map(w => formatearFecha(sumarDias(parsearFecha(fecha), 7 * w)));
     for (const fechaRevisada of fechas) {
-      if (fechaRevisada === fecha && dialogoActual.cid && dialogoActual.cancD) continue;
-      const turnos = canchasOcupadas(fechaRevisada, clase.hora, clase.sede, dialogoActual.cid);
+      if (fechaRevisada === fecha && dialogoActual.idClase && dialogoActual.canceladaEsaFecha) continue;
+      const turnos = canchasOcupadas(fechaRevisada, clase.hora, clase.sede, dialogoActual.idClase);
       if (turnos >= cap) {
-        dialogoActual.msg = `${sedePorId(clase.sede)?.nombre || 'La sede'} ya tiene ${pluralizar(
+        dialogoActual.mensaje = `${sedePorId(clase.sede)?.nombre || 'La sede'} ya tiene ${pluralizar(
           turnos,
           'turno',
           'turnos'
@@ -537,28 +554,37 @@ async function guardarDialogo() {
           'cancha',
           'canchas'
         )}. Elegí otro horario o sede.`;
-        dialogoActual.warn = false;
+        dialogoActual.avisado = false;
         dibujarDialogo();
         return;
       }
     }
   }
-  if (!dialogoActual.warn) {
+  if (!dialogoActual.avisado) {
     const clash = clasesDelDia(fecha).filter(
-      o => o.cid !== dialogoActual.cid && !o.canc && seSuperponen(o.hora, clase.hora) && o.iid === dialogoActual.iid
+      o =>
+        o.idClase !== dialogoActual.idClase &&
+        !o.cancelada &&
+        seSuperponen(o.hora, clase.hora) &&
+        o.idInstructor === dialogoActual.idInstructor
     );
     let msg = '';
     if (clash.length) {
       const choque = clash[0];
-      msg = `${nombreDeInstructor(dialogoActual.iid)} ya tiene otra clase el ${fechaLarga(fecha)} a las ` +
-      `${choque.hora}.`;
+      msg =
+        `${nombreDeInstructor(dialogoActual.idInstructor)} ya tiene otra clase el ${fechaLarga(fecha)} a las ` +
+        `${choque.hora}.`;
     }
     const busy = repS.find(s => {
       const id = idAlumnoPorNombre(s.rep);
       return (
         id &&
         clasesDelDia(fecha).some(
-          o => o.cid !== dialogoActual.cid && !o.canc && seSuperponen(o.hora, clase.hora) && o.al.includes(id)
+          o =>
+            o.idClase !== dialogoActual.idClase &&
+            !o.cancelada &&
+            seSuperponen(o.hora, clase.hora) &&
+            o.alumnosQueVan.includes(id)
         )
       );
     });
@@ -588,8 +614,8 @@ async function guardarDialogo() {
         ' Revisá que esté bien escrito o tocá "Guardar igual".';
     }
     if (msg) {
-      dialogoActual.msg = msg;
-      dialogoActual.warn = true;
+      dialogoActual.mensaje = msg;
+      dialogoActual.avisado = true;
       dibujarDialogo();
       return;
     }
@@ -610,7 +636,7 @@ async function guardarDialogo() {
     clase.desde = fecha;
     clase.hasta = fecha;
   } else {
-    if (!dialogoActual.cid || !clase.desde || fecha < clase.desde) clase.desde = fecha;
+    if (!dialogoActual.idClase || !clase.desde || fecha < clase.desde) clase.desde = fecha;
     if (clase.hasta && fecha > clase.hasta) delete clase.hasta;
   }
   delete clase.tipo;
@@ -619,28 +645,33 @@ async function guardarDialogo() {
   delete clase.estilo;
   delete clase.cat;
   delete clase.cancha;
-  const idClase = dialogoActual.cid || crearId('c'),
+  const idClase = dialogoActual.idClase || crearId('c'),
     jobs = [];
-  if (dialogoActual.cid && dialogoActual.orig !== dialogoActual.iid && estado.ag[dialogoActual.orig]) {
-    const agendaOrigen = copiaProfunda(estado.ag[dialogoActual.orig]);
+  if (
+    dialogoActual.idClase &&
+    dialogoActual.instructorOriginal !== dialogoActual.idInstructor &&
+    estado.agendas[dialogoActual.instructorOriginal]
+  ) {
+    const agendaOrigen = copiaProfunda(estado.agendas[dialogoActual.instructorOriginal]);
     delete agendaOrigen.clases[idClase];
     for (const clave in agendaOrigen.exc || {}) if (clave.startsWith(idClase + '|')) delete agendaOrigen.exc[clave];
-    jobs.push([dialogoActual.orig, agendaOrigen]);
+    jobs.push([dialogoActual.instructorOriginal, agendaOrigen]);
   }
-  const agenda = copiaProfunda(estado.ag[dialogoActual.iid]);
+  const agenda = copiaProfunda(estado.agendas[dialogoActual.idInstructor]);
   agenda.clases = agenda.clases || {};
   agenda.exc = agenda.exc || {};
   agenda.clases[idClase] = clase;
-  if (dialogoActual.cid && dialogoActual.ds !== fecha) delete agenda.exc[idClase + '|' + dialogoActual.ds];
+  if (dialogoActual.idClase && dialogoActual.fechaTexto !== fecha)
+    delete agenda.exc[idClase + '|' + dialogoActual.fechaTexto];
   const claveExcepcion = idClase + '|' + fecha,
     excepcion = {
       ausentes: ausIds,
       extra: espIds.concat(Object.keys(reemp)),
-      cancelada: !!(dialogoActual.cid && dialogoActual.cancD)
+      cancelada: !!(dialogoActual.idClase && dialogoActual.canceladaEsaFecha)
     };
   if (Object.keys(reemp).length) excepcion.reemp = reemp;
-  if (excepcion.cancelada && dialogoActual.cid) {
-    const old = (estado.ag[dialogoActual.iid].exc || {})[claveExcepcion] || {};
+  if (excepcion.cancelada && dialogoActual.idClase) {
+    const old = (estado.agendas[dialogoActual.idInstructor].exc || {})[claveExcepcion] || {};
     excepcion.ausentes = old.ausentes || [];
     if (old.reemp) excepcion.reemp = old.reemp;
     excepcion.extra = old.extra || excepcion.extra;
@@ -648,7 +679,7 @@ async function guardarDialogo() {
   if (excepcion.cancelada || excepcion.ausentes.length || excepcion.extra.length)
     agenda.exc[claveExcepcion] = excepcion;
   else delete agenda.exc[claveExcepcion];
-  jobs.push([dialogoActual.iid, agenda]);
+  jobs.push([dialogoActual.idInstructor, agenda]);
   cerrarDialogo();
   guardarLote(
     b => {
@@ -663,17 +694,17 @@ async function guardarDialogo() {
 /* da de baja el turno: con fin=true le pone 'hasta' el día anterior a la fecha; si no (o si no había empezado) lo
    elimina con sus excepciones */
 function darDeBajaClase(fin) {
-  const agenda = copiaProfunda(estado.ag[dialogoActual.iid]),
-    idClase = dialogoActual.cid,
+  const agenda = copiaProfunda(estado.agendas[dialogoActual.idInstructor]),
+    idClase = dialogoActual.idClase,
     clase = agenda.clases?.[idClase],
-    idInstructor = dialogoActual.iid;
+    idInstructor = dialogoActual.idInstructor;
   if (!clase) {
     cerrarDialogo();
     return;
   }
   if (clase.tipo === 'esp') fin = false;
   if (fin) {
-    const hasta = formatearFecha(sumarDias(parsearFecha(dialogoActual.ds), -1));
+    const hasta = formatearFecha(sumarDias(parsearFecha(dialogoActual.fechaTexto), -1));
     if (hasta < (clase.desde || '')) fin = false;
     else clase.hasta = hasta;
   }
@@ -695,9 +726,9 @@ function iniciarDialogoClase() {
     const accion = boton.dataset.x;
     if (accion === 'close') cerrarDialogo();
     else if (accion === 'del') {
-      if (!dialogoActual.del) {
+      if (!dialogoActual.dandoDeBaja) {
         leerDialogo();
-        dialogoActual.del = true;
+        dialogoActual.dandoDeBaja = true;
         dibujarDialogo();
         return;
       }
@@ -705,11 +736,11 @@ function iniciarDialogoClase() {
     } else if (accion === 'fin') darDeBajaClase(true);
     else if (accion === 'falta') {
       leerDialogo();
-      const lugar = dialogoActual.slots[+boton.dataset.i];
+      const lugar = dialogoActual.lugares[+boton.dataset.i];
       lugar.aus = !lugar.aus;
       if (!lugar.aus) lugar.rep = '';
-      dialogoActual.warn = false;
-      dialogoActual.msg = '';
+      dialogoActual.avisado = false;
+      dialogoActual.mensaje = '';
       dibujarDialogo();
       formulario.querySelector(`button[data-x=falta][data-i="${boton.dataset.i}"]`)?.focus();
     } else if (accion === 'sug') {
@@ -717,9 +748,9 @@ function iniciarDialogoClase() {
       if (inp) {
         inp.value = boton.dataset.v;
         actualizarNivel();
-        if (dialogoActual.warn) {
-          dialogoActual.warn = false;
-          dialogoActual.msg = '';
+        if (dialogoActual.avisado) {
+          dialogoActual.avisado = false;
+          dialogoActual.mensaje = '';
           const botonPrincipal = formulario.querySelector('footer .pri');
           if (botonPrincipal) botonPrincipal.textContent = 'Guardar';
           formulario.querySelector('.warn')?.remove();
@@ -728,22 +759,22 @@ function iniciarDialogoClase() {
       }
     } else if (accion === 'star') {
       leerDialogo();
-      const lugar = dialogoActual.slots[+boton.dataset.i];
+      const lugar = dialogoActual.lugares[+boton.dataset.i];
       lugar.fijo = !lugar.fijo;
-      dialogoActual.warn = false;
-      dialogoActual.msg = '';
+      dialogoActual.avisado = false;
+      dialogoActual.mensaje = '';
       dibujarDialogo();
       formulario.querySelector(`button[data-x=star][data-i="${boton.dataset.i}"]`)?.focus();
     } else if (accion === 'slot') {
       leerDialogo();
-      const lugar = dialogoActual.slots[+boton.dataset.i];
-      if (lugar.on && dialogoActual.slots.filter(v => v.on).length === 1) {
+      const lugar = dialogoActual.lugares[+boton.dataset.i];
+      if (lugar.on && dialogoActual.lugares.filter(v => v.on).length === 1) {
         mostrarAviso('La clase necesita al menos un lugar');
         return;
       }
       lugar.on = !lugar.on;
-      dialogoActual.warn = false;
-      dialogoActual.msg = '';
+      dialogoActual.avisado = false;
+      dialogoActual.mensaje = '';
       dibujarDialogo();
       formulario.querySelector(`button[data-x=slot][data-i="${boton.dataset.i}"]`)?.focus();
     }
@@ -752,26 +783,30 @@ function iniciarDialogoClase() {
     if (!dialogoActual) return;
     if (['sede', 'fecha', 'hora', 'cat', 'cancD'].includes(e.target.name)) {
       leerDialogo();
-      if (estado.role !== 'admin' && dialogoActual) {
-        const sedes = sedesPermitidas(dialogoActual.iid, dialogoActual.fecha || dialogoActual.ds, dialogoActual.c.hora);
+      if (estado.rol !== 'admin' && dialogoActual) {
+        const sedes = sedesPermitidas(
+          dialogoActual.idInstructor,
+          dialogoActual.fecha || dialogoActual.fechaTexto,
+          dialogoActual.clase.hora
+        );
         if (
           e.target.name !== 'sede' &&
-          !sedes.includes(dialogoActual.c.sede) &&
+          !sedes.includes(dialogoActual.clase.sede) &&
           !(
-            dialogoActual.o0 &&
-            dialogoActual.fecha === dialogoActual.o0.f &&
-            dialogoActual.c.hora === dialogoActual.o0.h &&
-            dialogoActual.c.sede === dialogoActual.o0.s
+            dialogoActual.original &&
+            dialogoActual.fecha === dialogoActual.original.f &&
+            dialogoActual.clase.hora === dialogoActual.original.h &&
+            dialogoActual.clase.sede === dialogoActual.original.s
           )
         )
-          dialogoActual.c.sede = sedes[0] || '';
+          dialogoActual.clase.sede = sedes[0] || '';
       }
-      dialogoActual.warn = false;
-      dialogoActual.msg = '';
+      dialogoActual.avisado = false;
+      dialogoActual.mensaje = '';
       dibujarDialogo();
-    } else if (dialogoActual.warn) {
-      dialogoActual.warn = false;
-      dialogoActual.msg = '';
+    } else if (dialogoActual.avisado) {
+      dialogoActual.avisado = false;
+      dialogoActual.mensaje = '';
       const botonPrincipal = formulario.querySelector('footer .pri');
       if (botonPrincipal) botonPrincipal.textContent = 'Guardar';
       formulario.querySelector('.warn')?.remove();

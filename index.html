@@ -110,7 +110,8 @@ import {
   nombreCompleto,
   nombreDeAlumno,
   idAlumnoActual,
-  mostrarAviso
+  mostrarAviso,
+  CAMPO_DE_FILTRO
 } from './js/comunes.js?v=1.3.0';
 import {
   abrirBienvenida,
@@ -162,11 +163,16 @@ const CLAVE_MODO_LOCAL = 'padelGen.modo';
 /* junta cada instructor con su agenda en estado.ag (nombre, franjas, clases y excepciones) */
 function armarAgendas() {
   const agendas = {};
-  for (const [id, instructor] of Object.entries(estado.inst)) {
-    const datosAgenda = estado.agd[id] || {};
-    agendas[id] = { ...instructor, clases: datosAgenda.clases || {}, exc: datosAgenda.exc || {}, _pub: estado.pub };
+  for (const [id, instructor] of Object.entries(estado.instructores)) {
+    const datosAgenda = estado.agendasCrudas[id] || {};
+    agendas[id] = {
+      ...instructor,
+      clases: datosAgenda.clases || {},
+      exc: datosAgenda.exc || {},
+      _pub: estado.vistaPublica
+    };
   }
-  estado.ag = agendas;
+  estado.agendas = agendas;
   revisarDobleRol();
   refrescar();
 }
@@ -176,8 +182,8 @@ function armarAgendas() {
 const guardarConfiguracion = config =>
   guardarConfig(config)
     .then(() => {
-      estado.dirty = false;
-      if (estado.tab === 'ajustes') dibujarAjustes();
+      estado.cambiosSinGuardar = false;
+      if (estado.pestana === 'ajustes') dibujarAjustes();
     })
     .catch(() => {});
 
@@ -188,7 +194,7 @@ function abrirPolitica(fechaTexto, hora, idInstructor) {
   const dialogo = $('#pol'),
     limite = new Date(limiteCancelacion(fechaTexto, hora)),
     textoClase = `la clase del ${fechaLarga(fechaTexto)} a las ${hora}`;
-  const tel = String(estado.ag[idInstructor]?.telefono || '').replace(/\D/g, ''),
+  const tel = String(estado.agendas[idInstructor]?.telefono || '').replace(/\D/g, ''),
     empezo = minutosHastaClase(fechaTexto, hora) <= 0,
     puedeWhatsApp = !empezo && tel.length >= 8;
   $('#polW').textContent = empezo
@@ -228,23 +234,26 @@ function abrirPolitica(fechaTexto, hora, idInstructor) {
 const elementos = sel => [...document.querySelectorAll(sel)];
 const acciones = {
   prev() {
-    estado.week = sumarDias(estado.week, -7);
+    estado.lunesSemana = sumarDias(estado.lunesSemana, -7);
     dibujar();
   },
   next() {
-    estado.week = sumarDias(estado.week, 7);
+    estado.lunesSemana = sumarDias(estado.lunesSemana, 7);
     dibujar();
   },
   hoy() {
-    estado.week = lunesDe(new Date());
-    estado.day = diaDeSemana(new Date());
+    estado.lunesSemana = lunesDe(new Date());
+    estado.diaSeleccionado = diaDeSemana(new Date());
     dibujar();
   },
   nueva() {
     const now = new Date();
     abrirClase({
-      ds: formatearFecha(
-        sumarDias(estado.week, now >= estado.week && now < sumarDias(estado.week, 7) ? diaDeSemana(now) : 0)
+      fechaTexto: formatearFecha(
+        sumarDias(
+          estado.lunesSemana,
+          now >= estado.lunesSemana && now < sumarDias(estado.lunesSemana, 7) ? diaDeSemana(now) : 0
+        )
       )
     });
   },
@@ -262,7 +271,7 @@ const acciones = {
       try {
         for (const grupo of chunks)
           await guardarLote(b => {
-            for (const id of grupo) escribirAlumno(b, id, { ...estado.alu[id], cat: categorias[id] });
+            for (const id of grupo) escribirAlumno(b, id, { ...estado.alumnos[id], cat: categorias[id] });
           });
         const sin = ids.filter(i => !categorias[i]).length;
         mostrarAviso(
@@ -284,7 +293,7 @@ const acciones = {
       try {
         for (const grupo of chunks)
           await guardarLote(b => {
-            for (const id of grupo) escribirAlumno(b, id, { ...estado.alu[id], ...fichasSinApellido[id] });
+            for (const id of grupo) escribirAlumno(b, id, { ...estado.alumnos[id], ...fichasSinApellido[id] });
           });
         mostrarAviso(`Apellido separado en ${pluralizar(ids.length, 'alumno', 'alumnos')}`);
         dibujarAlumnos();
@@ -301,7 +310,7 @@ const acciones = {
       try {
         for (const grupo of chunks)
           await guardarLote(b => {
-            for (const id of grupo) escribirAlumno(b, id, { ...estado.alu[id], obj: objetivos[id] });
+            for (const id of grupo) escribirAlumno(b, id, { ...estado.alumnos[id], obj: objetivos[id] });
           });
         mostrarAviso(`Objetivo completado en ${pluralizar(ids.length, 'alumno', 'alumnos')}`);
         dibujarAlumnos();
@@ -309,27 +318,27 @@ const acciones = {
     })();
   },
   cambiar() {
-    abrirBienvenida(estado.authed ? 'rol' : 'buscar');
+    abrirBienvenida(estado.conSesion ? 'rol' : 'buscar');
   },
   porque(boton) {
     abrirPolitica(boton.dataset.d, boton.dataset.h, boton.dataset.i);
   },
   saveCanc() {
-    const config = copiaProfunda(estado.cfg);
+    const config = copiaProfunda(estado.config);
     config.cancel = $('#cH').value;
     config.politica = $('#cP').value.trim();
     guardarConfiguracion(config);
   },
   rmRow(boton) {
     boton.closest('.row').remove();
-    estado.dirty = true;
+    estado.cambiosSinGuardar = true;
   },
   addSede() {
     $('#sR').insertAdjacentHTML('beforeend', filaSede({}));
-    estado.dirty = true;
+    estado.cambiosSinGuardar = true;
   },
   saveAcad() {
-    const config = copiaProfunda(estado.cfg);
+    const config = copiaProfunda(estado.config);
     config.academia = $('#aN').value.trim() || 'Academia de pádel';
     config.horaInicio = +$('#aI').value;
     config.horaFin = +$('#aF').value;
@@ -340,7 +349,7 @@ const acciones = {
     guardarConfiguracion(config);
   },
   saveSedes() {
-    const config = copiaProfunda(estado.cfg);
+    const config = copiaProfunda(estado.config);
     config.sedes = elementos('#sR .row')
       .map(r => {
         const id = r.dataset.id || crearId('s'),
@@ -354,7 +363,7 @@ const acciones = {
     guardarConfiguracion(config);
   },
   saveCats() {
-    const config = copiaProfunda(estado.cfg);
+    const config = copiaProfunda(estado.config);
     config.catColors = {};
     for (let valor = 1; valor <= 9; valor++) {
       const marcado = document.querySelector(`input[name=cc-${valor}]:checked`);
@@ -365,10 +374,10 @@ const acciones = {
   toggleInst(boton) {
     const id = boton.dataset.id;
     guardarBorradorInstructor();
-    if (estado.editInst === id && estado.pf) {
-      estado.editInst = null;
-      estado.pf = null;
-      estado.dirty = false;
+    if (estado.instructorEnEdicion === id && estado.borradorInstructor) {
+      estado.instructorEnEdicion = null;
+      estado.borradorInstructor = null;
+      estado.cambiosSinGuardar = false;
     } else abrirFichaInstructor(id);
     redibujarFichaInstructor();
     $('#instCard .irow.open')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -376,29 +385,29 @@ const acciones = {
   frAdd(boton) {
     guardarBorradorInstructor();
     const dia = +boton.dataset.d,
-      prev = estado.pf.fr.filter(z => +z.dia === dia).sort((x, y) => y.hasta - x.hasta)[0],
-      horaInicio = +estado.cfg.horaInicio || 7,
-      horaFin = +estado.cfg.horaFin || 23;
+      prev = estado.borradorInstructor.fr.filter(z => +z.dia === dia).sort((x, y) => y.hasta - x.hasta)[0],
+      horaInicio = +estado.config.horaInicio || 7,
+      horaFin = +estado.config.horaFin || 23;
     const desde = prev ? Math.min(horaFin - 1, prev.hasta) : Math.max(horaInicio, 8);
-    estado.frE = {
+    estado.franjaEnEdicion = {
       dia: dia,
       i: null,
       z: { dia: dia, desde: desde, hasta: Math.min(horaFin, desde + 4), sede: prev?.sede || '' }
     };
-    estado.frC = null;
+    estado.franjaCopiando = null;
     redibujarFichaInstructor();
   },
   frEdit(boton) {
     guardarBorradorInstructor();
     const posicion = +boton.dataset.i,
-      franja = estado.pf.fr[posicion];
-    estado.frE = { dia: +franja.dia, i: posicion, z: { ...franja } };
-    estado.frC = null;
+      franja = estado.borradorInstructor.fr[posicion];
+    estado.franjaEnEdicion = { dia: +franja.dia, i: posicion, z: { ...franja } };
+    estado.franjaCopiando = null;
     redibujarFichaInstructor();
   },
   frOk() {
     guardarBorradorInstructor();
-    const edicion = estado.frE;
+    const edicion = estado.franjaEnEdicion;
     if (!edicion) return;
     const franja = { dia: edicion.dia, desde: +$('#feA').value, hasta: +$('#feB').value, sede: $('#feS').value };
     if (franja.hasta <= franja.desde) {
@@ -413,7 +422,7 @@ const acciones = {
       redibujarFichaInstructor();
       return;
     }
-    const superpuesta = estado.pf.fr.find(
+    const superpuesta = estado.borradorInstructor.fr.find(
       (x, i) => i !== edicion.i && +x.dia === franja.dia && franja.desde < +x.hasta && franja.hasta > +x.desde
     );
     if (superpuesta) {
@@ -422,62 +431,62 @@ const acciones = {
       redibujarFichaInstructor();
       return;
     }
-    if (edicion.i != null) estado.pf.fr[edicion.i] = franja;
-    else estado.pf.fr.push(franja);
-    estado.frE = null;
-    estado.dirty = true;
+    if (edicion.i != null) estado.borradorInstructor.fr[edicion.i] = franja;
+    else estado.borradorInstructor.fr.push(franja);
+    estado.franjaEnEdicion = null;
+    estado.cambiosSinGuardar = true;
     redibujarFichaInstructor();
   },
   frDel() {
     guardarBorradorInstructor();
-    const edicion = estado.frE;
+    const edicion = estado.franjaEnEdicion;
     if (!edicion || edicion.i == null) return;
-    estado.pf.fr.splice(edicion.i, 1);
-    estado.frE = null;
-    estado.dirty = true;
+    estado.borradorInstructor.fr.splice(edicion.i, 1);
+    estado.franjaEnEdicion = null;
+    estado.cambiosSinGuardar = true;
     redibujarFichaInstructor();
   },
   frCancel() {
     guardarBorradorInstructor();
-    estado.frE = null;
-    estado.frC = null;
+    estado.franjaEnEdicion = null;
+    estado.franjaCopiando = null;
     redibujarFichaInstructor();
   },
   frCopy(boton) {
     guardarBorradorInstructor();
-    estado.frC = +boton.dataset.d;
-    estado.frE = null;
+    estado.franjaCopiando = +boton.dataset.d;
+    estado.franjaEnEdicion = null;
     redibujarFichaInstructor();
   },
   frCopyOk() {
     guardarBorradorInstructor();
-    const dia = estado.frC,
+    const dia = estado.franjaCopiando,
       dias = [...document.querySelectorAll('input[name=frcp]:checked')].map(x => +x.value);
     if (!dias.length) {
       mostrarAviso('Elegí al menos un día');
       return;
     }
-    const src = estado.pf.fr.filter(z => +z.dia === dia);
-    estado.pf.fr = estado.pf.fr
+    const src = estado.borradorInstructor.fr.filter(z => +z.dia === dia);
+    estado.borradorInstructor.fr = estado.borradorInstructor.fr
       .filter(z => !dias.includes(+z.dia))
       .concat(...dias.map(k => src.map(z => ({ ...z, dia: k }))));
-    estado.frC = null;
-    estado.dirty = true;
+    estado.franjaCopiando = null;
+    estado.cambiosSinGuardar = true;
     redibujarFichaInstructor();
     mostrarAviso(`Horarios copiados a ${pluralizar(dias.length, 'día', 'días')}`);
   },
   delInst(boton) {
     const id = boton.dataset.id;
-    if (estado.delInst !== id) {
+    if (estado.instructorPorBorrar !== id) {
       guardarBorradorInstructor();
-      estado.delInst = id;
+      estado.instructorPorBorrar = id;
       redibujarFichaInstructor();
       return;
     }
-    estado.delInst = null;
-    estado.editInst = null;
-    estado.pf = null;
-    estado.dirty = false;
+    estado.instructorPorBorrar = null;
+    estado.instructorEnEdicion = null;
+    estado.borradorInstructor = null;
+    estado.cambiosSinGuardar = false;
     const correo = correoDeInstructor(id);
     guardarLote(x => {
       x.delete(referencia('instructores', id));
@@ -493,10 +502,10 @@ const acciones = {
       escribirAgenda(b, id, {});
     }, 'Instructor creado: completá sus datos')
       .then(() => {
-        estado.editInst = id;
-        estado.pf = { id, nombre: 'Nuevo instructor', tel: '', em: '', fr: [] };
-        estado.frE = null;
-        estado.frC = null;
+        estado.instructorEnEdicion = id;
+        estado.borradorInstructor = { id, nombre: 'Nuevo instructor', tel: '', em: '', fr: [] };
+        estado.franjaEnEdicion = null;
+        estado.franjaCopiando = null;
         dibujarAjustes();
         $('#instCard .irow.open')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       })
@@ -504,8 +513,8 @@ const acciones = {
   },
   savePerfil() {
     guardarBorradorInstructor();
-    const borrador = estado.pf;
-    if (!borrador || !estado.ag[borrador.id]) return;
+    const borrador = estado.borradorInstructor;
+    if (!borrador || !estado.agendas[borrador.id]) return;
     const id = borrador.id;
     const correo = String(borrador.em || '')
         .trim()
@@ -519,7 +528,7 @@ const acciones = {
       mostrarAviso('Ese correo ya está asociado a ' + nombreDeInstructor(estado.staff[correo]));
       return;
     }
-    if (estado.frE) {
+    if (estado.franjaEnEdicion) {
       mostrarAviso('Terminá de editar la franja abierta (Listo o Cancelar)');
       return;
     }
@@ -536,7 +545,7 @@ const acciones = {
       }
     }, 'Cambios guardados')
       .then(() => {
-        estado.dirty = false;
+        estado.cambiosSinGuardar = false;
         redibujarFichaInstructor();
       })
       .catch(() => {});
@@ -544,14 +553,14 @@ const acciones = {
   compStart(boton) {
     const cola = colaDeCompletar(boton?.dataset?.id);
     if (!cola.length) return;
-    estado.comp = { q: cola, saved: 0, total: cola.length };
-    estado.aluEdit = null;
-    estado.aluVer = null;
+    estado.completar = { q: cola, saved: 0, total: cola.length };
+    estado.alumnoEnEdicion = null;
+    estado.alumnoAbierto = null;
     dibujarAlumnos();
     $('#compCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   compSkip() {
-    const completar = estado.comp;
+    const completar = estado.completar;
     if (!completar || completar.q.length < 2) {
       mostrarAviso('Es el único que falta');
       return;
@@ -560,7 +569,7 @@ const acciones = {
     dibujarAlumnos();
   },
   compEnd() {
-    estado.comp = null;
+    estado.completar = null;
     dibujarAlumnos();
   },
   compName(boton) {
@@ -571,11 +580,11 @@ const acciones = {
     if (!box.hidden) $('#cN')?.focus();
   },
   compSave() {
-    const completar = estado.comp,
+    const completar = estado.completar,
       tarjeta = $('#compCard');
     if (!completar || !tarjeta) return;
     const id = completar.q[0],
-      alumno = estado.alu[id];
+      alumno = estado.alumnos[id];
     if (!alumno) return;
     const valorElegido = nombre => tarjeta.querySelector(`input[name=${nombre}]:checked`)?.value;
     const datos = {
@@ -592,7 +601,7 @@ const acciones = {
         return;
       }
       if (
-        Object.entries(estado.alu).some(
+        Object.entries(estado.alumnos).some(
           ([k, x]) => k !== id && normalizarTexto(nombreCompleto(x)) === normalizarTexto(nombre + ' ' + apellido)
         )
       ) {
@@ -612,7 +621,7 @@ const acciones = {
       .then(() => {
         completar.saved++;
         completar.q.shift();
-        completar.q = completar.q.filter(x => estado.alu[x] && tieneDatosFaltantes(estado.alu[x]));
+        completar.q = completar.q.filter(x => estado.alumnos[x] && tieneDatosFaltantes(estado.alumnos[x]));
         dibujarAlumnos();
         $('#compCard')?.scrollIntoView({ block: 'nearest' });
       })
@@ -621,53 +630,54 @@ const acciones = {
       });
   },
   aluVer(boton) {
-    estado.comp = null;
-    estado.aluEdit = null;
-    estado.aluDel = null;
-    estado.aluVer = boton.dataset.id;
+    estado.completar = null;
+    estado.alumnoEnEdicion = null;
+    estado.alumnoPorBorrar = null;
+    estado.alumnoAbierto = boton.dataset.id;
     dibujarAlumnos();
     $('#aluVer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   aluSort(boton) {
     const columna = boton.dataset.c;
-    estado.as = estado.as.col === columna ? { col: columna, dir: -estado.as.dir } : { col: columna, dir: 1 };
+    estado.ordenAlumnos =
+      estado.ordenAlumnos.col === columna ? { col: columna, dir: -estado.ordenAlumnos.dir } : { col: columna, dir: 1 };
     rellenarTablaAlumnos();
     $('#aluHead [data-c=' + columna + ']')?.focus();
   },
   aluInv() {
-    estado.as = { col: estado.as.col, dir: -estado.as.dir };
+    estado.ordenAlumnos = { col: estado.ordenAlumnos.col, dir: -estado.ordenAlumnos.dir };
     rellenarTablaAlumnos();
   },
   aluVerX() {
-    estado.aluVer = null;
+    estado.alumnoAbierto = null;
     dibujarAlumnos();
   },
   aluAbrir(boton) {
-    if (!estado.ag[boton.dataset.i]?.clases?.[boton.dataset.c]) {
+    if (!estado.agendas[boton.dataset.i]?.clases?.[boton.dataset.c]) {
       mostrarAviso('Esa clase ya no existe');
       dibujarAlumnos();
       return;
     }
-    abrirClase({ iid: boton.dataset.i, cid: boton.dataset.c, ds: boton.dataset.d });
+    abrirClase({ idInstructor: boton.dataset.i, idClase: boton.dataset.c, fechaTexto: boton.dataset.d });
   },
   aluNew() {
-    estado.comp = null;
-    estado.aluVer = null;
-    estado.aluEdit = 'new';
-    estado.aluDel = null;
+    estado.completar = null;
+    estado.alumnoAbierto = null;
+    estado.alumnoEnEdicion = 'new';
+    estado.alumnoPorBorrar = null;
     dibujarAlumnos();
   },
   aluEdit(boton) {
-    estado.comp = null;
-    estado.aluVer = null;
-    estado.aluEdit = boton.dataset.id;
-    estado.aluDel = null;
+    estado.completar = null;
+    estado.alumnoAbierto = null;
+    estado.alumnoEnEdicion = boton.dataset.id;
+    estado.alumnoPorBorrar = null;
     dibujarAlumnos();
     $('#aluForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   aluCancel() {
-    estado.aluEdit = null;
-    estado.aluDel = null;
+    estado.alumnoEnEdicion = null;
+    estado.alumnoPorBorrar = null;
     dibujarAlumnos();
   },
   aluSave() {
@@ -677,8 +687,8 @@ const acciones = {
       mostrarAviso('Escribí el nombre');
       return;
     }
-    const id = estado.aluEdit === 'new' ? crearId('a-') : estado.aluEdit;
-    const dup = Object.entries(estado.alu).find(
+    const id = estado.alumnoEnEdicion === 'new' ? crearId('a-') : estado.alumnoEnEdicion;
+    const dup = Object.entries(estado.alumnos).find(
       ([k, a]) => k !== id && normalizarTexto(nombreCompleto(a)) === normalizarTexto(nombre + ' ' + apellido)
     );
     if (dup) {
@@ -695,13 +705,13 @@ const acciones = {
     };
     guardarLote(b => escribirAlumno(b, id, datos), 'Alumno guardado')
       .then(() => {
-        estado.aluEdit = null;
+        estado.alumnoEnEdicion = null;
         dibujarAlumnos();
       })
       .catch(() => {});
   },
   aluDel() {
-    const id = estado.aluEdit,
+    const id = estado.alumnoEnEdicion,
       cantidad = clasesPorAlumno()[id] || 0;
     if (cantidad) {
       mostrarAviso(
@@ -711,8 +721,8 @@ const acciones = {
       );
       return;
     }
-    if (estado.aluDel !== id) {
-      estado.aluDel = id;
+    if (estado.alumnoPorBorrar !== id) {
+      estado.alumnoPorBorrar = id;
       dibujarAlumnos();
       return;
     }
@@ -721,8 +731,8 @@ const acciones = {
       b.delete(referencia('alumnosPub', id));
     }, 'Alumno eliminado')
       .then(() => {
-        estado.aluEdit = null;
-        estado.aluDel = null;
+        estado.alumnoEnEdicion = null;
+        estado.alumnoPorBorrar = null;
         dibujarAlumnos();
       })
       .catch(() => {});
@@ -731,15 +741,15 @@ const acciones = {
 
 /* ---------- dibujar y eventos ---------- */
 function pestanasPermitidas() {
-  if (estado.role === 'admin') return ['semana', 'disponibles', 'alumnos', 'ajustes'];
-  if (estado.role === 'inst') return ['semana', 'disponibles', 'alumnos', 'perfil'];
+  if (estado.rol === 'admin') return ['semana', 'disponibles', 'alumnos', 'ajustes'];
+  if (estado.rol === 'inst') return ['semana', 'disponibles', 'alumnos', 'perfil'];
   return idAlumnoActual() ? ['mis', 'semana', 'disponibles'] : ['semana', 'disponibles'];
 }
 /* pie con la versión; para Editor e instructores suma "Novedades" con un puntito hasta que las abren */
 const CLAVE_NOVEDADES_VISTAS = 'padelGen.novedadesVistas';
 /* dibuja el pie con la versión; Editor e instructores ven además 'Novedades' */
 function dibujarPie() {
-  const staff = estado.role === 'admin' || estado.role === 'inst',
+  const staff = estado.rol === 'admin' || estado.rol === 'inst',
     nuevo = staff && almacenLocal.get(CLAVE_NOVEDADES_VISTAS) !== APP_VERSION;
   $('#appv').innerHTML = `<span>Padel Gen · v${APP_VERSION}</span>${
     staff
@@ -768,7 +778,7 @@ function abrirNovedades() {
 /* dibuja la etiqueta del rol arriba a la derecha (botón ⇄ si el Editor también es instructor) */
 function dibujarRol() {
   let rol = $('#role');
-  const dual = estado.ready && (estado.role === 'admin' || estado.role === 'inst') && esEditorInstructor();
+  const dual = estado.datosListos && (estado.rol === 'admin' || estado.rol === 'inst') && esEditorInstructor();
   if ((rol.tagName === 'BUTTON') !== dual) {
     const nuevo = document.createElement(dual ? 'button' : 'span');
     nuevo.id = 'role';
@@ -777,17 +787,17 @@ function dibujarRol() {
     rol.replaceWith(nuevo);
     rol = nuevo;
   }
-  if (!estado.ready) rol.textContent = 'Cargando…';
-  else if (estado.role === 'admin') rol.innerHTML = dual ? 'Editor <i aria-hidden="true">⇄</i>' : 'Editor';
-  else if (estado.role === 'inst')
-    rol.innerHTML = `Instructor · <b>${escaparHtml(nombreDeInstructor(estado.myId))}</b>${
+  if (!estado.datosListos) rol.textContent = 'Cargando…';
+  else if (estado.rol === 'admin') rol.innerHTML = dual ? 'Editor <i aria-hidden="true">⇄</i>' : 'Editor';
+  else if (estado.rol === 'inst')
+    rol.innerHTML = `Instructor · <b>${escaparHtml(nombreDeInstructor(estado.miIdInstructor))}</b>${
       dual ? '<i aria-hidden="true">⇄</i>' : ''
     }`;
-  else if (idAlumnoActual() && estado.aluPub[idAlumnoActual()])
+  else if (idAlumnoActual() && estado.alumnosPublicos[idAlumnoActual()])
     rol.innerHTML = `Alumno · <b>${escaparHtml(nombreDeAlumno(idAlumnoActual()))}</b>`;
   else rol.textContent = 'Vista alumno';
   if (dual) {
-    const texto = estado.role === 'admin' ? 'Cambiar a vista de Instructor' : 'Cambiar a vista de Editor';
+    const texto = estado.rol === 'admin' ? 'Cambiar a vista de Instructor' : 'Cambiar a vista de Editor';
     rol.setAttribute('aria-label', texto);
     rol.title = texto;
   }
@@ -809,51 +819,51 @@ function cerrarTodosLosDialogos() {
 }
 /* el Editor que también es instructor cambia entre vista Editor y vista Instructor */
 function cambiarVista() {
-  if (!estado.ready || !esEditorInstructor()) return;
-  if (estado.dirty) {
+  if (!estado.datosListos || !esEditorInstructor()) return;
+  if (estado.cambiosSinGuardar) {
     mostrarAviso('Guardá o descartá los cambios de Ajustes antes de cambiar de vista');
     return;
   }
   cerrarTodosLosDialogos();
-  estado.editInst = null;
-  estado.pf = null;
-  estado.frE = null;
-  estado.frC = null;
-  estado.aluEdit = null;
-  estado.aluDel = null;
-  estado.aluVer = null;
-  estado.comp = null;
-  estado.delInst = null;
-  estado.confirmImp = null;
-  estado.role = estado.role === 'admin' ? 'inst' : 'admin';
-  for (const campo in estado.f) estado.f[campo] = '';
-  if (estado.role === 'inst') estado.f.inst = estado.myId;
-  estado.fOn.clear();
-  if (!pestanasPermitidas().includes(estado.tab)) {
-    estado.tab = 'semana';
+  estado.instructorEnEdicion = null;
+  estado.borradorInstructor = null;
+  estado.franjaEnEdicion = null;
+  estado.franjaCopiando = null;
+  estado.alumnoEnEdicion = null;
+  estado.alumnoPorBorrar = null;
+  estado.alumnoAbierto = null;
+  estado.completar = null;
+  estado.instructorPorBorrar = null;
+  estado.confirmarImportacion = null;
+  estado.rol = estado.rol === 'admin' ? 'inst' : 'admin';
+  for (const campo in estado.filtros) estado.filtros[campo] = '';
+  if (estado.rol === 'inst') estado.filtros.instructor = estado.miIdInstructor;
+  estado.filtrosVisibles.clear();
+  if (!pestanasPermitidas().includes(estado.pestana)) {
+    estado.pestana = 'semana';
     location.hash = 'semana';
   }
-  almacenLocal.set(CLAVE_MODO_LOCAL, estado.role);
+  almacenLocal.set(CLAVE_MODO_LOCAL, estado.rol);
   dibujar();
-  mostrarAviso(estado.role === 'inst' ? 'Ahora ves la app como Instructor' : 'Ahora ves la app como Editor');
+  mostrarAviso(estado.rol === 'inst' ? 'Ahora ves la app como Instructor' : 'Ahora ves la app como Editor');
   $('#role').focus();
 }
 /* si el instructor al que está vinculado el Editor ya no existe, vuelve a la vista de Editor */
 function revisarDobleRol() {
-  if (!estado.ready || !estado.isAdm || estado.role !== 'inst' || esEditorInstructor()) return;
-  estado.role = 'admin';
+  if (!estado.datosListos || !estado.correoEsEditor || estado.rol !== 'inst' || esEditorInstructor()) return;
+  estado.rol = 'admin';
   almacenLocal.set(CLAVE_MODO_LOCAL, 'admin');
-  estado.f.inst = '';
-  estado.fOn.clear();
-  if (!pestanasPermitidas().includes(estado.tab)) estado.tab = 'semana';
+  estado.filtros.instructor = '';
+  estado.filtrosVisibles.clear();
+  if (!pestanasPermitidas().includes(estado.pestana)) estado.pestana = 'semana';
   mostrarAviso('Tu correo ya no está vinculado a un instructor');
 }
 /* elige la pestaña que corresponde y dibuja la pantalla (Mis horarios, Semana, Disponibles, Alumnos, Perfil o
    Ajustes) */
 function dibujar() {
   const tabs = pestanasPermitidas();
-  if (!estado.tab || !tabs.includes(estado.tab))
-    estado.tab = tabs.includes(location.hash.slice(1))
+  if (!estado.pestana || !tabs.includes(estado.pestana))
+    estado.pestana = tabs.includes(location.hash.slice(1))
       ? location.hash.slice(1)
       : esStaff()
         ? 'semana'
@@ -862,35 +872,36 @@ function dibujar() {
           : 'disponibles';
   document.querySelectorAll('[data-tab]').forEach(a => {
     a.hidden = !tabs.includes(a.dataset.tab);
-    a.classList.toggle('on', a.dataset.tab === estado.tab);
+    a.classList.toggle('on', a.dataset.tab === estado.pestana);
   });
-  const nombreAcademia = estado.cfg.academia || 'Academia de pádel';
+  const nombreAcademia = estado.config.academia || 'Academia de pádel';
   $('#acad').textContent = nombreAcademia;
   document.title = 'Padel Gen · ' + nombreAcademia;
   dibujarRol();
   const botonIngresar = $('#login');
-  botonIngresar.hidden = estado.authed || estado.setup;
+  botonIngresar.hidden = estado.conSesion || estado.faltaConfigurar;
   botonIngresar.textContent = idAlumnoActual() ? 'Cambiar' : 'Ingresar';
-  $('#logout').hidden = !estado.authed;
+  $('#logout').hidden = !estado.conSesion;
   dibujarPie();
-  if (estado.tab === 'mis') dibujarMisHorarios();
-  else if (estado.tab === 'semana') dibujarSemana();
-  else if (estado.tab === 'disponibles') dibujarDisponibles();
-  else if (estado.tab === 'alumnos') dibujarAlumnos();
-  else if (estado.tab === 'perfil') dibujarPerfil();
+  if (estado.pestana === 'mis') dibujarMisHorarios();
+  else if (estado.pestana === 'semana') dibujarSemana();
+  else if (estado.pestana === 'disponibles') dibujarDisponibles();
+  else if (estado.pestana === 'alumnos') dibujarAlumnos();
+  else if (estado.pestana === 'perfil') dibujarPerfil();
   else dibujarAjustes();
 }
 /* cuando llegan datos nuevos de Firebase, actualiza la pantalla sin pisar lo que se está escribiendo */
 function refrescar() {
   refrescarBusqueda();
-  if (estado.tab === 'ajustes' && estado.dirty) return;
-  if (estado.tab === 'alumnos' && $('#aluBody')) {
+  if (estado.pestana === 'ajustes' && estado.cambiosSinGuardar) return;
+  if (estado.pestana === 'alumnos' && $('#aluBody')) {
     rellenarTablaAlumnos();
     const ficha = $('#aluVer');
     if (ficha) {
-      if (estado.aluVer && estado.alu[estado.aluVer]) ficha.outerHTML = dibujarFichaAlumno(estado.aluVer);
+      if (estado.alumnoAbierto && estado.alumnos[estado.alumnoAbierto])
+        ficha.outerHTML = dibujarFichaAlumno(estado.alumnoAbierto);
       else {
-        estado.aluVer = null;
+        estado.alumnoAbierto = null;
         ficha.remove();
       }
     }
@@ -944,7 +955,7 @@ document.addEventListener('click', e => {
   const botonAgregar = e.target.closest('[data-fadd]');
   if (botonAgregar) {
     const clave = botonAgregar.dataset.fadd;
-    estado.fOn.add(clave);
+    estado.filtrosVisibles.add(clave);
     dibujar();
     setTimeout(() => {
       const sel = document.querySelector(`select[data-f="${clave}"]`);
@@ -958,8 +969,8 @@ document.addEventListener('click', e => {
   const botonQuitar = e.target.closest('[data-fx]');
   if (botonQuitar) {
     const clave = botonQuitar.dataset.fx;
-    estado.fOn.delete(clave);
-    estado.f[clave] = '';
+    estado.filtrosVisibles.delete(clave);
+    estado.filtros[CAMPO_DE_FILTRO[clave]] = '';
     dibujar();
     return;
   }
@@ -977,7 +988,7 @@ document.addEventListener('click', e => {
   }
   const botonDia = e.target.closest('[data-day]');
   if (botonDia) {
-    estado.day = +botonDia.dataset.day;
+    estado.diaSeleccionado = +botonDia.dataset.day;
     dibujar();
     return;
   }
@@ -997,12 +1008,12 @@ document.addEventListener('click', e => {
   }
   const tarjeta = e.target.closest('button.chip');
   if (tarjeta) {
-    abrirClase({ iid: tarjeta.dataset.i, cid: tarjeta.dataset.c, ds: tarjeta.dataset.d });
+    abrirClase({ idInstructor: tarjeta.dataset.i, idClase: tarjeta.dataset.c, fechaTexto: tarjeta.dataset.d });
     return;
   }
   const mitad = e.target.closest('.half.can');
   if (mitad && !e.target.closest('.chip,.cx'))
-    abrirClase({ ds: mitad.closest('.dcol').dataset.ds, hora: mitad.dataset.h });
+    abrirClase({ fechaTexto: mitad.closest('.dcol').dataset.ds, hora: mitad.dataset.h });
 });
 document.addEventListener('click', e => {
   if (e.target.closest('button#role')) cambiarVista();
@@ -1038,7 +1049,7 @@ document.addEventListener('change', e => {
       try {
         const respaldo = JSON.parse(t);
         if (!respaldo || typeof respaldo !== 'object' || !(respaldo.config || respaldo.instructores)) throw 0;
-        estado.confirmImp = { name: archivo.name, data: respaldo };
+        estado.confirmarImportacion = { name: archivo.name, data: respaldo };
         dibujarAjustes();
       } catch (x) {
         mostrarAviso('El archivo no es un respaldo válido');
@@ -1052,39 +1063,39 @@ document.addEventListener('change', e => {
   }
   const selectorOrden = e.target.closest('[data-as]');
   if (selectorOrden) {
-    estado.as = { col: selectorOrden.value, dir: 1 };
+    estado.ordenAlumnos = { col: selectorOrden.value, dir: 1 };
     rellenarTablaAlumnos();
     return;
   }
   const filtroAlumnos = e.target.closest('[data-af]');
   if (filtroAlumnos) {
-    estado.af[filtroAlumnos.dataset.af] = filtroAlumnos.value;
+    estado.filtrosAlumnos[filtroAlumnos.dataset.af] = filtroAlumnos.value;
     rellenarTablaAlumnos();
     return;
   }
   const filtroGrilla = e.target.closest('[data-f]');
   if (filtroGrilla) {
-    estado.f[filtroGrilla.dataset.f] = filtroGrilla.value;
+    estado.filtros[CAMPO_DE_FILTRO[filtroGrilla.dataset.f]] = filtroGrilla.value;
     dibujar();
     return;
   }
-  if (e.target.closest('.set')) estado.dirty = true;
+  if (e.target.closest('.set')) estado.cambiosSinGuardar = true;
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'aq') {
-    estado.aq = e.target.value;
+    estado.busquedaAlumnos = e.target.value;
     rellenarTablaAlumnos();
     return;
   }
-  if (e.target.closest('.set')) estado.dirty = true;
+  if (e.target.closest('.set')) estado.cambiosSinGuardar = true;
 });
 addEventListener('hashchange', () => {
-  estado.tab = location.hash.slice(1);
-  estado.dirty = false;
+  estado.pestana = location.hash.slice(1);
+  estado.cambiosSinGuardar = false;
   dibujar();
 });
 matchMedia('(max-width:760px)').addEventListener('change', () => {
-  if (estado.tab === 'semana') dibujar();
+  if (estado.pestana === 'semana') dibujar();
 });
 $('#login').addEventListener('click', () => abrirBienvenida('rol'));
 $('#logout').addEventListener('click', () => salir());
@@ -1096,48 +1107,49 @@ const suscribirDatos = () =>
 function alTenerDatos() {
   revisarDobleRol();
   dibujar();
-  if (!estado.authed && !estado.me && !bienvenidaAbierta()) abrirBienvenida('rol');
+  if (!estado.conSesion && !estado.alumnoActual && !bienvenidaAbierta()) abrirBienvenida('rol');
 }
 /* arranque de la app: sin config.js muestra la guía; si no, conecta con Firebase, detecta el rol (Editor, instructor o
    alumno) al iniciar sesión y empieza a escuchar los datos */
 function iniciar() {
   if (!hayConfig()) {
-    estado.setup = true;
-    estado.ready = true;
+    estado.faltaConfigurar = true;
+    estado.datosListos = true;
     dibujar();
     return;
   }
   conectar();
   alCambiarSesion(async u => {
-    estado.email = u?.email ? String(u.email).toLowerCase() : null;
-    estado.authed = !!u;
-    estado.role = 'alumno';
-    estado.myId = null;
-    estado.note = '';
+    estado.correo = u?.email ? String(u.email).toLowerCase() : null;
+    estado.conSesion = !!u;
+    estado.rol = 'alumno';
+    estado.miIdInstructor = null;
+    estado.aviso = '';
     estado.staff = {};
-    estado.isAdm = false;
-    if (estado.email) {
-      if (esAdmin(estado.email)) {
-        estado.role = 'admin';
-        estado.isAdm = true;
+    estado.correoEsEditor = false;
+    if (estado.correo) {
+      if (esAdmin(estado.correo)) {
+        estado.rol = 'admin';
+        estado.correoEsEditor = true;
       }
       try {
-        const vinculo = await leerStaff(estado.email);
+        const vinculo = await leerStaff(estado.correo);
         if (vinculo.exists()) {
-          estado.myId = String(vinculo.data().instId || '') || null;
-          if (estado.myId && (!estado.isAdm || almacenLocal.get(CLAVE_MODO_LOCAL) === 'inst')) estado.role = 'inst';
+          estado.miIdInstructor = String(vinculo.data().instId || '') || null;
+          if (estado.miIdInstructor && (!estado.correoEsEditor || almacenLocal.get(CLAVE_MODO_LOCAL) === 'inst'))
+            estado.rol = 'inst';
         }
       } catch (e) {}
-      if (estado.role === 'alumno')
-        estado.note =
-          `Tu cuenta (${estado.email}) no está asociada a ningún instructor. Pedile al administrador que ` +
+      if (estado.rol === 'alumno')
+        estado.aviso =
+          `Tu cuenta (${estado.correo}) no está asociada a ningún instructor. Pedile al administrador que ` +
           `te ` +
           `agregue con este correo.`;
       if (bienvenidaAbierta()) cerrarBienvenida();
     }
-    estado.f.inst = estado.role === 'inst' && estado.myId ? estado.myId : '';
-    estado.fOn.clear();
-    estado.tab = location.hash ? location.hash.slice(1) : null;
+    estado.filtros.instructor = estado.rol === 'inst' && estado.miIdInstructor ? estado.miIdInstructor : '';
+    estado.filtrosVisibles.clear();
+    estado.pestana = location.hash ? location.hash.slice(1) : null;
     suscribirDatos();
     dibujar();
   });
