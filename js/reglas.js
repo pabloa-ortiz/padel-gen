@@ -23,7 +23,8 @@ export const OBJETIVOS = { comp: 'Competitivo', recr: 'Recreativo' };
 export const GENEROS = { dama: 'Dama', caballero: 'Caballero' };
 
 /* ===== Alumnos: objetivo, cupo e id ===== */
-export const objetivoDeAlumno = idAlumno => estado.alu[idAlumno]?.obj || estado.aluPub[idAlumno]?.obj || '';
+export const objetivoDeAlumno = idAlumno =>
+  estado.alumnos[idAlumno]?.obj || estado.alumnosPublicos[idAlumno]?.obj || '';
 /* objetivo de un grupo: el común a todos los que tienen uno cargado; 'mix' si hay de los dos; '' si nadie tiene */
 export const objetivoDeGrupo = ids => {
   const objetivos = new Set((ids || []).map(objetivoDeAlumno).filter(Boolean));
@@ -35,7 +36,7 @@ export const cupoDeClase = clase => Math.min(4, Math.max(1, parseInt(clase?.cupo
 export const esIdDeAlumno = id => String(id).startsWith('a-');
 
 /* ===== Sedes, canchas y categorías ===== */
-export const listaSedes = () => (Array.isArray(estado.cfg.sedes) ? estado.cfg.sedes : []);
+export const listaSedes = () => (Array.isArray(estado.config.sedes) ? estado.config.sedes : []);
 export const NOMBRES_CATEGORIA = ['1ra', '2da', '3ra', '4ta', '5ta', '6ta', '7ma', '8va', 'Inicial'];
 export const COLORES_CATEGORIA = {
   9: '#d4d4d4',
@@ -53,7 +54,7 @@ export const listaCategorias = () =>
   [9, 8, 7, 6, 5, 4, 3, 2, 1].map(v => ({
     id: String(v),
     nombre: NOMBRES_CATEGORIA[v - 1],
-    color: colorValido((estado.cfg.catColors || {})[v] || COLORES_CATEGORIA[v])
+    color: colorValido((estado.config.catColors || {})[v] || COLORES_CATEGORIA[v])
   }));
 /* busca una sede por su id */
 export const sedePorId = id => listaSedes().find(s => s.id === id);
@@ -69,7 +70,7 @@ export const canchasDeSede = idSede => {
 export const canchasOcupadas = (fechaTexto, hora, idSede, idClaseOmitida) => {
   const minutosInicio = horaAMinutos(hora),
     ocurrencias = clasesDelDia(fechaTexto).filter(
-      o => o.cid !== idClaseOmitida && !o.canc && o.c.sede === idSede && seSuperponen(o.hora, hora)
+      o => o.idClase !== idClaseOmitida && !o.cancelada && o.clase.sede === idSede && seSuperponen(o.hora, hora)
     );
   const pts = [minutosInicio].concat(
     ocurrencias.map(o => horaAMinutos(o.hora)).filter(t => t > minutosInicio && t < minutosInicio + DURACION_MIN)
@@ -90,7 +91,7 @@ export const valorDeAlumno = alumno =>
   categoriaPorId(alumno?.cat) ? Math.min(9, +alumno.cat + (alumno.genero === 'dama' ? 1 : 0)) : 0;
 /* valor de nivel de un alumno por id (en la vista de alumnos usa el ya ajustado de alumnosPub) */
 export const valorPorId = idAlumno =>
-  estado.pub ? +estado.aluPub[idAlumno]?.nv || 0 : valorDeAlumno(estado.alu[idAlumno]);
+  estado.vistaPublica ? +estado.alumnosPublicos[idAlumno]?.nv || 0 : valorDeAlumno(estado.alumnos[idAlumno]);
 /* nivel del turno: promedio redondeado (común) de los que van; si todas son damas (solo vista interna) se muestra en
    escala damas */
 export function nivelDelGrupo(ids) {
@@ -98,17 +99,17 @@ export function nivelDelGrupo(ids) {
   if (!idsConNivel.length) return null;
   const avg = idsConNivel.reduce((t, x) => t + valorPorId(x), 0) / idsConNivel.length,
     cv = Math.min(9, Math.max(1, Math.round(avg)));
-  const dam = !estado.pub && idsConNivel.every(x => estado.alu[x]?.genero === 'dama');
-  const davg = dam ? idsConNivel.reduce((t, x) => t + +estado.alu[x].cat, 0) / idsConNivel.length : 0;
+  const dam = !estado.vistaPublica && idsConNivel.every(x => estado.alumnos[x]?.genero === 'dama');
+  const davg = dam ? idsConNivel.reduce((t, x) => t + +estado.alumnos[x].cat, 0) / idsConNivel.length : 0;
   return { cv, avg, dam, davg, dv: dam ? Math.min(9, Math.max(1, Math.round(davg))) : 0 };
 }
 /* niveles dispares (solo staff): {min,max,dif,xs} si los que van difieren en DISPERSION_MINIMA o más categorías (valor
    ajustado), si no null */
 export function dispersionDelGrupo(ids) {
-  if (estado.pub || !esStaff()) return null;
-  const idsConNivel = (ids || []).filter(x => valorDeAlumno(estado.alu[x]));
+  if (estado.vistaPublica || !esStaff()) return null;
+  const idsConNivel = (ids || []).filter(x => valorDeAlumno(estado.alumnos[x]));
   if (idsConNivel.length < 2) return null;
-  const valores = idsConNivel.map(x => valorDeAlumno(estado.alu[x])),
+  const valores = idsConNivel.map(x => valorDeAlumno(estado.alumnos[x])),
     min = Math.min(...valores),
     max = Math.max(...valores);
   return max - min >= DISPERSION_MINIMA ? { min, max, dif: max - min, xs: idsConNivel } : null;
@@ -118,7 +119,7 @@ export const textoDispersion = dispersion =>
   `Niveles dispares: de ${NOMBRES_CATEGORIA[dispersion.max - 1]} a ${NOMBRES_CATEGORIA[dispersion.min - 1]} cab`;
 /* aviso de niveles dispares de un turno de una fecha (null si está cancelado o vacío) */
 export const dispersionDeClase = ocurrencia =>
-  ocurrencia.canc || !ocurrencia.cnt ? null : dispersionDelGrupo(ocurrencia.al);
+  ocurrencia.cancelada || !ocurrencia.cantidad ? null : dispersionDelGrupo(ocurrencia.alumnosQueVan);
 /* número del nivel del turno: en escala damas si todas son damas, si no en escala caballeros */
 export const numeroDeNivel = nivel => (nivel ? (nivel.dam ? nivel.dv : nivel.cv) : 0);
 /* texto del nivel, por ejemplo "7ma cab" o "6ta dam" */
@@ -131,7 +132,7 @@ export const nivelComoCategoria = nivel =>
 /* ===== Horarios (cada 30 min) y duración del turno ===== */
 export const horasEnPunto = () => {
   const horas = [];
-  for (let hora = +estado.cfg.horaInicio || 7; hora < (+estado.cfg.horaFin || 23); hora++)
+  for (let hora = +estado.config.horaInicio || 7; hora < (+estado.config.horaFin || 23); hora++)
     horas.push(conDosDigitos(hora) + ':00');
   return horas;
 };
@@ -151,8 +152,8 @@ export const seSuperponen = (horaA, horaB) => Math.abs(horaAMinutos(horaA) - hor
 export const horariosPosibles = () => {
   const horarios = [];
   for (
-    let minutos = (+estado.cfg.horaInicio || 7) * 60;
-    minutos + DURACION_MIN <= (+estado.cfg.horaFin || 23) * 60;
+    let minutos = (+estado.config.horaInicio || 7) * 60;
+    minutos + DURACION_MIN <= (+estado.config.horaFin || 23) * 60;
     minutos += 30
   )
     horarios.push(minutosAHora(minutos));
@@ -165,16 +166,17 @@ export const textoHoraFranja = horas => {
 };
 
 /* ===== Permisos y franjas ===== */
-export const esStaff = () => estado.role === 'admin' || estado.role === 'inst';
+export const esStaff = () => estado.rol === 'admin' || estado.rol === 'inst';
 /* ¿es Editor y además tiene ficha de instructor? (puede cambiar de vista con ⇄) */
-export const esEditorInstructor = () => estado.isAdm && !!estado.myId && !!estado.ag[estado.myId];
+export const esEditorInstructor = () =>
+  estado.correoEsEditor && !!estado.miIdInstructor && !!estado.agendas[estado.miIdInstructor];
 /* ¿puede editar los turnos de ese instructor? El Editor todos; un instructor solo los suyos */
-export const puedeEditar = id => estado.role === 'admin' || (!!id && id === estado.myId);
+export const puedeEditar = id => estado.rol === 'admin' || (!!id && id === estado.miIdInstructor);
 /* ¿puede crear turnos? El Editor si hay instructores; un instructor si tiene franjas */
 export const puedeCrear = () =>
-  estado.role === 'admin'
-    ? Object.keys(estado.ag).length > 0
-    : !!estado.myId && (estado.ag[estado.myId]?.franjas || []).length > 0;
+  estado.rol === 'admin'
+    ? Object.keys(estado.agendas).length > 0
+    : !!estado.miIdInstructor && (estado.agendas[estado.miIdInstructor]?.franjas || []).length > 0;
 /* franjas: una franja con sede concreta habilita solo esa sede; sin sede, cualquiera */
 /* franjaCubre: el turno entero (m a m+1 h, en minutos) entra en la franja; con tramo=true alcanza con que la toque
    (rayado de la grilla) */
@@ -186,15 +188,15 @@ export const franjaCubre = (franja, dia, minutos, idSede, tramo) =>
   (!idSede || !franja.sede || franja.sede === idSede);
 /* ¿el instructor puede tener un turno ese día, hora y sede? (tiene que entrar en una franja suya) */
 export const permitidoEnFranja = (idInstructor, fechaTexto, hora, idSede) =>
-  (estado.ag[idInstructor]?.franjas || []).some(z =>
+  (estado.agendas[idInstructor]?.franjas || []).some(z =>
     franjaCubre(z, diaDeSemana(parsearFecha(fechaTexto)), horaAMinutos(hora), idSede)
   );
 /* hora cubierta por alguna franja (según filtro de instructor y sede) */
 export function horaCubierta(fechaTexto, hora, len = true) {
-  const ids = estado.f.inst ? [estado.f.inst] : Object.keys(estado.ag);
+  const ids = estado.filtros.instructor ? [estado.filtros.instructor] : Object.keys(estado.agendas);
   return ids.some(id =>
-    (estado.ag[id]?.franjas || []).some(z =>
-      franjaCubre(z, diaDeSemana(parsearFecha(fechaTexto)), horaAMinutos(hora), estado.f.sede || '', len)
+    (estado.agendas[id]?.franjas || []).some(z =>
+      franjaCubre(z, diaDeSemana(parsearFecha(fechaTexto)), horaAMinutos(hora), estado.filtros.sede || '', len)
     )
   );
 }
@@ -205,7 +207,7 @@ export function horaCubierta(fechaTexto, hora, len = true) {
    'd17' = hasta las 17:00 del día anterior (por defecto) · 'h24' = hasta 24 h antes · '0' = hasta que empieza la clase
    */
 export const reglaCancelacion = () => {
-  const regla = String(estado.cfg.cancel ?? 'd17');
+  const regla = String(estado.config.cancel ?? 'd17');
   return /^(d\d{1,2}|h\d{1,3}|0)$/.test(regla) ? regla : 'd17';
 };
 /* texto del plazo de cancelación: 'Hasta las 17:00 del día anterior', etc. */
@@ -220,7 +222,7 @@ export const POLITICA_POR_DEFECTO =
   'de ' +
   'la clase: se abona el 50%.\n• Sin aviso previo o una vez iniciado el horario de clase: se abona el 100%.';
 /* texto de la política de cancelaciones: el del Editor o, si no hay, el estándar */
-export const textoPolitica = () => String(estado.cfg.politica || '').trim() || POLITICA_POR_DEFECTO;
+export const textoPolitica = () => String(estado.config.politica || '').trim() || POLITICA_POR_DEFECTO;
 /* momento límite para avisar (usa fecha, hora y minutos de la clase) */
 export const limiteCancelacion = (fechaTexto, hora) => {
   const regla = reglaCancelacion(),
@@ -242,7 +244,7 @@ export const aunSePuedeAvisar = (fechaTexto, hora) => Date.now() < limiteCancela
 export function clasesDelDia(fechaTexto) {
   const dia = diaDeSemana(parsearFecha(fechaTexto)),
     out = [];
-  for (const [idInstructor, agenda] of Object.entries(estado.ag)) {
+  for (const [idInstructor, agenda] of Object.entries(estado.agendas)) {
     for (const [idClase, clase] of Object.entries(agenda.clases || {})) {
       const legacy = clase.tipo === 'esp';
       const hit = legacy
@@ -252,45 +254,45 @@ export function clasesDelDia(fechaTexto) {
           (!clase.hasta || fechaTexto <= clase.hasta);
       if (!hit) continue;
       const excepcion = (agenda.exc || {})[idClase + '|' + fechaTexto] || {};
-      let fij, aus, extra, cnt;
+      let fijos, ausentes, esporadicos, cantidad;
       if (agenda._pub) {
-        aus = excepcion.aus || [];
-        fij = legacy ? [] : (clase.ids || []).filter(x => !aus.includes(x));
-        extra = (legacy ? clase.ids || [] : []).concat(excepcion.extra || []);
-        cnt = +(excepcion.n ?? clase.n ?? 0);
+        ausentes = excepcion.aus || [];
+        fijos = legacy ? [] : (clase.ids || []).filter(x => !ausentes.includes(x));
+        esporadicos = (legacy ? clase.ids || [] : []).concat(excepcion.extra || []);
+        cantidad = +(excepcion.n ?? clase.n ?? 0);
       } else {
-        aus = excepcion.ausentes || [];
-        fij = legacy ? [] : (clase.alumnos || []).filter(x => !aus.includes(x));
-        extra = (legacy ? clase.alumnos || [] : []).concat(excepcion.extra || []);
-        cnt = fij.length + extra.length;
+        ausentes = excepcion.ausentes || [];
+        fijos = legacy ? [] : (clase.alumnos || []).filter(x => !ausentes.includes(x));
+        esporadicos = (legacy ? clase.alumnos || [] : []).concat(excepcion.extra || []);
+        cantidad = fijos.length + esporadicos.length;
       }
-      const nEsp = Math.min(cnt, extra.length),
-        reps = agenda._pub ? excepcion.rep || [] : Object.keys(excepcion.reemp || {});
+      const cantidadEsp = Math.min(cantidad, esporadicos.length),
+        reemplazos = agenda._pub ? excepcion.rep || [] : Object.keys(excepcion.reemp || {});
       out.push({
-        iid: idInstructor,
-        cid: idClase,
-        c: clase,
-        ds: fechaTexto,
+        idInstructor,
+        idClase,
+        clase,
+        fechaTexto,
         hora: clase.hora,
-        canc: !!(excepcion.cancelada || clase.cancelada),
-        al: fij.concat(extra),
-        fij,
-        aus,
-        extra,
-        reps,
-        cnt,
-        nFij: cnt - nEsp,
-        nEsp,
-        ex: excepcion,
-        obj: objetivoDeGrupo(fij.concat(extra)),
-        niv: nivelDelGrupo(fij.concat(extra)),
-        gd: agenda._pub
+        cancelada: !!(excepcion.cancelada || clase.cancelada),
+        alumnosQueVan: fijos.concat(esporadicos),
+        fijos,
+        ausentes,
+        esporadicos,
+        reemplazos,
+        cantidad,
+        cantidadFijos: cantidad - cantidadEsp,
+        cantidadEsporadicos: cantidadEsp,
+        excepcion,
+        objetivo: objetivoDeGrupo(fijos.concat(esporadicos)),
+        nivel: nivelDelGrupo(fijos.concat(esporadicos)),
+        generos: agenda._pub
           ? excepcion.gd || clase.gd || { d: false, c: false }
           : {
-              d: fij.concat(extra).some(x => estado.alu[x]?.genero === 'dama'),
-              c: fij.concat(extra).some(x => estado.alu[x]?.genero === 'caballero')
+              d: fijos.concat(esporadicos).some(x => estado.alumnos[x]?.genero === 'dama'),
+              c: fijos.concat(esporadicos).some(x => estado.alumnos[x]?.genero === 'caballero')
             },
-        fijTot: legacy ? 0 : agenda._pub ? +clase.n || 0 : (clase.alumnos || []).length
+        totalFijos: legacy ? 0 : agenda._pub ? +clase.n || 0 : (clase.alumnos || []).length
       });
     }
   }
@@ -298,12 +300,12 @@ export function clasesDelDia(fechaTexto) {
 }
 /* ¿la ocurrencia pasa los filtros activos de la pantalla (sede, instructor, categoría, "juega en", objetivo)? */
 export const pasaFiltros = ocurrencia => {
-  const filtros = estado.f;
+  const filtros = estado.filtros;
   return (
-    (!filtros.sede || ocurrencia.c.sede === filtros.sede) &&
-    (!filtros.inst || ocurrencia.iid === filtros.inst) &&
-    (!filtros.cat || (!!ocurrencia.niv && numeroDeNivel(ocurrencia.niv) === +filtros.cat)) &&
-    (!filtros.rama || (filtros.rama === 'd' ? !!ocurrencia.gd?.d : !!ocurrencia.gd?.c)) &&
-    (!filtros.estilo || ocurrencia.obj === filtros.estilo || ocurrencia.obj === 'mix')
+    (!filtros.sede || ocurrencia.clase.sede === filtros.sede) &&
+    (!filtros.instructor || ocurrencia.idInstructor === filtros.instructor) &&
+    (!filtros.categoria || (!!ocurrencia.nivel && numeroDeNivel(ocurrencia.nivel) === +filtros.categoria)) &&
+    (!filtros.juegaEn || (filtros.juegaEn === 'd' ? !!ocurrencia.generos?.d : !!ocurrencia.generos?.c)) &&
+    (!filtros.objetivo || ocurrencia.objetivo === filtros.objetivo || ocurrencia.objetivo === 'mix')
   );
 };

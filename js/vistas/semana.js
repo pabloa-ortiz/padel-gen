@@ -60,40 +60,40 @@ import { textoDelDia } from './disponibles.js?v=1.3.0';
 
 /* puntitos del cupo de un turno: fijos, esporádicos y lugares libres (+N si hay de más) */
 function puntosDeCupoHtml(ocurrencia) {
-  const cantidad = ocurrencia.cnt,
-    cupo = cupoDeClase(ocurrencia.c);
+  const cantidad = ocurrencia.cantidad,
+    cupo = cupoDeClase(ocurrencia.clase);
   return (
     Array.from(
       { length: cupo },
-      (_, i) => `<i class="${i < ocurrencia.nFij ? 'on' : i < cantidad ? 'es' : ''}"></i>`
+      (_, i) => `<i class="${i < ocurrencia.cantidadFijos ? 'on' : i < cantidad ? 'es' : ''}"></i>`
     ).join('') + (cantidad > cupo ? `<span class="more">+${cantidad - cupo}</span>` : '')
   );
 }
 /* HTML de la tarjeta de un turno en la grilla: hora, instructor, nivel, cupo y botón de cancelar */
 function tarjetaDeClaseHtml(ocurrencia, numeroCarrusel) {
-  const categoria = nivelComoCategoria(ocurrencia.niv),
-    editable = puedeEditar(ocurrencia.iid);
-  const where = sedePorId(ocurrencia.c.sede)?.nombre || 'Sin sede';
-  const reemplazos = ocurrencia.ex?.reemp || {};
+  const categoria = nivelComoCategoria(ocurrencia.nivel),
+    editable = puedeEditar(ocurrencia.idInstructor);
+  const where = sedePorId(ocurrencia.clase.sede)?.nombre || 'Sin sede';
+  const reemplazos = ocurrencia.excepcion?.reemp || {};
   const attrs = editable
-    ? ` data-i="${escaparHtml(ocurrencia.iid)}" data-c="${escaparHtml(ocurrencia.cid)}" data-d="${ocurrencia.ds}" ` +
-    `type="button"`
+    ? ` data-i="${escaparHtml(ocurrencia.idInstructor)}" data-c="${escaparHtml(ocurrencia.idClase)}" ` +
+      `data-d="${ocurrencia.fechaTexto}" type="button"`
     : '';
   const tag = editable ? 'button' : 'div';
-  const vac = !ocurrencia.canc && ocurrencia.cnt === 0 && esStaff();
+  const vac = !ocurrencia.cancelada && ocurrencia.cantidad === 0 && esStaff();
   const dispersion = dispersionDeClase(ocurrencia);
   /* toque rápido: cancelar un turno vacío solo esa fecha (hoy o más adelante) */
-  const cancelableRapido = vac && editable && ocurrencia.ds >= HOY;
+  const cancelableRapido = vac && editable && ocurrencia.fechaTexto >= HOY;
   /* cartelito (title) con todos los datos, solo sobre el texto; nombres de alumnos solo para el staff */
   const detalle = [
-    `${DIAS_CORTOS[(new Date(ocurrencia.ds + 'T12:00').getDay() + 6) % 7]} ${ocurrencia.hora} · ${where}`,
-    nombreDeInstructor(ocurrencia.iid),
-    [categoria?.nombre, OBJETIVOS[ocurrencia.obj]].filter(Boolean).join(' · '),
-    ocurrencia.canc ? 'Cancelada' : vac ? 'Sin alumnos' : '',
+    `${DIAS_CORTOS[(new Date(ocurrencia.fechaTexto + 'T12:00').getDay() + 6) % 7]} ${ocurrencia.hora} · ${where}`,
+    nombreDeInstructor(ocurrencia.idInstructor),
+    [categoria?.nombre, OBJETIVOS[ocurrencia.objetivo]].filter(Boolean).join(' · '),
+    ocurrencia.cancelada ? 'Cancelada' : vac ? 'Sin alumnos' : '',
     dispersion ? '⚠ ' + textoDispersion(dispersion) : '',
-    esStaff() && ocurrencia.al.length
+    esStaff() && ocurrencia.alumnosQueVan.length
       ? 'Alumnos: ' +
-        ocurrencia.al
+        ocurrencia.alumnosQueVan
           .map(x =>
             reemplazos[x] ? `${nombreDeAlumno(x)} (reemplaza a ${nombreDeAlumno(reemplazos[x])})` : nombreDeAlumno(x)
           )
@@ -105,9 +105,10 @@ function tarjetaDeClaseHtml(ocurrencia, numeroCarrusel) {
     .join('&#10;');
   return (
     (cancelableRapido ? `<div class="chw">` : '') +
-    `<${tag} class="chip${ocurrencia.canc ? ' canc' : ''}${vac ? ' vac' : ''}"${attrs}><span class="cw"
-    title="${detalle}">${horaAMinutos(ocurrencia.hora) % 60 ? `<span class="ct">${escaparHtml(ocurrencia.hora)}</span>`
-    : ''}<span
+    `<${tag} class="chip${ocurrencia.cancelada ? ' canc' : ''}${vac ? ' vac' : ''}"${attrs}><span class="cw"
+    title="${detalle}">${
+      horaAMinutos(ocurrencia.hora) % 60 ? `<span class="ct">${escaparHtml(ocurrencia.hora)}</span>` : ''
+    }<span
     class="mq"><span class="mi">${escaparHtml(where)}</span></span></span><span class="cn"
     title="${detalle}">${
       dispersion
@@ -117,28 +118,32 @@ function tarjetaDeClaseHtml(ocurrencia, numeroCarrusel) {
     style="--c:${colorValido(categoria.color)}"></span>`
           : ''
     }<span class="mq"><span class="mi"><span
-    class="nm">${escaparHtml(nombreDeInstructor(ocurrencia.iid))}</span>${
+    class="nm">${escaparHtml(nombreDeInstructor(ocurrencia.idInstructor))}</span>${
       categoria
         ? `<span
     class="nvl"> · ${escaparHtml(categoria.nombre)}</span>`
         : ''
     }</span></span></span><span class="dots"
-    aria-label="${ocurrencia.nFij} fijos y ${ocurrencia.nEsp} esporádicos de ${cupoDeClase(ocurrencia.c)} ` +
+    aria-label="${ocurrencia.cantidadFijos} fijos y ${ocurrencia.cantidadEsporadicos} esporádicos de ` +
+    `${cupoDeClase(ocurrencia.clase)} ` +
     `lugares">${puntosDeCupoHtml(ocurrencia)}${
-      ocurrencia.canc
+      ocurrencia.cancelada
         ? '<em>Cancelada</em>'
         : vac
           ? '<em class="v">Sin alumnos</em>'
-          : OBJETIVOS[ocurrencia.obj]
+          : OBJETIVOS[ocurrencia.objetivo]
             ? `<span
-    class="tg">${OBJETIVOS[ocurrencia.obj]}</span>`
+    class="tg">${OBJETIVOS[ocurrencia.objetivo]}</span>`
             : ''
     }${numeroCarrusel ? `<span class="cc">${numeroCarrusel}</span>` : ''}</span></${tag}>` +
     (cancelableRapido
-      ? `<button type="button" class="cx" data-cx data-i="${escaparHtml(ocurrencia.iid)}"
-      data-c="${escaparHtml(ocurrencia.cid)}"
-      data-d="${ocurrencia.ds}" data-h="${escaparHtml(ocurrencia.hora)}" aria-haspopup="dialog" aria-expanded="false"
-      aria-label="Cancelar la clase del ${escaparHtml(fechaLarga(ocurrencia.ds))} a las ${escaparHtml(ocurrencia.hora)}"
+      ? `<button type="button" class="cx" data-cx data-i="${escaparHtml(ocurrencia.idInstructor)}"
+      data-c="${escaparHtml(ocurrencia.idClase)}"
+      data-d="${ocurrencia.fechaTexto}" data-h="${escaparHtml(ocurrencia.hora)}"
+      aria-haspopup="dialog" aria-expanded="false"
+      aria-label="Cancelar la clase del ${escaparHtml(
+        fechaLarga(ocurrencia.fechaTexto)
+      )} a las ${escaparHtml(ocurrencia.hora)}"
       title="Cancelar solo esta fecha">✕</button></div>`
       : '')
   );
@@ -148,18 +153,24 @@ export const cerrarCancelacionRapida = () => {
   const cartel = $('#cxp');
   if (cartel.hidden) return;
   cartel.hidden = true;
-  estado.cx = null;
+  estado.cancelacionRapida = null;
   document.querySelectorAll('.cx[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded', 'false'));
 };
 /* abre el cartelito para cancelar la clase de esa fecha, junto al botón que se tocó */
 export function abrirCancelacionRapida(boton) {
   cerrarCancelacionRapida();
-  const datos = { iid: boton.dataset.i, cid: boton.dataset.c, ds: boton.dataset.d, h: boton.dataset.h };
-  if (!puedeEditar(datos.iid) || !estado.ag[datos.iid]?.clases?.[datos.cid]) return;
-  estado.cx = datos;
+  const datos = {
+    idInstructor: boton.dataset.i,
+    idClase: boton.dataset.c,
+    fechaTexto: boton.dataset.d,
+    h: boton.dataset.h
+  };
+  if (!puedeEditar(datos.idInstructor) || !estado.agendas[datos.idInstructor]?.clases?.[datos.idClase]) return;
+  estado.cancelacionRapida = datos;
   const cartel = $('#cxp');
-  cartel.innerHTML = `<p><b>¿Cancelar la clase del ${escaparHtml(fechaLarga(datos.ds))} a las ` +
-  `${escaparHtml(datos.h)}?</b></p><p
+  cartel.innerHTML =
+    `<p><b>¿Cancelar la clase del ${escaparHtml(fechaLarga(datos.fechaTexto))} a las ` +
+    `${escaparHtml(datos.h)}?</b></p><p
   class="sub">Solo esa fecha. El turno fijo sigue igual.</p><div class="acts"><button type="button" class="ghost"
   data-cxno>No</button><button type="button" class="dang" data-cxok>Cancelar clase</button></div>`;
   cartel.hidden = false;
@@ -176,31 +187,31 @@ export function abrirCancelacionRapida(boton) {
 }
 /* cancela la clase de esa fecha (solo ese día) y ofrece 'Deshacer' en el cartel */
 export function confirmarCancelacionRapida() {
-  const datos = estado.cx;
+  const datos = estado.cancelacionRapida;
   cerrarCancelacionRapida();
-  if (!datos || !puedeEditar(datos.iid) || !estado.ag[datos.iid]) return;
-  const clave = datos.cid + '|' + datos.ds,
-    agenda = copiaProfunda(estado.ag[datos.iid]);
+  if (!datos || !puedeEditar(datos.idInstructor) || !estado.agendas[datos.idInstructor]) return;
+  const clave = datos.idClase + '|' + datos.fechaTexto,
+    agenda = copiaProfunda(estado.agendas[datos.idInstructor]);
   agenda.exc = agenda.exc || {};
   const prev = agenda.exc[clave] ? copiaProfunda(agenda.exc[clave]) : null;
   agenda.exc[clave] = { ausentes: [], extra: [], ...(prev || {}), cancelada: true };
-  guardarAgenda(datos.iid, agenda)
+  guardarAgenda(datos.idInstructor, agenda)
     .then(() =>
-      mostrarAviso(`Clase del ${fechaLarga(datos.ds)} cancelada`, 'Deshacer', () => {
-        const copia = copiaProfunda(estado.ag[datos.iid]);
+      mostrarAviso(`Clase del ${fechaLarga(datos.fechaTexto)} cancelada`, 'Deshacer', () => {
+        const copia = copiaProfunda(estado.agendas[datos.idInstructor]);
         copia.exc = copia.exc || {};
         if (prev) copia.exc[clave] = prev;
         else delete copia.exc[clave];
-        guardarAgenda(datos.iid, copia, 'Clase reactivada').catch(() => {});
+        guardarAgenda(datos.idInstructor, copia, 'Clase reactivada').catch(() => {});
       })
     )
     .catch(() => {});
 }
 /* dibuja la pantalla Semana: clases de hoy, estadísticas y grilla con filtros */
 export function dibujarSemana() {
-  const days = [0, 1, 2, 3, 4, 5, 6].map(i => sumarDias(estado.week, i));
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => sumarDias(estado.lunesSemana, i));
   const narrow = matchMedia('(max-width:760px)').matches;
-  const show = narrow ? [estado.day] : [0, 1, 2, 3, 4, 5, 6];
+  const show = narrow ? [estado.diaSeleccionado] : [0, 1, 2, 3, 4, 5, 6];
   const porCasillero = {};
   let nCl = 0,
     nAl = 0,
@@ -211,12 +222,12 @@ export function dibujarSemana() {
     for (const ocurrencia of clasesDelDia(fechaTexto)) {
       if (!pasaFiltros(ocurrencia)) continue;
       (porCasillero[fechaTexto + ocurrencia.hora] = porCasillero[fechaTexto + ocurrencia.hora] || []).push(ocurrencia);
-      if (ocurrencia.canc) continue;
-      nFree += Math.max(0, cupoDeClase(ocurrencia.c) - ocurrencia.cnt);
-      if (ocurrencia.cnt > 0) {
+      if (ocurrencia.cancelada) continue;
+      nFree += Math.max(0, cupoDeClase(ocurrencia.clase) - ocurrencia.cantidad);
+      if (ocurrencia.cantidad > 0) {
         nCl++;
-        nAl += ocurrencia.cnt;
-        nCap += cupoDeClase(ocurrencia.c);
+        nAl += ocurrencia.cantidad;
+        nCap += cupoDeClase(ocurrencia.clase);
       }
     }
   }
@@ -253,10 +264,10 @@ export function dibujarSemana() {
   const alturaHora = 76,
     srt = (ocurrenciaA, ocurrenciaB) =>
       horaAMinutos(ocurrenciaA.hora) - horaAMinutos(ocurrenciaB.hora) ||
-      String(sedePorId(ocurrenciaA.c.sede)?.nombre || '').localeCompare(
-        String(sedePorId(ocurrenciaB.c.sede)?.nombre || '')
+      String(sedePorId(ocurrenciaA.clase.sede)?.nombre || '').localeCompare(
+        String(sedePorId(ocurrenciaB.clase.sede)?.nombre || '')
       ) ||
-      nombreDeInstructor(ocurrenciaA.iid).localeCompare(nombreDeInstructor(ocurrenciaB.iid));
+      nombreDeInstructor(ocurrenciaA.idInstructor).localeCompare(nombreDeInstructor(ocurrenciaB.idInstructor));
   grilla += `<div class="tcol">${rows
     .map(hr => `<div class="th">${hr}<span class="th2">${minutosAHora(horaAMinutos(hr) + 30)}</span></div>`)
     .join('')}</div>`;
@@ -264,7 +275,7 @@ export function dibujarSemana() {
     const fechaTexto = formatearFecha(days[i]);
     const canH = hora =>
       puedeCrearTurno &&
-      (estado.role === 'admin' || permitidoEnFranja(estado.myId, fechaTexto, hora, estado.f.sede || ''));
+      (estado.rol === 'admin' || permitidoEnFranja(estado.miIdInstructor, fechaTexto, hora, estado.filtros.sede || ''));
     let fondo = '';
     for (const fila of rows) {
       const mediaHora = minutosAHora(horaAMinutos(fila) + 30),
@@ -309,11 +320,14 @@ export function dibujarSemana() {
         continue;
       }
       /* instructor: primero sus clases; después el orden de siempre */
-      if (estado.role === 'inst') grupo.sort((a, b) => (b.iid === estado.myId) - (a.iid === estado.myId) || srt(a, b));
+      if (estado.rol === 'inst')
+        grupo.sort(
+          (a, b) => (b.idInstructor === estado.miIdInstructor) - (a.idInstructor === estado.miIdInstructor) || srt(a, b)
+        );
       const key = fechaTexto + '|' + posicion,
         cantidad = grupo.length,
-        mem = estado.car[key];
-      let indice = mem ? grupo.findIndex(o => o.iid + '|' + o.cid === mem.id) : 0;
+        mem = estado.carruseles[key];
+      let indice = mem ? grupo.findIndex(o => o.idInstructor + '|' + o.idClase === mem.id) : 0;
       if (indice < 0) indice = Math.min(mem.i, cantidad - 1);
       const horaTexto = posicion % 60 ? minutosAHora(posicion) : String(posicion / 60);
       tarjetas +=
@@ -322,7 +336,7 @@ export function dibujarSemana() {
         grupo
           .map(
             (o, x) =>
-              `<div class="cs" data-id="${escaparHtml(o.iid + '|' + o.cid)}"${
+              `<div class="cs" data-id="${escaparHtml(o.idInstructor + '|' + o.idClase)}"${
                 x === indice ? '' : ' hidden'
               }>${tarjetaDeClaseHtml(o, `${x + 1}/${cantidad}`)}</div>`
           )
@@ -337,7 +351,7 @@ export function dibujarSemana() {
   const now = new Date(),
     nowM = now.getHours() * 60 + now.getMinutes();
   const clasesDeHoy = clasesDelDia(HOY)
-    .filter(o => pasaFiltros(o) && !o.canc && o.cnt > 0 && horaAMinutos(o.hora) + DURACION_MIN > nowM)
+    .filter(o => pasaFiltros(o) && !o.cancelada && o.cantidad > 0 && horaAMinutos(o.hora) + DURACION_MIN > nowM)
     .sort((a, b) => a.hora.localeCompare(b.hora))
     .slice(0, 4);
   let cuentaRegresiva = '';
@@ -351,19 +365,21 @@ export function dibujarSemana() {
           : `La próxima empieza en ${Math.floor(diff / 60)} h ${diff % 60} min`;
   }
   const nextCard = `<section class="card next span2 row2"><div class="ch"><h2>${
-    estado.myId && estado.f.inst === estado.myId ? 'Tus próximas clases de hoy' : 'Próximas clases de hoy'
+    estado.miIdInstructor && estado.filtros.instructor === estado.miIdInstructor
+      ? 'Tus próximas clases de hoy'
+      : 'Próximas clases de hoy'
   }</h2><span
   class="sub">${DIAS_LARGOS[diaDeSemana(now)]} ${fechaCorta(now)}</span></div>${
     clasesDeHoy.length
       ? `<p class="sub">${cuentaRegresiva}</p>` +
         clasesDeHoy
           .map((o, i) => {
-            const categoria = nivelComoCategoria(o.niv),
+            const categoria = nivelComoCategoria(o.nivel),
               dispersion = dispersionDeClase(o);
             return `<div class="nx"><span class="nt${i ? '' : ' first'}">${o.hora}</span><div
             class="ni"><b>${escaparHtml(
-              nombreDeSedeDeClase(o.c) || 'Clase'
-            )}</b><span>${escaparHtml(nombreDeInstructor(o.iid))}${
+              nombreDeSedeDeClase(o.clase) || 'Clase'
+            )}</b><span>${escaparHtml(nombreDeInstructor(o.idInstructor))}${
               dispersion
                 ? ` · <span class="dw" role="img"
             aria-label="${escaparHtml(textoDispersion(dispersion))}"
@@ -371,7 +387,7 @@ export function dibujarSemana() {
                 : ''
             }${
               categoria ? (dispersion ? '&nbsp;' : ' · ') + escaparHtml(categoria.nombre) : ''
-            }${OBJETIVOS[o.obj] ? ' · ' + OBJETIVOS[o.obj] : ''}</span></div><span
+            }${OBJETIVOS[o.objetivo] ? ' · ' + OBJETIVOS[o.objetivo] : ''}</span></div><span
             class="dots">${puntosDeCupoHtml(o)}</span></div>`;
           })
           .join('')
@@ -381,20 +397,27 @@ export function dibujarSemana() {
     `<section class="card stat st-sem"><span class="k${lime ? ' lime' : ''}">${valor}</span><span
     class="sub">${etiqueta}</span></section>`;
   let empty = '';
-  if (estado.ready && estado.role === 'inst' && estado.myId && !(estado.ag[estado.myId]?.franjas || []).length)
+  if (
+    estado.datosListos &&
+    estado.rol === 'inst' &&
+    estado.miIdInstructor &&
+    !(estado.agendas[estado.miIdInstructor]?.franjas || []).length
+  )
     empty =
       `<p class="note">Todavía no tenés horarios asignados, así que no podés cargar turnos. Pedile al ` +
       `administrador que cargue tus franjas.</p>`;
-  else if (estado.ready && !Object.keys(estado.ag).length)
+  else if (estado.datosListos && !Object.keys(estado.agendas).length)
     empty = `<p class="note">Todavía no hay instructores cargados.${
-      estado.role === 'admin' ? ' Agregalos en <a href="#ajustes">Ajustes</a>.' : ''
+      estado.rol === 'admin' ? ' Agregalos en <a href="#ajustes">Ajustes</a>.' : ''
     }</p>`;
   $('#main').innerHTML =
     avisosHtml() +
     empty +
     encabezadoPaginaHtml(
       'Semana',
-      `${textoSemana()} · ${estado.f.sede ? escaparHtml(sedePorId(estado.f.sede)?.nombre || '') : 'todas las sedes'}`
+      `${textoSemana()} · ${
+        estado.filtros.sede ? escaparHtml(sedePorId(estado.filtros.sede)?.nombre || '') : 'todas las sedes'
+      }`
     ) +
     `<div class="fl">${filtrosHtml()}</div>
   <div class="bento">${nextCard}${stat(nCl, nCl === 1 ? 'clase esta semana' : 'clases esta semana')}${stat(
@@ -417,7 +440,7 @@ export function dibujarSemana() {
     narrow
       ? `<div class="days">${days
           .map(
-            (d, i) => `<button class="dchip${i === estado.day ? ' on' : ''}"
+            (d, i) => `<button class="dchip${i === estado.diaSeleccionado ? ' on' : ''}"
   data-day="${i}">${DIAS_CORTOS[i]} ${d.getDate()}</button>`
           )
           .join('')}</div>`

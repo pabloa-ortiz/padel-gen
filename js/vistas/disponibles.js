@@ -57,13 +57,13 @@ export function lugaresDisponibles(fechaTexto) {
   const nowM = fechaTexto === HOY ? new Date().getHours() * 60 + new Date().getMinutes() : -1,
     mine = {};
   for (const ocurrencia of ocurrencias) {
-    if (ocurrencia.canc || !pasaFiltros(ocurrencia)) continue;
-    const cupo = cupoDeClase(ocurrencia.c),
-      espN = Math.max(0, ocurrencia.extra.length - ocurrencia.reps.length);
-    const libres = Math.max(0, cupo - ocurrencia.fijTot - espN),
+    if (ocurrencia.cancelada || !pasaFiltros(ocurrencia)) continue;
+    const cupo = cupoDeClase(ocurrencia.clase),
+      espN = Math.max(0, ocurrencia.esporadicos.length - ocurrencia.reemplazos.length);
+    const libres = Math.max(0, cupo - ocurrencia.totalFijos - espN),
       porUnicaVez = Math.max(
         0,
-        Math.min(cupo - ocurrencia.cnt - libres, ocurrencia.aus.length - ocurrencia.reps.length)
+        Math.min(cupo - ocurrencia.cantidad - libres, ocurrencia.ausentes.length - ocurrencia.reemplazos.length)
       );
     if (libres > 0 || porUnicaVez > 0)
       items.push({
@@ -71,18 +71,18 @@ export function lugaresDisponibles(fechaTexto) {
         kind: 'cupo',
         fr: libres,
         ot: porUnicaVez,
-        iid: ocurrencia.iid,
-        sede: ocurrencia.c.sede,
-        niv: ocurrencia.niv,
-        est: ocurrencia.obj
+        iid: ocurrencia.idInstructor,
+        sede: ocurrencia.clase.sede,
+        niv: ocurrencia.nivel,
+        est: ocurrencia.objetivo
       });
   }
-  if (!estado.f.cat && !estado.f.estilo && !estado.f.rama)
-    for (const [idInstructor, agenda] of Object.entries(estado.ag)) {
-      if (estado.f.inst && idInstructor !== estado.f.inst) continue;
+  if (!estado.filtros.categoria && !estado.filtros.objetivo && !estado.filtros.juegaEn)
+    for (const [idInstructor, agenda] of Object.entries(estado.agendas)) {
+      if (estado.filtros.instructor && idInstructor !== estado.filtros.instructor) continue;
       for (const franja of agenda.franjas || []) {
         if (+franja.dia !== dia) continue;
-        if (estado.f.sede && franja.sede && franja.sede !== estado.f.sede) continue;
+        if (estado.filtros.sede && franja.sede && franja.sede !== estado.filtros.sede) continue;
         /* cada 30 min desde el inicio de la franja; se ofrece una hora libre si no pisa un turno ni otra hora ya
            ofrecida del instructor */
         const ofrecidas = (mine[idInstructor] = mine[idInstructor] || []);
@@ -94,7 +94,7 @@ export function lugaresDisponibles(fechaTexto) {
           const horaLibre = minutosAHora(minutos);
           if (
             ofrecidas.some(x => seSuperponen(x, horaLibre)) ||
-            ocurrencias.some(o => o.iid === idInstructor && !o.canc && seSuperponen(o.hora, horaLibre))
+            ocurrencias.some(o => o.idInstructor === idInstructor && !o.cancelada && seSuperponen(o.hora, horaLibre))
           )
             continue;
           if (
@@ -135,7 +135,7 @@ function textoDeLugar(lugar) {
 }
 /* dibuja la pantalla Disponibles: por día, los lugares libres según los filtros */
 export function dibujarDisponibles() {
-  const days = [0, 1, 2, 3, 4, 5, 6].map(i => sumarDias(estado.week, i));
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => sumarDias(estado.lunesSemana, i));
   let cards = '',
     total = 0;
   for (const fecha of days) {
@@ -180,7 +180,9 @@ export function dibujarDisponibles() {
     encabezadoPaginaHtml(
       'Lugares libres',
       `<b style="color:var(--lime)">${pluralizar(total, 'opción', 'opciones')}</b> · ${textoSemana()}${
-        estado.f.cat || estado.f.estilo ? '' : ' · clases armadas y horas libres de los instructores'
+        estado.filtros.categoria || estado.filtros.objetivo
+          ? ''
+          : ' · clases armadas y horas libres de los instructores'
       }`,
       botonesDeSemanaHtml() + '<button class="ghost" data-a="copiar">Copiar lista para WhatsApp</button>'
     ) +
@@ -192,7 +194,7 @@ export function textoDelDia(fechaTexto) {
   const its = lugaresDisponibles(fechaTexto);
   if (!its.length) return '';
   const fecha = parsearFecha(fechaTexto),
-    noI = !!estado.f.inst,
+    noI = !!estado.filtros.instructor,
     lineas = [`🎾 *Lugares libres · ${DIAS_LARGOS[diaDeSemana(fecha)]} ${fecha.getDate()}/${fecha.getMonth() + 1}*`];
   const gruposPorSede = listaSedes().map(x => ({ id: x.id, n: x.nombre, its: [] }));
   const cual = { id: '', n: 'Cualquier sede', its: [] };
@@ -203,7 +205,7 @@ export function textoDelDia(fechaTexto) {
     ).its.push(lugar);
   }
   let grupos = [...gruposPorSede, cual].filter(g => g.its.length);
-  const titulos = grupos.length > 1 && !estado.f.sede;
+  const titulos = grupos.length > 1 && !estado.filtros.sede;
   if (!titulos && grupos.length > 1) grupos = [{ n: '', its: grupos.flatMap(g => g.its) }];
   const textoLugares = cantidad => `${cantidad} ${cantidad === 1 ? 'lugar' : 'lugares'}`;
   for (const grupo of grupos) {
@@ -250,7 +252,13 @@ export function abrirCopiarDia(btn) {
   botonQueAbrioCopia = btn;
   $('#cpdT').textContent =
     `Lugares libres · ${DIAS_LARGOS[diaDeSemana(fecha)]} ${fecha.getDate()}/${fecha.getMonth() + 1}`;
-  $('#cpdF').hidden = !(estado.f.sede || estado.f.inst || estado.f.cat || estado.f.estilo || estado.f.rama);
+  $('#cpdF').hidden = !(
+    estado.filtros.sede ||
+    estado.filtros.instructor ||
+    estado.filtros.categoria ||
+    estado.filtros.objetivo ||
+    estado.filtros.juegaEn
+  );
   $('#cpdT2').textContent = texto;
   $('#cpd').dataset.t = texto;
   const dialogo = $('#cpd');
@@ -292,9 +300,9 @@ $('#cpd').addEventListener('click', e => {
 $('#cpd').addEventListener('close', () => botonQueAbrioCopia?.focus?.());
 /* copia al portapapeles la lista de lugares libres de la semana (desde hoy) para WhatsApp */
 export function copiarDisponibles() {
-  const lines = [`Horarios disponibles · ${estado.cfg.academia || ''}`.trim()];
+  const lines = [`Horarios disponibles · ${estado.config.academia || ''}`.trim()];
   for (let i = 0; i < 7; i++) {
-    const fecha = sumarDias(estado.week, i),
+    const fecha = sumarDias(estado.lunesSemana, i),
       fechaTexto = formatearFecha(fecha);
     if (fechaTexto < HOY) continue;
     const its = lugaresDisponibles(fechaTexto);
@@ -303,10 +311,9 @@ export function copiarDisponibles() {
     for (const lugar of its) {
       const textos = textoDeLugar(lugar);
       lines.push(
-        `• ${lugar.h} – ${textos.title}${textos.cat ? ' – ' + textos.cat.nombre : ''}${textos.est ? ' – ' + textos.est
-        : ''}${
-          textos.place ? ' – ' + textos.place : ''
-        } (${textos.who})`
+        `• ${lugar.h} – ${textos.title}${textos.cat ? ' – ' + textos.cat.nombre : ''}${
+          textos.est ? ' – ' + textos.est : ''
+        }${textos.place ? ' – ' + textos.place : ''} (${textos.who})`
       );
     }
   }

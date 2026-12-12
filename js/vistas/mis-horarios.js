@@ -45,7 +45,7 @@ import {
 /* ---------- Mis horarios (alumno) ---------- */
 export function dibujarMisHorarios() {
   const id = idAlumnoActual();
-  if (!id || !estado.aluPub[id]) {
+  if (!id || !estado.alumnosPublicos[id]) {
     $('#main').innerHTML =
       avisosHtml() +
       encabezadoPaginaHtml('Mis horarios') +
@@ -54,7 +54,7 @@ export function dibujarMisHorarios() {
     return;
   }
   const fixed = [];
-  for (const [idInstructor, agenda] of Object.entries(estado.ag))
+  for (const [idInstructor, agenda] of Object.entries(estado.agendas))
     for (const [idClase, clase] of Object.entries(agenda.clases || {})) {
       if (clase.tipo !== 'esp' && (clase.ids || []).includes(id) && (!clase.hasta || clase.hasta >= HOY))
         fixed.push({ iid: idInstructor, c: clase });
@@ -66,7 +66,7 @@ export function dibujarMisHorarios() {
   for (let i = 0; i < 28 && !proxima; i++) {
     const fechaTexto = formatearFecha(sumarDias(now, i));
     for (const ocurrencia of clasesDelDia(fechaTexto)
-      .filter(o => o.al.includes(id) && !o.canc)
+      .filter(o => o.alumnosQueVan.includes(id) && !o.cancelada)
       .sort((a, b) => a.hora.localeCompare(b.hora))) {
       const minutos = horaAMinutos(ocurrencia.hora);
       if (i === 0 && minutos + DURACION_MIN <= nowM) continue;
@@ -77,7 +77,7 @@ export function dibujarMisHorarios() {
   let hero;
   if (proxima) {
     const { o: ocurrencia, ds: fechaTexto, i, m: minutos } = proxima,
-      categoria = nivelComoCategoria(ocurrencia.niv),
+      categoria = nivelComoCategoria(ocurrencia.nivel),
       diff = minutos - nowM;
     const cuentaRegresiva =
       i === 0
@@ -95,25 +95,27 @@ export function dibujarMisHorarios() {
         : i === 1
           ? 'Mañana'
           : `${DIAS_LARGOS[diaDeSemana(parsearFecha(fechaTexto))]} ${parsearFecha(fechaTexto).getDate()}`;
-    const tel = String(estado.ag[ocurrencia.iid]?.telefono || '').replace(/\D/g, '');
+    const tel = String(estado.agendas[ocurrencia.idInstructor]?.telefono || '').replace(/\D/g, '');
     const msg =
-      `Hola ${nombreDeInstructor(ocurrencia.iid)}, soy ${nombreDeAlumno(id)}. Aviso que no voy a poder ir a la ` +
+      `Hola ${nombreDeInstructor(ocurrencia.idInstructor)}, ` +
+      `soy ${nombreDeAlumno(id)}. Aviso que no voy a poder ir a la ` +
       `clase ` +
       `del ${fechaLarga(fechaTexto)} a las ${ocurrencia.hora}.`;
     hero = `<section class="card hero span2"><div class="top-r"><span>Tu próxima clase</span><span
     class="cd">${cuentaRegresiva}</span></div>
     <div class="big"><span>${ocurrencia.hora}</span><span>${diaTexto}</span></div>
-    <p>${escaparHtml(nombreDeSedeDeClase(ocurrencia.c)
-    || 'Clase')} · con ${escaparHtml(nombreDeInstructor(ocurrencia.iid))}<br>${[
+    <p>${escaparHtml(
+      nombreDeSedeDeClase(ocurrencia.clase) || 'Clase'
+    )} · con ${escaparHtml(nombreDeInstructor(ocurrencia.idInstructor))}<br>${[
       categoria ? escaparHtml(categoria.nombre) : '',
-      OBJETIVOS[ocurrencia.obj] || '',
-      ocurrencia.fij.includes(id) ? 'turno fijo' : ocurrencia.reps.includes(id) ? 'reemplazo' : 'esporádico'
+      OBJETIVOS[ocurrencia.objetivo] || '',
+      ocurrencia.fijos.includes(id) ? 'turno fijo' : ocurrencia.reemplazos.includes(id) ? 'reemplazo' : 'esporádico'
     ]
       .filter(Boolean)
       .join(' · ')}</p>
     ${
       !aunSePuedeAvisar(fechaTexto, ocurrencia.hora)
-        ? botonFaltaBloqueadoHtml('wa-d', fechaTexto, ocurrencia.hora, ocurrencia.iid)
+        ? botonFaltaBloqueadoHtml('wa-d', fechaTexto, ocurrencia.hora, ocurrencia.idInstructor)
         : tel.length >= 8
           ? `<a class="wa-d" href="https://wa.me/${tel}?text=${escaparHtml(encodeURIComponent(msg))}"
     target="_blank" rel="noopener">Avisar que falto</a>`
@@ -147,19 +149,19 @@ export function dibujarMisHorarios() {
   let body = '',
     cantidad = 0;
   for (let i = 0; i < 7; i++) {
-    const fecha = sumarDias(estado.week, i),
+    const fecha = sumarDias(estado.lunesSemana, i),
       fechaTexto = formatearFecha(fecha);
     if (fechaTexto < HOY) continue;
     const its = clasesDelDia(fechaTexto)
-      .filter(o => o.al.includes(id) || o.aus.includes(id))
+      .filter(o => o.alumnosQueVan.includes(id) || o.ausentes.includes(id))
       .sort((a, b) => a.hora.localeCompare(b.hora));
     for (const ocurrencia of its) {
       cantidad++;
-      const categoria = nivelComoCategoria(ocurrencia.niv),
-        aus = ocurrencia.aus.includes(id),
-        rec = ocurrencia.extra.includes(id),
-        esReemplazo = ocurrencia.reps.includes(id);
-      const situacion = ocurrencia.canc
+      const categoria = nivelComoCategoria(ocurrencia.nivel),
+        aus = ocurrencia.ausentes.includes(id),
+        rec = ocurrencia.esporadicos.includes(id),
+        esReemplazo = ocurrencia.reemplazos.includes(id);
+      const situacion = ocurrencia.cancelada
         ? '<span class="st no">Cancelada</span>'
         : aus
           ? '<span class="st au">Avisaste que faltás</span>'
@@ -169,20 +171,21 @@ export function dibujarMisHorarios() {
               ? '<span class="st rc">Esporádico</span>'
               : '<span class="st ok">Confirmada</span>';
       const msg =
-        `Hola ${nombreDeInstructor(ocurrencia.iid)}, soy ${nombreDeAlumno(id)}. Aviso que no voy a poder ir a la ` +
+        `Hola ${nombreDeInstructor(ocurrencia.idInstructor)}, ` +
+      `soy ${nombreDeAlumno(id)}. Aviso que no voy a poder ir a la ` +
         `clase ` +
         `del ${fechaLarga(fechaTexto)} a las ${ocurrencia.hora}.`;
       body += `<li class="it"><span class="hh">${ocurrencia.hora}<br><span
       class="sub">${DIAS_CORTOS[i]} ${fecha.getDate()}</span></span><div
-      class="ii"><b>${escaparHtml(nombreDeSedeDeClase(ocurrencia.c) || 'Clase')}${situacion}</b><span
-      class="sub">con ${escaparHtml(nombreDeInstructor(ocurrencia.iid))}${
+      class="ii"><b>${escaparHtml(nombreDeSedeDeClase(ocurrencia.clase) || 'Clase')}${situacion}</b><span
+      class="sub">con ${escaparHtml(nombreDeInstructor(ocurrencia.idInstructor))}${
         categoria ? ' · ' + escaparHtml(categoria.nombre) : ''
-      }${OBJETIVOS[ocurrencia.obj] ? ' · ' + OBJETIVOS[ocurrencia.obj] : ''}</span></div>${
-        ocurrencia.canc || aus || minutosHastaClase(fechaTexto, ocurrencia.hora) <= 0
+      }${OBJETIVOS[ocurrencia.objetivo] ? ' · ' + OBJETIVOS[ocurrencia.objetivo] : ''}</span></div>${
+        ocurrencia.cancelada || aus || minutosHastaClase(fechaTexto, ocurrencia.hora) <= 0
           ? ''
           : aunSePuedeAvisar(fechaTexto, ocurrencia.hora)
-            ? enlaceWhatsAppInstructor(ocurrencia.iid, msg, 'Avisar que falto')
-            : botonFaltaBloqueadoHtml('wa', fechaTexto, ocurrencia.hora, ocurrencia.iid)
+            ? enlaceWhatsAppInstructor(ocurrencia.idInstructor, msg, 'Avisar que falto')
+            : botonFaltaBloqueadoHtml('wa', fechaTexto, ocurrencia.hora, ocurrencia.idInstructor)
       }</li>`;
     }
   }

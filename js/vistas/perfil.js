@@ -8,7 +8,7 @@ import { avisosHtml, encabezadoPaginaHtml, fichasDeFranjas } from '../comunes.js
 
 /* ---------- Mi perfil (instructor, solo lectura) ---------- */
 export function dibujarPerfil() {
-  const agenda = estado.ag[estado.myId];
+  const agenda = estado.agendas[estado.miIdInstructor];
   if (!agenda) {
     $('#main').innerHTML =
       avisosHtml() +
@@ -23,7 +23,7 @@ export function dibujarPerfil() {
     `<div class="set"><section class="card"><h2>${escaparHtml(agenda.nombre || 'Instructor')}</h2>
   <dl class="kv"><dt>WhatsApp</dt><dd>${escaparHtml(
     agenda.telefono || 'Sin cargar'
-  )}</dd><dt>Cuenta</dt><dd>${escaparHtml(estado.email)}</dd><dt>Clases ` +
+  )}</dd><dt>Cuenta</dt><dd>${escaparHtml(estado.correo)}</dd><dt>Clases ` +
     `cargadas</dt><dd>${Object.keys(agenda.clases || {}).length}</dd></dl>
   <h3>Horas disponibles para clases nuevas</h3>
   ${

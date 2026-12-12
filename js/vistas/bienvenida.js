@@ -59,7 +59,7 @@ function rellenarBusqueda() {
   const resultados = $('#wr');
   if (!resultados) return;
   const busqueda = normalizarTexto($('#wq')?.value);
-  if (!estado.ready) {
+  if (!estado.datosListos) {
     resultados.innerHTML = '<p class="muted">Cargando nombres…</p>';
     return;
   }
@@ -68,7 +68,7 @@ function rellenarBusqueda() {
     return;
   }
   const words = busqueda.split(' ');
-  const hits = Object.entries(estado.aluPub)
+  const hits = Object.entries(estado.alumnosPublicos)
     .filter(([, a]) => {
       const nombre = normalizarTexto(nombreCompleto(a));
       return words.every(w => nombre.includes(w));
@@ -98,17 +98,17 @@ export function iniciarBienvenida({ dibujar }) {
       cerrarBienvenida();
       iniciarSesion();
     } else if (eleccion === 'nuevo') {
-      estado.me = 'nuevo';
+      estado.alumnoActual = 'nuevo';
       almacenLocal.set(CLAVE_ALUMNO_LOCAL, 'nuevo');
       cerrarBienvenida();
-      estado.tab = 'disponibles';
+      estado.pestana = 'disponibles';
       location.hash = 'disponibles';
       dibujar();
     } else if (eleccion === 'pick') {
-      estado.me = boton.dataset.id;
-      almacenLocal.set(CLAVE_ALUMNO_LOCAL, estado.me);
+      estado.alumnoActual = boton.dataset.id;
+      almacenLocal.set(CLAVE_ALUMNO_LOCAL, estado.alumnoActual);
       cerrarBienvenida();
-      estado.tab = 'mis';
+      estado.pestana = 'mis';
       location.hash = 'mis';
       dibujar();
     }

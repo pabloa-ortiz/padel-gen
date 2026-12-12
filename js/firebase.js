@@ -77,31 +77,31 @@ export function suscribir(pantalla) {
   unsubs.forEach(u => u());
   unsubs = [];
   const recibidos = new Set();
-  estado.ready = false;
+  estado.datosListos = false;
   const staff = esStaff(),
-    necesarios = estado.isAdm ? 5 : 4;
+    necesarios = estado.correoEsEditor ? 5 : 4;
   const llegoDato = clave => {
     recibidos.add(clave);
-    if (recibidos.size >= necesarios && !estado.ready) {
-      estado.ready = true;
+    if (recibidos.size >= necesarios && !estado.datosListos) {
+      estado.datosListos = true;
       clearTimeout(timerCarga);
-      if (estado.note.startsWith('No se pudieron')) estado.note = '';
+      if (estado.aviso.startsWith('No se pudieron')) estado.aviso = '';
       listo();
     }
   };
   const fallo = error => {
-    estado.note =
+    estado.aviso =
       error?.code === 'permission-denied'
         ? 'No hay permiso para leer estos datos. Revisá las reglas de Firestore (LEEME.md).'
         : 'Se perdió la conexión con la agenda. Recargá la página.';
-    estado.ready = true;
+    estado.datosListos = true;
     dibujar();
   };
   clearTimeout(timerCarga);
   timerCarga = setTimeout(() => {
-    if (!estado.ready) {
-      estado.note = 'No se pudieron cargar los datos todavía. Revisá la conexión.';
-      estado.ready = true;
+    if (!estado.datosListos) {
+      estado.aviso = 'No se pudieron cargar los datos todavía. Revisá la conexión.';
+      estado.datosListos = true;
       dibujar();
     }
   }, 10000);
@@ -109,7 +109,7 @@ export function suscribir(pantalla) {
     onSnapshot(
       doc(baseDatos, 'config', 'main'),
       s => {
-        estado.cfg = { ...CONFIG_POR_DEFECTO, ...(s.exists() ? s.data() : {}) };
+        estado.config = { ...CONFIG_POR_DEFECTO, ...(s.exists() ? s.data() : {}) };
         llegoDato('c');
         refrescar();
       },
@@ -124,7 +124,7 @@ export function suscribir(pantalla) {
         q.forEach(d => {
           porId[d.id] = d.data();
         });
-        estado.inst = porId;
+        estado.instructores = porId;
         llegoDato('i');
         armarAgendas();
       },
@@ -139,8 +139,8 @@ export function suscribir(pantalla) {
         q.forEach(d => {
           porId[d.id] = d.data();
         });
-        estado.agd = porId;
-        estado.pub = !staff;
+        estado.agendasCrudas = porId;
+        estado.vistaPublica = !staff;
         llegoDato('a');
         armarAgendas();
       },
@@ -156,8 +156,8 @@ export function suscribir(pantalla) {
           q.forEach(d => {
             porId[d.id] = d.data();
           });
-          estado.alu = porId;
-          estado.aluPub = {};
+          estado.alumnos = porId;
+          estado.alumnosPublicos = {};
           llegoDato('u');
           refrescar();
         },
@@ -173,15 +173,15 @@ export function suscribir(pantalla) {
           q.forEach(d => {
             porId[d.id] = d.data();
           });
-          estado.aluPub = porId;
-          estado.alu = {};
+          estado.alumnosPublicos = porId;
+          estado.alumnos = {};
           llegoDato('u');
           refrescar();
         },
         fallo
       )
     );
-  if (estado.isAdm)
+  if (estado.correoEsEditor)
     unsubs.push(
       onSnapshot(
         collection(baseDatos, 'staff'),
@@ -191,7 +191,7 @@ export function suscribir(pantalla) {
             porId[d.id] = d.data().instId;
           });
           estado.staff = porId;
-          estado.myId = porId[estado.email] || null;
+          estado.miIdInstructor = porId[estado.correo] || null;
           llegoDato('s');
           revisarDobleRol();
           dibujarRol();
@@ -214,7 +214,7 @@ export function copiaPublica(agenda) {
   const clasesPublicas = {},
     excepcionesPublicas = {},
     generosDe = ids => {
-      const generos = (ids || []).map(x => estado.alu[x]?.genero);
+      const generos = (ids || []).map(x => estado.alumnos[x]?.genero);
       return { d: generos.includes('dama'), c: generos.includes('caballero') };
     };
   for (const [idClase, clase] of Object.entries(agenda.clases || {})) {
@@ -257,7 +257,7 @@ export function escribirAlumno(lote, id, datos) {
     cat: datos.cat || '',
     genero: datos.genero || '',
     obj: datos.obj || '',
-    telefono: String(datos.telefono ?? estado.alu[id]?.telefono ?? '').trim()
+    telefono: String(datos.telefono ?? estado.alumnos[id]?.telefono ?? '').trim()
   });
   lote.set(doc(baseDatos, 'alumnosPub', id), {
     nombre: datos.nombre,

@@ -62,7 +62,7 @@ const COLUMNAS_ALUMNOS = [
 ];
 /* compara dos alumnos según la columna y el sentido elegidos en estado.as (cnt = clases por alumno) */
 function ordenarAlumnos(entradaA, entradaB, cnt) {
-  const { col, dir } = estado.as,
+  const { col, dir } = estado.ordenAlumnos,
     alumnoA = entradaA[1],
     alumnoB = entradaB[1];
   const key = campo =>
@@ -99,15 +99,15 @@ function ordenarAlumnos(entradaA, entradaB, cnt) {
 /* los títulos de la tabla de alumnos; los que se pueden ordenar son botones con aria-sort */
 const encabezadoTablaAlumnos = () =>
   COLUMNAS_ALUMNOS.map(([columna, titulo]) => {
-    const ordenada = estado.as.col === columna,
-      asc = columna === 'cla' ? estado.as.dir === -1 : estado.as.dir === 1;
+    const ordenada = estado.ordenAlumnos.col === columna,
+      asc = columna === 'cla' ? estado.ordenAlumnos.dir === -1 : estado.ordenAlumnos.dir === 1;
     return `<th${columna === 'cla' ? ' class="num"' : ''} aria-sort="${
       ordenada ? (asc ? 'ascending' : 'descending') : 'none'
     }"><button class="thb${ordenada ? ' on' : ''}" data-a="aluSort" data-c="${columna}"
     title="${ordenada ? 'Invertir el orden' : 'Ordenar por ' + titulo.toLowerCase()}">${titulo}${
       ordenada
         ? ` <span class="ar"
-    aria-hidden="true">${estado.as.dir === 1 ? '▲' : '▼'}</span>`
+    aria-hidden="true">${estado.ordenAlumnos.dir === 1 ? '▲' : '▼'}</span>`
         : ''
     }</button></th>`;
   }).join('') + '<th><span class="sr">Acciones</span></th>';
@@ -117,7 +117,7 @@ export function clasesPorAlumno() {
     inc = idAlumno => {
       porAlumno[idAlumno] = (porAlumno[idAlumno] || 0) + 1;
     };
-  for (const agenda of Object.values(estado.ag)) {
+  for (const agenda of Object.values(estado.agendas)) {
     for (const clase of Object.values(agenda.clases || {})) {
       if (clase.tipo === 'esp' ? clase.fecha < HOY : clase.hasta && clase.hasta < HOY) continue;
       (clase.alumnos || []).forEach(inc);
@@ -138,21 +138,21 @@ const categoriaDesdeNombre = nombre => {
 /* alumnos con categoría del sistema anterior y la categoría nueva que les corresponde por nombre */
 export function categoriasPorMigrar() {
   const categoriaNueva = Object.fromEntries(
-    (estado.cfg.categorias || []).map(k => [k.id, categoriaDesdeNombre(k.nombre)])
+    (estado.config.categorias || []).map(k => [k.id, categoriaDesdeNombre(k.nombre)])
   );
   const out = {};
-  for (const [id, alumno] of Object.entries(estado.alu))
+  for (const [id, alumno] of Object.entries(estado.alumnos))
     if (alumno.cat && !categoriaPorId(alumno.cat)) out[id] = categoriaNueva[alumno.cat] || '';
   return out;
 }
 /* alumnos sin objetivo y el que se deduce del tipo de clase (estilo) de sus turnos viejos */
 export function objetivosSugeridos() {
   const objetivosPorAlumno = {};
-  for (const agenda of Object.values(estado.ag))
+  for (const agenda of Object.values(estado.agendas))
     for (const clase of Object.values(agenda.clases || {})) {
       if (!clase.estilo) continue;
       for (const idAlumno of clase.alumnos || []) {
-        if (!estado.alu[idAlumno] || estado.alu[idAlumno].obj) continue;
+        if (!estado.alumnos[idAlumno] || estado.alumnos[idAlumno].obj) continue;
         (objetivosPorAlumno[idAlumno] = objetivosPorAlumno[idAlumno] || new Set()).add(clase.estilo);
       }
     }
@@ -164,7 +164,7 @@ export function objetivosSugeridos() {
 /* fichas con todo el nombre en "nombre": se separa la última palabra como apellido */
 export function alumnosSinApellido() {
   const out = {};
-  for (const [id, alumno] of Object.entries(estado.alu))
+  for (const [id, alumno] of Object.entries(estado.alumnos))
     if (!String(alumno.apellido || '').trim()) {
       const partes = separarNombre(alumno.nombre);
       if (partes.apellido) out[id] = partes;
@@ -174,7 +174,7 @@ export function alumnosSinApellido() {
 /* nombres escritos a mano en turnos viejos que todavía no tienen ficha de alumno */
 function nombresSueltosViejos() {
   const nombres = new Set();
-  for (const agenda of Object.values(estado.ag)) {
+  for (const agenda of Object.values(estado.agendas)) {
     for (const clase of Object.values(agenda.clases || {}))
       for (const nombre of clase.alumnos || []) if (!esIdDeAlumno(nombre)) nombres.add(nombre);
     for (const excepcion of Object.values(agenda.exc || {}))
@@ -196,7 +196,7 @@ export const tieneDatosFaltantes = alumno => {
 };
 /* ids de alumnos con datos faltantes en el orden de 'Completar →' (el elegido primero) */
 export function colaDeCompletar(first) {
-  const ids = Object.entries(estado.alu)
+  const ids = Object.entries(estado.alumnos)
     .filter(([, a]) => tieneDatosFaltantes(a))
     .sort(([, x], [, y]) => (categoriaPorId(x.cat) ? 1 : 0) - (categoriaPorId(y.cat) ? 1 : 0) || compararAlumnos(x, y))
     .map(([id]) => id);
@@ -208,14 +208,14 @@ export function colaDeCompletar(first) {
 }
 /* HTML de la tarjeta de 'Completar': pide solo lo que le falta al alumno actual, o muestra el cierre */
 function tarjetaCompletarHtml() {
-  const completar = estado.comp;
+  const completar = estado.completar;
   if (!completar.q.length)
     return `<section class="card span4 comp done" id="compCard"><span class="ok-ic"
     aria-hidden="true">✓</span><h2>Completaste ${pluralizar(completar.saved, 'alumno', 'alumnos')}</h2><p
     class="sub">Todos los alumnos tienen categoría, género y objetivo.</p><div class="acts"><button class="pri"
     data-a="compEnd">Volver a la lista</button></div></section>`;
   const id = completar.q[0],
-    alumno = estado.alu[id] || {},
+    alumno = estado.alumnos[id] || {},
     faltan = datosFaltantes(alumno),
     categoria = categoriaPorId(alumno.cat);
   const known = [
@@ -228,8 +228,11 @@ function tarjetaCompletarHtml() {
   <div class="ch"><span class="sub">Completar datos · alumno ${Math.min(
     completar.saved + 1,
     completar.total
-  )} de ${completar.total}</span><span class="sub">${pluralizar(completar.q.length, 'pendiente',
-  'pendientes')}</span></div>
+  )} de ${completar.total}</span><span class="sub">${pluralizar(
+    completar.q.length,
+    'pendiente',
+    'pendientes'
+  )}</span></div>
   <div class="prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span
   style="width:${pct}%"></span></div>
   <div class="cnw"><h2 class="cname">${escaparHtml(nombreCompleto(alumno) || 'Alumno')}</h2><button type="button"
@@ -278,10 +281,10 @@ export function validarTarjetaCompletar() {
 }
 /* dibuja la pantalla Alumnos: avisos, tarjeta de completar, ficha de alumno y tabla */
 export function dibujarAlumnos() {
-  const editando = estado.aluEdit,
-    alumno = editando && editando !== 'new' ? estado.alu[editando] : null,
-    leg = estado.role === 'admin' ? nombresSueltosViejos() : [];
-  estado.dirty = false;
+  const editando = estado.alumnoEnEdicion,
+    alumno = editando && editando !== 'new' ? estado.alumnos[editando] : null,
+    leg = estado.rol === 'admin' ? nombresSueltosViejos() : [];
+  estado.cambiosSinGuardar = false;
   const stat = (id, etiqueta, lime) =>
     `<section class="card stat"><span class="k${lime ? ' lime' : ''}" id="${id}">0</span><span
     class="sub">${etiqueta}</span></section>`;
@@ -292,7 +295,7 @@ export function dibujarAlumnos() {
       'Fichas con categoría y género. Se crean solas al cargar un nombre nuevo en una clase.',
       '<button class="pri" data-a="aluNew">+ Nuevo alumno</button>'
     ) +
-    (estado.role === 'admin' && Object.keys(categoriasPorMigrar()).length
+    (estado.rol === 'admin' && Object.keys(categoriasPorMigrar()).length
       ? `<p class="note">Hay ${pluralizar(
           Object.keys(categoriasPorMigrar()).length,
           'alumno',
@@ -301,7 +304,7 @@ export function dibujarAlumnos() {
         `Inicial); los que no se reconozcan quedan sin categoría. <button class="linkb"
       data-a="catMig">Convertir categorías</button></p>`
       : '') +
-    (estado.role === 'admin' && Object.keys(objetivosSugeridos()).length
+    (estado.rol === 'admin' && Object.keys(objetivosSugeridos()).length
       ? `<p class="note">Podemos completar el objetivo de ${pluralizar(
           Object.keys(objetivosSugeridos()).length,
           'alumno',
@@ -309,7 +312,7 @@ export function dibujarAlumnos() {
         )} según el tipo de clase que tenían sus turnos. Quienes estaban en turnos de los dos tipos ` +
         `quedan para cargar a mano. <button class="linkb" data-a="objMig">Completar objetivos</button></p>`
       : '') +
-    (estado.role === 'admin' && Object.keys(alumnosSinApellido()).length
+    (estado.rol === 'admin' && Object.keys(alumnosSinApellido()).length
       ? (() => {
           const fichasSinApellido = alumnosSinApellido(),
             ejemplo = Object.entries(fichasSinApellido).sort(([, x], [, y]) =>
@@ -342,7 +345,7 @@ export function dibujarAlumnos() {
     `<div class="bento">${stat('stT', 'alumnos')}${stat('stD', 'damas')}${stat('stC', 'caballeros')}<section
     class="card stat" id="stSBox"></section>
   ${
-    estado.comp
+    estado.completar
       ? tarjetaCompletarHtml()
       : editando
         ? `<section class="card span4" id="aluForm"><h2>${alumno ? 'Editar alumno' : 'Nuevo alumno'}</h2>
@@ -350,8 +353,8 @@ export function dibujarAlumnos() {
     autocomplete="off"></label><label>Apellido<input id="uA" value="${escaparHtml(alumno?.apellido || '')}"
     autocomplete="off"></label>
     <label>WhatsApp (opcional)<input id="uT" type="tel" inputmode="tel" value="${escaparHtml(alumno?.telefono || '')}"
-    placeholder="11 2345-6789" autocomplete="off"><span class="hint">Con código de área, sin 0 ni 15. Lo ven solo los `
-    +
+    placeholder="11 2345-6789" autocomplete="off"><span class="hint">Con código de área, sin 0 ni 15. ` +
+          `Lo ven solo los ` +
           `instructores.</span></label>
     <label>Categoría<select id="uC">${opcionHtml('', 'Sin categoría', alumno?.cat || '')}${listaCategorias()
       .map(k => opcionHtml(k.id, k.nombre, alumno?.cat || ''))
@@ -365,34 +368,38 @@ export function dibujarAlumnos() {
     <div class="acts">${
       alumno
         ? `<button class="dang" data-a="aluDel">${
-            estado.aluDel === editando ? '¿Seguro? Tocá de nuevo' : 'Eliminar'
+            estado.alumnoPorBorrar === editando ? '¿Seguro? Tocá de nuevo' : 'Eliminar'
           }</button>`
         : ''
     }<span class="sp"></span><button class="ghost"
     data-a="aluCancel">Cancelar</button><button class="pri" data-a="aluSave">Guardar</button></div></section>`
-        : estado.aluVer && estado.alu[estado.aluVer]
-          ? dibujarFichaAlumno(estado.aluVer)
+        : estado.alumnoAbierto && estado.alumnos[estado.alumnoAbierto]
+          ? dibujarFichaAlumno(estado.alumnoAbierto)
           : ''
   }
   <section class="card span4"><div class="fl" style="margin:0"><label style="flex:2 1 260px">Buscar<input id="aq"
-  value="${escaparHtml(estado.aq)}" placeholder="Nombre o apellido" autocomplete="off"></label>
-  <label>Categoría<select data-af="cat">${opcionHtml('', 'Todas', estado.af.cat)}${listaCategorias()
-    .map(k => opcionHtml(k.id, k.nombre, estado.af.cat))
-    .join('')}${opcionHtml('-', 'Sin categoría', estado.af.cat)}</select></label>
-  <label>Género<select data-af="gen">${opcionHtml('', 'Todos', estado.af.gen)}${opcionHtml(
+  value="${escaparHtml(estado.busquedaAlumnos)}" placeholder="Nombre o apellido" autocomplete="off"></label>
+  <label>Categoría<select data-af="cat">${opcionHtml('', 'Todas', estado.filtrosAlumnos.cat)}${listaCategorias()
+    .map(k => opcionHtml(k.id, k.nombre, estado.filtrosAlumnos.cat))
+    .join('')}${opcionHtml('-', 'Sin categoría', estado.filtrosAlumnos.cat)}</select></label>
+  <label>Género<select data-af="gen">${opcionHtml('', 'Todos', estado.filtrosAlumnos.gen)}${opcionHtml(
     'dama',
     'Damas',
-    estado.af.gen
-  )}${opcionHtml('caballero', 'Caballeros', estado.af.gen)}${opcionHtml(
+    estado.filtrosAlumnos.gen
+  )}${opcionHtml('caballero', 'Caballeros', estado.filtrosAlumnos.gen)}${opcionHtml(
     '-',
     'Sin cargar',
-    estado.af.gen
+    estado.filtrosAlumnos.gen
   )}</select></label>
-  <label>Objetivo<select data-af="obj">${opcionHtml('', 'Todos', estado.af.obj)}${opcionHtml(
+  <label>Objetivo<select data-af="obj">${opcionHtml('', 'Todos', estado.filtrosAlumnos.obj)}${opcionHtml(
     'comp',
     'Competitivo',
-    estado.af.obj
-  )}${opcionHtml('recr', 'Recreativo', estado.af.obj)}${opcionHtml('-', 'Sin cargar', estado.af.obj)}</select></label>
+    estado.filtrosAlumnos.obj
+  )}${opcionHtml('recr', 'Recreativo', estado.filtrosAlumnos.obj)}${opcionHtml(
+    '-',
+    'Sin cargar',
+    estado.filtrosAlumnos.obj
+  )}</select></label>
   <label class="osel">Ordenar por<select data-as>${[
     ['nom', 'Apellido (A → Z)'],
     ['cat', 'Categoría (1ra primero)'],
@@ -400,9 +407,9 @@ export function dibujarAlumnos() {
     ['obj', 'Objetivo (competitivo primero)'],
     ['cla', 'Clases (más clases primero)']
   ]
-    .map(([v, t]) => opcionHtml(v, t, estado.as.col))
+    .map(([v, t]) => opcionHtml(v, t, estado.ordenAlumnos.col))
     .join('')}</select></label><button class="ghost inv" data-a="aluInv" aria-label="Invertir el orden"
-    title="Invertir el orden" aria-pressed="${estado.as.dir === -1}">⇅</button></div>
+    title="Invertir el orden" aria-pressed="${estado.ordenAlumnos.dir === -1}">⇅</button></div>
   <p class="sub" id="aluSum"></p>
   <div class="scroll"><table class="tbl stack"><thead><tr id="aluHead">${encabezadoTablaAlumnos()}</tr></thead><tbody
   id="aluBody"></tbody></table></div></section></div>`;
@@ -411,11 +418,11 @@ export function dibujarAlumnos() {
 }
 /* panel con las clases de un alumno (staff) */
 export function dibujarFichaAlumno(id) {
-  const alumno = estado.alu[id],
+  const alumno = estado.alumnos[id],
     categoria = categoriaPorId(alumno.cat),
     hoyFecha = parsearFecha(HOY);
   const fixed = [];
-  for (const [idInstructor, agenda] of Object.entries(estado.ag))
+  for (const [idInstructor, agenda] of Object.entries(estado.agendas))
     for (const clase of Object.values(agenda.clases || {}))
       if (clase.tipo !== 'esp' && (clase.alumnos || []).includes(id) && (!clase.hasta || clase.hasta >= HOY))
         fixed.push({ iid: idInstructor, c: clase });
@@ -423,7 +430,7 @@ export function dibujarFichaAlumno(id) {
   /* próximas 4 semanas, más las esporádicas cargadas para más adelante */
   const fut = new Set();
   for (let i = 0; i < 28; i++) fut.add(formatearFecha(sumarDias(hoyFecha, i)));
-  for (const agenda of Object.values(estado.ag)) {
+  for (const agenda of Object.values(estado.agendas)) {
     for (const [clave, excepcion] of Object.entries(agenda.exc || {})) {
       const fechaTexto = clave.split('|')[1];
       if (fechaTexto >= HOY && (excepcion.extra || []).includes(id)) fut.add(fechaTexto);
@@ -432,45 +439,47 @@ export function dibujarFichaAlumno(id) {
       if (clase.tipo === 'esp' && clase.fecha >= HOY && (clase.alumnos || []).includes(id)) fut.add(clase.fecha);
   }
   const byT = (ocurrenciaA, ocurrenciaB) =>
-    ocurrenciaA.ds.localeCompare(ocurrenciaB.ds) || String(ocurrenciaA.hora).localeCompare(String(ocurrenciaB.hora));
+    ocurrenciaA.fechaTexto.localeCompare(ocurrenciaB.fechaTexto) ||
+    String(ocurrenciaA.hora).localeCompare(String(ocurrenciaB.hora));
   const prox = [];
   for (const fechaTexto of fut)
     for (const ocurrencia of clasesDelDia(fechaTexto))
-      if (ocurrencia.al.includes(id) || ocurrencia.aus.includes(id)) prox.push(ocurrencia);
+      if (ocurrencia.alumnosQueVan.includes(id) || ocurrencia.ausentes.includes(id)) prox.push(ocurrencia);
   prox.sort(byT);
   const falt = [];
   for (let i = 1; i <= 28; i++) {
     const fechaTexto = formatearFecha(sumarDias(hoyFecha, -i));
     for (const ocurrencia of clasesDelDia(fechaTexto))
-      if (ocurrencia.aus.includes(id) && !ocurrencia.canc) falt.push(ocurrencia);
+      if (ocurrencia.ausentes.includes(id) && !ocurrencia.cancelada) falt.push(ocurrencia);
   }
   falt.sort((x, y) => byT(y, x));
   const when = ocurrencia => {
-    const fecha = parsearFecha(ocurrencia.ds);
+    const fecha = parsearFecha(ocurrencia.fechaTexto);
     return `<span class="hh">${escaparHtml(ocurrencia.hora)}<br><span
     class="sub">${DIAS_CORTOS[diaDeSemana(fecha)]} ${fecha.getDate()}/${fecha.getMonth() + 1}</span></span>`;
   };
   const repDe = ocurrencia => {
-    const reemplazos = ocurrencia.ex?.reemp || {};
+    const reemplazos = ocurrencia.excepcion?.reemp || {};
     const idAusente = reemplazos[id];
     const idReemplazo = Object.keys(reemplazos).find(x => reemplazos[x] === id);
     return { ab: idAusente, rr: idReemplazo };
   };
   const row = (ocurrencia, situacion) =>
-    `<li class="it">${when(ocurrencia)}<div class="ii"><b>${escaparHtml(nombreDeSedeDeClase(ocurrencia.c)
-    || 'Clase')}${situacion}</b><span
-    class="sub">con ${escaparHtml(nombreDeInstructor(ocurrencia.iid))}</span></div>${
-      puedeEditar(ocurrencia.iid)
+    `<li class="it">${when(ocurrencia)}<div class="ii"><b>${escaparHtml(
+      nombreDeSedeDeClase(ocurrencia.clase) || 'Clase'
+    )}${situacion}</b><span
+    class="sub">con ${escaparHtml(nombreDeInstructor(ocurrencia.idInstructor))}</span></div>${
+      puedeEditar(ocurrencia.idInstructor)
         ? `<button class="ghost"
-    data-a="aluAbrir" data-i="${escaparHtml(ocurrencia.iid)}" data-c="${escaparHtml(ocurrencia.cid)}"
-    data-d="${escaparHtml(ocurrencia.ds)}"
-    title="Abrir la clase del ${escaparHtml(fechaLarga(ocurrencia.ds))}">Abrir</button>`
+    data-a="aluAbrir" data-i="${escaparHtml(ocurrencia.idInstructor)}" data-c="${escaparHtml(ocurrencia.idClase)}"
+    data-d="${escaparHtml(ocurrencia.fechaTexto)}"
+    title="Abrir la clase del ${escaparHtml(fechaLarga(ocurrencia.fechaTexto))}">Abrir</button>`
         : ''
     }</li>`;
   const stOf = ocurrencia => {
     const { ab: idAusente, rr: idReemplazo } = repDe(ocurrencia);
-    if (ocurrencia.canc) return '<span class="st no">Cancelada</span>';
-    if (ocurrencia.aus.includes(id))
+    if (ocurrencia.cancelada) return '<span class="st no">Cancelada</span>';
+    if (ocurrencia.ausentes.includes(id))
       return `<span class="st au">Falta</span>${
         idReemplazo
           ? `<span
@@ -480,7 +489,7 @@ export function dibujarFichaAlumno(id) {
     if (idAusente)
       return `<span class="st rc">Reemplazo</span><span
       class="sub"> · de ${escaparHtml(nombreDeAlumno(idAusente))}</span>`;
-    if (ocurrencia.extra.includes(id)) return '<span class="st rc">Esporádico</span>';
+    if (ocurrencia.esporadicos.includes(id)) return '<span class="st rc">Esporádico</span>';
     return '<span class="st ok">Fijo</span>';
   };
   const info = [
@@ -538,7 +547,7 @@ const botonSinCargarHtml = id =>
 export function rellenarTablaAlumnos() {
   const body = $('#aluBody');
   if (!body) return;
-  const all = Object.values(estado.alu),
+  const all = Object.values(estado.alumnos),
     setK = (id, valor) => {
       const elemento = $('#' + id);
       if (elemento) elemento.textContent = valor;
@@ -551,19 +560,22 @@ export function rellenarTablaAlumnos() {
   if (cajaOrden)
     cajaOrden.innerHTML = nInc
       ? `<span class="k lime">${nInc}</span><span class="sub">datos sin cargar</span>${
-          estado.comp ? '' : '<button class="linkb cta" data-a="compStart">Completar →</button>'
+          estado.completar ? '' : '<button class="linkb cta" data-a="compStart">Completar →</button>'
         }`
       : `<span class="k lime ok-k">✓ Todo completo</span><span class="sub">todos los alumnos tienen sus datos</span>`;
-  const palabras = normalizarTexto(estado.aq).split(' ').filter(Boolean),
+  const palabras = normalizarTexto(estado.busquedaAlumnos).split(' ').filter(Boolean),
     cnt = clasesPorAlumno();
-  const list = Object.entries(estado.alu)
+  const list = Object.entries(estado.alumnos)
     .filter(([, a]) => {
       const nombre = normalizarTexto(nombreCompleto(a));
       return (
         palabras.every(w => nombre.includes(w)) &&
-        (!estado.af.cat || (estado.af.cat === '-' ? !categoriaPorId(a.cat) : a.cat === estado.af.cat)) &&
-        (!estado.af.gen || (estado.af.gen === '-' ? !GENEROS[a.genero] : a.genero === estado.af.gen)) &&
-        (!estado.af.obj || (estado.af.obj === '-' ? !OBJETIVOS[a.obj] : a.obj === estado.af.obj))
+        (!estado.filtrosAlumnos.cat ||
+          (estado.filtrosAlumnos.cat === '-' ? !categoriaPorId(a.cat) : a.cat === estado.filtrosAlumnos.cat)) &&
+        (!estado.filtrosAlumnos.gen ||
+          (estado.filtrosAlumnos.gen === '-' ? !GENEROS[a.genero] : a.genero === estado.filtrosAlumnos.gen)) &&
+        (!estado.filtrosAlumnos.obj ||
+          (estado.filtrosAlumnos.obj === '-' ? !OBJETIVOS[a.obj] : a.obj === estado.filtrosAlumnos.obj))
       );
     })
     .sort((x, y) => ordenarAlumnos(x, y, cnt));
@@ -571,9 +583,9 @@ export function rellenarTablaAlumnos() {
   if (encabezado) encabezado.innerHTML = encabezadoTablaAlumnos();
   const botonInvertir = $('.inv[data-a=aluInv]');
   if (botonInvertir) {
-    botonInvertir.setAttribute('aria-pressed', estado.as.dir === -1);
+    botonInvertir.setAttribute('aria-pressed', estado.ordenAlumnos.dir === -1);
     const selectorOrden = $('select[data-as]');
-    if (selectorOrden) selectorOrden.value = estado.as.col;
+    if (selectorOrden) selectorOrden.value = estado.ordenAlumnos.col;
   }
   const damas = list.filter(([, a]) => a.genero === 'dama').length,
     caballeros = list.filter(([, a]) => a.genero === 'caballero').length;
@@ -604,7 +616,7 @@ export function rellenarTablaAlumnos() {
         })
         .join('')
     : `<tr><td colspan="6" class="muted">${
-        Object.keys(estado.alu).length
+        Object.keys(estado.alumnos).length
           ? 'Ningún alumno coincide con la búsqueda.'
           : 'Todavía no hay alumnos. Se crean solos al cargarlos en una clase, o con "+ Nuevo alumno".'
       }</td></tr>`;
@@ -613,7 +625,7 @@ export function rellenarTablaAlumnos() {
 export function crearFichasFaltantes() {
   const resolucion = resolverAlumnos(''),
     jobs = [];
-  for (const [id, agenda] of Object.entries(estado.ag)) {
+  for (const [id, agenda] of Object.entries(estado.agendas)) {
     const copia = copiaProfunda({ clases: agenda.clases, exc: agenda.exc });
     let cambio = false;
     for (const clase of Object.values(copia.clases || {})) {

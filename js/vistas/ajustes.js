@@ -82,18 +82,19 @@ const filaCategoria = categoria =>
   style="--c:${categoria.color}"></span>${categoria.nombre}</span><div
   class="pal" role="radiogroup" aria-label="Color de ${categoria.nombre}">${PALETA_COLORES.map(
     c => `<label class="sw-o"
-  title="${c}"><input type="radio" name="cc-${categoria.id}" value="${c}"${c === categoria.color ? ' checked'
-  : ''}><span
+  title="${c}"><input type="radio" name="cc-${categoria.id}" value="${c}"${
+    c === categoria.color ? ' checked' : ''
+  }><span
   style="--c:${c}"></span></label>`
   ).join('')}</div></div>`;
 /* dibuja la pantalla Ajustes completa (academia, cancelaciones, sedes, categorías, instructores, respaldo) */
 export function dibujarAjustes() {
-  estado.dirty = false;
-  const horaInicio = +estado.cfg.horaInicio || 7,
-    horaFin = +estado.cfg.horaFin || 23;
+  estado.cambiosSinGuardar = false;
+  const horaInicio = +estado.config.horaInicio || 7,
+    horaFin = +estado.config.horaFin || 23;
   let html = '';
   html += `<section class="card"><h2>Academia</h2><div class="fg"><label class="w">Nombre<input id="aN"
-  value="${escaparHtml(estado.cfg.academia || '')}"></label><label>Primera clase<select
+  value="${escaparHtml(estado.config.academia || '')}"></label><label>Primera clase<select
   id="aI">${opcionesHora(horaInicio, 5, 14)}</select></label><label>Termina a las<select
   id="aF">${opcionesHora(horaFin, 15, 24)}</select></label></div><div class="acts"><button class="pri"
   data-a="saveAcad">Guardar</button></div></section>`;
@@ -133,10 +134,12 @@ export function dibujarAjustes() {
     `restaurá una copia guardada. Importar reemplaza los datos con el mismo nombre.</p>
   <div class="acts"><button class="ghost" data-a="exportar">Descargar respaldo</button><label
   class="file">${
-    estado.confirmImp ? 'Elegido: ' + escaparHtml(estado.confirmImp.name) : 'Elegir archivo para importar'
+    estado.confirmarImportacion
+      ? 'Elegido: ' + escaparHtml(estado.confirmarImportacion.name)
+      : 'Elegir archivo para importar'
   }<input type="file" id="impF"
   accept=".json,application/json"></label>${
-    estado.confirmImp ? '<button class="dang" data-a="importar">Importar y ' + 'reemplazar</button>' : ''
+    estado.confirmarImportacion ? '<button class="dang" data-a="importar">Importar y ' + 'reemplazar</button>' : ''
   }</div></section>`;
   html +=
     `<section class="card"><h2>Roles</h2><p><b>Editor (vos):</b> sedes, categorías, horarios, instructores con ` +
@@ -152,7 +155,7 @@ export function dibujarAjustes() {
 }
 /* guarda en estado.pf lo escrito en la ficha de instructor abierta (todavía no va a Firestore) */
 export function guardarBorradorInstructor() {
-  const borrador = estado.pf;
+  const borrador = estado.borradorInstructor;
   if (!borrador) return;
   const valorDe = id => $(id)?.value;
   if (valorDe('#pN') != null) borrador.nombre = valorDe('#pN');
@@ -161,18 +164,18 @@ export function guardarBorradorInstructor() {
 }
 /* abre la ficha de un instructor y arma su borrador (estado.pf) con sus datos */
 export function abrirFichaInstructor(id) {
-  const agenda = estado.ag[id] || {};
-  estado.editInst = id;
-  estado.pf = {
+  const agenda = estado.agendas[id] || {};
+  estado.instructorEnEdicion = id;
+  estado.borradorInstructor = {
     id,
     nombre: agenda.nombre || '',
     tel: agenda.telefono || '',
     em: correoDeInstructor(id),
     fr: copiaProfunda(agenda.franjas || [])
   };
-  estado.frE = null;
-  estado.frC = null;
-  estado.delInst = null;
+  estado.franjaEnEdicion = null;
+  estado.franjaCopiando = null;
+  estado.instructorPorBorrar = null;
 }
 /* vuelve a dibujar solo la ficha de instructor abierta, sin perder lo escrito */
 export function redibujarFichaInstructor() {
@@ -184,7 +187,7 @@ export function redibujarFichaInstructor() {
 function fichaInstructorHtml() {
   const rows = listaInstructores()
     .map(([id, a]) => {
-      const open = estado.editInst === id && estado.pf,
+      const open = estado.instructorEnEdicion === id && estado.borradorInstructor,
         correo = correoDeInstructor(id);
       return `<li class="irow${open ? ' open' : ''}"><button type="button" class="ihead" data-a="toggleInst"
       data-id="${escaparHtml(id)}" aria-expanded="${!!open}"><span
@@ -201,9 +204,9 @@ function fichaInstructorHtml() {
   return (
     `<h2>Instructores</h2><p class="muted">Tocá un instructor para editar sus datos y sus horarios. Cada franja ` +
     `dice en qué sede puede dar clase; el color identifica la sede.</p>${
-      estado.role === 'admin' && estado.email && !estado.staff[estado.email]
+      estado.rol === 'admin' && estado.correo && !estado.staff[estado.correo]
         ? `<p class="note">Si también das clases, poné tu correo ` +
-          `(${escaparHtml(estado.email)}) en tu ficha de instructor. Así vas a poder ver la app como la ve un ` +
+          `(${escaparHtml(estado.correo)}) en tu ficha de instructor. Así vas a poder ver la app como la ve un ` +
           `instructor.</p>`
         : ''
     }${rows ? `<ul class="acc">${rows}</ul>` : '<p class="muted">Todavía no hay instructores.</p>'}<div
@@ -212,10 +215,10 @@ function fichaInstructorHtml() {
 }
 /* HTML de adentro de la ficha abierta: nombre, teléfono, correo y franjas por día */
 function cuerpoFichaInstructor(id) {
-  const borrador = estado.pf,
-    horaInicio = +estado.cfg.horaInicio || 7,
-    horaFin = +estado.cfg.horaFin || 23,
-    edicion = estado.frE;
+  const borrador = estado.borradorInstructor,
+    horaInicio = +estado.config.horaInicio || 7,
+    horaFin = +estado.config.horaFin || 23,
+    edicion = estado.franjaEnEdicion;
   const days = DIAS_LARGOS.map((n, d) => {
     const has = borrador.fr.some(z => +z.dia === d);
     let html = `<div class="frd"><b>${DIAS_CORTOS[d]}</b><div class="frl">${
@@ -239,16 +242,14 @@ function cuerpoFichaInstructor(id) {
         horaFin
       )}</select></label><label>Sede<select id="feS">${opcionHtml('', 'Cualquier sede', franja.sede)}${listaSedes()
         .map(x => opcionHtml(x.id, x.nombre, franja.sede))
-        .join(
-          ''
-        )}</select></label></div>${edicion.err ? `<p class="warn">${escaparHtml(edicion.err)}</p>` : ''}<div
+        .join('')}</select></label></div>${edicion.err ? `<p class="warn">${escaparHtml(edicion.err)}</p>` : ''}<div
         class="acts"><button
         type="button" class="pri sm" data-a="frOk">Listo</button>${
           edicion.i != null ? '<button type="button" class="dang sm" data-a="frDel">Quitar</button>' : ''
         }<button type="button"
         class="linkb" data-a="frCancel">Cancelar</button></div></div>`;
     }
-    if (estado.frC === d)
+    if (estado.franjaCopiando === d)
       html +=
         `<div class="fre"><span class="sub">Copiar los horarios del ${n.toLowerCase()} a (reemplaza los de esos ` +
         `días):</span><div class="aus">${DIAS_LARGOS.map((m, k) =>
@@ -265,15 +266,15 @@ function cuerpoFichaInstructor(id) {
     `<div class="ibody">
   <div class="fg"><label>Nombre visible<input id="pN"
   value="${escaparHtml(borrador.nombre)}"></label><label>WhatsApp ` +
-  `(con ` +
+    `(con ` +
     `código de país)<input id="pT" inputmode="tel" value="${escaparHtml(borrador.tel)}"
     placeholder="54 9 343 123 4567"></label>
   <label class="w">Correo de Google con el que ingresa<input id="pE" type="email" value="${escaparHtml(borrador.em)}"
   placeholder="nombre@gmail.com" autocomplete="off"></label></div>
   <h3>Horarios</h3><div class="frw">${days}</div>
-  ${estado.dirty ? '<p class="sub">Hay cambios sin guardar.</p>' : ''}
+  ${estado.cambiosSinGuardar ? '<p class="sub">Hay cambios sin guardar.</p>' : ''}
   <div class="acts"><button type="button" class="dang" data-a="delInst" data-id="${escaparHtml(id)}">${
-    estado.delInst === id ? '¿Seguro? Borra sus clases' : 'Eliminar instructor'
+    estado.instructorPorBorrar === id ? '¿Seguro? Borra sus clases' : 'Eliminar instructor'
   }</button><span class="sp"></span><button type="button"
   class="ghost" data-a="toggleInst" data-id="${escaparHtml(id)}">Cerrar</button><button type="button" class="pri"
   data-a="savePerfil">Guardar cambios</button></div></div>`
@@ -281,9 +282,15 @@ function cuerpoFichaInstructor(id) {
 }
 /* descarga un respaldo en JSON con configuración, instructores, agendas y alumnos */
 export function exportar() {
-  const data = { config: { main: estado.cfg }, instructores: estado.inst, agendas: {}, staff: {}, alumnos: estado.alu };
-  for (const id in estado.inst)
-    data.agendas[id] = { clases: estado.ag[id]?.clases || {}, exc: estado.ag[id]?.exc || {} };
+  const data = {
+    config: { main: estado.config },
+    instructores: estado.instructores,
+    agendas: {},
+    staff: {},
+    alumnos: estado.alumnos
+  };
+  for (const id in estado.instructores)
+    data.agendas[id] = { clases: estado.agendas[id]?.clases || {}, exc: estado.agendas[id]?.exc || {} };
   for (const [correo, idInstructor] of Object.entries(estado.staff)) data.staff[correo] = { instId: idInstructor };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   const enlace = document.createElement('a');
@@ -296,8 +303,8 @@ export function exportar() {
 }
 /* restaura un respaldo JSON (ya confirmado) escribiendo sus datos en Firestore */
 export async function importar() {
-  const respaldo = estado.confirmImp?.data;
-  estado.confirmImp = null;
+  const respaldo = estado.confirmarImportacion?.data;
+  estado.confirmarImportacion = null;
   if (!respaldo) {
     dibujarAjustes();
     return;
