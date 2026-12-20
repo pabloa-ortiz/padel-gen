@@ -47,7 +47,7 @@ async function staff(p,errs,tag,cel,rol){
  // E2 util.js y version.js: si index.html los importa, cargan bien y hacen lo mismo que antes
  const e2=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/util\.js/.test(x.textContent)&&/js\/version\.js/.test(x.textContent));if(!imp)return{usa:false};
   try{const u=await import('/js/util.js?v=e2test'),v=await import('/js/version.js?v=e2test');const f=new Date(2026,11,2);
-   return{usa:true,ymd:u.formatearFecha(f),pd:u.parsearFecha('2026-12-02').getDate(),esc:u.escaparHtml('<a "b">'),norm:u.normalizarTexto('  Ñandú  Pérez '),largo:u.fechaLarga('2026-12-02'),lun:u.formatearFecha(u.lunesDe(f)),dia:u.diaDeSemana(f),pl:u.pluralizar(2,'clase','clases'),pie:document.querySelector('#appv')?.textContent||'',ver:v.APP_VERSION,nov:Array.isArray(v.NOVEDADES)&&v.NOVEDADES[0].v}}catch(e){return{usa:true,error:String(e)}}});
+   return{usa:true,ymd:u.formatearFecha(f),pd:u.parsearFecha('2026-12-02').getDate(),esc:u.escaparHtml('<a "b">'),norm:u.normalizarTexto('  Ñandú  Pérez '),largo:u.fechaLarga('2026-12-02'),lun:u.formatearFecha(u.lunesDe(f)),dia:u.diaDeSemana(f),pl:u.pluralizar(2,'clase','clases'),pie:document.querySelector('#appv')?.textContent||'',ver:v.APP_VERSION,nov:Array.isArray(v.NOVEDADES)&&v.NOVEDADES.find(x=>x.f!=='sin publicar').v}}catch(e){return{usa:true,error:String(e)}}});
  ok(`${tag} E2 util.js: fechas y textos`,!e2.usa||(e2.ymd==='2026-12-02'&&e2.pd===2&&e2.esc==='&lt;a &quot;b&quot;&gt;'&&e2.norm==='nandu perez'&&e2.largo==='miércoles 2/12'&&e2.lun==='2026-11-30'&&e2.dia===2&&e2.pl==='2 clases'),e2);
  ok(`${tag} E2 version.js: el pie muestra APP_VERSION`,!e2.usa||(e2.pie.includes('v'+e2.ver)&&e2.nov===e2.ver),e2);
 
@@ -59,6 +59,12 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} E3 reglas.js: horarios, franjas, cupo y textos`,!e3.usa||(e3.hm===1110&&e3.mh==='18:30'&&e3.sol[0]===true&&e3.sol[1]===false&&e3.frT[0]==='08'&&e3.frT[1]==='08:30'&&e3.fr[0]===true&&e3.fr[1]===false&&e3.cupo[0]===4&&e3.cupo[1]===2&&e3.canc==='Hasta las 17:00 del día anterior'&&e3.niv==='7ma cab'),e3);
  ok(`${tag} E3 reglas.js lee el estado compartido (clases del jueves 3, canceladas, canchas)`,!e3.usa||(e3.jue>=3&&e3.cancel>=1&&e3.sedeCap.length>=1&&e3.slots>=16),e3);
  
+ // C1 (1.4.0) tipo de falta: reglas.js sabe el tipo por defecto (según la hora) y lee el aviso guardado
+ const c1t=await p.evaluate(async()=>{try{const r=await import('/js/reglas.js?v=1.3.0');if(typeof r.tipoDeFaltaPorDefecto!=='function')return{usa:false};
+  const t=(d,h,m)=>new Date(2026,11,d,h,m).getTime();const o=r.clasesDelDia('2026-12-03').find(x=>x.idClase==='c4');
+  return{usa:true,def:[r.tipoDeFaltaPorDefecto('2026-12-03','18:00',t(2,16,59)),r.tipoDeFaltaPorDefecto('2026-12-03','18:00',t(2,17,0)),r.tipoDeFaltaPorDefecto('2026-12-03','18:00',t(3,18,0))],vieja:r.tipoDeFalta(o,'a-2'),noAus:r.tipoDeFalta(o,'a-1')}}catch(e){return{usa:true,err:String(e)}}});
+ ok(`${tag} C1 tipoDeFaltaPorDefecto (ok/tarde/sin) y tipoDeFalta (falta vieja = ok, no ausente = null)`,!c1t.usa||(c1t.def.join()==='ok,tarde,sin'&&c1t.vieja==='ok'&&c1t.noAus===null),c1t);
+
  // E4 firebase.js: si index.html lo importa, el SDK de Firebase vive SOLO ahí y las piezas de escritura funcionan
  const e4=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/firebase\.js/.test(x.textContent));if(!imp)return{usa:false};
   try{const html=await (await fetch('/index.html')).text(),m=await import('/js/firebase.js?v=e4test'),msgs=[];
@@ -160,7 +166,7 @@ async function staff(p,errs,tag,cel,rol){
  const e6e=await p.evaluate(async()=>{try{const V='?v=1.3.0',E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V);
   const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','aviso','faltaConfigurar'];
   const claves=Object.keys(E.estado),filt=Object.keys(E.estado.filtros),o=R.clasesDelDia('2026-12-03')[0]||{},co=Object.keys(o);
-  const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos'];
+  const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos','aviso'];
   return{usa:true,faltan:nuevos.filter(x=>!claves.includes(x)),sobran:claves.filter(x=>!nuevos.includes(x)&&x!=='cancelacionRapida'&&x!=='completar'),filt:filt.join(),occFaltan:occ.filter(x=>!co.includes(x)),occSobran:co.filter(x=>!occ.includes(x))}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E6e estado, filtros y clasesDelDia tienen los campos nuevos (y ninguno viejo)`,!e6e.err&&e6e.faltan.length===0&&e6e.sobran.length===0&&e6e.filt==='sede,instructor,categoria,juegaEn,objetivo'&&e6e.occFaltan.length===0&&e6e.occSobran.length===0,e6e);
 
@@ -203,7 +209,7 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} 1.1 diálogo de clase abre`,await p.locator('#df h2').count()>0&&await p.locator('#df').isVisible(),await p.locator('#df h2').count());
  await shot(p,tag.replace(/\s+/g,'-')+'-clase');await close(p);
  // Novedades
- await p.click('[data-nov=open]');await p.waitForTimeout(250);const nv=await p.locator('#novL h3').first().innerText();ok(`${tag} 1.1 Novedades abre, 1er bloque = ${APPV}`,nv.includes(APPV),nv);await close(p);
+ await p.click('[data-nov=open]');await p.waitForTimeout(250);const nvs=await p.locator('#novL h3').allInnerTexts(),nv=nvs.find(t=>!/sin publicar/.test(t))||'';ok(`${tag} 1.1 Novedades abre, 1er bloque publicado = ${APPV}`,nv.includes(APPV),nvs);await close(p);
  // Disponibles
  await go(p,'#disponibles');ok(`${tag} 1.0 Disponibles carga`,(await p.locator('#main h1').first().innerText()).length>0&&(await p.locator('#main').innerText()).length>50);
  await shot(p,tag.replace(/\s+/g,'-')+'-disp');
