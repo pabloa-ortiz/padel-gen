@@ -166,5 +166,37 @@ ok('canchas (1 cancha): un turno semanal ocupa la cancha las 9 fechas controlada
 estado.agendas.i1.clases.a.hasta = '2026-12-28';
 ok('canchas: si el turno existente termina antes, esas semanas quedan libres', R.canchasOcupadas('2026-12-28', '18:00', 's1') === 1 && R.canchasOcupadas('2027-01-04', '18:00', 's1') === 0);
 
+/* ---------- tipo de falta (1.4.0 · C1) ---------- */
+/* clase jueves 10-dic-2026 a las 18:00; se pasa 'ahora' a mano */
+const reglasCancel = { d17: ['d17', T(2026, 12, 9, 16, 59), T(2026, 12, 9, 17, 0), T(2026, 12, 10, 17, 59), T(2026, 12, 10, 18, 0)],
+  h24: ['h24', T(2026, 12, 9, 17, 59), T(2026, 12, 9, 18, 0), T(2026, 12, 10, 17, 59), T(2026, 12, 10, 18, 0)],
+  cero: ['0', T(2026, 12, 9, 12, 0), T(2026, 12, 10, 17, 59), T(2026, 12, 10, 17, 59), T(2026, 12, 10, 18, 0)] };
+for (const [nombre, [regla, antes, enLimite, justoAntes, inicio]] of Object.entries(reglasCancel)) {
+  reset({ config: { ...CONFIG_POR_DEFECTO, cancel: regla } });
+  const def = ahoraX => R.tipoDeFaltaPorDefecto('2026-12-10', '18:00', ahoraX);
+  igual('tipo de falta por defecto (' + nombre + '): antes del plazo = ok', def(antes), 'ok');
+  igual('tipo de falta por defecto (' + nombre + '): en el límite y hasta el inicio', [def(enLimite), def(justoAntes)], nombre === 'cero' ? ['ok', 'ok'] : ['tarde', 'tarde']);
+  igual('tipo de falta por defecto (' + nombre + '): a la hora de inicio y después = sin', [def(inicio), def(inicio + 3600000)], ['sin', 'sin']);
+}
+reset({ config: { ...CONFIG_POR_DEFECTO, cancel: 'd17' } });
+igual('tipo de falta por defecto: clase a las 18:30 (media hora)', [R.tipoDeFaltaPorDefecto('2026-12-10', '18:30', T(2026, 12, 10, 18, 29)), R.tipoDeFaltaPorDefecto('2026-12-10', '18:30', T(2026, 12, 10, 18, 30))], ['tarde', 'sin']);
+igual('tipo de falta por defecto: clase de la semana pasada = sin', R.tipoDeFaltaPorDefecto('2026-12-03', '18:00', T(2026, 12, 10, 9)), 'sin');
+{
+  const Z = { idInstructor: 'i1', ausentes: ['a-1', 'a-2', 'a-3'], aviso: { 'a-2': 'tarde', 'a-3': 'sin' } };
+  igual('tipoDeFalta: sin dato = ok; con dato = tarde / sin', [R.tipoDeFalta(Z, 'a-1'), R.tipoDeFalta(Z, 'a-2'), R.tipoDeFalta(Z, 'a-3')], ['ok', 'tarde', 'sin']);
+  igual('tipoDeFalta: un alumno que no está ausente devuelve null', R.tipoDeFalta(Z, 'a-9'), null);
+  igual('tipoDeFalta: ocurrencia sin campo aviso (falta vieja) = ok', R.tipoDeFalta({ ausentes: ['a-1'] }, 'a-1'), 'ok');
+}
+reset({
+  alumnos: { 'a-1': { cat: '5', genero: 'caballero', obj: 'comp' }, 'a-2': { cat: '5', genero: 'dama', obj: 'comp' } },
+  agendas: { i1: { clases: { c1: { dia: 0, desde: '2026-12-01', hora: '18:00', sede: 's1', alumnos: ['a-1', 'a-2'] } }, exc: { ['c1|' + LUN]: { ausentes: ['a-2'], aviso: { 'a-2': 'tarde' }, extra: [] } } },
+    i2: { _pub: true, clases: { c9: { dia: 0, desde: '2026-12-01', hora: '19:00', sede: 's1', n: 1, ids: ['a-1'] } }, exc: { ['c9|' + LUN]: { aus: ['a-1'], extra: [] } } } }
+});
+{
+  const priv = R.clasesDelDia(LUN).find(o => o.idInstructor === 'i1'), pub = R.clasesDelDia(LUN).find(o => o.idInstructor === 'i2');
+  igual('clasesDelDia: la ocurrencia trae aviso (agenda privada) y {} en la pública', [priv.aviso, pub.aviso], [{ 'a-2': 'tarde' }, {}]);
+  igual('tipoDeFalta con clasesDelDia: a-2 tarde', R.tipoDeFalta(priv, 'a-2'), 'tarde');
+}
+
 console.log(`\n${bien}/${n} OK`);
 process.exit(bien === n ? 0 : 1);

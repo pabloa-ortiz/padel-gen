@@ -26,7 +26,8 @@ import {
   fechaLarga,
   opcionHtml,
   pluralizar,
-  normalizarTexto
+  normalizarTexto,
+  conDosDigitos
 } from './util.js?v=1.3.0';
 import { estado } from './estado.js?v=1.3.0';
 import {
@@ -50,7 +51,9 @@ import {
   esStaff,
   puedeEditar,
   permitidoEnFranja,
-  clasesDelDia
+  clasesDelDia,
+  limiteCancelacion,
+  tipoDeFaltaPorDefecto
 } from './reglas.js?v=1.3.0';
 import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=1.3.0';
 import {
@@ -69,6 +72,29 @@ let dialogoActual = null;
 const dialogo = $('#dlg'),
   formulario = $('#df');
 
+/* tipos de falta que se pueden elegir: texto de la ficha y etiqueta corta junto al nombre ('ok' no lleva etiqueta) */
+const TIPOS_DE_FALTA = [
+  ['ok', 'A tiempo', ''],
+  ['tarde', 'Tarde (50%)', 'Tarde 50%'],
+  ['sin', 'Sin aviso (100%)', 'Sin aviso 100%']
+];
+/* frase que explica por qué se sugiere ese tipo de falta (se muestra solo al marcar la falta) */
+function motivoDeFalta(tipo, fechaTexto, hora, ahora = Date.now()) {
+  const limite = new Date(limiteCancelacion(fechaTexto, hora)),
+    horaLimite = `${conDosDigitos(limite.getHours())}:${conDosDigitos(limite.getMinutes())}`,
+    horaActual = new Date(ahora),
+    diasAntes = Math.round((parsearFecha(fechaTexto).getTime() - new Date(limite).setHours(0, 0, 0, 0)) / 86400000),
+    cuando =
+      diasAntes === 1
+        ? ' del día anterior'
+        : diasAntes === 0
+          ? ' de ese día'
+          : ` del ${limite.getDate()}/${limite.getMonth() + 1}`;
+  if (tipo === 'ok') return 'Sugerido: A tiempo. Todavía está dentro del plazo.';
+  if (tipo === 'sin') return 'Sugerido: Sin aviso. La clase ya empezó.';
+  const horaAhora = `${conDosDigitos(horaActual.getHours())}:${conDosDigitos(horaActual.getMinutes())}`;
+  return `Sugerido: Tarde. Son las ${horaAhora} y el plazo vencía a las ${horaLimite}${cuando}.`;
+}
 /* número con coma y hasta 2 decimales, al estilo argentino */
 const formatearNumero = numero => numero.toLocaleString('es-AR', { maximumFractionDigits: 2 });
 /* id del alumno cuyo nombre completo coincide con el texto (sin tildes ni mayúsculas); undefined si no hay */
@@ -140,6 +166,7 @@ function abrirClase(datos) {
       name: nombreDeAlumno(x),
       fijo: true,
       aus: aus.includes(x),
+      aviso: aus.includes(x) ? (excepcion.aviso || {})[x] || 'ok' : 'ok',
       rep: repOf[x] ? nombreDeAlumno(repOf[x]) : ''
     }))
     .concat(esp.map(x => ({ name: nombreDeAlumno(x), fijo: false, aus: false, rep: '' })));
@@ -163,6 +190,8 @@ function abrirClase(datos) {
     name: list[i]?.name || '',
     fijo: !!list[i]?.fijo,
     aus: !!list[i]?.aus,
+    aviso: list[i]?.aviso || 'ok',
+    motivo: '',
     rep: list[i]?.rep || ''
   }));
   dibujarDialogo();
@@ -398,7 +427,11 @@ function dibujarDialogo() {
       return `<div class="slot${s.on ? '' : ' off'}${ausente ? ' aus' : ''}">
     <input name="al${i}" list="aluList" aria-label="Alumno ${i + 1}"
     placeholder="${s.on ? 'Alumno ' + (i + 1) : 'Lugar cerrado'}" value="${s.on ? escaparHtml(s.name) : ''}"
-    autocomplete="off"${s.on && !ausente ? '' : ' disabled'}>
+    autocomplete="off"${s.on && !ausente ? '' : ' disabled'}>${
+      ausente && s.aviso !== 'ok'
+        ? `<span class="tag-falta ${s.aviso}">${TIPOS_DE_FALTA.find(t => t[0] === s.aviso)[2]}</span>`
+        : ''
+    }
     <p class="nf hint" data-nf="al|${i}" aria-live="polite">${
       s.on && !ausente ? avisoFichaNuevaHtml(s.name, 'al', i) : ''
     }</p>
@@ -429,7 +462,12 @@ function dibujarDialogo() {
     title="${s.on ? 'Cerrar este lugar' : 'Habilitar este lugar'}"${ausente ? ' disabled' : ''}>×</button>
     ${
       ausente
-        ? `<label class="rep">Reemplazo de ${escaparHtml(s.name)} (opcional)<input name="rep${i}" list="repList"
+        ? `<div class="tipos-falta" role="group" aria-label="Cuándo avisó ${escaparHtml(s.name)}">${TIPOS_DE_FALTA.map(
+            ([tipo, texto]) => `<button type="button" class="tf ${tipo}${s.aviso === tipo ? ' on' : ''}"
+    data-x="aviso" data-i="${i}" data-t="${tipo}" aria-pressed="${s.aviso === tipo}">${texto}</button>`
+          ).join('')}</div>${
+            s.motivo ? `<p class="hint tf-motivo">${escaparHtml(s.motivo)}</p>` : ''
+          }<label class="rep">Reemplazo de ${escaparHtml(s.name)} (opcional)<input name="rep${i}" list="repList"
     value="${escaparHtml(s.rep)}" placeholder="Buscá un alumno" autocomplete="off"></label><p class="nf hint"
     data-nf="rep|${i}" aria-live="polite">${avisoFichaNuevaHtml(s.rep, 'rep', i)}</p>`
         : ''
@@ -442,7 +480,10 @@ function dibujarDialogo() {
     `solo ` +
     `el ` +
     `${escaparHtml(textoFecha)}.${
-      canAus ? ` <b>Falta</b>: avisó que no viene el ${escaparHtml(textoFecha)}; podés cargar un reemplazo.` : ''
+      canAus
+        ? ` <b>Falta</b>: avisó que no viene el ${escaparHtml(textoFecha)}; elegí si avisó a tiempo, tarde o sin ` +
+          'aviso, y podés cargar un reemplazo.'
+        : ''
     } La cruz cierra o habilita un lugar.</p></fieldset>
   <label class="w">Notas<textarea name="notas" rows="2" placeholder="Objetivos, nivel, pagos…">${escaparHtml(
     clase.notas || ''
@@ -670,9 +711,18 @@ async function guardarDialogo() {
       cancelada: !!(dialogoActual.idClase && dialogoActual.canceladaEsaFecha)
     };
   if (Object.keys(reemp).length) excepcion.reemp = reemp;
+  const aviso = {};
+  for (const lugar of ausS) {
+    const idAusente = resolucion.get(lugar.name);
+    if (idAusente && ausIds.includes(idAusente) && (lugar.aviso === 'tarde' || lugar.aviso === 'sin'))
+      aviso[idAusente] = lugar.aviso;
+  }
+  if (Object.keys(aviso).length) excepcion.aviso = aviso;
   if (excepcion.cancelada && dialogoActual.idClase) {
     const old = (estado.agendas[dialogoActual.idInstructor].exc || {})[claveExcepcion] || {};
     excepcion.ausentes = old.ausentes || [];
+    delete excepcion.aviso;
+    if (old.aviso) excepcion.aviso = old.aviso;
     if (old.reemp) excepcion.reemp = old.reemp;
     excepcion.extra = old.extra || excepcion.extra;
   }
@@ -738,11 +788,27 @@ function iniciarDialogoClase() {
       leerDialogo();
       const lugar = dialogoActual.lugares[+boton.dataset.i];
       lugar.aus = !lugar.aus;
-      if (!lugar.aus) lugar.rep = '';
+      if (lugar.aus) {
+        const fechaDialogo = dialogoActual.fecha || dialogoActual.fechaTexto;
+        lugar.aviso = tipoDeFaltaPorDefecto(fechaDialogo, dialogoActual.clase.hora);
+        lugar.motivo = motivoDeFalta(lugar.aviso, fechaDialogo, dialogoActual.clase.hora);
+      } else {
+        lugar.rep = '';
+        lugar.aviso = 'ok';
+        lugar.motivo = '';
+      }
       dialogoActual.avisado = false;
       dialogoActual.mensaje = '';
       dibujarDialogo();
       formulario.querySelector(`button[data-x=falta][data-i="${boton.dataset.i}"]`)?.focus();
+    } else if (accion === 'aviso') {
+      leerDialogo();
+      dialogoActual.lugares[+boton.dataset.i].aviso = boton.dataset.t;
+      dialogoActual.avisado = false;
+      dialogoActual.mensaje = '';
+      dibujarDialogo();
+      const tipoTocado = boton.dataset.t;
+      formulario.querySelector(`button[data-x=aviso][data-i="${boton.dataset.i}"][data-t="${tipoTocado}"]`)?.focus();
     } else if (accion === 'sug') {
       const inp = formulario.querySelector(`[name="${boton.dataset.f}${boton.dataset.i}"]`);
       if (inp) {

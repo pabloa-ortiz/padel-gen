@@ -239,6 +239,17 @@ export const minutosHastaClase = (fechaTexto, hora) =>
   (parsearFecha(fechaTexto).getTime() + horaAMinutos(hora) * 60000 - Date.now()) / 60000;
 /* ¿todavía se puede avisar la falta (antes del momento límite)? */
 export const aunSePuedeAvisar = (fechaTexto, hora) => Date.now() < limiteCancelacion(fechaTexto, hora);
+/* tipo de falta sugerido según el momento en que se marca: 'ok' (a tiempo), 'tarde' (50 %) o 'sin' (sin aviso, 100 %).
+   'ahora' se puede pasar a mano para probar sin depender del reloj. */
+export const tipoDeFaltaPorDefecto = (fechaTexto, hora, ahora = Date.now()) => {
+  const inicioDeClase = parsearFecha(fechaTexto).getTime() + horaAMinutos(hora) * 60000;
+  if (ahora < limiteCancelacion(fechaTexto, hora)) return 'ok';
+  return ahora < inicioDeClase ? 'tarde' : 'sin';
+};
+/* tipo de falta de un alumno en una ocurrencia: 'ok' | 'tarde' | 'sin', o null si no está ausente.
+   Sin dato guardado (faltas viejas) = 'ok'. */
+export const tipoDeFalta = (ocurrencia, idAlumno) =>
+  !ocurrencia.ausentes.includes(idAlumno) ? null : (ocurrencia.aviso || {})[idAlumno] || 'ok';
 
 /* ===== Ocurrencias de clases por fecha y filtros ===== */
 export function clasesDelDia(fechaTexto) {
@@ -284,6 +295,7 @@ export function clasesDelDia(fechaTexto) {
         cantidadFijos: cantidad - cantidadEsp,
         cantidadEsporadicos: cantidadEsp,
         excepcion,
+        aviso: agenda._pub ? {} : excepcion.aviso || {},
         objetivo: objetivoDeGrupo(fijos.concat(esporadicos)),
         nivel: nivelDelGrupo(fijos.concat(esporadicos)),
         generos: agenda._pub

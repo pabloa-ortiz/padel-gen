@@ -2172,6 +2172,63 @@ legend {
    border-color: var(--lime)
 }
 
+.slot .tag-falta {
+   font-size: 12px;
+   font-weight: 600;
+   padding: 2px 8px;
+   border-radius: 10px;
+   border: 1px solid var(--gray);
+   color: var(--ink-2);
+   white-space: nowrap
+}
+
+.slot .tag-falta.sin {
+   border-color: var(--red);
+   color: var(--red)
+}
+
+.slot .tipos-falta {
+   flex-basis: 100%;
+   order: 5;
+   display: flex;
+   flex-wrap: wrap;
+   gap: 6px
+}
+
+.slot .tf {
+   min-height: 44px;
+   padding: 0 12px;
+   border-radius: 10px;
+   background: transparent;
+   border: 1px solid var(--gray);
+   color: var(--ink-2);
+   font-size: 14px;
+   transition: background .15s, color .15s, border-color .15s
+}
+
+.slot .tf:hover {
+   border-color: var(--ink);
+   color: var(--ink)
+}
+
+.slot .tf.on {
+   background: var(--lime);
+   border-color: var(--lime);
+   color: var(--on-lime)
+}
+
+.slot .tf.sin.on {
+   background: var(--red-bg);
+   border-color: var(--red);
+   color: var(--red)
+}
+
+.slot .tf-motivo {
+   flex-basis: 100%;
+   order: 5;
+   margin: 0
+}
+
 .slot .nf {
    flex-basis: 100%;
    order: 5;

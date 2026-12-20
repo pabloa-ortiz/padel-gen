@@ -6,6 +6,12 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
 ## Notas de versión
 
+### Sin publicar (1.4.0)
+
+**Agregado**
+- Tipo de falta: al marcar "Falta" a un alumno fijo en el diálogo de la clase, ahora se elige si avisó **a tiempo**, **tarde (50%)** o **sin aviso (100%)**. Viene sugerido según la hora en que se marca (antes del plazo de cancelación = a tiempo; después del plazo y antes de que empiece la clase = tarde; con la clase empezada o ya pasada = sin aviso) y se puede cambiar. Al marcar se explica por qué se sugiere ese tipo. Junto al nombre tachado queda la etiqueta "Tarde 50%" o "Sin aviso 100%". Las faltas ya cargadas se ven como "A tiempo". Solo se ve en el diálogo de la clase (grilla, Mis horarios y Alumnos no cambian). Por ahora no hay cobros: es solo el registro. Los alumnos esporádicos y los reemplazos que faltan quedan para más adelante.
+- Dato nuevo en Firebase: `agendas/{instructor}.exc['idClase|fecha'].aviso = { idAlumno: 'tarde' | 'sin' }` ("a tiempo" no se guarda). No se copia a `publico/`. No cambian `firestore.rules` ni `config.js`.
+
 ### [1.3.0] — 2026-12-12
 
 **Cambiado**

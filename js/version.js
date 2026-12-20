@@ -13,6 +13,11 @@ export const APP_VERSION = '1.3.0';
    y en README.md */
 export const NOVEDADES = [
   {
+    v: '1.4.0',
+    f: 'sin publicar',
+    items: ['Al marcar una falta se elige si avisó a tiempo, tarde (50%) o sin aviso (100%).']
+  },
+  {
     v: '1.3.0',
     f: '12 dic 2026',
     items: [
