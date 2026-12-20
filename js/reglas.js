@@ -3,7 +3,9 @@
 //   cupo, canchas y ocupación, horarios cada 30 min (horaAMinutos/minutosAHora/seSuperponen/horariosPosibles), franjas
 //   y permisos
 //   (franjaCubre, permitidoEnFranja, puedeEditar, puedeCrear), plazo de cancelación (limiteCancelacion,
-//   aunSePuedeAvisar), las clases de
+//   aunSePuedeAvisar), los precios y la membresía (mesDe, listaDePrecios, tramoDeClase, precioDeClase,
+//   turnosFijosPorSemana, descuentoMembresia, membresiaVigente, mesesParaMembresia, validarTramos, aplicarPago),
+//   las clases de
 //   cada fecha (clasesDelDia) y los filtros (pasaFiltros).
 // Qué usa: js/util.js (fechas y colores) y js/estado.js (estado, el estado compartido de la app).
 // Quién lo usa: index.html (por ahora; más adelante las vistas y js/main.js) y tests/reglas.test.mjs.
@@ -12,7 +14,17 @@
 //   Hacerlas 100 % "puras" (que reciban todo por parámetro) queda para la etapa 6.
 // Cómo se importa: import { nivelDelGrupo, horaAMinutos, clasesDelDia } from './js/reglas.js?v=1.3.0';
 
-import { colorValido, conDosDigitos, diaDeSemana, parsearFecha, sumarDias } from './util.js?v=1.3.0';
+import {
+  colorValido,
+  conDosDigitos,
+  diaDeSemana,
+  formatearFecha,
+  fechaDiaMes,
+  parsearFecha,
+  sumarDias,
+  sumarMeses,
+  ultimoDiaDelMes
+} from './util.js?v=1.3.0';
 import { estado } from './estado.js?v=1.3.0';
 
 /* ===== Constantes y textos fijos ===== */
@@ -250,6 +262,134 @@ export const tipoDeFaltaPorDefecto = (fechaTexto, hora, ahora = Date.now()) => {
    Sin dato guardado (faltas viejas) = 'ok'. */
 export const tipoDeFalta = (ocurrencia, idAlumno) =>
   !ocurrencia.ausentes.includes(idAlumno) ? null : (ocurrencia.aviso || {})[idAlumno] || 'ok';
+
+/* ===== Precios y membresía ===== */
+/* Los precios viven en config/main.precios: una lista por mes de inicio, por ejemplo
+   [{ desde: '2026-12', desc: [10, 15, 20],
+       sedes: { idSede: [{ desde: '07:00', hasta: '15:00', p: [p1, p2, p3, p4] }] } }]
+   p[n-1] = precio POR PERSONA cuando van n alumnos (null = sin precio). Rige para un mes la última lista cuyo
+   "desde" sea ese mes o uno anterior. La membresía de cada alumno vive en alumnos/{id}.membresias:
+   [{ desde: '2026-11-03', hasta: '2026-11-30' }]  (hasta '' = sigue vigente). */
+/* mes 'AAAA-MM' de una fecha 'AAAA-MM-DD' */
+export const mesDe = fecha => String(fecha || '').slice(0, 7);
+/* todas las listas de precios guardadas, de la más vieja a la más nueva */
+export const listasDePrecios = () =>
+  (Array.isArray(estado.config.precios) ? estado.config.precios : [])
+    .slice()
+    .sort((listaA, listaB) => String(listaA.desde).localeCompare(String(listaB.desde)));
+/* lista de precios que rige en un mes ('AAAA-MM'): la última con desde <= mes; null si no hay ninguna */
+export const listaDePrecios = mes =>
+  listasDePrecios()
+    .filter(lista => String(lista.desde) <= mes)
+    .pop() || null;
+/* tramo de precios de una sede que incluye la hora de INICIO de la clase (desde <= hora < hasta); null si no hay */
+export const tramoDeClase = (idSede, hora, mes) => {
+  const minutos = horaAMinutos(hora);
+  return (
+    ((listaDePrecios(mes)?.sedes || {})[idSede] || []).find(
+      tramo => horaAMinutos(tramo.desde) <= minutos && minutos < horaAMinutos(tramo.hasta)
+    ) || null
+  );
+};
+/* precio de una clase: { porPersona, total } según cuántos alumnos van (1 a 4); null si no hay precio cargado */
+export function precioDeClase(idSede, hora, cantidad, fecha) {
+  const tramo = tramoDeClase(idSede, hora, mesDe(fecha)),
+    personas = parseInt(cantidad);
+  if (!tramo || !(personas >= 1 && personas <= 4)) return null;
+  const precio = (tramo.p || [])[personas - 1];
+  if (precio === null || precio === undefined || precio === '' || !(+precio >= 0)) return null;
+  return { porPersona: +precio, total: +precio * personas };
+}
+/* cuántos turnos fijos por semana tiene un alumno, sumando todos los instructores (sin esporádicos; solo los
+   vigentes en esa fecha) */
+export const turnosFijosPorSemana = (idAlumno, fecha = formatearFecha(new Date())) =>
+  Object.values(estado.agendas).reduce(
+    (total, agenda) =>
+      total +
+      Object.values(agenda.clases || {}).filter(
+        clase =>
+          clase.tipo !== 'esp' &&
+          (clase.alumnos || []).includes(idAlumno) &&
+          (!clase.desde || clase.desde <= fecha) &&
+          (!clase.hasta || clase.hasta >= fecha)
+      ).length,
+    0
+  );
+/* % de descuento de la membresía según los turnos fijos por semana: 0 → 0, 1 → desc[0], 2 → desc[1], 3 o más →
+   desc[2] (los porcentajes salen de la lista de precios del mes de esa fecha) */
+export const descuentoMembresia = (cantidadDeTurnos, fecha = formatearFecha(new Date())) => {
+  const descuentos = listaDePrecios(mesDe(fecha))?.desc || [],
+    posicion = Math.min(cantidadDeTurnos, 3) - 1;
+  return posicion < 0 ? 0 : Math.max(0, +descuentos[posicion] || 0);
+};
+/* período de membresía de un alumno que está vigente en esa fecha (desde <= fecha y sin hasta o hasta >= fecha); null
+   si paga por clase */
+export const membresiaVigente = (alumno, fecha = formatearFecha(new Date())) =>
+  (Array.isArray(alumno?.membresias) ? alumno.membresias : []).find(
+    periodo => periodo.desde <= fecha && (!periodo.hasta || periodo.hasta >= fecha)
+  ) || null;
+/* último día del mes hasta el que se puede pasar de "por clase" a membresía en el mes en curso; después, recién desde
+   el mes siguiente */
+export const DIA_LIMITE_MEMBRESIA = 10;
+/* meses ('AAAA-MM') desde los que se puede empezar una membresía: el actual (solo hasta el día 10) y los 12
+   siguientes */
+export const mesesParaMembresia = (hoy = formatearFecha(new Date())) => {
+  const primero = +String(hoy).slice(8, 10) <= DIA_LIMITE_MEMBRESIA ? 0 : 1;
+  return Array.from({ length: 13 - primero }, (_, i) => sumarMeses(mesDe(hoy), primero + i));
+};
+/* revisa los tramos de precios de UNA sede: devuelve el texto del error, o '' si están bien (desde < hasta, sin
+   superponerse y con precios enteros desde 0 o vacíos) */
+export function validarTramos(tramos) {
+  const horaValida = hora => /^\d{1,2}:\d\d$/.test(String(hora || '')),
+    precioValido = precio =>
+      precio === null ||
+      precio === undefined ||
+      String(precio).trim() === '' ||
+      (Number.isInteger(+precio) && +precio >= 0),
+    rangos = [];
+  for (const tramo of tramos || []) {
+    if (!horaValida(tramo.desde) || !horaValida(tramo.hasta)) return 'Elegí desde y hasta en cada tramo';
+    if (horaAMinutos(tramo.desde) >= horaAMinutos(tramo.hasta))
+      return 'Cada tramo tiene que terminar después de empezar';
+    if (!(tramo.p || []).every(precioValido)) return 'Los precios son números enteros, sin decimales ni negativos';
+    rangos.push([horaAMinutos(tramo.desde), horaAMinutos(tramo.hasta)]);
+  }
+  rangos.sort((rangoA, rangoB) => rangoA[0] - rangoB[0]);
+  for (let i = 1; i < rangos.length; i++)
+    if (rangos[i][0] < rangos[i - 1][1]) return 'Los tramos de una sede no pueden superponerse';
+  return '';
+}
+/* aplica la forma de pago elegida ('clase' o 'membresia') a la lista de períodos de un alumno y devuelve
+   { membresias, error }. Activar: período nuevo desde 'desdeNueva' (o reabre el último si todavía no terminó).
+   Desactivar: el período abierto sigue hasta el último día del mes de 'hoy'. No cambia la lista que recibe. */
+export function aplicarPago(membresias, forma, desdeNueva, hoy = formatearFecha(new Date())) {
+  const periodos = (Array.isArray(membresias) ? membresias : []).map(periodo => ({ ...periodo })),
+    ultimo = periodos[periodos.length - 1],
+    abierto = !!ultimo && !ultimo.hasta;
+  if (forma === 'membresia') {
+    if (abierto) return { membresias: periodos, error: '' };
+    if (ultimo && ultimo.hasta >= hoy) {
+      ultimo.hasta = '';
+      return { membresias: periodos, error: '' };
+    }
+    if (!/^\d{4}-\d\d-\d\d$/.test(String(desdeNueva || '')))
+      return { membresias: periodos, error: 'Elegí desde qué mes tiene membresía' };
+    if (!mesesParaMembresia(hoy).includes(mesDe(desdeNueva)))
+      return { membresias: periodos, error: 'Elegí uno de los meses de la lista' };
+    if (ultimo && desdeNueva <= ultimo.hasta)
+      return {
+        membresias: periodos,
+        error: `La membresía anterior terminó el ${fechaDiaMes(ultimo.hasta)}; elegí una fecha posterior`
+      };
+    periodos.push({ desde: desdeNueva, hasta: '' });
+    return { membresias: periodos, error: '' };
+  }
+  if (abierto) {
+    if (ultimo.desde > hoy) periodos.pop();
+    else ultimo.hasta = ultimoDiaDelMes(hoy);
+  }
+  return { membresias: periodos, error: '' };
+}
 
 /* ===== Ocurrencias de clases por fecha y filtros ===== */
 export function clasesDelDia(fechaTexto) {

@@ -65,6 +65,14 @@ async function staff(p,errs,tag,cel,rol){
   return{usa:true,def:[r.tipoDeFaltaPorDefecto('2026-12-03','18:00',t(2,16,59)),r.tipoDeFaltaPorDefecto('2026-12-03','18:00',t(2,17,0)),r.tipoDeFaltaPorDefecto('2026-12-03','18:00',t(3,18,0))],vieja:r.tipoDeFalta(o,'a-2'),noAus:r.tipoDeFalta(o,'a-1')}}catch(e){return{usa:true,err:String(e)}}});
  ok(`${tag} C1 tipoDeFaltaPorDefecto (ok/tarde/sin) y tipoDeFalta (falta vieja = ok, no ausente = null)`,!c1t.usa||(c1t.def.join()==='ok,tarde,sin'&&c1t.vieja==='ok'&&c1t.noAus===null),c1t);
 
+ // C2 (1.4.0) precios y membresía: reglas.js calcula el precio por persona y el total, el descuento y la membresía vigente
+ const c2r=await p.evaluate(async()=>{try{const r=await import('/js/reglas.js?v=1.3.0'),E=await import('/js/estado.js?v=1.3.0');if(typeof r.precioDeClase!=='function')return{usa:false};
+  const antes=E.estado.config.precios;E.estado.config.precios=[{desde:'2026-12',desc:[10,15,20],sedes:{s1:[{desde:'07:00',hasta:'15:00',p:[25,15,13,null]}]}}];
+  try{return{usa:true,p:[1,2,3,4].map(n=>{const x=r.precioDeClase('s1','09:00',n,'2026-12-10');return x?x.total:null}),desc:[0,1,2,3,5].map(n=>r.descuentoMembresia(n,'2026-12-10')),mes:r.mesDe('2026-12-10'),
+   mem:[!!r.membresiaVigente({membresias:[{desde:'2026-12-01',hasta:''}]},'2026-12-10'),!!r.membresiaVigente({membresias:[{desde:'2026-11-01',hasta:'2026-11-30'}]},'2026-12-10')],val:r.validarTramos([{desde:'07:00',hasta:'09:00',p:[1]},{desde:'08:00',hasta:'10:00',p:[1]}])!==''}}
+  finally{E.estado.config.precios=antes}}catch(e){return{usa:true,err:String(e)}}});
+ ok(`${tag} C2 precios: total = precio por persona × cantidad, descuento 0/10/15/20/20, membresía vigente y tramos superpuestos`,!c2r.usa||(!c2r.err&&c2r.p.join()==='25,30,39,'&&c2r.desc.join()==='0,10,15,20,20'&&c2r.mes==='2026-12'&&c2r.mem.join()==='true,false'&&c2r.val),c2r);
+
  // E4 firebase.js: si index.html lo importa, el SDK de Firebase vive SOLO ahí y las piezas de escritura funcionan
  const e4=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/firebase\.js/.test(x.textContent));if(!imp)return{usa:false};
   try{const html=await (await fetch('/index.html')).text(),m=await import('/js/firebase.js?v=e4test'),msgs=[];
@@ -164,7 +172,7 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} E6b los módulos base exportan los nombres nuevos; cancha() y sortK ya no existen; el estado es "estado" (no "S")`,!e6b.err&&e6b.falta.length===0&&e6b.sobra.length===0&&e6b.estado==='object'&&e6b.filas>=3,e6b);
  // E6e: estado, lo que devuelve clasesDelDia y los filtros tienen los campos con nombre claro
  const e6e=await p.evaluate(async()=>{try{const V='?v=1.3.0',E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V);
-  const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','aviso','faltaConfigurar'];
+  const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','mesDePrecios','confirmarPrecios','aviso','faltaConfigurar'];
   const claves=Object.keys(E.estado),filt=Object.keys(E.estado.filtros),o=R.clasesDelDia('2026-12-03')[0]||{},co=Object.keys(o);
   const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos','aviso'];
   return{usa:true,faltan:nuevos.filter(x=>!claves.includes(x)),sobran:claves.filter(x=>!nuevos.includes(x)&&x!=='cancelacionRapida'&&x!=='completar'),filt:filt.join(),occFaltan:occ.filter(x=>!co.includes(x)),occSobran:co.filter(x=>!occ.includes(x))}}catch(er){return{usa:true,err:String(er)}}});
@@ -224,6 +232,7 @@ async function staff(p,errs,tag,cel,rol){
  // Editor: Ajustes y cancelaciones; C6 cambiar modo
  if(rol==='Editor'){
   await go(p,'#ajustes');const aj=await p.locator('#main').innerText();ok(`${tag} Ajustes: sedes, instructores y cancelaciones`,/Sede/i.test(aj)&&/Instructor/i.test(aj)&&/Cancelaci/i.test(aj),aj.slice(0,80));
+  ok(`${tag} C2 Ajustes: tarjeta Precios (mes, tramos por sede y descuentos)`,await p.locator('#prCard #prM').count()===1&&await p.locator('#prCard .prs').count()>=1&&await p.locator('#prCard .pd').count()===3,aj.slice(0,40));
  }
  ok(`${tag} sin scroll horizontal`,await noScroll(p));
  ok(`${tag} sin errores de JS`,errs.length===0,errs);
@@ -250,6 +259,7 @@ async function alumno(p,errs,tag,cel){
  // C3 tocar tarjeta en celular
  if(cel&&await p.locator('.ev').count()){const c=p.locator('.ev.car').first();if(await c.count()){await c.scrollIntoViewIfNeeded();await c.click({position:{x:30,y:20}});await p.waitForTimeout(300);ok(`${tag} C3 alumno toca tarjeta → detalle`,await p.locator('#cdet').isVisible())}}
  await go(p,'#disponibles');ok(`${tag} 1.0 Disponibles carga`,(await p.locator('#main').innerText()).length>50);
+ ok(`${tag} C2 Disponibles sin lista de precios no muestra la tarjeta Precios`,await p.locator('details.prc').count()===0);
  ok(`${tag} sin scroll horizontal`,await noScroll(p));
  ok(`${tag} sin errores de JS`,errs.length===0,errs);
 }
@@ -280,7 +290,8 @@ async function pase(tag,b,vp,cel,email,link,rm,fn){let c;
  catch(e){ok(`${tag} pase completo`,false,String(e.message).split('\n')[0])}
  finally{if(c)await c.ctx.close().catch(()=>{})}}
 // Huella: ignora textos con fecha y hora actual (ISO con hora) para no marcar diferencias falsas
-const norm=o=>JSON.parse(JSON.stringify(o,(k,v)=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v)?'<fecha-hora>':v));
+// Desde 1.4.0 (C2) la ficha de alumno guarda también "membresias"; vacía (por clase) se ignora para que la huella siga siendo comparable con la de 1.2.0.
+const norm=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='membresias'&&Array.isArray(v)&&v.length===0?undefined:typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v)?'<fecha-hora>':v));
 function huellaFinal(){
  const actual=norm(huella);console.log(`\nHuella: ${actual.length} escrituras a Firebase registradas`);
  if(HG){fs.writeFileSync(HG,JSON.stringify(actual,null,1));console.log('Huella guardada en '+HG)}

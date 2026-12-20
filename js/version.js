@@ -15,7 +15,11 @@ export const NOVEDADES = [
   {
     v: '1.4.0',
     f: 'sin publicar',
-    items: ['Al marcar una falta se elige si avisó a tiempo, tarde (50%) o sin aviso (100%).']
+    items: [
+      'Al marcar una falta se elige si avisó a tiempo, tarde (50%) o sin aviso (100%).',
+      'Precios por sede y horario (en Ajustes), visibles para los alumnos en Disponibles.',
+      'Cada alumno puede tener membresía mensual, con su historial.'
+    ]
   },
   {
     v: '1.3.0',

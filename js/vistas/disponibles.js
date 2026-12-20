@@ -1,6 +1,7 @@
 /* Vista Disponibles (etapa 5b): los lugares libres de la semana, con "Consultar" por WhatsApp y la lista para copiar.
    Qué exporta: dibujarDisponibles (arma la pantalla en #main), lugaresDisponibles (los lugares libres de un día),
    textoDelDia (texto de WhatsApp de un día, lo usa la grilla de Semana),
+   la tarjeta plegada "Precios" (1.4.0, al final de la pantalla),
    abrirCopiarDia (abre el cuadro "copiar lugares libres del día") y copiarDisponibles (botón "Copiar lista para
    WhatsApp").
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (clasesDelDia, pasaFiltros, cupo, canchas) y js/comunes.js (HOY,
@@ -18,7 +19,8 @@ import {
   fechaCorta,
   fechaLarga,
   colorValido,
-  pluralizar
+  pluralizar,
+  formatearPrecio
 } from '../util.js?v=1.3.0';
 import { estado } from '../estado.js?v=1.3.0';
 import {
@@ -35,7 +37,9 @@ import {
   clasesDelDia,
   pasaFiltros,
   sedePorId,
-  listaSedes
+  listaSedes,
+  mesDe,
+  listaDePrecios
 } from '../reglas.js?v=1.3.0';
 import {
   HOY,
@@ -133,6 +137,50 @@ function textoDeLugar(lugar) {
     who: nombreDeInstructor(lugar.iid)
   };
 }
+/* "Individual $30.000 · De a 2 $16.000 c/u": el precio por persona según cuántos van; omite lo que no tiene precio */
+const textoPreciosDeTramo = precios =>
+  precios
+    .map((precio, i) =>
+      precio === null || precio === undefined || precio === '' || !(+precio >= 0)
+        ? ''
+        : i === 0
+          ? `Individual ${formatearPrecio(precio)}`
+          : `De a ${i + 1} ${formatearPrecio(precio)} c/u`
+    )
+    .filter(Boolean)
+    .join(' · ');
+/* tarjeta plegada "Precios" para todos: por sede y tramo horario, según la lista del mes actual (y el filtro de Sede).
+   Es '' si no hay una lista vigente con precios cargados */
+function tarjetaPreciosHtml() {
+  const lista = listaDePrecios(mesDe(HOY));
+  if (!lista) return '';
+  const filas = [];
+  for (const sede of listaSedes()) {
+    if (estado.filtros.sede && sede.id !== estado.filtros.sede) continue;
+    const tramos = [...((lista.sedes || {})[sede.id] || [])].sort(
+      (tramoA, tramoB) => horaAMinutos(tramoA.desde) - horaAMinutos(tramoB.desde)
+    );
+    for (const tramo of tramos) {
+      const texto = textoPreciosDeTramo(tramo.p || []);
+      const desde = tramo.desde.replace(/^0/, ''),
+        hasta = tramo.hasta.replace(/^0/, '');
+      if (texto)
+        filas.push(
+          `<li><b>${escaparHtml(sede.nombre)} · ${desde} a ${hasta}</b><span
+          class="sub">${escaparHtml(texto)}</span></li>`
+        );
+    }
+  }
+  if (!filas.length) return '';
+  const [uno, dos, tres] = (lista.desc || []).map(valor => +valor || 0);
+  return `<details class="card prc"><summary><h2>Precios</h2></summary><ul class="prl-list">${filas.join('')}</ul>${
+    uno || dos || tres
+      ? `<p class="sub">Membresía mensual: ${uno || 0}% con 1 turno fijo por semana, ${dos || 0}% con 2, ${
+          tres || 0
+        }% con 3 o más.</p>`
+      : ''
+  }</details>`;
+}
 /* dibuja la pantalla Disponibles: por día, los lugares libres según los filtros */
 export function dibujarDisponibles() {
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => sumarDias(estado.lunesSemana, i));
@@ -186,7 +234,7 @@ export function dibujarDisponibles() {
       }`,
       botonesDeSemanaHtml() + '<button class="ghost" data-a="copiar">Copiar lista para WhatsApp</button>'
     ) +
-    `<div class="fl">${filtrosHtml()}</div><div class="days-g">${cards}</div>`;
+    `<div class="fl">${filtrosHtml()}</div><div class="days-g">${cards}</div>${tarjetaPreciosHtml()}`;
 }
 /* texto de WhatsApp con los lugares libres de un día (según los filtros de la grilla) */
 export function textoDelDia(fechaTexto) {

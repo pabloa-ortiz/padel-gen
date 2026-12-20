@@ -4,7 +4,8 @@
    sin redibujar todo), dibujarFichaAlumno (ficha de clases),
    colaDeCompletar y validarTarjetaCompletar (cola y botón de "Completar datos"), tieneDatosFaltantes, clasesPorAlumno,
    categoriasPorMigrar / objetivosSugeridos / alumnosSinApellido (avisos de migración) y crearFichasFaltantes (crear
-   fichas de los nombres sueltos).
+   fichas de los nombres sueltos), actualizarFormularioPago (enciende o apaga el "Desde" de la membresía).
+   La membresía (1.4.0): "Pago" en el formulario, línea de pago en la ficha, "M" y filtro "Pago" en la tabla.
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (categoriaPorId, GENEROS, OBJETIVOS, clasesDelDia…),
    js/firebase.js (guardarLote, escribirAlumno, escribirAgenda) y js/comunes.js (avisosHtml, encabezadoPaginaHtml,
    nombreDeAlumno, enlaceWhatsAppAlumno…).
@@ -17,6 +18,9 @@ import {
   DIAS_LARGOS,
   formatearFecha,
   parsearFecha,
+  nombreDeMes,
+  sumarMeses,
+  ultimoDiaDelMes,
   sumarDias,
   diaDeSemana,
   fechaLarga,
@@ -34,7 +38,12 @@ import {
   OBJETIVOS,
   esIdDeAlumno,
   clasesDelDia,
-  puedeEditar
+  puedeEditar,
+  mesDe,
+  mesesParaMembresia,
+  membresiaVigente,
+  turnosFijosPorSemana,
+  descuentoMembresia
 } from '../reglas.js?v=1.3.0';
 import { guardarLote, escribirAlumno, escribirAgenda } from '../firebase.js?v=1.3.0';
 import {
@@ -279,6 +288,71 @@ export function validarTarjetaCompletar() {
   const boton = $('#compBtn');
   if (boton) boton.disabled = !completo;
 }
+/* la "M" que se ve junto al nombre de quien tiene membresía vigente */
+const MARCA_MEMBRESIA = ' <span class="mb" title="Tiene membresía" aria-label="Tiene membresía">M</span>';
+/* la membresía en curso de un alumno: su último período si todavía no terminó (abierto, o cerrado con fecha de hoy en
+   adelante); null si no hay */
+const membresiaEnCurso = alumno => {
+  const periodos = Array.isArray(alumno?.membresias) ? alumno.membresias : [],
+    ultimo = periodos[periodos.length - 1];
+  return ultimo && (!ultimo.hasta || ultimo.hasta >= HOY) ? ultimo : null;
+};
+/* HTML del bloque "Pago" del formulario de alumno: Por clase / Membresía, "Desde" y el aviso de cuándo termina */
+function pagoFormularioHtml(alumno) {
+  const enCurso = membresiaEnCurso(alumno),
+    conMembresia = !!enCurso && !enCurso.hasta,
+    hasta = enCurso ? enCurso.hasta || ultimoDiaDelMes(HOY) : '',
+    avisoDeBaja =
+      enCurso && enCurso.desde <= HOY
+        ? `Sigue con membresía hasta ${nombreDeMes(mesDe(hasta))}; desde ${nombreDeMes(
+            sumarMeses(mesDe(hasta), 1)
+          )} paga por clase.`
+        : '',
+    mesesDesde = mesesParaMembresia(HOY),
+    mesElegido = enCurso ? mesDe(enCurso.desde) : mesesDesde[0],
+    opcionesMes = [...new Set([mesElegido, ...mesesDesde])]
+      .sort()
+      .map(mes => opcionHtml(mes, nombreDeMes(mes), mesElegido))
+      .join('');
+  return `<fieldset class="seg"><legend>Pago</legend><label><input type="radio" name="up"
+  value="clase"${conMembresia ? '' : ' checked'}> Por clase</label><label><input type="radio" name="up"
+  value="membresia"${conMembresia ? ' checked' : ''}> Membresía</label></fieldset>
+  <label>Desde<select id="uM" data-fija="${enCurso ? 1 : 0}" disabled>${opcionesMes}</select></label>
+  <p class="hint w" id="uPH"${conMembresia ? ' hidden' : ''}>${escaparHtml(avisoDeBaja)}</p>`;
+}
+/* enciende o apaga el "Desde" y el aviso de baja del formulario según la forma de pago elegida */
+export function actualizarFormularioPago() {
+  const conMembresia = document.querySelector('input[name=up]:checked')?.value === 'membresia',
+    desde = $('#uM'),
+    aviso = $('#uPH');
+  if (desde) desde.disabled = !conMembresia || desde.dataset.fija === '1';
+  if (aviso) aviso.hidden = conMembresia || !aviso.textContent;
+}
+/* línea de pago de la ficha: "Membresía desde dic 2026 · 2 turnos fijos por semana → 15%" o "Paga por clase", más el
+   historial de períodos ya cerrados */
+function pagoFichaHtml(id, alumno) {
+  const vigente = membresiaVigente(alumno, HOY),
+    enCurso = membresiaEnCurso(alumno),
+    turnos = turnosFijosPorSemana(id),
+    descuento = descuentoMembresia(turnos, HOY),
+    cerrados = (alumno.membresias || []).filter(periodo => periodo.hasta && periodo.hasta < HOY);
+  const linea = vigente
+    ? `Membresía desde ${nombreDeMes(mesDe(vigente.desde))}${
+        vigente.hasta ? ' · hasta ' + nombreDeMes(mesDe(vigente.hasta)) : ''
+      } · ${pluralizar(turnos, 'turno fijo', 'turnos fijos')} por semana → ${
+        descuento ? descuento + '%' : 'sin descuento'
+      }`
+    : enCurso
+      ? `Membresía desde ${nombreDeMes(mesDe(enCurso.desde))} (todavía no empezó)`
+      : 'Paga por clase';
+  return `<p class="sub pago">${escaparHtml(linea)}</p>${
+    cerrados.length
+      ? `<p class="sub pago">Historial: ${cerrados
+          .map(periodo => nombreDeMes(mesDe(periodo.desde)) + ' – ' + nombreDeMes(mesDe(periodo.hasta)))
+          .join(' · ')}</p>`
+      : ''
+  }`;
+}
 /* dibuja la pantalla Alumnos: avisos, tarjeta de completar, ficha de alumno y tabla */
 export function dibujarAlumnos() {
   const editando = estado.alumnoEnEdicion,
@@ -364,7 +438,8 @@ export function dibujarAlumnos() {
     value="caballero"${alumno?.genero === 'caballero' ? ' checked' : ''}> Caballero</label></fieldset>
     <fieldset class="seg"><legend>Objetivo</legend><label><input type="radio" name="uo"
     value="comp"${alumno?.obj === 'comp' ? ' checked' : ''}> Competitivo</label><label><input type="radio" name="uo"
-    value="recr"${alumno?.obj === 'recr' ? ' checked' : ''}> Recreativo</label></fieldset></div>
+    value="recr"${alumno?.obj === 'recr' ? ' checked' : ''}> Recreativo</label></fieldset>
+    ${pagoFormularioHtml(alumno)}</div>
     <div class="acts">${
       alumno
         ? `<button class="dang" data-a="aluDel">${
@@ -400,6 +475,11 @@ export function dibujarAlumnos() {
     'Sin cargar',
     estado.filtrosAlumnos.obj
   )}</select></label>
+  <label>Pago<select data-af="pago">${opcionHtml('', 'Todos', estado.filtrosAlumnos.pago)}${opcionHtml(
+    'membresia',
+    'Membresía',
+    estado.filtrosAlumnos.pago
+  )}${opcionHtml('clase', 'Por clase', estado.filtrosAlumnos.pago)}</select></label>
   <label class="osel">Ordenar por<select data-as>${[
     ['nom', 'Apellido (A → Z)'],
     ['cat', 'Categoría (1ra primero)'],
@@ -502,7 +582,7 @@ export function dibujarFichaAlumno(id) {
     .join(' · ');
   return `<section class="card span4" id="aluVer" aria-label="Clases de ${escaparHtml(nombreCompleto(alumno))}">
   <div class="av-h"><div><h2>${escaparHtml(nombreCompleto(alumno) || 'Alumno')}</h2><p
-  class="sub">${escaparHtml(info)}</p></div>
+  class="sub">${escaparHtml(info)}</p>${pagoFichaHtml(id, alumno)}</div>
   <div class="acts">${enlaceWhatsAppAlumno(id, 'wa', 'WhatsApp')}<button class="ghost" data-a="aluEdit"
   data-id="${escaparHtml(id)}">Editar</button><button class="ghost" data-a="aluVerX">Cerrar</button></div></div>
   <div class="av-g">
@@ -575,7 +655,8 @@ export function rellenarTablaAlumnos() {
         (!estado.filtrosAlumnos.gen ||
           (estado.filtrosAlumnos.gen === '-' ? !GENEROS[a.genero] : a.genero === estado.filtrosAlumnos.gen)) &&
         (!estado.filtrosAlumnos.obj ||
-          (estado.filtrosAlumnos.obj === '-' ? !OBJETIVOS[a.obj] : a.obj === estado.filtrosAlumnos.obj))
+          (estado.filtrosAlumnos.obj === '-' ? !OBJETIVOS[a.obj] : a.obj === estado.filtrosAlumnos.obj)) &&
+        (!estado.filtrosAlumnos.pago || (estado.filtrosAlumnos.pago === 'membresia') === !!membresiaVigente(a, HOY))
       );
     })
     .sort((x, y) => ordenarAlumnos(x, y, cnt));
@@ -599,7 +680,9 @@ export function rellenarTablaAlumnos() {
     ? list
         .map(([id, a]) => {
           const categoria = categoriaPorId(a.cat);
-          return `<tr><td data-l="Nombre"><b>${escaparHtml(nombreCompleto(a))}</b></td><td
+          return `<tr><td data-l="Nombre"><b>${escaparHtml(nombreCompleto(a))}</b>${
+            membresiaVigente(a, HOY) ? MARCA_MEMBRESIA : ''
+          }</td><td
           data-l="Categoría">${
             categoria
               ? `<span class="badge"
