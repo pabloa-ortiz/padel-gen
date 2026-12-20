@@ -2574,6 +2574,136 @@ input[type=radio] {
    grid-template-columns: repeat(4, minmax(0, 1fr)) 44px
 }
 
+/* precios y membresía (1.4.0): tarjeta Precios de Ajustes, "M" en la tabla de alumnos y tarjeta plegada en Disponibles */
+#prCard {
+   grid-column: 1/-1
+}
+
+.prs,
+.prd {
+   display: grid;
+   gap: 8px
+}
+
+.prs h3,
+.prd h3 {
+   font-size: 18px;
+   line-height: 24px
+}
+
+.prl {
+   display: grid;
+   gap: 24px
+}
+
+.tramo {
+   display: grid;
+   gap: 4px
+}
+
+.row.pr {
+   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) repeat(4, minmax(0, 1fr)) 44px;
+   align-items: end
+}
+
+.row.pr label {
+   display: grid;
+   gap: 4px
+}
+
+.row.pr .pp,
+.pct input {
+   font-variant-numeric: tabular-nums
+}
+
+.tramo .tot {
+   margin: 0;
+   font-variant-numeric: tabular-nums
+}
+
+.pct {
+   display: flex;
+   align-items: center;
+   gap: 8px
+}
+
+.pct b {
+   color: var(--ink-2)
+}
+
+.pago {
+   margin: 4px 0 0
+}
+
+.mb {
+   display: inline-grid;
+   place-items: center;
+   min-width: 20px;
+   height: 20px;
+   padding: 0 5px;
+   border-radius: 6px;
+   background: var(--lime);
+   color: var(--on-lime);
+   font: 800 12px/1 var(--fd);
+   margin-left: 6px;
+   vertical-align: 1px
+}
+
+.card.prc {
+   display: block;
+   margin-top: 16px
+}
+
+.prc>*+* {
+   margin-top: 12px
+}
+
+.prc summary {
+   cursor: pointer;
+   list-style: none;
+   display: flex;
+   justify-content: space-between;
+   align-items: center
+}
+
+.prc summary::-webkit-details-marker {
+   display: none
+}
+
+.prc summary::after {
+   content: "+";
+   font-size: 24px;
+   color: var(--ink-2)
+}
+
+.prc[open] summary::after {
+   content: "−"
+}
+
+.prl-list {
+   list-style: none;
+   margin: 0;
+   padding: 0
+}
+
+.prl-list li {
+   display: grid;
+   gap: 2px;
+   padding: 12px 0;
+   border-top: 1px solid var(--line)
+}
+
+@media(max-width:600px) {
+   .row.pr {
+      grid-template-columns: repeat(2, minmax(0, 1fr))
+   }
+
+   .row.pr .ic {
+      grid-column: 1/-1;
+      width: 100%
+   }
+}
+
 .ilist {
    list-style: none;
    margin: 0;

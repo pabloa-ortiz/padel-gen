@@ -54,7 +54,7 @@ export const estado = {
   filtros: { sede: '', instructor: '', categoria: '', juegaEn: '', objetivo: '' },
   filtrosVisibles: new Set(),
   busquedaAlumnos: '',
-  filtrosAlumnos: { cat: '', gen: '', obj: '' },
+  filtrosAlumnos: { cat: '', gen: '', obj: '', pago: '' },
   ordenAlumnos: { col: 'nom', dir: 1 },
   alumnoEnEdicion: null,
   alumnoPorBorrar: null,
@@ -68,6 +68,8 @@ export const estado = {
   franjaCopiando: null,
   instructorPorBorrar: null,
   confirmarImportacion: null,
+  mesDePrecios: '',
+  confirmarPrecios: false,
   aviso: '',
   faltaConfigurar: false
 };

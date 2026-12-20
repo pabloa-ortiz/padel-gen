@@ -198,5 +198,80 @@ reset({
   igual('tipoDeFalta con clasesDelDia: a-2 tarde', R.tipoDeFalta(priv, 'a-2'), 'tarde');
 }
 
+/* ---------- precios y membresía (1.4.0 · C2) ---------- */
+const LISTA_DIC = {
+  desde: '2026-12', desc: [10, 15, 20],
+  sedes: { s1: [{ desde: '07:00', hasta: '15:00', p: [25, 15, 13, null] }, { desde: '15:00', hasta: '17:30', p: [30, 18, 15, 12] }], s2: [{ desde: '08:00', hasta: '12:00', p: [20, 12, 10, 8] }] }
+};
+const LISTA_MAR = { desde: '2027-03', desc: [5, 10, 15], sedes: { s1: [{ desde: '07:00', hasta: '23:00', p: [40, 22, 18, 15] }] } };
+reset({ config: { ...CONFIG_POR_DEFECTO, precios: [LISTA_MAR, LISTA_DIC] } });
+igual('mesDe: "2026-12-05" → "2026-12"', [R.mesDe('2026-12-05'), R.mesDe('2027-01-31'), R.mesDe('')], ['2026-12', '2027-01', '']);
+igual('listaDePrecios: ordena aunque estén desordenadas; mes sin lista anterior = null', [R.listasDePrecios().map(l => l.desde), R.listaDePrecios('2026-11')], [['2026-12', '2027-03'], null]);
+igual('listaDePrecios: rige la última con desde <= mes (dic, ene, feb → dic; mar y después → mar)', ['2026-12', '2027-01', '2027-02', '2027-03', '2028-01'].map(m => R.listaDePrecios(m).desde), ['2026-12', '2026-12', '2026-12', '2027-03', '2027-03']);
+reset({ config: { ...CONFIG_POR_DEFECTO } });
+igual('listaDePrecios: sin config.precios → null y sin listas', [R.listaDePrecios('2026-12'), R.listasDePrecios()], [null, []]);
+reset({ config: { ...CONFIG_POR_DEFECTO, precios: [LISTA_DIC, LISTA_MAR] } });
+igual('tramoDeClase: bordes (07:00 y 14:30 entran al 1.º; 15:00 ya es del 2.º; 17:30 sin tramo)', ['07:00', '14:30', '15:00', '17:00', '17:30', '06:30'].map(h => R.tramoDeClase('s1', h, '2026-12')?.p[0] ?? null), [25, 25, 30, 30, null, null]);
+ok('tramoDeClase: clase de 14:30 a 15:30 usa el tramo donde EMPIEZA (14:30)', R.tramoDeClase('s1', '14:30', '2026-12').hasta === '15:00');
+igual('tramoDeClase: sede sin tramos, sede inexistente = null', [R.tramoDeClase('s3', '09:00', '2026-12'), R.tramoDeClase('zz', '09:00', '2026-12')], [null, null]);
+igual('tramoDeClase: una lista FUTURA no rige antes de su mes (feb todavía usa la de dic)', [R.tramoDeClase('s1', '09:00', '2027-02').p[0], R.tramoDeClase('s1', '09:00', '2027-03').p[0]], [25, 40]);
+igual('precioDeClase: 1 persona = 25 (total 25); 2 = 15 c/u (30); 3 = 13 c/u (39)', [1, 2, 3].map(n => R.precioDeClase('s1', '09:00', n, '2026-12-10')), [{ porPersona: 25, total: 25 }, { porPersona: 15, total: 30 }, { porPersona: 13, total: 39 }]);
+igual('precioDeClase: cantidad sin precio (null) = null; 0 o 5 personas = null', [R.precioDeClase('s1', '09:00', 4, '2026-12-10'), R.precioDeClase('s1', '09:00', 0, '2026-12-10'), R.precioDeClase('s1', '09:00', 5, '2026-12-10')], [null, null, null]);
+igual('precioDeClase: hora y media y otro tramo (16:30, 4 personas = 12 c/u → 48)', R.precioDeClase('s1', '16:30', 4, '2026-12-10'), { porPersona: 12, total: 48 });
+igual('precioDeClase: por sede (s2 a las 09:00 = 20) y fuera de tramo = null', [R.precioDeClase('s2', '09:00', 1, '2026-12-10')?.total, R.precioDeClase('s2', '13:00', 1, '2026-12-10')], [20, null]);
+igual('precioDeClase: el precio depende del mes de la fecha (feb = lista de dic, mar = lista de mar)', [R.precioDeClase('s1', '09:00', 1, '2027-02-28').total, R.precioDeClase('s1', '09:00', 1, '2027-03-01').total], [25, 40]);
+igual('precioDeClase: precio 0 es válido; texto o vacío no', [{ p: [0] }, { p: [''] }, { p: ['x'] }].map(t => { reset({ config: { ...CONFIG_POR_DEFECTO, precios: [{ desde: '2026-12', sedes: { s1: [{ desde: '07:00', hasta: '08:00', ...t }] } }] } }); return R.precioDeClase('s1', '07:00', 1, '2026-12-01'); }), [{ porPersona: 0, total: 0 }, null, null]);
+/* turnos fijos por semana */
+reset({
+  config: { ...CONFIG_POR_DEFECTO, precios: [LISTA_DIC] },
+  agendas: {
+    i1: { clases: { c1: { dia: 0, desde: '2026-11-30', hora: '18:00', sede: 's1', alumnos: ['a-1', 'a-2'] }, c2: { dia: 2, desde: '2026-11-30', hora: '18:00', sede: 's1', alumnos: ['a-1'] },
+      c3: { dia: 4, desde: '2026-11-30', hasta: '2026-12-04', hora: '18:00', sede: 's1', alumnos: ['a-1'] }, c4: { dia: 5, desde: '2026-12-20', hora: '10:00', sede: 's1', alumnos: ['a-1'] },
+      c5: { tipo: 'esp', fecha: '2026-12-10', hora: '10:00', sede: 's1', alumnos: ['a-1'] } }, exc: { 'c1|2026-12-07': { extra: ['a-3'] } } },
+    i2: { clases: { d1: { dia: 1, desde: '2026-11-30', hora: '19:00', sede: 's1', alumnos: ['a-1', 'a-3'] } }, exc: {} }
+  }
+});
+igual('turnosFijosPorSemana: suma de todos los instructores (c1, c2, d1 = 3); baja (c3), futuro (c4) y suelto (c5) no cuentan', R.turnosFijosPorSemana('a-1', '2026-12-10'), 3);
+igual('turnosFijosPorSemana: el turno que ya terminó no cuenta; el que todavía no empezó cuenta cuando llega su fecha', [R.turnosFijosPorSemana('a-1', '2026-12-03'), R.turnosFijosPorSemana('a-1', '2026-12-21')], [4, 4]);
+igual('turnosFijosPorSemana: esporádico (exc.extra) no cuenta; sin turnos = 0; otro alumno', [R.turnosFijosPorSemana('a-3', '2026-12-10'), R.turnosFijosPorSemana('a-9', '2026-12-10'), R.turnosFijosPorSemana('a-2', '2026-12-10')], [1, 0, 1]);
+/* descuento */
+igual('descuentoMembresia: 0, 1, 2, 3 y 5 turnos (0 / 10 / 15 / 20 / 20)', [0, 1, 2, 3, 5].map(n => R.descuentoMembresia(n, '2026-12-10')), [0, 10, 15, 20, 20]);
+reset({ config: { ...CONFIG_POR_DEFECTO, precios: [LISTA_DIC, LISTA_MAR] } });
+igual('descuentoMembresia: usa los % de la lista del mes (mar: 5 / 10 / 15)', [1, 2, 3].map(n => R.descuentoMembresia(n, '2027-03-02')), [5, 10, 15]);
+reset({ config: { ...CONFIG_POR_DEFECTO } });
+igual('descuentoMembresia: sin lista = 0', R.descuentoMembresia(3, '2026-12-10'), 0);
+/* membresía vigente */
+const MEM = { membresias: [{ desde: '2026-11-03', hasta: '2026-11-30' }, { desde: '2027-01-01', hasta: '' }] };
+igual('membresiaVigente: borde desde / hasta (3/11 y 30/11 sí; 2/11 y 1/12 no)', ['2026-11-02', '2026-11-03', '2026-11-30', '2026-12-01'].map(f => !!R.membresiaVigente(MEM, f)), [false, true, true, false]);
+igual('membresiaVigente: período abierto (hasta vacío) vale desde su fecha en adelante', ['2026-12-31', '2027-01-01', '2030-05-05'].map(f => !!R.membresiaVigente(MEM, f)), [false, true, true]);
+igual('membresiaVigente: sin campo, vacío o alumno inexistente = null', [R.membresiaVigente({}, '2026-12-01'), R.membresiaVigente({ membresias: [] }, '2026-12-01'), R.membresiaVigente(undefined, '2026-12-01')], [null, null, null]);
+/* tramos inválidos */
+const T1 = (desde, hasta, p = [1, 2, 3, 4]) => ({ desde, hasta, p });
+igual('validarTramos: bien (con tramos pegados 07-15 y 15-17:30, y sin tramos)', [R.validarTramos([T1('07:00', '15:00'), T1('15:00', '17:30')]), R.validarTramos([]), R.validarTramos(undefined)], ['', '', '']);
+igual('validarTramos: desde igual o mayor que hasta', [R.validarTramos([T1('09:00', '09:00')]), R.validarTramos([T1('10:00', '09:00')])], ['Cada tramo tiene que terminar después de empezar', 'Cada tramo tiene que terminar después de empezar']);
+igual('validarTramos: superpuestos (aunque estén desordenados) y un solo minuto de pisada', [R.validarTramos([T1('12:00', '15:00'), T1('07:00', '13:00')]), R.validarTramos([T1('07:00', '15:00'), T1('14:30', '16:00')])], ['Los tramos de una sede no pueden superponerse', 'Los tramos de una sede no pueden superponerse']);
+igual('validarTramos: precios decimales, negativos o con texto dan error; vacíos, null y 0 no', [R.validarTramos([T1('07:00', '08:00', [1.5, 2, 3, 4])]), R.validarTramos([T1('07:00', '08:00', [-1])]), R.validarTramos([T1('07:00', '08:00', ['abc'])]), R.validarTramos([T1('07:00', '08:00', ['', null, 0, '7'])])], ['Los precios son números enteros, sin decimales ni negativos', 'Los precios son números enteros, sin decimales ni negativos', 'Los precios son números enteros, sin decimales ni negativos', '']);
+igual('validarTramos: sin hora elegida', R.validarTramos([T1('', '08:00')]), 'Elegí desde y hasta en cada tramo');
+/* activar / desactivar membresía */
+igual('aplicarPago: por clase sin membresía = no cambia nada', R.aplicarPago([], 'clase', '', '2026-12-03'), { membresias: [], error: '' });
+igual('aplicarPago: activar crea un período abierto desde la fecha', R.aplicarPago(undefined, 'membresia', '2026-12-03', '2026-12-03'), { membresias: [{ desde: '2026-12-03', hasta: '' }], error: '' });
+igual('aplicarPago: activar sin mes elegido da error', R.aplicarPago([], 'membresia', '', '2026-12-03').error, 'Elegí desde qué mes tiene membresía');
+igual('aplicarPago: desactivar cierra al último día del mes actual (sigue hasta fin de mes)', R.aplicarPago([{ desde: '2026-11-03', hasta: '' }], 'clase', '', '2026-12-10').membresias, [{ desde: '2026-11-03', hasta: '2026-12-31' }]);
+igual('aplicarPago: desactivar un período que todavía no empezó lo borra', R.aplicarPago([{ desde: '2027-01-05', hasta: '' }], 'clase', '', '2026-12-10').membresias, []);
+igual('aplicarPago: reactivar en el mismo mes borra el hasta del último período', R.aplicarPago([{ desde: '2026-11-03', hasta: '2026-12-31' }], 'membresia', '2026-12-15', '2026-12-10').membresias, [{ desde: '2026-11-03', hasta: '' }]);
+igual('aplicarPago: reactivar cuando el período ya terminó crea uno nuevo y conserva el historial', R.aplicarPago([{ desde: '2026-11-03', hasta: '2026-11-30' }], 'membresia', '2026-12-10', '2026-12-10').membresias, [{ desde: '2026-11-03', hasta: '2026-11-30' }, { desde: '2026-12-10', hasta: '' }]);
+igual('aplicarPago: un mes que ya pasó no se puede elegir', R.aplicarPago([{ desde: '2026-11-03', hasta: '2026-11-30' }], 'membresia', '2026-11-01', '2026-12-10').error, 'Elegí uno de los meses de la lista');
+igual('mesesParaMembresia: hasta el día 10 se ofrece el mes actual y 12 más (13)', [R.mesesParaMembresia('2026-12-01'), R.mesesParaMembresia('2026-12-10')].map(l => [l.length, l[0], l[12]]), [[13, '2026-12', '2027-12'], [13, '2026-12', '2027-12']]);
+igual('mesesParaMembresia: desde el día 11 el actual ya no se ofrece (12, arranca el mes siguiente y cruza el año)', [R.mesesParaMembresia('2026-12-11'), R.mesesParaMembresia('2026-12-31')].map(l => [l.length, l[0], l[11]]), [[12, '2027-01', '2027-12'], [12, '2027-01', '2027-12']]);
+igual('aplicarPago: el día 10 se puede empezar en el mes actual; el día 11 ya no (pide el mes siguiente)', [R.aplicarPago([], 'membresia', '2026-12-01', '2026-12-10').error, R.aplicarPago([], 'membresia', '2026-12-01', '2026-12-11').error, R.aplicarPago([], 'membresia', '2027-01-01', '2026-12-11').membresias], ['', 'Elegí uno de los meses de la lista', [{ desde: '2027-01-01', hasta: '' }]]);
+igual('aplicarPago: un mes más allá del año que se ofrece no se acepta', R.aplicarPago([], 'membresia', '2028-01-01', '2026-12-10').error, 'Elegí uno de los meses de la lista');
+igual('aplicarPago: activar con una membresía abierta no la duplica', R.aplicarPago([{ desde: '2026-11-03', hasta: '' }], 'membresia', '2026-12-01', '2026-12-10').membresias, [{ desde: '2026-11-03', hasta: '' }]);
+{ const antes = [{ desde: '2026-11-03', hasta: '' }]; R.aplicarPago(antes, 'clase', '', '2026-12-10'); igual('aplicarPago: no modifica la lista original', antes, [{ desde: '2026-11-03', hasta: '' }]); }
+/* util nuevo */
+const U = await import('../js/util.js?v=1.3.0');
+igual('util: ultimoDiaDelMes (dic, feb año común, feb bisiesto)', ['2026-12-05', '2027-02-10', '2028-02-10'].map(U.ultimoDiaDelMes), ['2026-12-31', '2027-02-28', '2028-02-29']);
+igual('util: sumarMeses cruza el año hacia los dos lados', [U.sumarMeses('2026-12', 1), U.sumarMeses('2026-12', 12), U.sumarMeses('2026-01', -1)], ['2027-01', '2027-12', '2025-12']);
+igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-12'), U.fechaDiaMes('2026-12-03'), U.formatearPrecio(30000), U.formatearPrecio(950), U.formatearPrecio(1234567)], ['dic 2026', '3/12', '$30.000', '$950', '$1.234.567']);
+
 console.log(`\n${bien}/${n} OK`);
 process.exit(bien === n ? 0 : 1);

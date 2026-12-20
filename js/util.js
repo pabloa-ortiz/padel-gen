@@ -1,6 +1,8 @@
 // js/util.js — herramientas chicas de fechas y textos, sin nada de Padel Gen adentro.
 // Qué hace: DIAS_CORTOS/DIAS_LARGOS (nombres de días),
 // conDosDigitos/formatearFecha/parsearFecha/sumarDias/diaDeSemana/lunesDe/fechaCorta/fechaLarga (fechas),
+//   fechaDiaMes/ultimoDiaDelMes/sumarMeses/nombreDeMes (días y meses, para precios y membresías),
+//   formatearPrecio ($ con puntos de miles),
 //   escaparHtml/normalizarTexto/opcionHtml/pluralizar/colorValido (textos y HTML), crearId/copiaProfunda (ids y
 //   copias), $ (querySelector).
 // Qué usa: nada (no importa otros archivos).
@@ -68,3 +70,27 @@ export const normalizarTexto = texto =>
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
+/* texto 'AAAA-MM-DD' → '3/12' (día/mes, sin año) */
+export const fechaDiaMes = fechaTexto => {
+  const fecha = parsearFecha(fechaTexto);
+  return fecha.getDate() + '/' + (fecha.getMonth() + 1);
+};
+/* último día del mes de una fecha: '2026-12-05' → '2026-12-31' */
+export const ultimoDiaDelMes = fechaTexto => {
+  const fecha = parsearFecha(fechaTexto);
+  return formatearFecha(new Date(fecha.getFullYear(), fecha.getMonth() + 1, 0));
+};
+/* mes 'AAAA-MM' más n meses (n puede ser negativo): ('2026-12', 2) → '2027-02' */
+export const sumarMeses = (mes, cantidad) => {
+  const [anio, numeroDeMes] = String(mes).split('-').map(Number);
+  const fecha = new Date(anio, numeroDeMes - 1 + cantidad, 1);
+  return fecha.getFullYear() + '-' + conDosDigitos(fecha.getMonth() + 1);
+};
+const NOMBRES_DE_MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+/* mes 'AAAA-MM' → 'dic 2026' */
+export const nombreDeMes = mes => {
+  const [anio, numeroDeMes] = String(mes).split('-').map(Number);
+  return (NOMBRES_DE_MES[numeroDeMes - 1] || '?') + ' ' + anio;
+};
+/* número → '$30.000' (con puntos de miles; sin decimales) */
+export const formatearPrecio = numero => '$' + String(Math.round(+numero || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');

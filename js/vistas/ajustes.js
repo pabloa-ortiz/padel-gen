@@ -1,6 +1,8 @@
-/* Vista Ajustes (etapa 5c, solo Editor): academia, cancelaciones, sedes (con canchas), colores de categorías,
-   instructores con sus franjas y respaldo (descargar / importar).
+/* Vista Ajustes (etapa 5c, solo Editor): academia, cancelaciones, sedes (con canchas), precios (1.4.0), colores de
+   categorías, instructores con sus franjas y respaldo (descargar / importar).
    Qué exporta: dibujarAjustes (arma la pantalla en #main), filaSede (una fila de sede, la usa "+ Agregar sede"),
+   los de la tarjeta Precios (redibujarPrecios, agregarTramo, leerPrecios, actualizarTotalesTramo,
+   actualizarBotonPrecios),
    correoDeInstructor (correo de Google de un instructor),
    guardarBorradorInstructor / abrirFichaInstructor / redibujarFichaInstructor (la ficha de instructor abierta: guardar
    lo escrito, abrirla, redibujarla), exportar (descargar respaldo) e importar (restaurar respaldo, escribe en
@@ -18,7 +20,10 @@ import {
   conDosDigitos,
   copiaProfunda,
   opcionHtml,
-  pluralizar
+  pluralizar,
+  nombreDeMes,
+  sumarMeses,
+  formatearPrecio
 } from '../util.js?v=1.3.0';
 import { estado } from '../estado.js?v=1.3.0';
 import {
@@ -29,7 +34,13 @@ import {
   reglaCancelacion,
   textoReglaCancelacion,
   textoPolitica,
-  minutosAHora
+  minutosAHora,
+  horaAMinutos,
+  sedePorId,
+  mesDe,
+  listasDePrecios,
+  listaDePrecios,
+  validarTramos
 } from '../reglas.js?v=1.3.0';
 import { referencia, escribirAlumno, escribirAgenda, guardarLote } from '../firebase.js?v=1.3.0';
 import {
@@ -76,6 +87,163 @@ export const filaSede = sede =>
   inputmode="numeric" value="${sede.id ? canchasDeSede(sede.id) || '' : ''}" placeholder="Canchas"
   aria-label="Cantidad de canchas"><button type="button" class="ic" data-a="rmRow"
   aria-label="Quitar">×</button></div>`;
+/* ---------- Precios (1.4.0) ---------- */
+/* mes ('AAAA-MM') para el que se está editando la lista de precios; por defecto, el mes actual */
+const mesDeLaLista = () => estado.mesDePrecios || mesDe(HOY);
+/* <option> de horas cada 30 min entre dos horas 'HH:MM' del día de la academia; si la elegida quedó fuera de ese
+   rango (por ejemplo, se acortó el horario de la academia) igual aparece */
+const opcionesHoraTramo = (elegida, primera, ultima) => {
+  const minutos = [];
+  for (let marca = horaAMinutos(primera); marca <= horaAMinutos(ultima); marca += 30) minutos.push(marca);
+  if (elegida && !minutos.includes(horaAMinutos(elegida))) minutos.push(horaAMinutos(elegida));
+  return minutos
+    .sort((minutosA, minutosB) => minutosA - minutosB)
+    .map(m => opcionHtml(minutosAHora(m), minutosAHora(m), elegida))
+    .join('');
+};
+/* "Total clase: $25 · $30 · $39 · $48": lo que paga el grupo entero según cuántos van (precio por persona × cantidad);
+   '—' donde no hay precio */
+const textoTotalesTramo = precios =>
+  'Total clase: ' +
+  [1, 2, 3, 4]
+    .map(cantidad => {
+      const precio = precios[cantidad - 1];
+      return precio === null || precio === undefined || precio === '' ? '—' : formatearPrecio(+precio * cantidad);
+    })
+    .join(' · ');
+/* una fila de precios de una sede: desde, hasta y el precio POR PERSONA con 1, 2, 3 y 4 alumnos, más su total */
+const filaTramo = tramo => {
+  const horaInicio = +estado.config.horaInicio || 7,
+    horaFin = +estado.config.horaFin || 23,
+    precios = [0, 1, 2, 3].map(i => (tramo.p || [])[i] ?? '');
+  const primera = minutosAHora(horaInicio * 60),
+    ultimaDesde = minutosAHora(horaFin * 60 - 30),
+    ultima = minutosAHora(horaFin * 60);
+  return `<div class="tramo"><div class="row pr"><label><span class="sub">Desde</span><select class="tr-desde"
+  aria-label="Desde qué hora">${opcionesHoraTramo(tramo.desde, primera, ultimaDesde)}</select></label><label><span
+  class="sub">Hasta</span><select class="tr-hasta" aria-label="Hasta qué hora">${opcionesHoraTramo(
+    tramo.hasta,
+    minutosAHora(horaInicio * 60 + 30),
+    ultima
+  )}</select></label>${precios
+    .map(
+      (precio, i) => `<label class="pc"><span class="sub">${i + 1 === 1 ? '1 alumno' : i + 1 + ' alumnos'}</span><input
+  class="pp" type="number" min="0" step="1" inputmode="numeric" value="${escaparHtml(precio)}"
+  aria-label="Precio por persona con ${i + 1 === 1 ? '1 alumno' : i + 1 + ' alumnos'}"></label>`
+    )
+    .join('')}<button type="button" class="ic" data-a="rmTramo" aria-label="Quitar tramo">×</button></div><p
+  class="sub tot">${textoTotalesTramo(precios)}</p></div>`;
+};
+/* HTML de adentro de la tarjeta Precios: mes, tramos por sede, descuentos y botón de guardar */
+function tarjetaPreciosHtml() {
+  const hoyMes = mesDe(HOY),
+    mes = mesDeLaLista(),
+    meses = Array.from({ length: 13 }, (_, i) => sumarMeses(hoyMes, i)),
+    propia = listasDePrecios().find(lista => lista.desde === mes),
+    base = propia || listaDePrecios(mes),
+    descuentos = base?.desc || [10, 15, 20],
+    listas = listasDePrecios();
+  if (!meses.includes(mes)) meses.push(mes);
+  const opcionesMes = meses
+    .map(opcion => opcionHtml(opcion, nombreDeMes(opcion) + (opcion === hoyMes ? ' · este mes' : ''), mes))
+    .join('');
+  const aviso = propia
+    ? ''
+    : base
+      ? `<p class="note">Rige la lista de ${nombreDeMes(base.desde)}. Al guardar, se crea una nueva desde ` +
+        `${nombreDeMes(mes)}.</p>`
+      : '<p class="muted">Todavía no hay precios cargados. Al guardar, se crea la primera lista.</p>';
+  const sedes = listaSedes().length
+    ? listaSedes()
+        .map(
+          sede => `<div class="prs" data-s="${escaparHtml(sede.id)}"><h3>${escaparHtml(sede.nombre)}</h3><div
+  class="rows">${[...((base?.sedes || {})[sede.id] || [])]
+    .sort((tramoA, tramoB) => horaAMinutos(tramoA.desde) - horaAMinutos(tramoB.desde))
+    .map(filaTramo)
+    .join('')}</div><div class="acts"><button type="button" class="ghost sm" data-a="addTramo"
+  data-s="${escaparHtml(sede.id)}">+ Agregar tramo</button></div></div>`
+        )
+        .join('')
+    : '<p class="muted">Primero cargá al menos una sede (arriba).</p>';
+  return `<h2>Precios</h2><p class="muted">El precio que cargás es POR PERSONA y depende de cuántos alumnos van a la
+  clase: la app lo multiplica por la cantidad. La clase pertenece al tramo en el que EMPIEZA. Los precios son iguales
+  para todos los instructores y cambian solo por mes.</p><div class="fg"><label class="w">Lista para<select
+  id="prM" data-pm>${opcionesMes}</select></label></div>${aviso}<div
+  class="prl">${sedes}</div><div class="prd"><h3>Descuentos por membresía</h3><p class="muted">Según los turnos fijos
+  por semana que tenga el alumno, sumando todos los instructores.</p><div class="fg3">${[
+    ['1 turno', 0],
+    ['2 turnos', 1],
+    ['3 o más', 2]
+  ]
+    .map(
+      ([titulo, i]) => `<label>${titulo}<span class="pct"><input class="pd" type="number" min="0" max="100"
+  step="1" inputmode="numeric" value="${escaparHtml(descuentos[i] ?? '')}"
+  aria-label="Descuento con ${titulo}"><b>%</b></span></label>`
+    )
+    .join('')}</div></div><p class="warn" id="prErr" role="alert" hidden></p><div class="acts"><button
+  type="button" class="pri" id="prSave" data-a="savePrecios">${textoBotonPrecios()}</button></div>${
+    listas.length
+      ? `<p class="sub">Listas: ${listas
+          .map(lista => 'desde ' + nombreDeMes(lista.desde) + (lista.desde > hoyMes ? ' (programada)' : ''))
+          .join(' · ')}</p>`
+      : ''
+  }`;
+}
+/* texto del botón de guardar: pide un segundo toque si se cambian los precios del mes que ya está en curso */
+const textoBotonPrecios = () =>
+  estado.confirmarPrecios ? '¿Seguro? Cambia los precios de este mes, ya en curso' : 'Guardar precios';
+/* cambia solo el texto del botón de guardar (sin redibujar, para no perder lo escrito) */
+export function actualizarBotonPrecios() {
+  const boton = $('#prSave');
+  if (boton) boton.textContent = textoBotonPrecios();
+}
+/* vuelve a dibujar la tarjeta Precios (por ejemplo, al cambiar de mes o después de guardar) */
+export function redibujarPrecios() {
+  const tarjeta = $('#prCard');
+  if (tarjeta) tarjeta.innerHTML = tarjetaPreciosHtml();
+}
+/* agrega un tramo nuevo a una sede: arranca donde termina el último y llega hasta el cierre de la academia */
+export function agregarTramo(boton) {
+  const bloque = boton.closest('.prs'),
+    horaInicio = +estado.config.horaInicio || 7,
+    horaFin = +estado.config.horaFin || 23,
+    cierres = [...bloque.querySelectorAll('.tr-hasta')].map(selector => horaAMinutos(selector.value)),
+    desde = cierres.length ? Math.min(Math.max(...cierres), horaFin * 60 - 30) : horaInicio * 60;
+  bloque
+    .querySelector('.rows')
+    .insertAdjacentHTML(
+      'beforeend',
+      filaTramo({ desde: minutosAHora(desde), hasta: minutosAHora(horaFin * 60), p: [] })
+    );
+}
+/* recalcula la línea "Total clase" de la fila donde se escribió un precio */
+export function actualizarTotalesTramo(casillero) {
+  const tramo = casillero.closest('.tramo');
+  if (tramo)
+    tramo.querySelector('.tot').textContent = textoTotalesTramo(
+      [...tramo.querySelectorAll('.pp')].map(c => (c.value.trim() === '' ? '' : Number(c.value)))
+    );
+}
+/* lee la tarjeta Precios y arma la lista del mes elegido: { lista, error } (error vacío si todo está bien) */
+export function leerPrecios() {
+  const sedes = {};
+  for (const bloque of document.querySelectorAll('#prCard .prs')) {
+    const tramos = [...bloque.querySelectorAll('.tramo')]
+      .map(fila => ({
+        desde: fila.querySelector('.tr-desde').value,
+        hasta: fila.querySelector('.tr-hasta').value,
+        p: [...fila.querySelectorAll('.pp')].map(c => (c.value.trim() === '' ? null : Number(c.value)))
+      }))
+      .sort((tramoA, tramoB) => horaAMinutos(tramoA.desde) - horaAMinutos(tramoB.desde));
+    const error = validarTramos(tramos);
+    if (error) return { lista: null, error: `${sedePorId(bloque.dataset.s)?.nombre || 'Sede'}: ${error}` };
+    if (tramos.length) sedes[bloque.dataset.s] = tramos;
+  }
+  const desc = [...document.querySelectorAll('#prCard .pd')].map(c => (c.value.trim() === '' ? 0 : Number(c.value)));
+  if (!desc.every(valor => Number.isInteger(valor) && valor >= 0 && valor <= 100))
+    return { lista: null, error: 'Los descuentos son números enteros entre 0 y 100' };
+  return { lista: { desde: mesDeLaLista(), desc, sedes }, error: '' };
+}
 /* fila de una categoría en Ajustes: nombre y paleta para elegir su color */
 const filaCategoria = categoria =>
   `<div class="row cat"><span class="cn-n"><span class="cq"
@@ -122,6 +290,7 @@ export function dibujarAjustes() {
   id="sR">${listaSedes().map(filaSede).join('')}</div><div class="acts"><button type="button" class="ghost"
   data-a="addSede">+ Agregar sede</button><button class="pri"
   data-a="saveSedes">Guardar sedes</button></div></section>`;
+  html += `<section class="card" id="prCard">${tarjetaPreciosHtml()}</section>`;
   html +=
     `<section class="card"><h2>Categorías</h2><p class="muted">Son fijas, de Inicial a 1ra. Las damas cuentan una ` +
     `categoría más para el nivel del turno (dama 6ta = 7ma cab). Elegí el color de cada una.</p><div class="rows"
@@ -150,7 +319,7 @@ export function dibujarAjustes() {
     `horarios, o mira los lugares disponibles.</p></section>`;
   $('#main').innerHTML =
     avisosHtml() +
-    encabezadoPaginaHtml('Ajustes', 'Configuración general, sedes, categorías e instructores.') +
+    encabezadoPaginaHtml('Ajustes', 'Configuración general, sedes, precios, categorías e instructores.') +
     `<div class="set">${html}</div>`;
 }
 /* guarda en estado.pf lo escrito en la ficha de instructor abierta (todavía no va a Firestore) */

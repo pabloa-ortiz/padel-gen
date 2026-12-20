@@ -248,7 +248,8 @@ export function escribirAgenda(lote, id, agenda) {
   lote.set(doc(baseDatos, 'agendas', id), priv);
   lote.set(doc(baseDatos, 'publico', id), copiaProfunda(copiaPublica(priv)));
 }
-/* el teléfono va solo en la ficha privada (alumnos), nunca en alumnosPub; si no viene, se conserva el que había */
+/* el teléfono y la membresía van solo en la ficha privada (alumnos), nunca en alumnosPub; si no vienen, se conserva lo
+   que había (así Completar, Separar apellidos, Importar, etc. no los borran) */
 export function escribirAlumno(lote, id, datos) {
   const apellido = String(datos.apellido || '').trim();
   lote.set(doc(baseDatos, 'alumnos', id), {
@@ -257,7 +258,8 @@ export function escribirAlumno(lote, id, datos) {
     cat: datos.cat || '',
     genero: datos.genero || '',
     obj: datos.obj || '',
-    telefono: String(datos.telefono ?? estado.alumnos[id]?.telefono ?? '').trim()
+    telefono: String(datos.telefono ?? estado.alumnos[id]?.telefono ?? '').trim(),
+    membresias: datos.membresias ?? estado.alumnos[id]?.membresias ?? []
   });
   lote.set(doc(baseDatos, 'alumnosPub', id), {
     nombre: datos.nombre,
