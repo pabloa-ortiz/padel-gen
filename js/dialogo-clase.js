@@ -9,6 +9,10 @@
    Recuperaciones (1.4.0): la ficha "Usa recuperación" de esporádicos y reemplazos (recuperacionOfrecible,
    opcionRecuperacion, sincronizarRecuperaciones, recuperacionHtml) y lo que se guarda en la excepción de la fecha
    (recup: quiénes ganaron una; usaRecup: quiénes usan una y de qué falta viene).
+   Falta de esporádicos y reemplazos (1.4.0, C4): el botón "Falta" de esos lugares guarda faltaExtra
+   { idAlumno: 'ok'|'tarde'|'sin' } en la excepción de la fecha (en el diálogo: faltaAl y faltaRep de cada lugar).
+   Cobros (1.4.0, C4): al cancelar una fecha o dar de baja un turno, los alumnos cuya cuota congelada incluye esa fecha
+   reciben una recuperación (js/cobros.js); un turno con cuotas por dar no se puede eliminar ni pasar a otro instructor.
    dialogoActual es el estado del diálogo abierto (null si está cerrado): instructor, fecha, turno y los 4 lugares con
    su falta y reemplazo.
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (nivel, cupo, canchas, permisos), js/firebase.js (guardarLote,
@@ -66,6 +70,7 @@ import {
   recuperacionParaUsar
 } from './reglas.js?v=1.3.0';
 import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=1.3.0';
+import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=1.3.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -122,8 +127,9 @@ function recuperacionOfrecible(lugar, campo, id) {
   if (!id || !lugar.on || dialogoActual.legacy || dialogoActual.canceladaEsaFecha) return false;
   const idsFijos = dialogoActual.lugares.filter(x => x.on && x.fijo && x.name).map(x => idAlumnoPorNombre(x.name));
   if (idsFijos.includes(id)) return false;
-  if (campo === 'al') return !lugar.fijo && !lugar.aus && !!lugar.name;
-  return !!dialogoActual.idClase && lugar.aus && !!lugar.rep;
+  /* con falta a tiempo ya no usa la recuperación (vuelve a quedar libre); con falta tarde o sin aviso la pierde */
+  if (campo === 'al') return !lugar.fijo && !lugar.aus && !!lugar.name && lugar.faltaAl !== 'ok';
+  return !!dialogoActual.idClase && lugar.aus && !!lugar.rep && lugar.faltaRep !== 'ok';
 }
 /* qué recuperación se puede usar para ese alumno en la fecha del formulario (null si ninguna):
    { origen, vence, propia (la clase ya la usaba y su falta sigue), roto (la clase usaba una cuya falta ya no existe) }.
@@ -221,6 +227,7 @@ function usosDeRecuperacion(idsExtra) {
         nombre = campo === 'al' ? lugar.name : lugar.rep,
         id = nombre ? idAlumnoPorNombre(nombre) : '';
       if (!id || id !== estadoRc.id || !idsExtra.includes(id)) continue;
+      if ((campo === 'al' ? lugar.faltaAl : lugar.faltaRep) === 'ok') continue;
       if (estadoRc.on) {
         const opcion = opcionRecuperacion(id);
         if (opcion?.origen) usos[id] = opcion.origen;
@@ -283,7 +290,8 @@ function abrirClase(datos) {
     aus = excepcion.ausentes || [];
   const fij = legacy ? [] : clase.alumnos || [],
     esp = (legacy ? clase.alumnos || [] : []).concat((excepcion.extra || []).filter(x => !reemp[x]));
-  const repOf = {};
+  const repOf = {},
+    faltaExtra = excepcion.faltaExtra || {};
   for (const [idReemplazo, idAusente] of Object.entries(reemp)) repOf[idAusente] = idReemplazo;
   const list = fij
     .map(x => ({
@@ -292,9 +300,20 @@ function abrirClase(datos) {
       aus: aus.includes(x),
       aviso: aus.includes(x) ? (excepcion.aviso || {})[x] || 'ok' : 'ok',
       rep: repOf[x] ? nombreDeAlumno(repOf[x]) : '',
-      idRep: repOf[x] || ''
+      idRep: repOf[x] || '',
+      faltaRep: repOf[x] ? faltaExtra[repOf[x]] || '' : ''
     }))
-    .concat(esp.map(x => ({ name: nombreDeAlumno(x), fijo: false, aus: false, rep: '', idRep: '', idAl: x })));
+    .concat(
+      esp.map(x => ({
+        name: nombreDeAlumno(x),
+        fijo: false,
+        aus: false,
+        rep: '',
+        idRep: '',
+        idAl: x,
+        faltaAl: faltaExtra[x] || ''
+      }))
+    );
   const cupo = Math.min(4, Math.max(cupoDeClase(clase), list.length));
   dialogoActual = {
     idInstructor: idInstructor,
@@ -321,6 +340,11 @@ function abrirClase(datos) {
     aus: !!list[i]?.aus,
     aviso: list[i]?.aviso || 'ok',
     motivo: '',
+    /* falta de un esporádico (faltaAl) o del reemplazo (faltaRep): '' = no falta, o 'ok' | 'tarde' | 'sin' */
+    faltaAl: list[i]?.faltaAl || '',
+    motivoAl: '',
+    faltaRep: list[i]?.faltaRep || '',
+    motivoRep: '',
     rep: list[i]?.rep || '',
     /* estado de "usa recuperación" del alumno de este lugar (al) y de su reemplazo (rep) */
     rc: { al: iniciarRc(list[i]?.idAl), rep: iniciarRc(list[i]?.idRep) }
@@ -469,6 +493,21 @@ function opcionesReemplazo(omitir, objetivo, nivel) {
     })
     .join('');
 }
+/* las 3 fichas de tipo de falta de un esporádico (campo 'al') o de un reemplazo (campo 'rep'), con la frase que explica
+   el tipo sugerido */
+const tiposDeFaltaExtraHtml = (lugar, i, campo) => {
+  const actual = campo === 'al' ? lugar.faltaAl : lugar.faltaRep,
+    motivo = campo === 'al' ? lugar.motivoAl : lugar.motivoRep,
+    nombre = campo === 'al' ? lugar.name : lugar.rep;
+  return `<div class="tipos-falta" role="group" aria-label="Cuándo avisó ${escaparHtml(nombre)}">${TIPOS_DE_FALTA.map(
+    ([tipo, texto]) => `<button type="button" class="tf ${tipo}${actual === tipo ? ' on' : ''}"
+    data-x="avisoE" data-f="${campo}" data-i="${i}" data-t="${tipo}"
+    aria-pressed="${actual === tipo}">${texto}</button>`
+  ).join('')}</div>${motivo ? `<p class="hint tf-motivo">${escaparHtml(motivo)}</p>` : ''}`;
+};
+/* etiqueta corta de la falta ("Tarde 50%"); '' si avisó a tiempo */
+const etiquetaDeFalta = tipo =>
+  tipo && tipo !== 'ok' ? `<span class="tag-falta ${tipo}">${TIPOS_DE_FALTA.find(t => t[0] === tipo)[2]}</span>` : '';
 /* arma todo el formulario del diálogo (fecha, hora, sede, cupo, lugares, notas y botones) */
 function dibujarDialogo() {
   const { clase } = dialogoActual,
@@ -556,23 +595,23 @@ function dibujarDialogo() {
   aria-live="polite">${textoNivelDialogo()}</p><div class="al">${dialogoActual.lugares
     .map((s, i) => {
       const ausente = canAus && s.aus,
-        showF = canAus && s.on && s.fijo && s.name;
-      return `<div class="slot${s.on ? '' : ' off'}${ausente ? ' aus' : ''}">
+        faltaA = canAus && s.on && !s.fijo && !!s.name && !!s.faltaAl,
+        showF = canAus && s.on && s.fijo && s.name,
+        showFE = canAus && s.on && !s.fijo && !!s.name;
+      return `<div class="slot${s.on ? '' : ' off'}${ausente || faltaA ? ' aus' : ''}">
     <input name="al${i}" list="aluList" aria-label="Alumno ${i + 1}"
     placeholder="${s.on ? 'Alumno ' + (i + 1) : 'Lugar cerrado'}" value="${s.on ? escaparHtml(s.name) : ''}"
-    autocomplete="off"${s.on && !ausente ? '' : ' disabled'}>${
-      ausente && s.aviso !== 'ok'
-        ? `<span class="tag-falta ${s.aviso}">${TIPOS_DE_FALTA.find(t => t[0] === s.aviso)[2]}</span>`
-        : ''
+    autocomplete="off"${s.on && !ausente && !faltaA ? '' : ' disabled'}>${
+      ausente ? etiquetaDeFalta(s.aviso) : faltaA ? etiquetaDeFalta(s.faltaAl) : ''
     }
     <p class="nf hint" data-nf="al|${i}" aria-live="polite">${
-      s.on && !ausente ? avisoFichaNuevaHtml(s.name, 'al', i) : ''
+      s.on && !ausente && !faltaA ? avisoFichaNuevaHtml(s.name, 'al', i) : ''
     }</p>
     <div class="rc-box" data-rc="al|${i}">${recuperacionHtml(s, i, 'al')}</div>
     <button type="button" class="ic star${s.fijo ? ' on' : ''}" data-x="star" data-i="${i}" aria-pressed="${s.fijo}"
     aria-label="${s.fijo ? 'Fijo: tocá para marcarlo esporádico' : 'Esporádico: tocá para marcarlo fijo'}"
     title="${s.fijo ? 'Fijo (todas las semanas)' : 'Esporádico (solo esta fecha)'}"${
-      s.on && !ausente ? '' : ' disabled'
+      s.on && !ausente && !faltaA ? '' : ' disabled'
     }>${s.fijo ? '★' : '☆'}</button>
     ${
       s.on && s.name
@@ -590,10 +629,19 @@ function dibujarDialogo() {
       ausente ? 'Tocá si al final viene' : 'Marcá si avisó que falta el ' + escaparHtml(textoFecha)
     }">Falta</button>`
         : ''
+    }${
+      showFE
+        ? `<button type="button" class="falta${faltaA ? ' on' : ''}" data-x="faltaE" data-f="al" data-i="${i}"
+        aria-pressed="${faltaA}"
+    title="${
+      faltaA ? 'Tocá si al final viene' : 'Marcá si avisó que falta el ' + escaparHtml(textoFecha)
+    }">Falta</button>`
+        : ''
     }
     <button type="button" class="ic x" data-x="slot" data-i="${i}" aria-pressed="${!s.on}"
     aria-label="${s.on ? 'Cerrar' : 'Habilitar'} el lugar ${i + 1}"
-    title="${s.on ? 'Cerrar este lugar' : 'Habilitar este lugar'}"${ausente ? ' disabled' : ''}>×</button>
+    title="${s.on ? 'Cerrar este lugar' : 'Habilitar este lugar'}"${ausente || faltaA ? ' disabled' : ''}>×</button>
+    ${faltaA ? tiposDeFaltaExtraHtml(s, i, 'al') : ''}
     ${
       ausente
         ? `<div class="tipos-falta" role="group" aria-label="Cuándo avisó ${escaparHtml(s.name)}">${TIPOS_DE_FALTA.map(
@@ -602,8 +650,17 @@ function dibujarDialogo() {
           ).join('')}</div>${
             s.motivo ? `<p class="hint tf-motivo">${escaparHtml(s.motivo)}</p>` : ''
           }<label class="rep">Reemplazo de ${escaparHtml(s.name)} (opcional)<input name="rep${i}" list="repList"
-    value="${escaparHtml(s.rep)}" placeholder="Buscá un alumno" autocomplete="off"></label><p class="nf hint"
-    data-nf="rep|${i}" aria-live="polite">${avisoFichaNuevaHtml(s.rep, 'rep', i)}</p>
+    value="${escaparHtml(s.rep)}" placeholder="Buscá un alumno" autocomplete="off"${
+      s.faltaRep ? ' disabled' : ''
+    }></label>${s.faltaRep ? etiquetaDeFalta(s.faltaRep) : ''}${
+      s.rep
+        ? `<button type="button" class="falta${s.faltaRep ? ' on' : ''}" data-x="faltaE" data-f="rep" data-i="${i}"
+        aria-pressed="${!!s.faltaRep}" title="${
+          s.faltaRep ? 'Tocá si al final viene' : 'Marcá si el reemplazo avisó que falta'
+        }">Falta del reemplazo</button>`
+        : ''
+    }${s.faltaRep ? tiposDeFaltaExtraHtml(s, i, 'rep') : ''}<p class="nf hint"
+    data-nf="rep|${i}" aria-live="polite">${s.faltaRep ? '' : avisoFichaNuevaHtml(s.rep, 'rep', i)}</p>
     <div class="rc-box" data-rc="rep|${i}">${recuperacionHtml(s, i, 'rep')}</div>`
         : ''
     }
@@ -617,7 +674,8 @@ function dibujarDialogo() {
     `${escaparHtml(textoFecha)}.${
       canAus
         ? ` <b>Falta</b>: avisó que no viene el ${escaparHtml(textoFecha)}; elegí si avisó a tiempo, tarde o sin ` +
-          'aviso, y podés cargar un reemplazo.'
+          'aviso, y podés cargar un reemplazo. También se marca la falta de un esporádico o de un reemplazo: su ' +
+          'lugar queda libre.'
         : ''
     } La cruz cierra o habilita un lugar. Si un alumno con membresía avisa a tiempo, gana una recuperación de ${
       DIAS_RECUPERACION
@@ -678,6 +736,19 @@ async function guardarDialogo() {
   }
   if (!estado.agendas[dialogoActual.idInstructor]) {
     dialogoActual.mensaje = 'Elegí un instructor.';
+    dibujarDialogo();
+    return;
+  }
+  /* un turno con cuotas ya cobradas por dar no se pasa a otro instructor (las cuotas viven en la agenda de quien lo
+     da) */
+  if (
+    dialogoActual.idClase &&
+    dialogoActual.instructorOriginal !== dialogoActual.idInstructor &&
+    tieneCuotasPorDar(dialogoActual.instructorOriginal, dialogoActual.idClase, HOY)
+  ) {
+    dialogoActual.mensaje =
+      'Este turno tiene cuotas del mes ya cobradas: no se puede pasar a otro instructor. Usá "Dar de baja" y creá ' +
+      'uno nuevo.';
     dibujarDialogo();
     return;
   }
@@ -768,7 +839,11 @@ async function guardarDialogo() {
       );
     });
     if (!msg && busy) msg = `${busy.rep} ya tiene otra clase el ${fechaLarga(fecha)} a las ${clase.hora}.`;
-    const tot = fijS.length - ausS.length + repS.length + espN.length;
+    /* los esporádicos y reemplazos que avisaron que faltan dejan su lugar libre */
+    const faltanExtra = canAus
+      ? conNombre.filter(s => !s.fijo && s.faltaAl).length + repS.filter(s => s.faltaRep).length
+      : 0;
+    const tot = fijS.length - ausS.length + repS.length + espN.length - faltanExtra;
     if (!msg && tot > clase.cupo) msg = `Esa fecha queda con ${tot} alumnos y el cupo de la clase es ${clase.cupo}.`;
     const nombresNuevos = [
       ...new Map(
@@ -868,6 +943,19 @@ async function guardarDialogo() {
       aviso[idAusente] = lugar.aviso;
   }
   if (Object.keys(aviso).length) excepcion.aviso = aviso;
+  /* falta de esporádicos y reemplazos: acá 'ok' también se guarda (la clave en sí es la falta) */
+  const faltaExtra = {};
+  if (canAus) {
+    for (const lugar of conNombre.filter(s => !s.fijo && s.faltaAl)) {
+      const idEsporadico = resolucion.get(lugar.name);
+      if (idEsporadico && espIds.includes(idEsporadico)) faltaExtra[idEsporadico] = lugar.faltaAl;
+    }
+    for (const lugar of repS.filter(s => s.faltaRep)) {
+      const idReemplazo = resolucion.get(lugar.rep);
+      if (idReemplazo && reemp[idReemplazo]) faltaExtra[idReemplazo] = lugar.faltaRep;
+    }
+  }
+  if (Object.keys(faltaExtra).length) excepcion.faltaExtra = faltaExtra;
   /* recuperaciones: las que ganan los fijos ausentes (no en una fecha cancelada) y las que usan esporádicos y
      reemplazos */
   const recup = recuperacionesGanadas(ausS, fecha).filter(x => ausIds.includes(x)),
@@ -877,11 +965,15 @@ async function guardarDialogo() {
   if (excepcion.cancelada && dialogoActual.idClase) {
     const old = (estado.agendas[dialogoActual.idInstructor].exc || {})[claveExcepcion] || {};
     excepcion.ausentes = old.ausentes || [];
-    /* una fecha cancelada no da recuperación (se borra recup); lo que se usaba en esa clase se conserva por si se
-       reactiva */
+    /* una fecha cancelada solo da recuperación a quienes ya pagaron esa fecha con la cuota congelada del mes (si la
+       cuota todavía no existe, no da); lo que se usaba en esa clase se conserva por si se reactiva */
     delete excepcion.recup;
     delete excepcion.usaRecup;
+    delete excepcion.faltaExtra;
+    const conCuota = alumnosConCuotaEn(dialogoActual.idInstructor, dialogoActual.idClase, fecha);
+    if (conCuota.length) excepcion.recup = conCuota;
     if (old.usaRecup) excepcion.usaRecup = old.usaRecup;
+    if (old.faltaExtra) excepcion.faltaExtra = old.faltaExtra;
     delete excepcion.aviso;
     if (old.aviso) excepcion.aviso = old.aviso;
     if (old.reemp) excepcion.reemp = old.reemp;
@@ -914,10 +1006,31 @@ function darDeBajaClase(fin) {
     return;
   }
   if (clase.tipo === 'esp') fin = false;
+  let hasta = '';
   if (fin) {
-    const hasta = formatearFecha(sumarDias(parsearFecha(dialogoActual.fechaTexto), -1));
+    hasta = formatearFecha(sumarDias(parsearFecha(dialogoActual.fechaTexto), -1));
     if (hasta < (clase.desde || '')) fin = false;
     else clase.hasta = hasta;
+  }
+  if (!fin && tieneCuotasPorDar(idInstructor, idClase, HOY)) {
+    dialogoActual.dandoDeBaja = false;
+    dialogoActual.mensaje = 'Este turno tiene cuotas del mes: usá "Dar de baja desde esta fecha".';
+    dibujarDialogo();
+    return;
+  }
+  if (fin) {
+    /* las fechas que ya pagó con la cuota y ahora no se dan: cada alumno recibe una recuperación (sin devolución) */
+    agenda.exc = agenda.exc || {};
+    for (const [fechaCuota, ids] of Object.entries(fechasConCuotaDespuesDe(idInstructor, idClase, hasta))) {
+      const clave = idClase + '|' + fechaCuota,
+        anterior = agenda.exc[clave] || {};
+      agenda.exc[clave] = {
+        cancelada: true,
+        ausentes: [],
+        extra: [],
+        recup: [...new Set((anterior.recup || []).concat(ids))]
+      };
+    }
   }
   if (!fin) {
     delete agenda.clases[idClase];
@@ -939,6 +1052,11 @@ function iniciarDialogoClase() {
     else if (accion === 'del') {
       if (!dialogoActual.dandoDeBaja) {
         leerDialogo();
+        if (tieneCuotasPorDar(dialogoActual.idInstructor, dialogoActual.idClase, HOY)) {
+          dialogoActual.mensaje = 'Este turno tiene cuotas del mes: usá "Dar de baja desde esta fecha".';
+          dibujarDialogo();
+          return;
+        }
         dialogoActual.dandoDeBaja = true;
         dibujarDialogo();
         return;
@@ -955,6 +1073,8 @@ function iniciarDialogoClase() {
         lugar.motivo = motivoDeFalta(lugar.aviso, fechaDialogo, dialogoActual.clase.hora);
       } else {
         lugar.rep = '';
+        lugar.faltaRep = '';
+        lugar.motivoRep = '';
         lugar.aviso = 'ok';
         lugar.motivo = '';
       }
@@ -962,6 +1082,37 @@ function iniciarDialogoClase() {
       dialogoActual.mensaje = '';
       dibujarDialogo();
       formulario.querySelector(`button[data-x=falta][data-i="${boton.dataset.i}"]`)?.focus();
+    } else if (accion === 'faltaE') {
+      /* falta de un esporádico (data-f="al") o del reemplazo de un ausente (data-f="rep") */
+      leerDialogo();
+      const lugar = dialogoActual.lugares[+boton.dataset.i],
+        campo = boton.dataset.f === 'rep' ? 'Rep' : 'Al';
+      if (lugar['falta' + campo]) {
+        lugar['falta' + campo] = '';
+        lugar['motivo' + campo] = '';
+      } else {
+        const fechaDialogo = dialogoActual.fecha || dialogoActual.fechaTexto;
+        lugar['falta' + campo] = tipoDeFaltaPorDefecto(fechaDialogo, dialogoActual.clase.hora);
+        lugar['motivo' + campo] = motivoDeFalta(lugar['falta' + campo], fechaDialogo, dialogoActual.clase.hora);
+      }
+      dialogoActual.avisado = false;
+      dialogoActual.mensaje = '';
+      dibujarDialogo();
+      formulario
+        .querySelector(`button[data-x=faltaE][data-f="${boton.dataset.f}"][data-i="${boton.dataset.i}"]`)
+        ?.focus();
+    } else if (accion === 'avisoE') {
+      leerDialogo();
+      const campo = boton.dataset.f === 'rep' ? 'Rep' : 'Al';
+      dialogoActual.lugares[+boton.dataset.i]['falta' + campo] = boton.dataset.t;
+      dialogoActual.avisado = false;
+      dialogoActual.mensaje = '';
+      dibujarDialogo();
+      formulario
+        .querySelector(
+          `button[data-x=avisoE][data-f="${boton.dataset.f}"][data-i="${boton.dataset.i}"][data-t="${boton.dataset.t}"]`
+        )
+        ?.focus();
     } else if (accion === 'aviso') {
       leerDialogo();
       dialogoActual.lugares[+boton.dataset.i].aviso = boton.dataset.t;

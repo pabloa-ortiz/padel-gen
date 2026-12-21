@@ -44,6 +44,7 @@ import {
   pasaFiltros
 } from '../reglas.js?v=1.3.0';
 import { guardarAgenda } from '../firebase.js?v=1.3.0';
+import { alumnosConCuotaEn } from '../cobros.js?v=1.3.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -195,6 +196,9 @@ export function confirmarCancelacionRapida() {
   agenda.exc = agenda.exc || {};
   const prev = agenda.exc[clave] ? copiaProfunda(agenda.exc[clave]) : null;
   agenda.exc[clave] = { ausentes: [], extra: [], ...(prev || {}), cancelada: true };
+  /* quienes ya pagaron esa fecha con la cuota del mes reciben una recuperación (js/cobros.js) */
+  const conCuota = alumnosConCuotaEn(datos.idInstructor, datos.idClase, datos.fechaTexto);
+  if (conCuota.length) agenda.exc[clave].recup = conCuota;
   guardarAgenda(datos.idInstructor, agenda)
     .then(() =>
       mostrarAviso(`Clase del ${fechaLarga(datos.fechaTexto)} cancelada`, 'Deshacer', () => {

@@ -412,14 +412,14 @@ export const ganaRecuperacion = (idAlumno, fecha, aviso, cancelada) =>
      vencidas: sin usar y con el plazo cumplido
      sinRespaldo: clases donde figura que usó una recuperación pero esa falta ya no existe (se cobran aparte)
    Cada una trae origen ('idInstructor|idClase|fecha' de la falta), fecha (de la falta), vence e idInstructor.
-   Una clase cancelada no da recuperación, y si es la clase donde se usaba, la recuperación vuelve a estar libre. */
+   Una fecha cancelada da recuperación solo si ya la traía anotada (cuota ya cobrada, ver js/cobros.js); si es la clase
+   donde se usaba una, esa recuperación vuelve a estar libre. */
 export function recuperacionesDe(idAlumno, hoy = formatearFecha(new Date())) {
   const ganadas = [],
     usos = [];
   for (const [idInstructor, agenda] of Object.entries(estado.agendas)) {
     const publica = !!agenda._pub;
     for (const [clave, excepcion] of Object.entries(agenda.exc || {})) {
-      if (excepcion.cancelada) continue;
       const [idClase, fecha] = clave.split('|'),
         ganaron = (publica ? excepcion.rc : excepcion.recup) || [],
         usaron = (publica ? excepcion.ru : excepcion.usaRecup) || {};
@@ -430,7 +430,10 @@ export function recuperacionesDe(idAlumno, hoy = formatearFecha(new Date())) {
           vence: formatearFecha(sumarDias(parsearFecha(fecha), DIAS_RECUPERACION)),
           idInstructor
         });
-      if (usaron[idAlumno]) usos.push({ origen: usaron[idAlumno], usadaEn: { idInstructor, idClase, fecha } });
+      /* en una fecha cancelada se LEEN las ganadas (cancelación de la academia con la cuota ya cobrada) pero no los
+         usos: si ahí se usaba una recuperación, vuelve a quedar libre */
+      if (usaron[idAlumno] && !excepcion.cancelada)
+        usos.push({ origen: usaron[idAlumno], usadaEn: { idInstructor, idClase, fecha } });
     }
   }
   const ganadaPorOrigen = new Map(ganadas.map(ganada => [ganada.origen, ganada])),
@@ -455,7 +458,8 @@ export function recuperacionesDe(idAlumno, hoy = formatearFecha(new Date())) {
   };
 }
 /* ¿la falta de origen ('idInstructor|idClase|AAAA-MM-DD') todavía respalda una recuperación de ese alumno? Devuelve
-   { origen, fecha, vence, idInstructor } o null (la falta ya no existe, la clase se canceló o ya no tiene su id) */
+   { origen, fecha, vence, idInstructor } o null (la falta ya no existe o la clase ya no tiene su id). Una fecha
+   cancelada con la recuperación anotada (cancelación de la academia) sigue respaldándola. */
 export function respaldoDeRecuperacion(idAlumno, origen) {
   const partes = String(origen).split('|'),
     fecha = partes.pop(),
@@ -463,7 +467,7 @@ export function respaldoDeRecuperacion(idAlumno, origen) {
     idInstructor = partes.join('|'),
     agenda = estado.agendas[idInstructor],
     excepcion = (agenda?.exc || {})[idClase + '|' + fecha];
-  if (!excepcion || excepcion.cancelada) return null;
+  if (!excepcion) return null;
   const ganaron = (agenda._pub ? excepcion.rc : excepcion.recup) || [];
   return ganaron.includes(idAlumno)
     ? { origen, fecha, vence: formatearFecha(sumarDias(parsearFecha(fecha), DIAS_RECUPERACION)), idInstructor }
@@ -489,6 +493,10 @@ export function clasesDelDia(fechaTexto) {
       if (!hit) continue;
       const excepcion = (agenda.exc || {})[idClase + '|' + fechaTexto] || {};
       let fijos, ausentes, esporadicos, cantidad;
+      /* falta de esporádicos y reemplazos (1.4.0): en la agenda privada { idAlumno: 'ok'|'tarde'|'sin' }; en la
+         pública solo se sabe quiénes avisaron (ae). Esos ids NO cuentan como presentes. */
+      const faltaExtra = agenda._pub ? {} : excepcion.faltaExtra || {},
+        ausentesExtra = agenda._pub ? excepcion.ae || [] : Object.keys(faltaExtra);
       if (agenda._pub) {
         ausentes = excepcion.aus || [];
         fijos = legacy ? [] : (clase.ids || []).filter(x => !ausentes.includes(x));
@@ -497,11 +505,13 @@ export function clasesDelDia(fechaTexto) {
       } else {
         ausentes = excepcion.ausentes || [];
         fijos = legacy ? [] : (clase.alumnos || []).filter(x => !ausentes.includes(x));
-        esporadicos = (legacy ? clase.alumnos || [] : []).concat(excepcion.extra || []);
+        esporadicos = (legacy ? clase.alumnos || [] : []).concat((excepcion.extra || []).filter(x => !faltaExtra[x]));
         cantidad = fijos.length + esporadicos.length;
       }
       const cantidadEsp = Math.min(cantidad, esporadicos.length),
-        reemplazos = agenda._pub ? excepcion.rep || [] : Object.keys(excepcion.reemp || {});
+        reemplazos = agenda._pub
+          ? excepcion.rep || []
+          : Object.keys(excepcion.reemp || {}).filter(x => !faltaExtra[x]);
       out.push({
         idInstructor,
         idClase,
@@ -519,6 +529,8 @@ export function clasesDelDia(fechaTexto) {
         cantidadEsporadicos: cantidadEsp,
         excepcion,
         aviso: agenda._pub ? {} : excepcion.aviso || {},
+        faltaExtra,
+        ausentesExtra,
         objetivo: objetivoDeGrupo(fijos.concat(esporadicos)),
         nivel: nivelDelGrupo(fijos.concat(esporadicos)),
         generos: agenda._pub
@@ -533,6 +545,9 @@ export function clasesDelDia(fechaTexto) {
   }
   return out;
 }
+/* ¿ese alumno avisó que falta en esa ocurrencia? Vale para fijos ausentes y para esporádicos y reemplazos con falta */
+export const faltaDeAlumno = (ocurrencia, idAlumno) =>
+  ocurrencia.ausentes.includes(idAlumno) || ocurrencia.ausentesExtra.includes(idAlumno);
 /* ¿la ocurrencia pasa los filtros activos de la pantalla (sede, instructor, categoría, "juega en", objetivo)? */
 export const pasaFiltros = ocurrencia => {
   const filtros = estado.filtros;

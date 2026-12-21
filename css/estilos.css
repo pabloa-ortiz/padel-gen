@@ -3033,6 +3033,109 @@ input[type=radio] {
    .stack td:empty {
       display: none
    }
+
+   .cobros .ocm {
+      display: none
+   }
+
+   .stat.din {
+      grid-column: 1/-1
+   }
+}
+
+/* cobros (1.4.0): tabla, detalle y avisos */
+.mes-actual {
+   min-width: 84px;
+   text-align: center;
+   font: 800 16px/1 var(--fd);
+   text-transform: capitalize
+}
+
+.cobros tr.abierta td {
+   background: var(--surface-2)
+}
+
+.cobros .linkb {
+   font-weight: 700;
+   color: var(--ink);
+   text-align: left
+}
+
+.tag-estim {
+   display: inline-block;
+   padding: 1px 6px;
+   border: 1px solid var(--gray);
+   border-radius: 6px;
+   font-size: 11px;
+   font-weight: 600;
+   color: var(--ink-2)
+}
+
+.sin-precio {
+   color: var(--red);
+   font-weight: 600
+}
+
+.vencida {
+   color: var(--red);
+   font-weight: 600
+}
+
+#cobDet h3 {
+   margin: 16px 0 6px;
+   font-size: 14px;
+   color: var(--ink-2)
+}
+
+.cob-lineas,
+.cob-turnos,
+.cob-pagos {
+   list-style: none;
+   margin: 0;
+   padding: 0
+}
+
+.cob-lineas li,
+.cob-pagos li {
+   display: flex;
+   justify-content: space-between;
+   gap: 12px;
+   padding: 8px 0;
+   border-top: 1px solid var(--line);
+   font-variant-numeric: tabular-nums
+}
+
+.cob-lineas li.a-venir {
+   color: var(--ink-2)
+}
+
+.cob-turnos li {
+   padding: 3px 0;
+   font-variant-numeric: tabular-nums
+}
+
+.cob-total {
+   margin: 12px 0 0;
+   font-variant-numeric: tabular-nums
+}
+
+#cobDet .acts {
+   margin-top: 16px;
+   display: flex;
+   gap: 12px;
+   align-items: center;
+   flex-wrap: wrap
+}
+
+details.ayuda {
+   margin-top: 16px;
+   color: var(--ink-2);
+   font-size: 14px
+}
+
+details.ayuda summary {
+   cursor: pointer;
+   color: var(--ink-2)
 }
 
 @media(prefers-reduced-motion:reduce) {

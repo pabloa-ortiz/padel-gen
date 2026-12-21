@@ -20,7 +20,10 @@ export const NOVEDADES = [
       'Precios por sede y horario (en Ajustes), visibles para los alumnos en Disponibles.',
       'Cada alumno puede tener membresía mensual, con su historial.',
       'Recuperaciones: quien tiene membresía y avisa a tiempo puede recuperar la clase dentro de 15 días; ' +
-        'se ve en la ficha del alumno y en Mis horarios.'
+        'se ve en la ficha del alumno y en Mis horarios.',
+      'Nueva pestaña Cobros: cuánto debe cada alumno en el mes (membresía y clases sueltas).',
+      'Los esporádicos y los reemplazos también tienen botón Falta.',
+      'Si la academia cancela una clase ya pagada con la membresía, el alumno recibe una recuperación.'
     ]
   },
   {

@@ -309,7 +309,9 @@ igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-1
   r = con({ 'c1|2026-12-19': { recup: ['a-1'] }, 'c9|2026-12-23': { usaRecup: { 'a-1': 'i1|c1|2026-12-19' } }, 'c8|2026-12-24': { usaRecup: { 'a-1': 'i1|c1|2026-12-19' } } });
   igual('recuperacionesDe: una recuperación se usa UNA sola vez (el segundo uso queda sin respaldo)', [r.usadas.map(x => x.usadaEn.fecha), r.sinRespaldo.map(x => x.usadaEn.fecha)], [['2026-12-23'], ['2026-12-24']]);
   r = con({ 'c1|2026-12-19': { cancelada: true, recup: ['a-1'] } });
-  igual('recuperacionesDe: una clase cancelada no da recuperación', r, vacio);
+  igual('recuperacionesDe: una fecha cancelada CON recup anotada (cuota ya cobrada) da recuperación', [r.disponibles.length, r.disponibles[0]?.origen], [1, 'i1|c1|2026-12-19']);
+  r = con({ 'c1|2026-12-19': { cancelada: true } });
+  igual('recuperacionesDe: una fecha cancelada sin recup anotada no da recuperación', r, vacio);
   r = con({ 'c1|2026-12-19': { recup: ['a-1'] }, 'c9|2026-12-23': { cancelada: true, extra: ['a-1'], usaRecup: { 'a-1': 'i1|c1|2026-12-19' } } });
   igual('recuperacionesDe: si se cancela la clase donde se usaba, la recuperación vuelve a estar disponible', [r.disponibles.length, r.usadas.length, r.sinRespaldo.length], [1, 0, 0]);
   /* membresía terminada: conserva las pendientes (la recuperación se anotó cuando la falta; después la membresía no la toca) */
@@ -331,9 +333,11 @@ igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-1
   igual('recuperacionParaUsar: alumno sin recuperaciones = null', R.recuperacionParaUsar('a-2', '2026-12-26', '2026-12-20'), null);
   igual('recuperacionParaUsar: sirve para una clase ANTERIOR a la falta', R.recuperacionParaUsar('a-1', '2026-12-10', '2026-12-20')?.origen, 'i1|c1|2026-12-19');
   /* respaldoDeRecuperacion */
-  igual('respaldoDeRecuperacion: existe, no existe, cancelada y de otro alumno', [R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-19')?.vence, R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-18'), R.respaldoDeRecuperacion('a-2', 'i1|c1|2026-12-19'), R.respaldoDeRecuperacion('a-1', 'iX|c1|2026-12-19')], ['2027-01-03', null, null, null]);
+  igual('respaldoDeRecuperacion: existe, no existe, falta que no existe, otro alumno y otro instructor', [R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-19')?.vence, R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-18'), R.respaldoDeRecuperacion('a-2', 'i1|c1|2026-12-19'), R.respaldoDeRecuperacion('a-1', 'iX|c1|2026-12-19')], ['2027-01-03', null, null, null]);
   estado.agendas.i1.exc['c1|2026-12-19'].cancelada = true;
-  igual('respaldoDeRecuperacion: si la clase se canceló ya no respalda', R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-19'), null);
+  igual('respaldoDeRecuperacion: si la fecha se canceló pero la recup sigue anotada (cuota cobrada), la respalda', R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-19')?.vence, '2027-01-03');
+  estado.agendas.i1.exc['c1|2026-12-19'].recup = [];
+  igual('respaldoDeRecuperacion: cancelada y sin la recup anotada, no respalda', R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-19'), null);
   igual('util: fechaConDia', [U.fechaConDia('2026-12-23'), U.fechaConDia('2027-01-03')], ['mié 23/12', 'dom 3/1']);
 }
 

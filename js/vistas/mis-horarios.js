@@ -30,6 +30,7 @@ import {
   aunSePuedeAvisar,
   clasesDelDia,
   recuperacionesDe,
+  faltaDeAlumno,
   DIAS_RECUPERACION
 } from '../reglas.js?v=1.3.0';
 import {
@@ -188,12 +189,12 @@ export function dibujarMisHorarios() {
       fechaTexto = formatearFecha(fecha);
     if (fechaTexto < HOY) continue;
     const its = clasesDelDia(fechaTexto)
-      .filter(o => o.alumnosQueVan.includes(id) || o.ausentes.includes(id))
+      .filter(o => o.alumnosQueVan.includes(id) || faltaDeAlumno(o, id))
       .sort((a, b) => a.hora.localeCompare(b.hora));
     for (const ocurrencia of its) {
       cantidad++;
       const categoria = nivelComoCategoria(ocurrencia.nivel),
-        aus = ocurrencia.ausentes.includes(id),
+        aus = faltaDeAlumno(ocurrencia, id),
         rec = ocurrencia.esporadicos.includes(id),
         esReemplazo = ocurrencia.reemplazos.includes(id);
       const situacion = ocurrencia.cancelada
