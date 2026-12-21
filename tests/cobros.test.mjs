@@ -1,0 +1,227 @@
+// tests/cobros.test.mjs — pruebas rápidas de js/cobros.js y de la falta de esporádicos, SIN navegador (solo Node).
+// Uso:  node --no-warnings tests/cobros.test.mjs      (o:  npm run test:cobros)
+// Cada chequeo imprime OK o FAIL; al final "N/M OK" y sale con código 1 si algo falla.
+// Fechas de la prueba: diciembre 2026. Jueves = 3, 10, 17, 24 y 31 (5); martes = 1, 8, 15, 22 y 29 (5).
+import { estado, CONFIG_POR_DEFECTO } from '../js/estado.js?v=1.3.0';
+import * as R from '../js/reglas.js?v=1.3.0';
+import * as C from '../js/cobros.js?v=1.3.0';
+
+let n = 0, bien = 0;
+const ok = (nombre, cond, dato) => { n++; if (cond) { bien++; console.log('OK   ' + nombre); } else console.log('FAIL ' + nombre + (dato !== undefined ? '  → ' + JSON.stringify(dato) : '')); };
+const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JSON.stringify(esperado), { real, esperado });
+
+/* precios: sede s1 con dos tramos (07–15 y 15–23); descuentos 10 / 15 / 20 % */
+const PRECIOS = [{ desde: '2026-12', desc: [10, 15, 20], sedes: { s1: [
+  { desde: '07:00', hasta: '15:00', p: [20000, 15000, 12000, 10000] },
+  { desde: '15:00', hasta: '23:00', p: [22000, 16000, 13000, 11000] }] } }];
+const MIEMBRO = { membresias: [{ desde: '2026-11-01', hasta: '' }] };
+/* c1: jueves 18:00 con a-1 y a-3 (2 fijos → $16.000 por persona) · c2: martes 10:00 con a-1 (1 fijo → $20.000) */
+const clasesBase = () => ({
+  c1: { dia: 3, desde: '2026-11-30', hora: '18:00', sede: 's1', cupo: 4, alumnos: ['a-1', 'a-3'] },
+  c2: { dia: 1, desde: '2026-11-30', hora: '10:00', sede: 's1', cupo: 4, alumnos: ['a-1'] }
+});
+const armar = ({ clases = clasesBase(), exc = {}, cobros, extra = {}, alumnos } = {}) => {
+  Object.assign(estado, {
+    config: { ...CONFIG_POR_DEFECTO, precios: PRECIOS, sedes: [{ id: 's1', nombre: 'Sede 1', n: 6 }] },
+    alumnos: alumnos || { 'a-1': MIEMBRO, 'a-2': MIEMBRO, 'a-3': { membresias: [] }, 'a-4': { membresias: [] }, 'a-5': { membresias: [] } },
+    alumnosPublicos: {}, vistaPublica: false, rol: 'admin', correoEsEditor: true,
+    agendas: { i1: { clases, exc, cobros: cobros || {}, _pub: false }, ...extra }
+  });
+};
+const ocurrencia = fecha => R.clasesDelDia(fecha).find(o => o.idClase === 'c1');
+
+/* ---------- clasesDelDia con faltaExtra ---------- */
+armar({ exc: { 'c1|2026-12-03': { extra: ['a-4', 'a-5'], faltaExtra: { 'a-5': 'tarde' } } } });
+let o = ocurrencia('2026-12-03');
+igual('clasesDelDia: el esporádico que falta sale de los que van (esporadicos, alumnosQueVan, cantidad)', [o.esporadicos, o.alumnosQueVan, o.cantidad, o.cantidadEsporadicos], [['a-4'], ['a-1', 'a-3', 'a-4'], 3, 1]);
+igual('clasesDelDia: faltaExtra y ausentesExtra', [o.faltaExtra, o.ausentesExtra], [{ 'a-5': 'tarde' }, ['a-5']]);
+ok('faltaDeAlumno: vale para fijos ausentes y para esporádicos con falta', R.faltaDeAlumno(o, 'a-5') && !R.faltaDeAlumno(o, 'a-4') && !R.faltaDeAlumno(o, 'a-1'));
+armar({ exc: { 'c1|2026-12-03': { ausentes: ['a-3'], extra: ['a-4'], reemp: { 'a-4': 'a-3' }, faltaExtra: { 'a-4': 'ok' } } } });
+o = ocurrencia('2026-12-03');
+igual('clasesDelDia: un reemplazo que falta sale de reemplazos y de esporádicos (el lugar queda libre)', [o.reemplazos, o.esporadicos, o.cantidad, o.ausentes], [[], [], 1, ['a-3']]);
+armar({});
+o = ocurrencia('2026-12-03');
+igual('clasesDelDia: sin faltas de esporádicos los campos nuevos están vacíos', [o.faltaExtra, o.ausentesExtra], [{}, []]);
+estado.vistaPublica = true;
+estado.agendas = { i1: { _pub: true, clases: { c1: { dia: 3, desde: '2026-11-30', hora: '18:00', sede: 's1', n: 2, ids: ['a-1', 'a-3'] } }, exc: { 'c1|2026-12-03': { n: 2, aus: [], extra: ['a-4'], rep: [], ae: ['a-5'] } } } };
+o = ocurrencia('2026-12-03');
+igual('clasesDelDia (vista alumno): ae = quiénes avisaron; faltaExtra vacío (el tipo es privado)', [o.ausentesExtra, o.faltaExtra, o.esporadicos], [['a-5'], {}, ['a-4']]);
+ok('faltaDeAlumno (vista alumno): usa ae', R.faltaDeAlumno(o, 'a-5') && !R.faltaDeAlumno(o, 'a-4'));
+
+/* ---------- cantidadDelDia ---------- */
+const cant = (exc, fecha = '2026-12-03') => { armar({ exc: { ['c1|' + fecha]: exc } }); return C.cantidadDelDia(ocurrencia(fecha)); };
+igual('cantidadDelDia: sin excepción, los 2 fijos presentes', cant({}), 2);
+igual('cantidadDelDia: un fijo ausente a TIEMPO sin reemplazo no cuenta', cant({ ausentes: ['a-3'] }), 1);
+igual('cantidadDelDia: ausente a tiempo CON reemplazo (que vino) → cuenta el lugar', cant({ ausentes: ['a-3'], extra: ['a-4'], reemp: { 'a-4': 'a-3' } }), 2);
+igual('cantidadDelDia: ausente TARDE con reemplazo → cuenta 1, no 2', cant({ ausentes: ['a-3'], aviso: { 'a-3': 'tarde' }, extra: ['a-4'], reemp: { 'a-4': 'a-3' } }), 2);
+igual('cantidadDelDia: ausente SIN AVISO sin reemplazo → sigue contando', cant({ ausentes: ['a-3'], aviso: { 'a-3': 'sin' } }), 2);
+igual('cantidadDelDia: reemplazo que faltó a tiempo → el lugar no cuenta', cant({ ausentes: ['a-3'], extra: ['a-4'], reemp: { 'a-4': 'a-3' }, faltaExtra: { 'a-4': 'ok' } }), 1);
+igual('cantidadDelDia: reemplazo que faltó tarde → el lugar cuenta', cant({ ausentes: ['a-3'], extra: ['a-4'], reemp: { 'a-4': 'a-3' }, faltaExtra: { 'a-4': 'tarde' } }), 2);
+igual('cantidadDelDia: esporádico presente suma', cant({ extra: ['a-4'] }), 3);
+igual('cantidadDelDia: esporádico con falta a tiempo no suma', cant({ extra: ['a-4'], faltaExtra: { 'a-4': 'ok' } }), 2);
+igual('cantidadDelDia: esporádico con falta tarde sí suma', cant({ extra: ['a-4'], faltaExtra: { 'a-4': 'tarde' } }), 3);
+igual('cantidadDelDia: esporádico con falta sin aviso sí suma', cant({ extra: ['a-4'], faltaExtra: { 'a-4': 'sin' } }), 3);
+igual('cantidadDelDia: nunca pasa de 4', cant({ extra: ['a-4', 'a-5', 'a-6'] }), 4);
+igual('cantidadDelDia: una clase sin nadie (todos ausentes a tiempo) = 0', cant({ ausentes: ['a-1', 'a-3'] }), 0);
+igual('cantidadDelDia: ausente que ya no es fijo del turno (dato viejo) no cuenta', cant({ ausentes: ['a-9'] }), 2);
+
+/* ---------- congelarCuota e importeDeCuota ---------- */
+armar();
+let cuota = C.congelarCuota('i1', 'a-1', '2026-12', '2026-12-02');
+igual('congelarCuota: desde el 1, 2 turnos fijos → 15 % de descuento', [cuota.desde, cuota.desc, cuota.creada, Object.keys(cuota.clases)], ['2026-12-01', 15, '2026-12-02', ['c1', 'c2']]);
+igual('congelarCuota: c1 = 5 jueves a $16.000 (2 fijos, tramo de las 18:00)', cuota.clases.c1, { pp: 16000, n: 2, fechas: ['2026-12-03', '2026-12-10', '2026-12-17', '2026-12-24', '2026-12-31'] });
+igual('congelarCuota: c2 = 5 martes a $20.000 (1 fijo, tramo de las 10:00)', [cuota.clases.c2.pp, cuota.clases.c2.n, cuota.clases.c2.fechas.length], [20000, 1, 5]);
+let importe = C.importeDeCuota(cuota);
+igual('importeDeCuota: (5×16.000 + 5×20.000) × 0,85 = $153.000', [importe.total, importe.bruto, importe.clases, importe.sinPrecio], [153000, 180000, 10, 0]);
+armar({ alumnos: { 'a-1': { membresias: [{ desde: '2026-12-15', hasta: '' }] } } });
+cuota = C.congelarCuota('i1', 'a-1', '2026-12', '2026-12-15');
+igual('congelarCuota: alta el 15 → "desde" es el 15 y solo cubre desde esa fecha', [cuota.desde, cuota.clases.c1.fechas, cuota.clases.c2.fechas], ['2026-12-15', ['2026-12-17', '2026-12-24', '2026-12-31'], ['2026-12-15', '2026-12-22', '2026-12-29']]);
+igual('congelarCuota: se puede conservar el "desde" (recalcular)', C.congelarCuota('i1', 'a-1', '2026-12', '2026-12-20', '2026-12-22').clases.c2.fechas, ['2026-12-22', '2026-12-29']);
+armar({ exc: { 'c1|2026-12-10': { cancelada: true, ausentes: [], extra: [] } } });
+cuota = C.congelarCuota('i1', 'a-1', '2026-12', '2026-12-02');
+igual('congelarCuota: una fecha ya cancelada por la academia no entra', cuota.clases.c1.fechas, ['2026-12-03', '2026-12-17', '2026-12-24', '2026-12-31']);
+armar({ clases: { ...clasesBase(), c1: { ...clasesBase().c1, hasta: '2026-12-20' } } });
+cuota = C.congelarCuota('i1', 'a-1', '2026-12', '2026-12-02');
+igual('congelarCuota: un turno que termina el 20 solo cubre hasta esa fecha', cuota.clases.c1.fechas, ['2026-12-03', '2026-12-10', '2026-12-17']);
+armar({ extra: { i2: { clases: { d1: { dia: 2, desde: '2026-11-30', hora: '09:00', sede: 's1', alumnos: ['a-1'] } }, exc: {}, cobros: {} } } });
+cuota = C.congelarCuota('i1', 'a-1', '2026-12', '2026-12-02');
+igual('congelarCuota: el descuento cuenta los turnos de TODOS los instructores (3 → 20 %)', cuota.desc, 20);
+igual('congelarCuota: pero la cuota con i1 solo trae los turnos de i1', Object.keys(cuota.clases), ['c1', 'c2']);
+armar({ clases: { ...clasesBase(), c3: { dia: 2, desde: '2026-11-30', hora: '06:00', sede: 's1', alumnos: ['a-1'] } } });
+cuota = C.congelarCuota('i1', 'a-1', '2026-12', '2026-12-02');
+importe = C.importeDeCuota(cuota);
+igual('congelarCuota: turno sin precio → pp null y no suma (⚠ sinPrecio 1)', [cuota.clases.c3.pp, importe.sinPrecio, importe.total], [null, 1, 144000]);
+armar();
+igual('congelarCuota: alumno sin membresía = null', C.congelarCuota('i1', 'a-3', '2026-12', '2026-12-02'), null);
+igual('congelarCuota: miembro sin turnos fijos con ese instructor = null', C.congelarCuota('i1', 'a-2', '2026-12', '2026-12-02'), null);
+igual('congelarCuota: instructor que no existe = null', C.congelarCuota('iX', 'a-1', '2026-12', '2026-12-02'), null);
+igual('importeDeCuota: redondea al peso en el total (10.001 × 0,85 = 8.500,85 → 8.501)', C.importeDeCuota({ desc: 15, clases: { c1: { pp: 10001, n: 1, fechas: ['2026-12-03'] } } }).total, 8501);
+igual('importeDeCuota: sin cuota = todo en cero', C.importeDeCuota(null), { total: 0, exacto: 0, bruto: 0, clases: 0, sinPrecio: 0 });
+igual('mesYaEmpezo: el mes en curso y los pasados sí, el futuro no', [C.mesYaEmpezo('2026-12', '2026-12-01'), C.mesYaEmpezo('2026-11', '2026-12-01'), C.mesYaEmpezo('2027-01', '2026-12-31')], [true, true, false]);
+
+/* ---------- cuotasPendientesDeCongelar ---------- */
+armar();
+let pendientes = C.cuotasPendientesDeCongelar('2026-12', '2026-12-02', ['i1']);
+igual('cuotasPendientesDeCongelar: el miembro con turnos fijos sin cuota', pendientes.map(p => [p.idInstructor, p.idAlumno]), [['i1', 'a-1']]);
+igual('cuotasPendientesDeCongelar: un mes que todavía no empezó no congela nada', C.cuotasPendientesDeCongelar('2027-01', '2026-12-02', ['i1']), []);
+armar({ cobros: { '2026-12': { creada: '2026-12-02', cuotas: { 'a-1': cuota } } } });
+igual('cuotasPendientesDeCongelar: el que ya tiene cuota se saltea', C.cuotasPendientesDeCongelar('2026-12', '2026-12-05', ['i1']), []);
+armar({ clases: { ...clasesBase(), c3: { dia: 2, desde: '2026-11-30', hora: '06:00', sede: 's1', alumnos: ['a-1'] } } });
+igual('cuotasPendientesDeCongelar: si algún turno no tiene precio, no se congela (queda estimada)', C.cuotasPendientesDeCongelar('2026-12', '2026-12-02', ['i1']), []);
+
+/* ---------- cobrosDelMes ---------- */
+const fila = (filas, id) => filas.find(f => f.idAlumno === id);
+armar();
+let filas = C.cobrosDelMes('2026-12', 'i1', '2026-12-10');
+let ana = fila(filas, 'a-1'), luis = fila(filas, 'a-3');
+ok('cobrosDelMes: el miembro con cuota estimada (todavía sin congelar)', ana.esMiembro && ana.cuota.estimada && ana.cuota.total === 153000, ana.cuota);
+igual('cobrosDelMes: el miembro paga solo la cuota ($153.000) y sus clases dicen "En la cuota" con $0', [ana.total, ana.clasesSueltas, ana.faltas, [...new Set(ana.lineas.map(l => l.concepto))]], [153000, 0, 0, ['En la cuota']]);
+igual('cobrosDelMes: el que paga por clase tiene 5 jueves a $16.000 (van 2 cada día)', [luis.esMiembro, luis.lineas.length, luis.total, luis.clasesSueltas, luis.faltas], [false, 5, 80000, 80000, 0]);
+igual('cobrosDelMes: a la fecha cuenta solo hasta hoy (3 y 10 = 2 clases) y las futuras son "a venir"', [luis.aLaFecha, luis.lineas.filter(l => l.aVenir).length], [32000, 3]);
+igual('cobrosDelMes: a la fecha del miembro = su cuota entera', ana.aLaFecha, 153000);
+ok('cobrosDelMes: cada línea trae fecha, hora, cantidad, precio por persona, factor e importe', luis.lineas[0].fecha === '2026-12-03' && luis.lineas[0].cantidad === 2 && luis.lineas[0].porPersona === 16000 && luis.lineas[0].factor === 1 && luis.lineas[0].importe === 16000, luis.lineas[0]);
+/* faltas de un fijo que paga por clase */
+armar({ exc: {
+  'c1|2026-12-03': { ausentes: ['a-3'] },
+  'c1|2026-12-10': { ausentes: ['a-3'], aviso: { 'a-3': 'tarde' } },
+  'c1|2026-12-17': { ausentes: ['a-3'], aviso: { 'a-3': 'sin' } } } });
+filas = C.cobrosDelMes('2026-12', 'i1', '2026-12-10');
+luis = fila(filas, 'a-3');
+const porFecha = (f, fecha) => f.lineas.find(l => l.fecha === fecha);
+igual('cobrosDelMes: falta a tiempo de quien paga por clase = $0 (cantidad del día: 1)', [porFecha(luis, '2026-12-03').importe, porFecha(luis, '2026-12-03').cantidad, porFecha(luis, '2026-12-03').concepto], [0, 1, 'Falta a tiempo']);
+igual('cobrosDelMes: falta tarde = 50 % ($22.000 × ... van 2 → $16.000 × 50 % = $8.000)', [porFecha(luis, '2026-12-10').importe, porFecha(luis, '2026-12-10').factor], [8000, 0.5]);
+igual('cobrosDelMes: falta sin aviso = 100 %', [porFecha(luis, '2026-12-17').importe, porFecha(luis, '2026-12-17').factor], [16000, 1]);
+igual('cobrosDelMes: las faltas tarde / sin aviso van a la columna Faltas; las clases presentes a Clases sueltas', [luis.faltas, luis.clasesSueltas, luis.total], [24000, 32000, 56000]);
+/* miembro que falta: sigue pagando la cuota */
+armar({ exc: { 'c1|2026-12-03': { ausentes: ['a-1'], aviso: { 'a-1': 'sin' } } } });
+ana = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-1');
+igual('cobrosDelMes: un miembro que falta (aun sin aviso) no paga de más: la clase sigue "En la cuota"', [ana.total, porFecha(ana, '2026-12-03').concepto, porFecha(ana, '2026-12-03').importe], [153000, 'En la cuota', 0]);
+/* esporádicos y reemplazos */
+armar({ exc: { 'c1|2026-12-10': { extra: ['a-4'] } } });
+filas = C.cobrosDelMes('2026-12', 'i1', '2026-12-10');
+let zoe = fila(filas, 'a-4');
+igual('cobrosDelMes: el esporádico paga el precio de la clase con la cantidad del día (van 3 → $13.000)', [zoe.lineas.length, zoe.lineas[0].concepto, zoe.lineas[0].cantidad, zoe.lineas[0].importe, zoe.total], [1, 'Esporádico', 3, 13000, 13000]);
+igual('cobrosDelMes: ese día los otros también pagan con van 3 ($13.000)', porFecha(fila(filas, 'a-3'), '2026-12-10').importe, 13000);
+armar({ alumnos: { 'a-1': MIEMBRO, 'a-3': { membresias: [] }, 'a-4': MIEMBRO }, exc: { 'c1|2026-12-10': { extra: ['a-4'] } } });
+zoe = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-4');
+igual('cobrosDelMes: un MIEMBRO que va de esporádico paga clase suelta, sin descuento', [zoe.esMiembro, zoe.lineas[0].importe, zoe.total], [false, 13000, 13000]);
+armar({ exc: { 'c1|2026-12-10': { ausentes: ['a-3'], aviso: { 'a-3': 'tarde' }, extra: ['a-4'], reemp: { 'a-4': 'a-3' } } } });
+filas = C.cobrosDelMes('2026-12', 'i1', '2026-12-10');
+zoe = fila(filas, 'a-4'); luis = fila(filas, 'a-3');
+igual('cobrosDelMes: reemplazo de un ausente TARDE paga su clase normal; la cantidad cuenta al ausente (van 2 → $16.000)', [zoe.lineas[0].concepto, zoe.lineas[0].cantidad, zoe.lineas[0].importe], ['Reemplazo', 2, 16000]);
+igual('cobrosDelMes: y el ausente tarde paga el 50 % con esa misma cantidad', [porFecha(luis, '2026-12-10').importe, porFecha(luis, '2026-12-10').cantidad], [8000, 2]);
+armar({ exc: { 'c1|2026-12-10': { extra: ['a-4'], faltaExtra: { 'a-4': 'ok' } } } });
+zoe = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-4');
+igual('cobrosDelMes: esporádico que faltó a tiempo = $0', [zoe.lineas[0].concepto, zoe.lineas[0].importe, zoe.total], ['Falta a tiempo', 0, 0]);
+armar({ exc: { 'c1|2026-12-10': { extra: ['a-4'], faltaExtra: { 'a-4': 'tarde' } } } });
+zoe = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-4');
+igual('cobrosDelMes: esporádico que faltó tarde = 50 % (van 3 → $13.000 × 50 % = $6.500)', [zoe.lineas[0].importe, zoe.faltas], [6500, 6500]);
+armar({ exc: { 'c1|2026-12-10': { extra: ['a-4'], faltaExtra: { 'a-4': 'sin' } } } });
+zoe = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-4');
+igual('cobrosDelMes: esporádico que faltó sin aviso = 100 %', zoe.lineas[0].importe, 13000);
+/* recuperaciones usadas */
+armar({ exc: { 'c1|2026-12-03': { recup: ['a-4'] }, 'c1|2026-12-10': { extra: ['a-4'], usaRecup: { 'a-4': 'i1|c1|2026-12-03' } } } });
+zoe = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-4');
+ok('cobrosDelMes: usaRecup respaldada = "Usa recuperación" $0', zoe.lineas.length === 1 && zoe.lineas[0].concepto === 'Usa recuperación' && zoe.total === 0, zoe.lineas);
+armar({ exc: { 'c1|2026-12-03': { recup: ['a-4'] }, 'c1|2026-12-10': { extra: ['a-4'], usaRecup: { 'a-4': 'i1|c1|2026-12-03' }, faltaExtra: { 'a-4': 'tarde' } } } });
+zoe = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-4');
+ok('cobrosDelMes: con recuperación y falta tarde = "Perdió la recuperación" $0', zoe.lineas.length === 1 && zoe.lineas[0].concepto === 'Perdió la recuperación' && zoe.total === 0, zoe.lineas);
+armar({ exc: { 'c1|2026-12-03': { ausentes: ['a-3'] }, 'c1|2026-12-10': { extra: ['a-4'], usaRecup: { 'a-4': 'i1|c1|2026-12-03' } } } });
+zoe = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-4');
+igual('cobrosDelMes: usaRecup SIN respaldo (la falta ya no da recuperación) se cobra como esporádico', zoe.lineas[0].concepto, 'Esporádico');
+/* cuota congelada: no se recalcula sola */
+armar({ clases: { ...clasesBase() } });
+const congelada = C.congelarCuota('i1', 'a-1', '2026-12', '2026-12-02');
+armar({ clases: { ...clasesBase(), c1: { ...clasesBase().c1, alumnos: ['a-1', 'a-3', 'a-4'] } }, cobros: { '2026-12': { creada: '2026-12-02', cuotas: { 'a-1': congelada } } } });
+ana = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-1');
+ok('cobrosDelMes: la cuota congelada NO cambia aunque cambie el grupo (sigue en $153.000, no estimada)', ana.cuota.total === 153000 && !ana.cuota.estimada && ana.cuota.creada === '2026-12-02', ana.cuota);
+igual('congelarCuota: en vivo, el mismo grupo daría otra cuota ($140.250: c1 con 3 fijos), así que la congelada protege', C.importeDeCuota(C.congelarCuota('i1', 'a-1', '2026-12', '2026-12-10')).total, 140250);
+/* turno nuevo de un miembro después de congelar = por clase, sin descuento */
+armar({ clases: { ...clasesBase(), c3: { dia: 2, desde: '2026-12-09', hora: '10:00', sede: 's1', alumnos: ['a-1'] } },
+  cobros: { '2026-12': { creada: '2026-12-02', cuotas: { 'a-1': congelada } } } });
+ana = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-1');
+igual('cobrosDelMes: un turno fijo NUEVO de un miembro se cobra por clase ($20.000 × 4 miércoles desde el 9, sin descuento)', [ana.clasesSueltas, ana.lineas.filter(l => l.concepto === 'Por clase').length, ana.total], [80000, 4, 153000 + 80000]);
+/* sin precio */
+armar({ clases: { c1: { ...clasesBase().c1, hora: '06:00', alumnos: ['a-3'] } } });
+luis = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-3');
+ok('cobrosDelMes: una clase sin precio queda "sin precio" y no suma', luis.total === 0 && luis.sinPrecio === 5 && luis.lineas.every(l => l.sinPrecio && l.importe === 0), [luis.total, luis.sinPrecio]);
+/* vencida */
+armar();
+ok('cuota vencida: el 10 todavía no, el 11 sí (mes en curso)', fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-1').cuota.vencida === false && fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-11'), 'a-1').cuota.vencida === true);
+ok('cuota vencida: un mes que ya pasó o que no empezó no se marca', fila(C.cobrosDelMes('2026-12', 'i1', '2027-01-15'), 'a-1').cuota.vencida === false && fila(C.cobrosDelMes('2026-12', 'i1', '2026-11-20'), 'a-1').cuota.vencida === false);
+/* mes futuro */
+armar();
+filas = C.cobrosDelMes('2026-12', 'i1', '2026-11-20');
+ok('cobrosDelMes: mes futuro = todo estimado, sin alternativas', fila(filas, 'a-1').cuota.estimada && fila(filas, 'a-1').alternativas === null);
+/* alternativas */
+armar();
+filas = C.cobrosDelMes('2026-12', 'i1', '2026-12-10');
+igual('alternativas (miembro): resto del mes sin descuento = fechas de la cuota desde hoy a precio entero (4 jueves × 16.000 + 3 martes × 20.000)', fila(filas, 'a-1').alternativas.restoSinDescuento, { clases: 7, total: 124000, sinPrecio: 0 });
+igual('alternativas: el precio por clase de cada turno fijo', fila(filas, 'a-1').alternativas.porClase.map(t => [t.idClase, t.porPersona]), [['c1', 16000], ['c2', 20000]]);
+igual('alternativas (no miembro): resto del mes con sus turnos fijos (4 jueves × 16.000)', fila(filas, 'a-3').alternativas.restoSinDescuento, { clases: 4, total: 64000, sinPrecio: 0 });
+/* nombres viejos sin ficha */
+armar({ clases: { c1: { ...clasesBase().c1, alumnos: ['a-3', 'Pedro viejo'] } } });
+filas = C.cobrosDelMes('2026-12', 'i1', '2026-12-10');
+ok('cobrosDelMes: un nombre viejo sin ficha sale aparte con sinFicha', fila(filas, 'Pedro viejo').sinFicha === true && fila(filas, 'a-3').sinFicha === false);
+/* una clase cancelada no se cobra */
+armar({ clases: { c1: { ...clasesBase().c1, alumnos: ['a-3'] } }, exc: { 'c1|2026-12-10': { cancelada: true, ausentes: [], extra: [] } } });
+luis = fila(C.cobrosDelMes('2026-12', 'i1', '2026-12-10'), 'a-3');
+igual('cobrosDelMes: una fecha cancelada por la academia no se cobra', luis.lineas.map(l => l.fecha), ['2026-12-03', '2026-12-17', '2026-12-24', '2026-12-31']);
+igual('cobrosDelMes: instructor inexistente = lista vacía', C.cobrosDelMes('2026-12', 'iX', '2026-12-10'), []);
+
+/* ---------- cuotas y turnos: recuperaciones por cancelación y baja ---------- */
+armar({ cobros: { '2026-12': { creada: '2026-12-02', cuotas: { 'a-1': congelada, 'a-2': { desde: '2026-12-01', desc: 10, creada: '2026-12-02', clases: { c1: { pp: 16000, n: 2, fechas: ['2026-12-17', '2026-12-24'] } } } } } } });
+igual('alumnosConCuotaEn: quiénes tienen esa fecha en su cuota', [C.alumnosConCuotaEn('i1', 'c1', '2026-12-10'), C.alumnosConCuotaEn('i1', 'c1', '2026-12-17')], [['a-1'], ['a-1', 'a-2']]);
+igual('alumnosConCuotaEn: fecha sin cuota, turno que no está o mes sin cobros = vacío', [C.alumnosConCuotaEn('i1', 'c1', '2026-12-09'), C.alumnosConCuotaEn('i1', 'c9', '2026-12-10'), C.alumnosConCuotaEn('i1', 'c1', '2027-01-07'), C.alumnosConCuotaEn('iX', 'c1', '2026-12-10')], [[], [], [], []]);
+igual('fechasConCuotaDespuesDe: las fechas de la cuota posteriores al nuevo "hasta" y sus alumnos', C.fechasConCuotaDespuesDe('i1', 'c1', '2026-12-16'), { '2026-12-17': ['a-1', 'a-2'], '2026-12-24': ['a-1', 'a-2'], '2026-12-31': ['a-1'] });
+igual('fechasConCuotaDespuesDe: sin fechas posteriores = vacío', C.fechasConCuotaDespuesDe('i1', 'c1', '2026-12-31'), {});
+ok('tieneCuotasPorDar: sí mientras queden fechas desde hoy; no si ya pasaron todas', C.tieneCuotasPorDar('i1', 'c1', '2026-12-31') && !C.tieneCuotasPorDar('i1', 'c1', '2027-01-01') && !C.tieneCuotasPorDar('i1', 'c9', '2026-12-01') && !C.tieneCuotasPorDar('iX', 'c1', '2026-12-01'));
+/* recuperacionesDe con una fecha cancelada por la academia (recup anotada) */
+armar({ exc: { 'c1|2026-12-10': { cancelada: true, ausentes: [], extra: [], recup: ['a-1'] }, 'c2|2026-12-15': { extra: ['a-1'], usaRecup: { 'a-1': 'i1|c1|2026-12-10' } } } });
+const info = R.recuperacionesDe('a-1', '2026-12-11');
+igual('recuperacionesDe: la fecha cancelada por la academia da la recuperación y se puede usar (queda usada el 15/12)', [info.disponibles.length, info.usadas.map(u => [u.origen, u.usadaEn.fecha]), info.vencidas.length], [0, [['i1|c1|2026-12-10', '2026-12-15']], 0]);
+armar({ exc: { 'c1|2026-12-10': { cancelada: true, ausentes: [], extra: [], recup: ['a-1'] } } });
+igual('recuperacionesDe: vence a los 15 días de la fecha cancelada (10/12 → 25/12)', R.recuperacionesDe('a-1', '2026-12-11').disponibles.map(d => d.vence), ['2026-12-25']);
+
+console.log(`\n${bien}/${n} OK`);
+process.exit(bien === n ? 0 : 1);

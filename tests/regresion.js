@@ -38,8 +38,13 @@ const shot=async(p,n)=>{if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await p.s
 const close=async p=>{await p.keyboard.press('Escape');await p.waitForTimeout(200)};
 async function staff(p,errs,tag,cel,rol){
  const tabs=await p.evaluate(()=>[...document.querySelectorAll('[data-tab]')].filter(a=>!a.hidden).map(a=>a.dataset.tab));
- const want=rol==='Editor'?['semana','disponibles','alumnos','ajustes']:['semana','disponibles','alumnos','perfil'];
+ const want=rol==='Editor'?['semana','disponibles','alumnos','cobros','ajustes']:['semana','disponibles','alumnos','cobros','perfil'];
  ok(`${tag} pestañas`,want.every(t=>tabs.includes(t))&&(rol==='Editor'?!tabs.includes('perfil'):!tabs.includes('ajustes')),tabs);
+ // C4 Cobros: la pestaña abre sin errores, con tabla, tarjetas y sin scroll horizontal
+ await go(p,'#cobros');const cob=await p.evaluate(()=>({tabla:!!document.querySelector('#cobBody'),tarjetas:document.querySelectorAll('.bento .stat').length,mes:document.querySelector('.mes-actual')?.textContent||''}));
+ ok(`${tag} C4 Cobros abre (tabla, tarjetas y mes)`,cob.tabla&&cob.tarjetas>=3&&/\d{4}/.test(cob.mes),cob);
+ ok(`${tag} C4 Cobros sin scroll horizontal`,await noScroll(p));
+ await go(p,'#semana');
  // E1 estilos: hay reglas CSS aplicadas (inline o en css/estilos.css) y las variables de color de la marca llegaron
  const est=await p.evaluate(()=>{const cs=getComputedStyle(document.body),rs=[...document.styleSheets].reduce((n,h)=>{try{return n+h.cssRules.length}catch{return n}},0),l=document.querySelector('link[href*="css/estilos.css"]');return{bg:cs.backgroundColor,lime:getComputedStyle(document.documentElement).getPropertyValue('--lime').trim(),reglas:rs,enlace:l?!!l.sheet:null}});
  ok(`${tag} E1 estilos aplicados (fondo, --lime, reglas)`,est.bg==='rgb(24, 24, 24)'&&est.lime==='#bdf500'&&est.reglas>300,est);
@@ -181,9 +186,9 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} E6b los módulos base exportan los nombres nuevos; cancha() y sortK ya no existen; el estado es "estado" (no "S")`,!e6b.err&&e6b.falta.length===0&&e6b.sobra.length===0&&e6b.estado==='object'&&e6b.filas>=3,e6b);
  // E6e: estado, lo que devuelve clasesDelDia y los filtros tienen los campos con nombre claro
  const e6e=await p.evaluate(async()=>{try{const V='?v=1.3.0',E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V);
-  const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','mesDePrecios','confirmarPrecios','aviso','faltaConfigurar'];
+  const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','mesDePrecios','confirmarPrecios','mesDeCobros','instructorDeCobros','busquedaCobros','ordenCobros','cobroAbierto','recalcularCuota','aviso','faltaConfigurar'];
   const claves=Object.keys(E.estado),filt=Object.keys(E.estado.filtros),o=R.clasesDelDia('2026-12-03')[0]||{},co=Object.keys(o);
-  const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos','aviso'];
+  const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos','aviso','faltaExtra','ausentesExtra'];
   return{usa:true,faltan:nuevos.filter(x=>!claves.includes(x)),sobran:claves.filter(x=>!nuevos.includes(x)&&x!=='cancelacionRapida'&&x!=='completar'),filt:filt.join(),occFaltan:occ.filter(x=>!co.includes(x)),occSobran:co.filter(x=>!occ.includes(x))}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E6e estado, filtros y clasesDelDia tienen los campos nuevos (y ninguno viejo)`,!e6e.err&&e6e.faltan.length===0&&e6e.sobran.length===0&&e6e.filt==='sede,instructor,categoria,juegaEn,objetivo'&&e6e.occFaltan.length===0&&e6e.occSobran.length===0,e6e);
 

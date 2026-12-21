@@ -209,7 +209,8 @@ function textoDeError(error) {
     ? 'No tenés permiso para hacer este cambio.'
     : 'No se pudo guardar. Revisá la conexión y probá de nuevo.';
 }
-/* Copia de una agenda SIN nombres de alumnos (solo cantidades e ids): es lo que ve el público en publico/{instId} */
+/* Copia de una agenda SIN nombres de alumnos (solo cantidades e ids): es lo que ve el público en publico/{instId}.
+   No copia los cobros ni el tipo de falta (aviso, faltaExtra). */
 export function copiaPublica(agenda) {
   const clasesPublicas = {},
     excepcionesPublicas = {},
@@ -230,14 +231,19 @@ export function copiaPublica(agenda) {
     const clase = agenda.clases?.[clave.split('|')[0]];
     if (!clase) continue;
     const fijos = clase.alumnos || [],
-      aus = (excepcion.ausentes || []).filter(x => fijos.includes(x));
+      aus = (excepcion.ausentes || []).filter(x => fijos.includes(x)),
+      /* esporádicos y reemplazos que avisaron que faltan (faltaExtra): no cuentan como presentes en la copia pública */
+      faltaExtra = excepcion.faltaExtra || {},
+      presentes = (excepcion.extra || []).filter(x => !faltaExtra[x]);
     excepcionesPublicas[clave] = {
       cancelada: !!excepcion.cancelada,
-      n: fijos.length - aus.length + (excepcion.extra || []).length,
+      n: fijos.length - aus.length + presentes.length,
       aus: aus.filter(esIdDeAlumno),
-      extra: (excepcion.extra || []).filter(esIdDeAlumno),
-      rep: Object.keys(excepcion.reemp || {}).filter(esIdDeAlumno),
-      gd: generosDe(fijos.filter(x => !aus.includes(x)).concat(excepcion.extra || []))
+      extra: presentes.filter(esIdDeAlumno),
+      rep: Object.keys(excepcion.reemp || {})
+        .filter(x => !faltaExtra[x])
+        .filter(esIdDeAlumno),
+      gd: generosDe(fijos.filter(x => !aus.includes(x)).concat(presentes))
     };
     /* recuperaciones (1.4.0): rc = quiénes ganaron una; ru = quién usa una y de qué falta viene. Solo ids, nunca
        vacíos */
@@ -245,12 +251,19 @@ export function copiaPublica(agenda) {
       usaron = Object.fromEntries(Object.entries(excepcion.usaRecup || {}).filter(([id]) => esIdDeAlumno(id)));
     if (ganaron.length) excepcionesPublicas[clave].rc = ganaron;
     if (Object.keys(usaron).length) excepcionesPublicas[clave].ru = usaron;
+    /* ae = ids de esporádicos y reemplazos que faltan (sin el tipo de falta, que es privado). Mis horarios les muestra
+       "Avisaste que faltás". Nunca vacío. */
+    const avisaron = (excepcion.extra || []).filter(x => faltaExtra[x] && esIdDeAlumno(x));
+    if (avisaron.length) excepcionesPublicas[clave].ae = avisaron;
   }
   return { clases: clasesPublicas, exc: excepcionesPublicas };
 }
 /* Agrega a un batch las 2 escrituras de una agenda: la privada (agendas) y la pública (publico) */
 export function escribirAgenda(lote, id, agenda) {
   const priv = copiaProfunda({ clases: agenda.clases || {}, exc: agenda.exc || {} });
+  /* cobros (1.4.0): las cuotas congeladas viven solo en la agenda privada; se conservan al guardar y nunca van a
+     publico. Si no hay ninguna, no se escribe el campo (la huella de 1.2.0 sigue igual). */
+  if (Object.keys(agenda.cobros || {}).length) priv.cobros = copiaProfunda(agenda.cobros);
   lote.set(doc(baseDatos, 'agendas', id), priv);
   lote.set(doc(baseDatos, 'publico', id), copiaProfunda(copiaPublica(priv)));
 }

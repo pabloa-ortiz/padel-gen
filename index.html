@@ -35,6 +35,7 @@
     <a href="#semana" data-tab="semana">Semana</a>
     <a href="#disponibles" data-tab="disponibles">Horarios disponibles</a>
     <a href="#alumnos" data-tab="alumnos" hidden>Alumnos</a>
+    <a href="#cobros" data-tab="cobros" hidden>Cobros</a>
     <a href="#perfil" data-tab="perfil" hidden>Mi perfil</a>
     <a href="#ajustes" data-tab="ajustes" hidden>Ajustes</a>
   </nav>
@@ -167,6 +168,17 @@ import {
   crearFichasFaltantes,
   actualizarFormularioPago
 } from './js/vistas/alumnos.js?v=1.3.0';
+import {
+  dibujarCobros,
+  rellenarTablaCobros,
+  irAlMesDeCobros,
+  verCobro,
+  cerrarCobro,
+  ordenarCobros,
+  invertirOrdenCobros,
+  recalcularCuota,
+  cancelarRecalculo
+} from './js/vistas/cobros.js?v=1.3.0';
 
 /* ---------- helpers ---------- */
 const CLAVE_MODO_LOCAL = 'padelGen.modo';
@@ -180,6 +192,7 @@ function armarAgendas() {
       ...instructor,
       clases: datosAgenda.clases || {},
       exc: datosAgenda.exc || {},
+      cobros: datosAgenda.cobros || {},
       _pub: estado.vistaPublica
     };
   }
@@ -268,6 +281,13 @@ const acciones = {
       )
     });
   },
+  cobMes: boton => irAlMesDeCobros(+boton.dataset.p),
+  cobVer: boton => verCobro(boton.dataset.k),
+  cobCerrar: cerrarCobro,
+  cobSort: boton => ordenarCobros(boton.dataset.c),
+  cobInv: invertirOrdenCobros,
+  cobRecalcular: boton => recalcularCuota(boton.dataset.k),
+  cobRecalcNo: cancelarRecalculo,
   copiar: copiarDisponibles,
   exportar,
   importar,
@@ -797,8 +817,8 @@ const acciones = {
 
 /* ---------- dibujar y eventos ---------- */
 function pestanasPermitidas() {
-  if (estado.rol === 'admin') return ['semana', 'disponibles', 'alumnos', 'ajustes'];
-  if (estado.rol === 'inst') return ['semana', 'disponibles', 'alumnos', 'perfil'];
+  if (estado.rol === 'admin') return ['semana', 'disponibles', 'alumnos', 'cobros', 'ajustes'];
+  if (estado.rol === 'inst') return ['semana', 'disponibles', 'alumnos', 'cobros', 'perfil'];
   return idAlumnoActual() ? ['mis', 'semana', 'disponibles'] : ['semana', 'disponibles'];
 }
 /* pie con la versión; para Editor e instructores suma "Novedades" con un puntito hasta que las abren */
@@ -888,6 +908,9 @@ function cambiarVista() {
   estado.alumnoEnEdicion = null;
   estado.alumnoPorBorrar = null;
   estado.alumnoAbierto = null;
+  estado.cobroAbierto = '';
+  estado.instructorDeCobros = '';
+  estado.recalcularCuota = '';
   estado.completar = null;
   estado.instructorPorBorrar = null;
   estado.confirmarImportacion = null;
@@ -914,7 +937,7 @@ function revisarDobleRol() {
   if (!pestanasPermitidas().includes(estado.pestana)) estado.pestana = 'semana';
   mostrarAviso('Tu correo ya no está vinculado a un instructor');
 }
-/* elige la pestaña que corresponde y dibuja la pantalla (Mis horarios, Semana, Disponibles, Alumnos, Perfil o
+/* elige la pestaña que corresponde y dibuja la pantalla (Mis horarios, Semana, Disponibles, Alumnos, Cobros, Perfil o
    Ajustes) */
 function dibujar() {
   const tabs = pestanasPermitidas();
@@ -943,6 +966,7 @@ function dibujar() {
   else if (estado.pestana === 'semana') dibujarSemana();
   else if (estado.pestana === 'disponibles') dibujarDisponibles();
   else if (estado.pestana === 'alumnos') dibujarAlumnos();
+  else if (estado.pestana === 'cobros') dibujarCobros();
   else if (estado.pestana === 'perfil') dibujarPerfil();
   else dibujarAjustes();
 }
@@ -950,6 +974,10 @@ function dibujar() {
 function refrescar() {
   refrescarBusqueda();
   if (estado.pestana === 'ajustes' && estado.cambiosSinGuardar) return;
+  if (estado.pestana === 'cobros' && $('#cobBody')) {
+    rellenarTablaCobros();
+    return;
+  }
   if (estado.pestana === 'alumnos' && $('#aluBody')) {
     rellenarTablaAlumnos();
     const ficha = $('#aluVer');
@@ -1131,6 +1159,17 @@ document.addEventListener('change', e => {
     estado.confirmarPrecios = false;
     actualizarBotonPrecios();
   }
+  if (e.target.closest('[data-ci]')) {
+    estado.instructorDeCobros = e.target.value;
+    estado.cobroAbierto = '';
+    dibujarCobros();
+    return;
+  }
+  if (e.target.closest('[data-cs]')) {
+    estado.ordenCobros = { col: e.target.value, dir: 1 };
+    rellenarTablaCobros();
+    return;
+  }
   const selectorOrden = e.target.closest('[data-as]');
   if (selectorOrden) {
     estado.ordenAlumnos = { col: selectorOrden.value, dir: 1 };
@@ -1155,6 +1194,11 @@ document.addEventListener('input', e => {
   if (e.target.id === 'aq') {
     estado.busquedaAlumnos = e.target.value;
     rellenarTablaAlumnos();
+    return;
+  }
+  if (e.target.id === 'cq') {
+    estado.busquedaCobros = e.target.value;
+    rellenarTablaCobros();
     return;
   }
   if (e.target.closest('#prCard')) {

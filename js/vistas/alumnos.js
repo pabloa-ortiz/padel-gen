@@ -47,6 +47,7 @@ import {
   turnosFijosPorSemana,
   descuentoMembresia,
   recuperacionesDe,
+  faltaDeAlumno,
   DIAS_RECUPERACION
 } from '../reglas.js?v=1.3.0';
 import { guardarLote, escribirAlumno, escribirAgenda } from '../firebase.js?v=1.3.0';
@@ -136,7 +137,8 @@ export function clasesPorAlumno() {
       (clase.alumnos || []).forEach(inc);
     }
     for (const [clave, excepcion] of Object.entries(agenda.exc || {}))
-      if (clave.split('|')[1] >= HOY) (excepcion.extra || []).forEach(inc);
+      if (clave.split('|')[1] >= HOY)
+        (excepcion.extra || []).filter(x => !(excepcion.faltaExtra || {})[x]).forEach(inc);
   }
   return porAlumno;
 }
@@ -555,13 +557,13 @@ export function dibujarFichaAlumno(id) {
   const prox = [];
   for (const fechaTexto of fut)
     for (const ocurrencia of clasesDelDia(fechaTexto))
-      if (ocurrencia.alumnosQueVan.includes(id) || ocurrencia.ausentes.includes(id)) prox.push(ocurrencia);
+      if (ocurrencia.alumnosQueVan.includes(id) || faltaDeAlumno(ocurrencia, id)) prox.push(ocurrencia);
   prox.sort(byT);
   const falt = [];
   for (let i = 1; i <= 28; i++) {
     const fechaTexto = formatearFecha(sumarDias(hoyFecha, -i));
     for (const ocurrencia of clasesDelDia(fechaTexto))
-      if (ocurrencia.ausentes.includes(id) && !ocurrencia.cancelada) falt.push(ocurrencia);
+      if (faltaDeAlumno(ocurrencia, id) && !ocurrencia.cancelada) falt.push(ocurrencia);
   }
   falt.sort((x, y) => byT(y, x));
   const when = ocurrencia => {
@@ -590,7 +592,7 @@ export function dibujarFichaAlumno(id) {
   const stOf = ocurrencia => {
     const { ab: idAusente, rr: idReemplazo } = repDe(ocurrencia);
     if (ocurrencia.cancelada) return '<span class="st no">Cancelada</span>';
-    if (ocurrencia.ausentes.includes(id))
+    if (faltaDeAlumno(ocurrencia, id))
       return `<span class="st au">Falta</span>${
         idReemplazo
           ? `<span
@@ -741,7 +743,7 @@ export function crearFichasFaltantes() {
   const resolucion = resolverAlumnos(''),
     jobs = [];
   for (const [id, agenda] of Object.entries(estado.agendas)) {
-    const copia = copiaProfunda({ clases: agenda.clases, exc: agenda.exc });
+    const copia = copiaProfunda({ clases: agenda.clases, exc: agenda.exc, cobros: agenda.cobros });
     let cambio = false;
     for (const clase of Object.values(copia.clases || {})) {
       const R2 = null;

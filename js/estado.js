@@ -70,6 +70,12 @@ export const estado = {
   confirmarImportacion: null,
   mesDePrecios: '',
   confirmarPrecios: false,
+  mesDeCobros: '',
+  instructorDeCobros: '',
+  busquedaCobros: '',
+  ordenCobros: { col: 'nom', dir: 1 },
+  cobroAbierto: '',
+  recalcularCuota: '',
   aviso: '',
   faltaConfigurar: false
 };
