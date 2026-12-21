@@ -5,6 +5,8 @@
 //   (franjaCubre, permitidoEnFranja, puedeEditar, puedeCrear), plazo de cancelación (limiteCancelacion,
 //   aunSePuedeAvisar), los precios y la membresía (mesDe, listaDePrecios, tramoDeClase, precioDeClase,
 //   turnosFijosPorSemana, descuentoMembresia, membresiaVigente, mesesParaMembresia, validarTramos, aplicarPago),
+//   las recuperaciones (DIAS_RECUPERACION, ganaRecuperacion, recuperacionesDe, respaldoDeRecuperacion,
+//   recuperacionParaUsar),
 //   las clases de
 //   cada fecha (clasesDelDia) y los filtros (pasaFiltros).
 // Qué usa: js/util.js (fechas y colores) y js/estado.js (estado, el estado compartido de la app).
@@ -390,6 +392,87 @@ export function aplicarPago(membresias, forma, desdeNueva, hoy = formatearFecha(
   }
   return { membresias: periodos, error: '' };
 }
+
+/* ===== Recuperaciones ===== */
+/* Una recuperación nace cuando un alumno con membresía vigente avisa A TIEMPO que falta a su turno fijo. Se anota en la
+   excepción de esa clase y fecha (agendas/{instructor}.exc['idClase|AAAA-MM-DD']):
+     recup: [idAlumno]            → los ausentes de esa fecha que ganaron una recuperación
+     usaRecup: { idAlumno: 'idInstructor|idClase|AAAA-MM-DD' } → en la clase donde se USA: de qué falta viene
+   La copia pública (publico/{instructor}) las guarda como rc y ru, sin nombres. */
+/* días que vale una recuperación, contados desde la fecha de la clase que faltó (el último día también vale) */
+export const DIAS_RECUPERACION = 15;
+/* ¿esa falta da una recuperación? Sí si avisó a tiempo ('ok'), la clase no la canceló la academia y tenía membresía
+   vigente ese día */
+export const ganaRecuperacion = (idAlumno, fecha, aviso, cancelada) =>
+  !cancelada && aviso === 'ok' && !!membresiaVigente(estado.alumnos[idAlumno], fecha);
+/* Todas las recuperaciones de un alumno, mirando las agendas que tiene la app (las privadas si es staff; las públicas
+   con rc/ru si es alumno). Devuelve:
+     disponibles: ganadas, sin usar y que todavía no vencieron (la que vence antes, primero)
+     usadas: las que ya tienen una clase donde se usaron (usadaEn: { idInstructor, idClase, fecha })
+     vencidas: sin usar y con el plazo cumplido
+     sinRespaldo: clases donde figura que usó una recuperación pero esa falta ya no existe (se cobran aparte)
+   Cada una trae origen ('idInstructor|idClase|fecha' de la falta), fecha (de la falta), vence e idInstructor.
+   Una clase cancelada no da recuperación, y si es la clase donde se usaba, la recuperación vuelve a estar libre. */
+export function recuperacionesDe(idAlumno, hoy = formatearFecha(new Date())) {
+  const ganadas = [],
+    usos = [];
+  for (const [idInstructor, agenda] of Object.entries(estado.agendas)) {
+    const publica = !!agenda._pub;
+    for (const [clave, excepcion] of Object.entries(agenda.exc || {})) {
+      if (excepcion.cancelada) continue;
+      const [idClase, fecha] = clave.split('|'),
+        ganaron = (publica ? excepcion.rc : excepcion.recup) || [],
+        usaron = (publica ? excepcion.ru : excepcion.usaRecup) || {};
+      if (ganaron.includes(idAlumno))
+        ganadas.push({
+          origen: `${idInstructor}|${idClase}|${fecha}`,
+          fecha,
+          vence: formatearFecha(sumarDias(parsearFecha(fecha), DIAS_RECUPERACION)),
+          idInstructor
+        });
+      if (usaron[idAlumno]) usos.push({ origen: usaron[idAlumno], usadaEn: { idInstructor, idClase, fecha } });
+    }
+  }
+  const ganadaPorOrigen = new Map(ganadas.map(ganada => [ganada.origen, ganada])),
+    reclamadas = new Set(),
+    usadas = [],
+    sinRespaldo = [];
+  usos.sort((usoA, usoB) => usoA.usadaEn.fecha.localeCompare(usoB.usadaEn.fecha));
+  for (const uso of usos) {
+    const ganada = ganadaPorOrigen.get(uso.origen);
+    if (ganada && !reclamadas.has(uso.origen)) {
+      reclamadas.add(uso.origen);
+      usadas.push({ ...ganada, usadaEn: uso.usadaEn });
+    } else sinRespaldo.push({ origen: uso.origen, usadaEn: uso.usadaEn });
+  }
+  const libres = ganadas.filter(ganada => !reclamadas.has(ganada.origen)),
+    porVencimiento = (recA, recB) => recA.vence.localeCompare(recB.vence) || recA.fecha.localeCompare(recB.fecha);
+  return {
+    disponibles: libres.filter(ganada => hoy <= ganada.vence).sort(porVencimiento),
+    usadas: usadas.sort(porVencimiento),
+    vencidas: libres.filter(ganada => hoy > ganada.vence).sort(porVencimiento),
+    sinRespaldo
+  };
+}
+/* ¿la falta de origen ('idInstructor|idClase|AAAA-MM-DD') todavía respalda una recuperación de ese alumno? Devuelve
+   { origen, fecha, vence, idInstructor } o null (la falta ya no existe, la clase se canceló o ya no tiene su id) */
+export function respaldoDeRecuperacion(idAlumno, origen) {
+  const partes = String(origen).split('|'),
+    fecha = partes.pop(),
+    idClase = partes.pop(),
+    idInstructor = partes.join('|'),
+    agenda = estado.agendas[idInstructor],
+    excepcion = (agenda?.exc || {})[idClase + '|' + fecha];
+  if (!excepcion || excepcion.cancelada) return null;
+  const ganaron = (agenda._pub ? excepcion.rc : excepcion.recup) || [];
+  return ganaron.includes(idAlumno)
+    ? { origen, fecha, vence: formatearFecha(sumarDias(parsearFecha(fecha), DIAS_RECUPERACION)), idInstructor }
+    : null;
+}
+/* la recuperación que conviene usar en una clase de esa fecha: la disponible que vence antes entre las que todavía
+   valen ese día (sirve también si la clase es ANTES de la falta); null si no hay ninguna */
+export const recuperacionParaUsar = (idAlumno, fechaClase, hoy) =>
+  recuperacionesDe(idAlumno, hoy).disponibles.find(recuperacion => recuperacion.vence >= fechaClase) || null;
 
 /* ===== Ocurrencias de clases por fecha y filtros ===== */
 export function clasesDelDia(fechaTexto) {

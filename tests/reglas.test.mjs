@@ -273,5 +273,69 @@ igual('util: ultimoDiaDelMes (dic, feb año común, feb bisiesto)', ['2026-12-05
 igual('util: sumarMeses cruza el año hacia los dos lados', [U.sumarMeses('2026-12', 1), U.sumarMeses('2026-12', 12), U.sumarMeses('2026-01', -1)], ['2027-01', '2027-12', '2025-12']);
 igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-12'), U.fechaDiaMes('2026-12-03'), U.formatearPrecio(30000), U.formatearPrecio(950), U.formatearPrecio(1234567)], ['dic 2026', '3/12', '$30.000', '$950', '$1.234.567']);
 
+/* ---------- recuperaciones (1.4.0 · C3) ---------- */
+{
+  const miembro = { membresias: [{ desde: '2026-11-01', hasta: '' }] };
+  reset({ alumnos: { 'a-1': miembro, 'a-2': { membresias: [] }, 'a-3': { membresias: [{ desde: '2026-10-01', hasta: '2026-11-30' }] } } });
+  ok('DIAS_RECUPERACION = 15', R.DIAS_RECUPERACION === 15);
+  igual('ganaRecuperacion: miembro que avisó a tiempo, sí', R.ganaRecuperacion('a-1', '2026-12-03', 'ok', false), true);
+  igual('ganaRecuperacion: tarde o sin aviso, no', [R.ganaRecuperacion('a-1', '2026-12-03', 'tarde', false), R.ganaRecuperacion('a-1', '2026-12-03', 'sin', false)], [false, false]);
+  igual('ganaRecuperacion: sin membresía (por clase), no', R.ganaRecuperacion('a-2', '2026-12-03', 'ok', false), false);
+  igual('ganaRecuperacion: alumno inexistente, no', R.ganaRecuperacion('a-x', '2026-12-03', 'ok', false), false);
+  igual('ganaRecuperacion: clase cancelada por la academia, no', R.ganaRecuperacion('a-1', '2026-12-03', 'ok', true), false);
+  igual('ganaRecuperacion: cuenta la membresía del día de la falta (terminó el 30/11: 30/11 sí, 1/12 no)', [R.ganaRecuperacion('a-3', '2026-11-30', 'ok', false), R.ganaRecuperacion('a-3', '2026-12-01', 'ok', false)], [true, false]);
+
+  /* agendas privadas: Pablo (i1) y Martín (i2) */
+  const agendas = exc1 => ({ i1: { clases: {}, exc: exc1 }, i2: { clases: {}, exc: {} } });
+  const vacio = { disponibles: [], usadas: [], vencidas: [], sinRespaldo: [] };
+  const con = (exc1, exc2 = {}, hoy = '2026-12-20') => { estado.agendas = { i1: { clases: {}, exc: exc1 }, i2: { clases: {}, exc: exc2 } }; return R.recuperacionesDe('a-1', hoy); };
+  igual('recuperacionesDe: sin nada = todo vacío', con({}), vacio);
+  let r = con({ 'c1|2026-12-19': { ausentes: ['a-1'], recup: ['a-1'] } });
+  igual('recuperacionesDe: una disponible; vence = falta + 15 días (19/12 → 3/1)', r.disponibles, [{ origen: 'i1|c1|2026-12-19', fecha: '2026-12-19', vence: '2027-01-03', idInstructor: 'i1' }]);
+  igual('recuperacionesDe: no mezcla a otros alumnos', R.recuperacionesDe('a-2', '2026-12-20'), vacio);
+  r = con({ 'c1|2026-12-19': { recup: ['a-1'] } }, { 'd1|2026-12-18': { recup: ['a-1'] } });
+  igual('recuperacionesDe: dos instructores, ordenadas por vencimiento (la del 18/12 primero)', r.disponibles.map(x => x.origen), ['i2|d1|2026-12-18', 'i1|c1|2026-12-19']);
+  igual('recuperacionesDe: vence el día 15 inclusive (hoy = vence sigue disponible)', [con({ 'c1|2026-12-19': { recup: ['a-1'] } }, {}, '2027-01-03').disponibles.length, con({ 'c1|2026-12-19': { recup: ['a-1'] } }, {}, '2027-01-03').vencidas.length], [1, 0]);
+  r = con({ 'c1|2026-12-19': { recup: ['a-1'] } }, {}, '2027-01-04');
+  igual('recuperacionesDe: el día 16 ya está vencida', [r.disponibles.length, r.vencidas.map(x => x.vence)], [0, ['2027-01-03']]);
+  r = con({ 'c1|2026-12-19': { recup: ['a-1'] }, 'c9|2026-12-23': { extra: ['a-1'], usaRecup: { 'a-1': 'i1|c1|2026-12-19' } } });
+  igual('recuperacionesDe: usada (queda en usadas con dónde se usó; ya no está disponible)', [r.disponibles.length, r.usadas.map(x => [x.origen, x.usadaEn])], [0, [['i1|c1|2026-12-19', { idInstructor: 'i1', idClase: 'c9', fecha: '2026-12-23' }]]]);
+  r = con({ 'c1|2026-12-19': { recup: ['a-1'] } }, { 'd1|2026-12-23': { extra: ['a-1'], usaRecup: { 'a-1': 'i1|c1|2026-12-19' } } });
+  igual('recuperacionesDe: usada con OTRO instructor', r.usadas.map(x => [x.idInstructor, x.usadaEn.idInstructor]), [['i1', 'i2']]);
+  r = con({ 'c1|2026-12-30': { recup: ['a-1'] }, 'c9|2026-12-23': { extra: ['a-1'], usaRecup: { 'a-1': 'i1|c1|2026-12-30' } } });
+  igual('recuperacionesDe: se puede usar ANTES de la falta (clase del 23/12, falta del 30/12)', [r.usadas.length, r.sinRespaldo.length], [1, 0]);
+  r = con({ 'c1|2026-12-19': { ausentes: ['a-1'] }, 'c9|2026-12-23': { extra: ['a-1'], usaRecup: { 'a-1': 'i1|c1|2026-12-19' } } });
+  igual('recuperacionesDe: sin respaldo (la falta ya no tiene su id en recup)', [r.disponibles.length, r.usadas.length, r.sinRespaldo], [0, 0, [{ origen: 'i1|c1|2026-12-19', usadaEn: { idInstructor: 'i1', idClase: 'c9', fecha: '2026-12-23' } }]]);
+  r = con({ 'c1|2026-12-19': { recup: ['a-1'] }, 'c9|2026-12-23': { usaRecup: { 'a-1': 'i1|c1|2026-12-19' } }, 'c8|2026-12-24': { usaRecup: { 'a-1': 'i1|c1|2026-12-19' } } });
+  igual('recuperacionesDe: una recuperación se usa UNA sola vez (el segundo uso queda sin respaldo)', [r.usadas.map(x => x.usadaEn.fecha), r.sinRespaldo.map(x => x.usadaEn.fecha)], [['2026-12-23'], ['2026-12-24']]);
+  r = con({ 'c1|2026-12-19': { cancelada: true, recup: ['a-1'] } });
+  igual('recuperacionesDe: una clase cancelada no da recuperación', r, vacio);
+  r = con({ 'c1|2026-12-19': { recup: ['a-1'] }, 'c9|2026-12-23': { cancelada: true, extra: ['a-1'], usaRecup: { 'a-1': 'i1|c1|2026-12-19' } } });
+  igual('recuperacionesDe: si se cancela la clase donde se usaba, la recuperación vuelve a estar disponible', [r.disponibles.length, r.usadas.length, r.sinRespaldo.length], [1, 0, 0]);
+  /* membresía terminada: conserva las pendientes (la recuperación se anotó cuando la falta; después la membresía no la toca) */
+  estado.alumnos['a-1'] = { membresias: [{ desde: '2026-11-01', hasta: '2026-12-31' }] };
+  r = con({ 'c1|2026-12-19': { recup: ['a-1'] } }, {}, '2027-01-02');
+  igual('recuperacionesDe: aunque la membresía ya terminó, la pendiente sigue hasta que vence', r.disponibles.length, 1);
+  estado.alumnos['a-1'] = miembro;
+  /* vista alumno: agendas públicas con rc / ru */
+  estado.agendas = { i1: { _pub: true, clases: {}, exc: { 'c1|2026-12-19': { n: 1, aus: ['a-1'], rc: ['a-1'] }, 'c9|2026-12-23': { n: 1, ru: { 'a-1': 'i1|c1|2026-12-19' } }, 'c2|2026-12-20': { n: 1, rc: ['a-2'] } } } };
+  r = R.recuperacionesDe('a-1', '2026-12-21');
+  igual('recuperacionesDe (vista alumno): lee rc y ru de las agendas públicas', [r.disponibles.length, r.usadas.map(x => x.usadaEn.fecha)], [0, ['2026-12-23']]);
+  igual('recuperacionesDe (vista alumno): no ve las de otros', R.recuperacionesDe('a-2', '2026-12-21').disponibles.length, 1);
+
+  /* recuperacionParaUsar */
+  estado.agendas = agendas({ 'c1|2026-12-19': { recup: ['a-1'] }, 'c2|2026-12-24': { recup: ['a-1'] } });
+  igual('recuperacionParaUsar: la que vence antes', R.recuperacionParaUsar('a-1', '2026-12-26', '2026-12-20')?.origen, 'i1|c1|2026-12-19');
+  igual('recuperacionParaUsar: si la primera ya venció para esa clase (4/1), toma la siguiente (vence 8/1)', R.recuperacionParaUsar('a-1', '2027-01-05', '2026-12-20')?.origen, 'i1|c2|2026-12-24');
+  igual('recuperacionParaUsar: ninguna alcanza (clase después de que vencen todas) = null', R.recuperacionParaUsar('a-1', '2027-02-01', '2026-12-20'), null);
+  igual('recuperacionParaUsar: alumno sin recuperaciones = null', R.recuperacionParaUsar('a-2', '2026-12-26', '2026-12-20'), null);
+  igual('recuperacionParaUsar: sirve para una clase ANTERIOR a la falta', R.recuperacionParaUsar('a-1', '2026-12-10', '2026-12-20')?.origen, 'i1|c1|2026-12-19');
+  /* respaldoDeRecuperacion */
+  igual('respaldoDeRecuperacion: existe, no existe, cancelada y de otro alumno', [R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-19')?.vence, R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-18'), R.respaldoDeRecuperacion('a-2', 'i1|c1|2026-12-19'), R.respaldoDeRecuperacion('a-1', 'iX|c1|2026-12-19')], ['2027-01-03', null, null, null]);
+  estado.agendas.i1.exc['c1|2026-12-19'].cancelada = true;
+  igual('respaldoDeRecuperacion: si la clase se canceló ya no respalda', R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-19'), null);
+  igual('util: fechaConDia', [U.fechaConDia('2026-12-23'), U.fechaConDia('2027-01-03')], ['mié 23/12', 'dom 3/1']);
+}
+
 console.log(`\n${bien}/${n} OK`);
 process.exit(bien === n ? 0 : 1);

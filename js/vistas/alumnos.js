@@ -24,6 +24,8 @@ import {
   sumarDias,
   diaDeSemana,
   fechaLarga,
+  fechaConDia,
+  fechaDiaMes,
   colorValido,
   opcionHtml,
   pluralizar,
@@ -43,7 +45,9 @@ import {
   mesesParaMembresia,
   membresiaVigente,
   turnosFijosPorSemana,
-  descuentoMembresia
+  descuentoMembresia,
+  recuperacionesDe,
+  DIAS_RECUPERACION
 } from '../reglas.js?v=1.3.0';
 import { guardarLote, escribirAlumno, escribirAgenda } from '../firebase.js?v=1.3.0';
 import {
@@ -353,6 +357,33 @@ function pagoFichaHtml(id, alumno) {
       : ''
   }`;
 }
+/* días hacia atrás que se muestran de las recuperaciones usadas o vencidas en la ficha (para no llenarla de
+   historia) */
+const DIAS_HISTORIAL_RECUPERACIONES = 60;
+/* bloque "Recuperaciones" de la ficha: disponibles, usadas, vencidas y clases sin falta que las respalde; '' si no hay
+   nada que mostrar */
+function recuperacionesFichaHtml(id) {
+  const info = recuperacionesDe(id, HOY),
+    desde = formatearFecha(sumarDias(parsearFecha(HOY), -DIAS_HISTORIAL_RECUPERACIONES)),
+    deLaFalta = recuperacion =>
+      ` (falta del ${fechaDiaMes(recuperacion.fecha)} con ${nombreDeInstructor(recuperacion.idInstructor)})`,
+    lineas = [
+      ...info.disponibles.map(r => `Disponible · vence el ${fechaDiaMes(r.vence)}${deLaFalta(r)}`),
+      ...info.usadas
+        .filter(r => r.usadaEn.fecha >= desde)
+        .map(r => `Usada el ${fechaDiaMes(r.usadaEn.fecha)} (falta del ${fechaDiaMes(r.fecha)})`),
+      ...info.vencidas.filter(r => r.vence >= desde).map(r => `Vencida el ${fechaDiaMes(r.vence)}${deLaFalta(r)}`)
+    ].map(texto => `<li>${escaparHtml(texto)}</li>`);
+  for (const sinFalta of info.sinRespaldo)
+    lineas.push(
+      `<li class="rc-aviso">⚠ Clase del ${escaparHtml(fechaDiaMes(sinFalta.usadaEn.fecha))} sin falta que la ` +
+        'respalde: se cobra aparte</li>'
+    );
+  return lineas.length
+    ? `<div><h3>Recuperaciones</h3><p class="sub">Se usan dentro de ${DIAS_RECUPERACION} días de la falta</p><ul
+    class="rec-lista">${lineas.join('')}</ul></div>`
+    : '';
+}
 /* dibuja la pantalla Alumnos: avisos, tarjeta de completar, ficha de alumno y tabla */
 export function dibujarAlumnos() {
   const editando = estado.alumnoEnEdicion,
@@ -617,6 +648,7 @@ export function dibujarFichaAlumno(id) {
   class="dl">${falt.map(o => row(o, stOf(o))).join('')}</ul>`
       : '<p class="empty">No faltó en las últimas 4 semanas.</p>'
   }</div>
+  ${recuperacionesFichaHtml(id)}
   </div></section>`;
 }
 /* botón 'Sin cargar ›' que abre 'Completar' para ese alumno */

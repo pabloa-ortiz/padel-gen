@@ -18,7 +18,9 @@ export const NOVEDADES = [
     items: [
       'Al marcar una falta se elige si avisó a tiempo, tarde (50%) o sin aviso (100%).',
       'Precios por sede y horario (en Ajustes), visibles para los alumnos en Disponibles.',
-      'Cada alumno puede tener membresía mensual, con su historial.'
+      'Cada alumno puede tener membresía mensual, con su historial.',
+      'Recuperaciones: quien tiene membresía y avisa a tiempo puede recuperar la clase dentro de 15 días; ' +
+        'se ve en la ficha del alumno y en Mis horarios.'
     ]
   },
   {

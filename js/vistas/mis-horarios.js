@@ -1,6 +1,6 @@
 /* Vista Mis horarios (etapa 5a): la pantalla del alumno con su próxima clase, sus turnos fijos y la semana, con "Avisar
    que falto".
-   Qué exporta: dibujarMisHorarios (arma el HTML y lo pone en #main).
+   Qué exporta: dibujarMisHorarios (arma el HTML y lo pone en #main). Incluye la tarjeta "Recuperaciones" (1.4.0).
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (clasesDelDia, nivel, plazos) y js/comunes.js (HOY,
    nombreDeAlumno, botonFaltaBloqueadoHtml, enlaceWhatsAppInstructor…).
    Lo llama: dibujar() en index.html cuando la pestaña es "mis". */
@@ -14,6 +14,8 @@ import {
   sumarDias,
   diaDeSemana,
   fechaLarga,
+  fechaConDia,
+  fechaDiaMes,
   pluralizar
 } from '../util.js?v=1.3.0';
 import { estado } from '../estado.js?v=1.3.0';
@@ -26,7 +28,9 @@ import {
   horaAMinutos,
   minutosHastaClase,
   aunSePuedeAvisar,
-  clasesDelDia
+  clasesDelDia,
+  recuperacionesDe,
+  DIAS_RECUPERACION
 } from '../reglas.js?v=1.3.0';
 import {
   HOY,
@@ -42,6 +46,37 @@ import {
   enlaceWhatsAppInstructor
 } from '../comunes.js?v=1.3.0';
 
+/* tarjeta "Recuperaciones" del alumno: las que puede usar y las que usó en los últimos días, con el botón que le
+   escribe al instructor de la falta; '' si no tiene ninguna */
+function recuperacionesAlumnoHtml(id) {
+  const info = recuperacionesDe(id, HOY),
+    desde = formatearFecha(sumarDias(parsearFecha(HOY), -DIAS_RECUPERACION)),
+    usadas = info.usadas.filter(r => r.usadaEn.fecha >= desde);
+  if (!info.disponibles.length && !usadas.length) return '';
+  const deLaFalta = r => `vence el ${fechaConDia(r.vence)} (por tu falta del ${fechaConDia(r.fecha)})`,
+    primera = info.disponibles[0],
+    lista = info.disponibles.length
+      ? info.disponibles.length === 1
+        ? `<p>Tenés 1 clase para recuperar · ${escaparHtml(deLaFalta(primera))}</p>`
+        : `<p>Tenés ${info.disponibles.length} clases para recuperar:</p><ul class="rec-lista">${info.disponibles
+            .map(r => `<li>${escaparHtml(deLaFalta(r))}</li>`)
+            .join('')}</ul>`
+      : '';
+  const msg = primera
+    ? `Hola, soy ${nombreDeAlumno(id)}. Quiero usar mi recuperación (falta del ${fechaDiaMes(primera.fecha)}, ` +
+      `vence el ${fechaDiaMes(primera.vence)}). ¿Qué lugar hay?`
+    : '';
+  return `<section class="card span4" id="recuperaciones"><div class="ch"><h2>Recuperaciones</h2></div>${lista}${usadas
+    .map(
+      r =>
+        `<p class="sub">${r.usadaEn.fecha > HOY ? 'Vas a recuperar' : 'Recuperaste'} el ${escaparHtml(
+          fechaConDia(r.usadaEn.fecha)
+        )}</p>`
+    )
+    .join('')}${
+    primera ? enlaceWhatsAppInstructor(primera.idInstructor, msg, 'Quiero usar mi recuperación') : ''
+  }</section>`;
+}
 /* ---------- Mis horarios (alumno) ---------- */
 export function dibujarMisHorarios() {
   const id = idAlumnoActual();
@@ -206,5 +241,5 @@ export function dibujarMisHorarios() {
       `Hola, ${escaparHtml(String(nombreDeAlumno(id)).split(' ')[0])}`,
       `¿No sos ${escaparHtml(nombreDeAlumno(id))}? <button class="linkb" data-a="cambiar">Cambiar</button>`
     ) +
-    `<div class="bento">${hero}${fixedCard}${week}</div>`;
+    `<div class="bento">${hero}${fixedCard}${recuperacionesAlumnoHtml(id)}${week}</div>`;
 }

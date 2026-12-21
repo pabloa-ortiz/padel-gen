@@ -1,7 +1,7 @@
 // js/util.js — herramientas chicas de fechas y textos, sin nada de Padel Gen adentro.
 // Qué hace: DIAS_CORTOS/DIAS_LARGOS (nombres de días),
 // conDosDigitos/formatearFecha/parsearFecha/sumarDias/diaDeSemana/lunesDe/fechaCorta/fechaLarga (fechas),
-//   fechaDiaMes/ultimoDiaDelMes/sumarMeses/nombreDeMes (días y meses, para precios y membresías),
+//   fechaConDia/fechaDiaMes/ultimoDiaDelMes/sumarMeses/nombreDeMes (días y meses, para precios y membresías),
 //   formatearPrecio ($ con puntos de miles),
 //   escaparHtml/normalizarTexto/opcionHtml/pluralizar/colorValido (textos y HTML), crearId/copiaProfunda (ids y
 //   copias), $ (querySelector).
@@ -70,6 +70,11 @@ export const normalizarTexto = texto =>
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
+/* texto 'AAAA-MM-DD' → 'mié 3/12' (día corto de la semana + día/mes) */
+export const fechaConDia = fechaTexto => {
+  const fecha = parsearFecha(fechaTexto);
+  return DIAS_CORTOS[diaDeSemana(fecha)].toLowerCase() + ' ' + fecha.getDate() + '/' + (fecha.getMonth() + 1);
+};
 /* texto 'AAAA-MM-DD' → '3/12' (día/mes, sin año) */
 export const fechaDiaMes = fechaTexto => {
   const fecha = parsearFecha(fechaTexto);

@@ -73,6 +73,15 @@ async function staff(p,errs,tag,cel,rol){
   finally{E.estado.config.precios=antes}}catch(e){return{usa:true,err:String(e)}}});
  ok(`${tag} C2 precios: total = precio por persona × cantidad, descuento 0/10/15/20/20, membresía vigente y tramos superpuestos`,!c2r.usa||(!c2r.err&&c2r.p.join()==='25,30,39,'&&c2r.desc.join()==='0,10,15,20,20'&&c2r.mes==='2026-12'&&c2r.mem.join()==='true,false'&&c2r.val),c2r);
 
+ // C3 (1.4.0) recuperaciones: reglas.js las calcula (disponible, usada, vencida) y copiaPublica anota rc/ru solo con ids y sin vacíos
+ const c3r=await p.evaluate(async()=>{try{const r=await import('/js/reglas.js?v=1.3.0'),E=await import('/js/estado.js?v=1.3.0'),f=await import('/js/firebase.js?v=1.3.0');if(typeof r.recuperacionesDe!=='function')return{usa:false};
+  const antes=E.estado.agendas;
+  try{E.estado.agendas={i1:{clases:{},exc:{'c1|2026-12-19':{recup:['a-1']},'c2|2026-12-10':{recup:['a-1']},'c9|2026-12-23':{usaRecup:{'a-1':'i1|c1|2026-12-19'}}}}};
+   const info=r.recuperacionesDe('a-1','2026-12-27'),pub=f.copiaPublica({clases:{c1:{dia:3,alumnos:['a-1']}},exc:{'c1|2026-12-03':{ausentes:['a-1'],recup:['a-1'],usaRecup:{'a-1':'i1|c3|2026-12-01',Texto:'x'}},'c1|2026-12-10':{ausentes:[]}}}).exc;
+   return{usa:true,disp:info.disponibles.length,usadas:info.usadas.length,venc:info.vencidas.map(x=>x.vence),pub:{rc:pub['c1|2026-12-03'].rc,ru:pub['c1|2026-12-03'].ru,vacio:Object.keys(pub['c1|2026-12-10']).filter(k=>k==='rc'||k==='ru')}}}
+  finally{E.estado.agendas=antes}}catch(e){return{usa:true,err:String(e)}}});
+ ok(`${tag} C3 recuperaciones: usada + vencida (vence a los 15 días) y copiaPublica anota rc/ru con ids, sin vacíos`,!c3r.usa||(!c3r.err&&c3r.disp===0&&c3r.usadas===1&&c3r.venc.join()==='2026-12-25'&&c3r.pub.rc.join()==='a-1'&&JSON.stringify(c3r.pub.ru)==='{"a-1":"i1|c3|2026-12-01"}'&&c3r.pub.vacio.length===0),c3r);
+
  // E4 firebase.js: si index.html lo importa, el SDK de Firebase vive SOLO ahí y las piezas de escritura funcionan
  const e4=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/firebase\.js/.test(x.textContent));if(!imp)return{usa:false};
   try{const html=await (await fetch('/index.html')).text(),m=await import('/js/firebase.js?v=e4test'),msgs=[];
