@@ -239,6 +239,12 @@ export function copiaPublica(agenda) {
       rep: Object.keys(excepcion.reemp || {}).filter(esIdDeAlumno),
       gd: generosDe(fijos.filter(x => !aus.includes(x)).concat(excepcion.extra || []))
     };
+    /* recuperaciones (1.4.0): rc = quiénes ganaron una; ru = quién usa una y de qué falta viene. Solo ids, nunca
+       vacíos */
+    const ganaron = (excepcion.recup || []).filter(esIdDeAlumno),
+      usaron = Object.fromEntries(Object.entries(excepcion.usaRecup || {}).filter(([id]) => esIdDeAlumno(id)));
+    if (ganaron.length) excepcionesPublicas[clave].rc = ganaron;
+    if (Object.keys(usaron).length) excepcionesPublicas[clave].ru = usaron;
   }
   return { clases: clasesPublicas, exc: excepcionesPublicas };
 }

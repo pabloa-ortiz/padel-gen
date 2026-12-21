@@ -3049,3 +3049,56 @@ input[type=radio] {
       transform: none !important
    }
 }
+/* Recuperaciones (1.4.0): ficha "Usa recuperación" bajo el alumno y aviso de falta sin respaldo */
+.slot .rc-box {
+   flex-basis: 100%;
+   order: 5;
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 6px;
+   margin: 0
+}
+
+.slot .rc-box[data-rc^=rep] {
+   order: 8
+}
+
+.slot .rc-box:empty {
+   display: none
+}
+
+.slot .rc-aviso {
+   font-size: 13px;
+   color: var(--red)
+}
+
+.slot .tf.rc {
+   color: var(--ink)
+}
+
+.slot .tf.rc.on {
+   color: var(--on-lime)
+}
+
+.rec-lista {
+   list-style: none;
+   margin: 4px 0 0;
+   padding: 0;
+   display: grid;
+   gap: 4px;
+   font-size: 14px
+}
+
+.rec-lista .rc-aviso {
+   color: var(--red)
+}
+
+#recuperaciones p {
+   margin: 4px 0
+}
+
+#recuperaciones .wa {
+   margin-top: 8px;
+   display: inline-flex
+}
