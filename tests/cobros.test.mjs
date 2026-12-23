@@ -309,5 +309,64 @@ igual('deudores: sin marca debe 0 aunque tenga clases', fila(C.cobrosDelMes('202
   igual('deudores: ese mes igual congela la cuota del miembro (la lista pendiente la trae)', C.cuotasPendientesDeCongelar('2026-12', '2026-12-20', ['i1']).map(p => p.idAlumno), ['a-1']);
 }
 
+/* ---------- deudas por clase (1.4.0 · C6) ---------- */
+{
+  const de = (hoy, mes = '2026-12') => C.cobrosDelMes(mes, 'i1', hoy);
+  const marcas = (id, claves) => ({ adeudaClase: { [id]: Object.fromEntries(claves.map(k => [k, true])) } });
+  const l = (f, fecha, idClase = 'c1') => f.lineas.find(x => x.fecha === fecha && x.idClase === idClase);
+  /* 1. por clase: marcar 2 de 4 clases pasadas; la 5ª (a venir) no se puede marcar */
+  armar({ cobros: { '2026-12': marcas('a-3', ['c1|2026-12-03', 'c1|2026-12-17']) } });
+  let a3 = fila(de('2026-12-20'), 'a-3');
+  igual('deudas por clase: marcar 2 clases pasadas → debe la suma de esas 2 ($32.000), "2 clases"', [a3.adeuda, a3.debe, a3.debeClases, a3.clasesAdeudadas, a3.marcasHuerfanas], [false, 32000, 32000, 2, []]);
+  igual('deudas por clase: marcable = importe > 0 y fecha ya pasada (la del 24 es a venir: no)', ['2026-12-03', '2026-12-10', '2026-12-24'].map(f => [l(a3, f).marcable, l(a3, f).marcada]), [[true, true], [true, false], [false, false]]);
+  armar({ cobros: { '2026-12': marcas('a-3', ['c1|2026-12-24']) } });
+  a3 = fila(de('2026-12-20'), 'a-3');
+  igual('deudas por clase: una marca en una fecha a venir no suma', [a3.debe, a3.clasesAdeudadas], [0, 0]);
+  /* 2. miembro con cuota: una suelta y una falta tarde (50 %) */
+  const clasesM = () => ({ ...clasesBase(), c3: { dia: 4, desde: '2026-11-30', hora: '10:00', sede: 's1', cupo: 4, alumnos: ['a-2'] } });
+  const excM = { 'c3|2026-12-04': { extra: ['a-1'] }, 'c3|2026-12-11': { extra: ['a-1'], faltaExtra: { 'a-1': 'tarde' } } };
+  armar({ clases: clasesM(), exc: excM });
+  const cuotaM = C.congelarCuota('i1', 'a-1', '2026-12', '2026-12-02');
+  armar({ clases: clasesM(), exc: excM, cobros: { '2026-12': { creada: '2026-12-02', cuotas: { 'a-1': cuotaM }, ...marcas('a-1', ['c3|2026-12-04', 'c3|2026-12-11']) } } });
+  let a1 = fila(de('2026-12-20'), 'a-1');
+  igual('deudas por clase: miembro con cuota, marca una suelta ($15.000) y una falta tarde (50 % = $7.500) → debe $22.500', [l(a1, '2026-12-04', 'c3').importe, l(a1, '2026-12-11', 'c3').importe, a1.debe, a1.clasesAdeudadas], [15000, 7500, 22500, 2]);
+  igual('deudas por clase: la cuota ("En la cuota", $0) no se puede marcar; no pasa a por clase el día 11', [l(a1, '2026-12-03').concepto, l(a1, '2026-12-03').marcable, a1.pasoAPorClase, a1.adeuda], ['En la cuota', false, '', false]);
+  /* 3. mes marcado + clases marcadas */
+  armar({ cobros: { '2026-12': { adeuda: { 'a-3': true }, ...marcas('a-3', ['c1|2026-12-03', 'c1|2026-12-10']) } } });
+  a3 = fila(de('2026-12-20'), 'a-3');
+  igual('deudas por clase: mes marcado + clases marcadas → debe = hasta hoy (no duplica); las marcas siguen guardadas', [a3.debe, a3.aLaFecha, a3.debeClases, a3.clasesAdeudadas], [48000, 48000, 32000, 2]);
+  armar({ cobros: { '2026-12': marcas('a-3', ['c1|2026-12-03', 'c1|2026-12-10']) } });
+  igual('deudas por clase: al sacar la marca del mes vuelve a la suma de las clases', fila(de('2026-12-20'), 'a-3').debe, 32000);
+  /* 4. importe en vivo */
+  const excV = tipo => ({ 'c1|2026-12-03': { ausentes: ['a-3'], ...(tipo ? { aviso: { 'a-3': tipo } } : {}) } });
+  const debeConFalta = tipo => { armar({ exc: excV(tipo), cobros: { '2026-12': marcas('a-3', ['c1|2026-12-03']) } }); const f = fila(de('2026-12-20'), 'a-3'); return [f.debe, l(f, '2026-12-03')?.marcada, f.marcasHuerfanas.length]; };
+  igual('deudas por clase: en vivo: falta sin aviso 100 % → $16.000; tarde 50 % → $8.000; a tiempo → $0 (la línea sigue marcada, no es huérfana)', [debeConFalta('sin'), debeConFalta('tarde'), debeConFalta(null)], [[16000, true, 0], [8000, true, 0], [0, true, 0]]);
+  /* 5. huérfanas */
+  armar({ exc: { 'c1|2026-12-10': { cancelada: true } }, cobros: { '2026-12': marcas('a-3', ['c1|2026-12-03', 'c1|2026-12-10']) } });
+  a3 = fila(de('2026-12-20'), 'a-3');
+  igual('deudas por clase: fecha cancelada marcada → no suma, queda en marcasHuerfanas', [a3.debe, a3.clasesAdeudadas, a3.marcasHuerfanas], [16000, 1, [{ idClase: 'c1', fecha: '2026-12-10' }]]);
+  armar({ cobros: { '2026-12': marcas('a-5', ['c1|2026-12-03']) } });
+  const a5 = fila(de('2026-12-20'), 'a-5');
+  igual('deudas por clase: alumno sin clases con solo una marca huérfana igual tiene fila', [!!a5, a5?.lineas.length, a5?.debe, a5?.marcasHuerfanas.length, a5?.total], [true, 0, 0, 1, 0]);
+  /* 6. sin precio */
+  armar({ cobros: { '2026-12': marcas('a-3', ['c1|2026-12-03']) } });
+  estado.config.precios = [];
+  a3 = fila(de('2026-12-20'), 'a-3');
+  igual('deudas por clase: sin precio se puede marcar, suma 0 y cuenta como sin precio', [l(a3, '2026-12-03').marcable, l(a3, '2026-12-03').sinPrecio, a3.debe, a3.sinPrecioMarcadas, a3.clasesAdeudadas], [true, true, 0, 1, 1]);
+  /* 7. deuda anterior */
+  armar({ cobros: { '2026-12': marcas('a-3', ['c1|2026-12-03', 'c1|2026-12-10']) } });
+  igual('deudas por clase: la deuda anterior suma las clases marcadas de un mes sin marca de mes ($32.000)', [C.deudaAnterior('i1', 'a-3', '2027-01', '2027-01-15'), fila(C.cobrosDelMes('2027-01', 'i1', '2027-01-15'), 'a-3').deudaAnterior], [32000, 32000]);
+  /* 8. marcasDeClase y lo que NO cambia */
+  armar({ cobros: { '2026-12': marcas('a-3', ['c1|2026-12-03']) } });
+  igual('marcasDeClase: devuelve las claves marcadas o {}', [R.marcasDeClase('i1', 'a-3', '2026-12'), R.marcasDeClase('i1', 'a-1', '2026-12'), R.marcasDeClase('i1', 'a-3', '2027-01'), R.marcasDeClase('iX', 'a-3', '2026-12')], [{ 'c1|2026-12-03': true }, {}, {}, {}]);
+  igual('deudas por clase: la marca de clase no cambia marcaDeCobro (ni paso a por clase)', R.marcaDeCobro('i1', 'a-3', '2026-12', '2026-12-20'), { adeuda: false, porClase: '' });
+  const excR = { 'c3|2026-12-04': { ausentes: ['a-2'], recup: ['a-2'] } };
+  armar({ clases: clasesM(), exc: excR, cobros: { '2026-12': marcas('a-2', ['c3|2026-12-11']) } });
+  igual('deudas por clase: recuperacionRetenida no cambia con marcas de clase', R.recuperacionRetenida('a-2', 'i1|c3|2026-12-04', '2026-12-20'), '');
+  /* 9. el mes entero con solo adeudaClase no rompe nada */
+  armar({ cobros: { '2026-12': { creada: '2026-12-02', ...marcas('a-3', ['c1|2026-12-03']) } } });
+  hayError('deudas por clase: un mes con solo adeudaClase (sin cuotas ni adeuda) se calcula sin errores', () => { de('2026-12-20'); C.cuotasPendientesDeCongelar('2026-12', '2026-12-20', ['i1']); C.tieneCuotasPorDar('i1', 'c1', '2026-12-20'); });
+}
+
 console.log(`\n${bien}/${n} OK`);
 process.exit(bien === n ? 0 : 1);

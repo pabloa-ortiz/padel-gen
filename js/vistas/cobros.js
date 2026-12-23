@@ -2,7 +2,9 @@
    Qué exporta: dibujarCobros (arma la pantalla en #main), rellenarTablaCobros (rellena solo las tarjetas, la tabla y el
    detalle, sin redibujar todo), irAlMesDeCobros (‹ ›), verCobro / cerrarCobro (abrir y cerrar el detalle de un alumno),
    ordenarCobros / invertirOrdenCobros, recalcularCuota (vuelve a congelar la cuota de un alumno, con doble toque),
-   alternarAdeuda (la casilla "Adeuda"), alternarSoloDeudores (el filtro) y volverAMembresia (doble toque).
+   alternarAdeuda (la casilla "Adeuda" del mes), alternarAdeudaClase (la casilla "Adeuda" de una clase puntual, en el
+   detalle), pagarElMes (el botón "Pagó el mes", doble toque: saca la marca del mes y todas las clases marcadas),
+   alternarSoloDeudores (el filtro) y volverAMembresia (doble toque).
    Qué hace al abrirse: congela las cuotas que falten (cuotasPendientesDeCongelar de js/cobros.js) en las agendas que el
    usuario puede escribir y anota en porClase a los miembros que adeudan pasado el día 10; las demás se muestran
    "estimadas" o calculadas. No toca nada más.
@@ -75,8 +77,10 @@ const claveDeFila = fila => fila.idInstructor + '|' + fila.idAlumno;
 /* nombre para mostrar de una fila: la ficha, o el nombre suelto de un turno viejo (sin ficha) */
 const nombreDeFila = fila =>
   fila.sinFicha ? fila.idAlumno : nombreCompleto(estado.alumnos[fila.idAlumno]) || 'Alumno';
-/* ¿la fila tiene deuda? (la marca "Adeuda" de este mes o deuda de meses anteriores) */
-const tieneDeuda = fila => fila.adeuda || fila.deudaAnterior > 0;
+/* ¿la fila tiene deuda? (la marca "Adeuda" del mes, clases marcadas, marcas de clase que ya no figuran o deuda de meses
+   anteriores) */
+const tieneDeuda = fila =>
+  fila.adeuda || fila.debe > 0 || fila.deudaAnterior > 0 || fila.marcasHuerfanas.length > 0;
 /* las filas del mes: una por alumno y por instructor, filtradas por el buscador y ordenadas */
 function filasDelMes() {
   const mes = mesVisible(),
@@ -91,7 +95,7 @@ function filasDelMes() {
         tot: fila.total,
         alf: fila.aLaFecha,
         dan: fila.deudaAnterior,
-        ade: fila.adeuda ? 1 : 0
+        ade: fila.adeuda ? 2 : fila.clasesAdeudadas > 0 ? 1 : 0
       })[col];
   return filas
     .filter(fila => !estado.soloDeudoresCobros || tieneDeuda(fila))
@@ -110,13 +114,21 @@ const entradaDelMes = (agenda, mes) => {
   agenda.cobros[mes] = agenda.cobros[mes] || { creada: HOY };
   return agenda.cobros[mes];
 };
-/* saca del mes lo que quedó vacío (adeuda, porClase, el mes entero) para no guardar campos vacíos */
+/* saca del mes lo que quedó vacío (adeuda, porClase, adeudaClase, el mes entero) para no guardar campos vacíos */
 function limpiarEntradaDelMes(agenda, mes) {
   const entrada = agenda.cobros?.[mes];
   if (!entrada) return;
-  for (const campo of ['adeuda', 'porClase'])
+  for (const idAlumno of Object.keys(entrada.adeudaClase || {}))
+    if (!Object.keys(entrada.adeudaClase[idAlumno] || {}).length) delete entrada.adeudaClase[idAlumno];
+  for (const campo of ['adeuda', 'porClase', 'adeudaClase'])
     if (entrada[campo] && !Object.keys(entrada[campo]).length) delete entrada[campo];
-  if (!Object.keys(entrada.cuotas || {}).length && !entrada.adeuda && !entrada.porClase) delete agenda.cobros[mes];
+  if (
+    !Object.keys(entrada.cuotas || {}).length &&
+    !entrada.adeuda &&
+    !entrada.porClase &&
+    !entrada.adeudaClase
+  )
+    delete agenda.cobros[mes];
 }
 /* miembros marcados "Adeuda" que ya pasaron a por clase (pasado el día 10) y todavía no lo tienen anotado en porClase,
    en las agendas que el usuario puede escribir: [{ idInstructor, idAlumno }] */
@@ -186,6 +198,59 @@ export function alternarAdeuda(clave) {
   limpiarEntradaDelMes(copia, mes);
   guardarLote(b => escribirAgenda(b, idInstructor, copia)).catch(() => {});
 }
+/* Tocar la casilla "Adeuda" de una clase puntual del detalle (clave 'idInstructor|idAlumno|idClase|AAAA-MM-DD'):
+   pone o saca la marca y guarda al instante en cobros[mes de la fecha].adeudaClase[idAlumno]['idClase|fecha']. Solo en
+   la agenda que el usuario puede escribir, solo en fechas de hoy o anteriores (para poner la marca) y no mientras el
+   mes entero figure como adeudado (la marca del mes gana: las clases quedan guardadas pero no suman). No cambia el
+   paso a por clase ni las recuperaciones: eso depende solo de la marca del mes. */
+export function alternarAdeudaClase(clave) {
+  const [idInstructor, idAlumno, idClase, fecha] = clave.split('|'),
+    mes = mesDe(fecha || ''),
+    agenda = estado.agendas[idInstructor];
+  if (!agenda || !fecha || !puedeEditar(idInstructor) || mes > mesDe(HOY)) return;
+  const marcada = !!agenda.cobros?.[mes]?.adeudaClase?.[idAlumno]?.[idClase + '|' + fecha];
+  if ((!marcada && fecha > HOY) || agenda.cobros?.[mes]?.adeuda?.[idAlumno]) return;
+  const copia = copiaProfunda(agenda),
+    entrada = entradaDelMes(copia, mes);
+  entrada.adeudaClase = entrada.adeudaClase || {};
+  entrada.adeudaClase[idAlumno] = entrada.adeudaClase[idAlumno] || {};
+  if (marcada) delete entrada.adeudaClase[idAlumno][idClase + '|' + fecha];
+  else entrada.adeudaClase[idAlumno][idClase + '|' + fecha] = true;
+  limpiarEntradaDelMes(copia, mes);
+  guardarLote(b => escribirAgenda(b, idInstructor, copia)).catch(() => {});
+}
+/* "Pagó el mes" (1.4.0 · C6): el primer toque pide confirmar; el segundo borra de una vez todas las deudas de ese
+   alumno en ese mes con ese instructor: la marca del mes y todas las clases marcadas (también las que ya no figuran).
+   La deuda de meses anteriores no se toca. Si es miembro y ya pasó el día 10 se anota que pasó a por clase (igual que
+   al sacar la casilla del mes), así que no vuelve solo a la cuota; "Volver a membresía" lo devuelve. */
+export function pagarElMes(clave) {
+  if (estado.pagarMes !== clave) {
+    estado.pagarMes = clave;
+    rellenarTablaCobros();
+    return;
+  }
+  const [idInstructor, idAlumno] = clave.split('|'),
+    mes = mesVisible(),
+    agenda = estado.agendas[idInstructor];
+  estado.pagarMes = '';
+  if (!agenda || !puedeEditar(idInstructor) || mes > mesDe(HOY)) return;
+  const copia = copiaProfunda(agenda),
+    entrada = entradaDelMes(copia, mes),
+    esMiembro = !!entrada.cuotas?.[idAlumno] || !!congelarCuota(idInstructor, idAlumno, mes, HOY);
+  if (esMiembro && entrada.adeuda?.[idAlumno] && HOY >= diaDePasoAPorClase(mes)) {
+    entrada.porClase = entrada.porClase || {};
+    entrada.porClase[idAlumno] = entrada.porClase[idAlumno] || diaDePasoAPorClase(mes);
+  }
+  if (entrada.adeuda) delete entrada.adeuda[idAlumno];
+  if (entrada.adeudaClase) delete entrada.adeudaClase[idAlumno];
+  limpiarEntradaDelMes(copia, mes);
+  guardarLote(b => escribirAgenda(b, idInstructor, copia), 'Mes marcado como pagado').catch(() => {});
+}
+/* "Cancelar" de "Pagó el mes": deja el detalle abierto y saca el pedido de confirmación */
+export function cancelarPagarElMes() {
+  estado.pagarMes = '';
+  rellenarTablaCobros();
+}
 /* el filtro "Solo deudores" (prende y apaga) */
 export function alternarSoloDeudores() {
   estado.soloDeudoresCobros = !estado.soloDeudoresCobros;
@@ -248,6 +313,7 @@ export function irAlMesDeCobros(paso) {
   estado.cobroAbierto = '';
   estado.recalcularCuota = '';
   estado.volverAMembresia = '';
+  estado.pagarMes = '';
   dibujarCobros();
 }
 /* abre (o cierra, si ya estaba abierto) el detalle de una fila */
@@ -255,6 +321,7 @@ export function verCobro(clave) {
   estado.cobroAbierto = estado.cobroAbierto === clave ? '' : clave;
   estado.recalcularCuota = '';
   estado.volverAMembresia = '';
+  estado.pagarMes = '';
   rellenarTablaCobros();
   if (estado.cobroAbierto) $('#cobDet')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -284,6 +351,30 @@ function textoDeTurno(idInstructor, idClase) {
     ? `${DIAS_CORTOS[+clase.dia]} ${clase.hora}${sedePorId(clase.sede) ? ' · ' + sedePorId(clase.sede).nombre : ''}`
     : 'Turno dado de baja';
 }
+/* la casilla "Adeuda" de una línea del detalle (1.4.0 · C6), o '' si la línea no se puede marcar. Si el mes entero
+   figura adeudado, las casillas quedan grises y tildadas con la nota "Incluida en el mes adeudado". */
+function casillaDeClase(fila, linea) {
+  if (!linea.marcable && !linea.marcada) return '';
+  const dentroDelMes = fila.adeuda,
+    puede = puedeEditar(fila.idInstructor) && !dentroDelMes;
+  return `<label class="cob-adeuda"><input type="checkbox" data-a="cobAdeClase" data-k="${escaparHtml(
+    `${claveDeFila(fila)}|${linea.claveDeClase}`
+  )}"${linea.marcada ? ' checked' : ''}${puede ? '' : ' disabled'} aria-label="Adeuda: ${escaparHtml(
+    fechaConDia(linea.fecha)
+  )}">Adeuda</label>`;
+}
+/* el botón "Pagó el mes" (doble toque) del bloque de deuda del detalle (1.4.0 · C6) */
+function botonPagoMes(fila, clave) {
+  const clases = fila.clasesAdeudadas + fila.marcasHuerfanas.length;
+  return `<div class="acts">${
+    estado.pagarMes === clave
+      ? `<p class="warn" role="alert">¿Seguro? Se saca la marca del mes${
+          clases ? ' y ' + pluralizar(clases, 'clase marcada', 'clases marcadas') : ''
+        }: queda todo pagado.</p><button class="ghost" data-a="cobPagoMesNo">Cancelar</button><button class="dang"
+        data-a="cobPagoMes" data-k="${escaparHtml(clave)}">Sí, pagó el mes</button>`
+      : `<button class="ghost" data-a="cobPagoMes" data-k="${escaparHtml(clave)}">Pagó el mes</button>`
+  }</div>`;
+}
 /* HTML del detalle de una fila: cuota, líneas por fecha, formas de pago y botón de recalcular */
 function detalleHtml(fila) {
   const mes = mesVisible(),
@@ -300,10 +391,23 @@ function detalleHtml(fila) {
     nombreDeInstructor(fila.idInstructor)
   )}</span></h2><button
   class="ghost" data-a="cobCerrar">Cerrar</button></div>`;
-  if (fila.adeuda || fila.deudaAnterior > 0)
+  const hayQueSaldar = fila.adeuda || fila.clasesAdeudadas > 0 || fila.marcasHuerfanas.length > 0;
+  if (hayQueSaldar || fila.debe > 0 || fila.sinPrecioMarcadas || fila.deudaAnterior > 0)
     html += `<div class="cob-deuda">${
-      fila.adeuda ? `<p>Adeuda <b>${formatearPrecio(fila.debe)}</b> de este mes</p>` : ''
-    }${fila.deudaAnterior > 0 ? `<p>Deuda anterior <b>${formatearPrecio(fila.deudaAnterior)}</b></p>` : ''}</div>`;
+      fila.adeuda
+        ? `<p>Adeuda <b>${formatearPrecio(fila.debe)}</b> de este mes</p>`
+        : fila.clasesAdeudadas
+          ? `<p>Adeuda <b>${formatearPrecio(fila.debe)}</b> de este mes · ${pluralizar(
+              fila.clasesAdeudadas,
+              'clase',
+              'clases'
+            )}${
+              fila.sinPrecioMarcadas ? ` · <span class="sin-precio">⚠ ${fila.sinPrecioMarcadas} sin precio</span>` : ''
+            }</p>`
+          : ''
+    }${fila.deudaAnterior > 0 ? `<p>Deuda anterior <b>${formatearPrecio(fila.deudaAnterior)}</b></p>` : ''}${
+      hayQueSaldar && puedeEditar(fila.idInstructor) && mes <= mesDe(HOY) ? botonPagoMes(fila, clave) : ''
+    }</div>`;
   if (paso) {
     const confirmando = estado.volverAMembresia === clave;
     html += `<p class="cob-paso">${fila.adeuda ? '' : 'Pagado por clase · '}Pasó a por clase el ${escaparHtml(
@@ -352,18 +456,38 @@ function detalleHtml(fila) {
       ? `<ul class="cob-lineas">${fila.lineas
           .map(
             linea =>
-              `<li class="${linea.aVenir ? 'a-venir' : ''}"><span>${escaparHtml(
+              `<li class="${linea.aVenir ? 'a-venir' : ''}${linea.marcada ? ' marcada' : ''}">${casillaDeClase(
+                fila,
+                linea
+              )}<span>${escaparHtml(
                 fechaConDia(linea.fecha)
               )} · ${escaparHtml(
                 textoDeTurno(fila.idInstructor, linea.idClase)
               )} · ${escaparHtml(linea.concepto)}${linea.factor && linea.cantidad ? ` · van ${linea.cantidad}` : ''}${
                 linea.factor > 0 && linea.factor < 1 ? ' · ' + linea.factor * 100 + '%' : ''
-              }${linea.aVenir ? ' · a venir' : ''}</span><b>${
+              }${linea.aVenir ? ' · a venir' : ''}${
+                linea.marcada && fila.adeuda ? ' · Incluida en el mes adeudado' : ''
+              }</span><b>${
                 linea.sinPrecio ? '<span class="sin-precio">⚠ sin precio</span>' : formatearPrecio(linea.importe)
               }</b></li>`
           )
           .join('')}</ul>`
       : '<p class="empty">Sin clases en este mes.</p>'
+  }${
+    fila.marcasHuerfanas.length
+      ? `<ul class="cob-lineas">${fila.marcasHuerfanas
+          .map(
+            marca =>
+              `<li class="marcada huerfana"><label class="cob-adeuda"><input type="checkbox" checked
+              data-a="cobAdeClase" data-k="${escaparHtml(`${clave}|${marca.idClase}|${marca.fecha}`)}"${
+                puedeEditar(fila.idInstructor) && !fila.adeuda ? '' : ' disabled'
+              } aria-label="Adeuda: clase marcada que ya no figura">Adeuda</label><span>Clase marcada que ya no
+              figura (${escaparHtml(fechaDiaMes(marca.fecha))})${
+                fila.adeuda ? ' · Incluida en el mes adeudado' : ''
+              }</span><b>$ 0</b></li>`
+          )
+          .join('')}</ul>`
+      : ''
   }<p class="cob-total">Total del mes <b>${formatearPrecio(fila.total)}</b> · Hasta hoy <b>${formatearPrecio(
     fila.aLaFecha
   )}</b></p>`;
@@ -487,7 +611,11 @@ export function rellenarTablaCobros() {
             claveDeFila(fila)
           )}" aria-label="Adeuda: ${escaparHtml(nombreDeFila(fila))}"${fila.adeuda ? ' checked' : ''}${
             sePuedeMarcar(fila) ? '' : ' disabled'
-          }></td><td class="num ocm" data-l="Cuota">${textoCuota(fila)}</td><td class="num ocm"
+          }>${
+            !fila.adeuda && fila.clasesAdeudadas
+              ? `<span class="sub cob-ncl">${pluralizar(fila.clasesAdeudadas, 'clase', 'clases')}</span>`
+              : ''
+          }</td><td class="num ocm" data-l="Cuota">${textoCuota(fila)}</td><td class="num ocm"
           data-l="Clases sueltas">${formatearPrecio(fila.clasesSueltas)}</td><td
           class="num ocm" data-l="Faltas">${formatearPrecio(fila.faltas)}</td><td class="num"
           data-l="Total"><b>${formatearPrecio(
@@ -555,7 +683,8 @@ export function dibujarCobros() {
     abre el mes: no cambia sola, porque una vez cobrada no hay devoluciones (podés recalcularla desde el detalle). Si un
     miembro entra a un turno fijo nuevo a mitad de mes, ese mes paga esas clases por clase. Las clases sueltas se pagan
     según el precio de la sede y el horario, con cuántos van ese día. Faltas: a tiempo no se cobra, tarde 50 %, sin
-    aviso 100 %. Tocá la casilla "Adeuda" para marcar a quien no pagó (sin marca figura pagado). Si un miembro sigue
+    aviso 100 %. Tocá la casilla "Adeuda" para marcar a quien no pagó (sin marca figura pagado). En el detalle podés
+    marcar "Adeuda" en una clase puntual (si el mes no está marcado). Si un miembro sigue
     sin pagar la cuota pasado el día ${DIA_LIMITE_MEMBRESIA}, ese mes pasa a cobrarse por clase y queda así aunque
     después pague; si hace falta, "Volver a membresía" lo devuelve a la cuota. La deuda de meses anteriores se suma en
     "Deuda anterior".</p></details></section></div>`;

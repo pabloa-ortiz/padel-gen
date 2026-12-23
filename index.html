@@ -179,8 +179,11 @@ import {
   recalcularCuota,
   cancelarRecalculo,
   alternarAdeuda,
+  alternarAdeudaClase,
   alternarSoloDeudores,
   volverAMembresia,
+  pagarElMes,
+  cancelarPagarElMes,
   cancelarVolverAMembresia
 } from './js/vistas/cobros.js?v=1.3.0';
 
@@ -293,9 +296,12 @@ const acciones = {
   cobRecalcular: boton => recalcularCuota(boton.dataset.k),
   cobRecalcNo: cancelarRecalculo,
   cobAde: casilla => alternarAdeuda(casilla.dataset.k),
+  cobAdeClase: casilla => alternarAdeudaClase(casilla.dataset.k),
   cobSoloDeudores: alternarSoloDeudores,
   cobVolver: boton => volverAMembresia(boton.dataset.k),
   cobVolverNo: cancelarVolverAMembresia,
+  cobPagoMes: boton => pagarElMes(boton.dataset.k),
+  cobPagoMesNo: cancelarPagarElMes,
   copiar: copiarDisponibles,
   exportar,
   importar,
@@ -920,6 +926,7 @@ function cambiarVista() {
   estado.instructorDeCobros = '';
   estado.recalcularCuota = '';
   estado.volverAMembresia = '';
+  estado.pagarMes = '';
   estado.completar = null;
   estado.instructorPorBorrar = null;
   estado.confirmarImportacion = null;
