@@ -6,6 +6,11 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
 ## Notas de versión
 
+### Sin publicar
+
+**Interno**
+- Pruebas: los chequeos "`index.html` ya no define estas funciones" (E5a a E5e de `tests/regresion.js`) ahora arman su lista a partir de lo que exporta cada módulo, así no quedan desactualizados. La app no cambia.
+
 ### [1.4.0] — 2026-12-23
 
 **Agregado**

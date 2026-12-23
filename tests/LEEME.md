@@ -142,3 +142,8 @@ Esos tres chequeos armaban la expresión con `'\b'` dentro de un texto de JavaSc
 ## 1.4.0 · C7 — Cierre
 - **En la regresión (472 chequeos):** un chequeo nuevo, "C7 todos los `?v=` de `index.html` y `js/` coinciden con `APP_VERSION`". Da FAIL si algún `?v=` tiene otro número (probado con un `?v=1.3.0` en `index.html`). Los tests de esta carpeta que importan con `?v=` usan `1.4.0`.
 - **Tanda completa de cierre:** regresión 472, `reglas.test.mjs` 184, `cobros.test.mjs` 128, `tipo-falta.js` 34, `precios.js` 102, `recuperaciones.js` 97, `cobros.js` 89, `deudores.js` 81, `deudas-clase.js` 57. Todo OK.
+
+## 1.5.0 · C0 — Chequeos E5a–E5e que no detectaban nada
+- **Qué pasaba:** el `\b` de esos chequeos ya estaba bien (se arregló antes y se volvió a probar: una función definida en `index.html` da FAIL). Lo que fallaba era que las listas `defsEnIndex` tenían nombres viejos (`renderMis`, `renderPerfil`, `drawWel`, `renderDisp`, `renderAlumnos`, `renderAjustes`, `renderSemana`, `carMove`, `mqStart`, `mqStop`…) que ya no existen en ningún archivo, y se olvidaban de funciones actuales como `dibujarPerfil` o `iniciarDialogoClase`.
+- **Cómo queda:** cada lista ahora es **lo que exporta el módulo** (`Object.keys` del módulo importado) más los nombres viejos de antes. Si alguien vuelve a definir en `index.html` (con `function`, `const`, `let`, `var` o `class`) cualquier función de esos módulos, el chequeo da FAIL, aunque la función sea nueva. Cuenta igual: 472 chequeos.
+- **Probado:** definiendo en `index.html` (en un `<script>` aparte) funciones del módulo de cada etapa, E5a, E5b, E5c, E5d y E5e dan FAIL en los 9 pases (3 tamaños × 3 modos) y con el código actual dan OK (472/472, huella idéntica). Contra el `index.html` de la 1.2.0 la regresión da 35 FAIL.
