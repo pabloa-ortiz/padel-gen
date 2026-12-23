@@ -6,8 +6,8 @@
 //   aunSePuedeAvisar), los precios y la membresía (mesDe, listaDePrecios, tramoDeClase, precioDeClase,
 //   turnosFijosPorSemana, descuentoMembresia, membresiaVigente, mesesParaMembresia, validarTramos, aplicarPago),
 //   las recuperaciones (DIAS_RECUPERACION, ganaRecuperacion, recuperacionesDe, respaldoDeRecuperacion,
-//   recuperacionRetenida, recuperacionParaUsar), la marca "Adeuda" de Cobros (marcaDeCobro, limiteDeMembresia,
-//   diaDePasoAPorClase),
+//   recuperacionRetenida, recuperacionParaUsar), la marca "Adeuda" de Cobros (marcaDeCobro,
+//   marcasDeClase, limiteDeMembresia, diaDePasoAPorClase),
 //   las clases de
 //   cada fecha (clasesDelDia) y los filtros (pasaFiltros).
 // Qué usa: js/util.js (fechas y colores) y js/estado.js (estado, el estado compartido de la app).
@@ -351,6 +351,12 @@ export function marcaDeCobro(idInstructor, idAlumno, mes, hoy = formatearFecha(n
   if (!porClase && adeuda && hoy >= diaDePasoAPorClase(mes)) porClase = diaDePasoAPorClase(mes);
   return { adeuda, porClase };
 }
+/* Las clases que el staff marcó "Adeuda" de un alumno con un instructor en un mes (1.4.0 · C6): un objeto
+   { 'idClase|AAAA-MM-DD': true } (o {} si no hay). Está en
+   agendas/{instructor}.cobros['AAAA-MM'].adeudaClase[idAlumno].
+   Es independiente de la marca del mes (marcaDeCobro): esta NO cambia el paso a por clase ni las recuperaciones. */
+export const marcasDeClase = (idInstructor, idAlumno, mes) =>
+  estado.agendas[idInstructor]?.cobros?.[mes]?.adeudaClase?.[idAlumno] || {};
 /* meses ('AAAA-MM') desde los que se puede empezar una membresía: el actual (solo hasta el día 10) y los 12
    siguientes */
 export const mesesParaMembresia = (hoy = formatearFecha(new Date())) => {

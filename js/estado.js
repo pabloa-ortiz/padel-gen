@@ -77,6 +77,7 @@ export const estado = {
   cobroAbierto: '',
   recalcularCuota: '',
   volverAMembresia: '',
+  pagarMes: '',
   soloDeudoresCobros: false,
   aviso: '',
   faltaConfigurar: false

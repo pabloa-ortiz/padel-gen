@@ -3127,6 +3127,53 @@ input[type=radio] {
    font-variant-numeric: tabular-nums
 }
 
+.cob-lineas li {
+   align-items: center
+}
+
+.cob-lineas li>span {
+   flex: 1 1 auto;
+   min-width: 0
+}
+
+.cob-lineas li>b {
+   flex: 0 0 auto;
+   white-space: nowrap
+}
+
+.cob-adeuda {
+   display: inline-flex;
+   align-items: center;
+   gap: 6px;
+   min-width: 32px;
+   min-height: 32px;
+   font-size: 13px;
+   color: var(--ink-2);
+   cursor: pointer;
+   flex: 0 0 auto
+}
+
+.cob-adeuda input {
+   width: 20px;
+   height: 20px;
+   accent-color: var(--red);
+   cursor: pointer
+}
+
+.cob-adeuda input:disabled {
+   cursor: not-allowed;
+   opacity: .4
+}
+
+.cob-lineas li.marcada b {
+   color: var(--red)
+}
+
+.cob-ncl {
+   display: block;
+   font-size: 11px
+}
+
 .cob-paso {
    margin: 8px 0 0;
    color: var(--ink-2)

@@ -7,6 +7,7 @@
 //   3. EL MES DE CADA ALUMNO: cobrosDelMes arma, para un instructor y un mes, una fila por alumno con su cuota, sus
 //      clases sueltas, sus faltas, el total, lo que lleva "hasta hoy" y, si tiene la marca "Adeuda", lo que debe (más
 //      la deuda de meses anteriores: deudasAnteriores). Un miembro que adeuda pasado el día 10 pasa a pagar por clase.
+//      Además cada línea (clase) se puede marcar "Adeuda" sola (1.4.0 · C6): ver filasDeUnMes.
 //   4. CUOTAS Y TURNOS: cuotasPendientesDeCongelar (qué falta congelar), alumnosConCuotaEn, fechasConCuotaDespuesDe y
 //      tieneCuotasPorDar (los usa js/dialogo-clase.js al cancelar o dar de baja un turno).
 // Qué usa: js/util.js (fechas), js/estado.js (estado) y js/reglas.js (precios, membresía, recuperaciones).
@@ -23,6 +24,7 @@ import {
   esIdDeAlumno,
   limiteDeMembresia,
   marcaDeCobro,
+  marcasDeClase,
   mesDe,
   precioDeClase,
   recuperacionRetenida,
@@ -278,12 +280,43 @@ function alternativasDePago(agenda, idAlumno, cuota, mes, hoy) {
   }
   return { restoSinDescuento: { clases, total: Math.round(total), sinPrecio }, porClase };
 }
+/* Las clases marcadas "Adeuda" de un alumno en el mes (1.4.0 · C6). Anota en cada línea:
+   - marcable: se puede marcar (cuesta algo o no tiene precio, y ya pasó o es hoy)
+   - marcada: tiene la marca (la guarda agendas.cobros[mes].adeudaClase[idAlumno]['idClase|fecha'])
+   - claveDeClase: 'idClase|AAAA-MM-DD' (la clave de la marca)
+   Una marca en una fecha a venir no suma (no se puede poner desde la pantalla). El importe se toma EN VIVO de la
+   línea (si cambia la falta o el precio, cambia la deuda). Devuelve
+   { clasesAdeudadas (líneas marcadas que suman o no tienen precio), debeClases (suma de sus importes),
+   sinPrecioMarcadas, marcasHuerfanas: [{ idClase, fecha }] (marcas cuya línea ya no existe: no suman) }. */
+function marcarClases(lineas, marcas, hoy) {
+  const claves = new Set();
+  let clasesAdeudadas = 0,
+    debeClases = 0,
+    sinPrecioMarcadas = 0;
+  for (const linea of lineas) {
+    linea.claveDeClase = linea.idClase + '|' + linea.fecha;
+    linea.marcada = !!marcas[linea.claveDeClase];
+    linea.marcable = (linea.importe > 0 || linea.sinPrecio) && linea.fecha <= hoy;
+    claves.add(linea.claveDeClase);
+    if (!linea.marcada || linea.fecha > hoy) continue;
+    debeClases += linea.importe;
+    if (linea.sinPrecio) sinPrecioMarcadas++;
+    if (linea.importe > 0 || linea.sinPrecio) clasesAdeudadas++;
+  }
+  const marcasHuerfanas = Object.keys(marcas)
+    .filter(clave => marcas[clave] && !claves.has(clave))
+    .map(clave => ({ idClase: clave.split('|')[0], fecha: clave.split('|')[1] }))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return { clasesAdeudadas, debeClases: Math.round(debeClases), sinPrecioMarcadas, marcasHuerfanas };
+}
 /* El mes de cada alumno con UN instructor: una fila por alumno (miembro o no) con alguna clase ese mes, más una por
    cada alumno que arrastra deuda de meses anteriores. Cada fila: { idInstructor, idAlumno, sinFicha, esMiembro,
    cuota: { total, exacto, desc, desde, clases, sinPrecio, estimada, vencida, turnos: [{ idClase, pp, n, fechas }] } |
    null,
    lineas: [...], clasesSueltas, faltas, total, aLaFecha ("Hasta hoy"), sinPrecio, alternativas | null, adeuda (tiene
-   la marca), debe (lo que debe de ESTE mes si adeuda, si no 0), pasoAPorClase (fecha desde la que el miembro paga por
+   la marca), debe (lo que debe de ESTE mes: si el mes tiene la marca, "Hasta hoy"; si no, la suma de las clases
+   marcadas "Adeuda"; si no hay ninguna, 0), clasesAdeudadas / debeClases / sinPrecioMarcadas / marcasHuerfanas (las
+   clases marcadas, ver marcarClases), pasoAPorClase (fecha desde la que el miembro paga por
    clase porque adeudó la cuota pasado el día 10, o ''), deudaAnterior (suma de lo que debe de meses anteriores) }.
    Cuotas: usa la congelada si existe; si no, la calcula en vivo y la marca "estimada" (mes futuro, agenda que no se
    puede escribir o todavía sin congelar). Un miembro que pasó a por clase NO usa su cuota: sus fijos se cobran clase
@@ -321,12 +354,16 @@ function filasDeUnMes(mes, idInstructor, hoy) {
         if (linea) (lineasPorAlumno[idAlumno] = lineasPorAlumno[idAlumno] || []).push(linea);
       }
     }
-  /* 3. una fila por alumno */
-  const filas = [];
-  for (const idAlumno of new Set([...Object.keys(cuotas), ...Object.keys(lineasPorAlumno)])) {
+  /* 3. una fila por alumno (también la de quien solo tiene clases marcadas "Adeuda" que ya no figuran) */
+  const conMarcasDeClase = Object.entries(agenda.cobros?.[mes]?.adeudaClase || {})
+      .filter(([, marcas]) => Object.keys(marcas || {}).length)
+      .map(([idAlumno]) => idAlumno),
+    filas = [];
+  for (const idAlumno of new Set([...Object.keys(cuotas), ...Object.keys(lineasPorAlumno), ...conMarcasDeClase])) {
     const lineas = (lineasPorAlumno[idAlumno] || []).sort(
         (a, b) => a.fecha.localeCompare(b.fecha) || String(a.hora).localeCompare(String(b.hora))
       ),
+      deClases = marcarClases(lineas, marcasDeClase(idInstructor, idAlumno, mes), hoy),
       cuotaCruda = cuotas[idAlumno],
       importe = cuotaCruda ? importeDeCuota(cuotaCruda) : null,
       clasesSueltas = sumarTipo(lineas, 'clase'),
@@ -367,7 +404,11 @@ function filasDeUnMes(mes, idInstructor, hoy) {
       adeuda,
       /* lo que lleva el mes hasta hoy (la cuota entera más las clases sueltas hasta hoy; o, si paga por clase, las
          clases hasta hoy; en un mes pasado es el mes entero) */
-      debe: adeuda ? aLaFecha : 0,
+      debe: adeuda ? aLaFecha : deClases.debeClases,
+      clasesAdeudadas: deClases.clasesAdeudadas,
+      debeClases: deClases.debeClases,
+      sinPrecioMarcadas: deClases.sinPrecioMarcadas,
+      marcasHuerfanas: deClases.marcasHuerfanas,
       pasoAPorClase: pasoDe[idAlumno] || '',
       deudaAnterior: 0
     });
@@ -375,16 +416,20 @@ function filasDeUnMes(mes, idInstructor, hoy) {
   return filas;
 }
 /* Lo que cada alumno debe de los meses ANTERIORES a 'mes' con ese instructor: { idAlumno: monto }. Suma el "debe" de
-   cada mes anterior en el que el alumno tiene la marca "Adeuda" (no importa cuál mes sea; casi nunca es más de uno). */
+   cada mes anterior en el que el alumno tiene la marca "Adeuda" del mes o clases marcadas (no importa cuál mes sea;
+   casi nunca es más de uno). */
 export function deudasAnteriores(idInstructor, mes, hoy = formatearFecha(new Date())) {
   const deudas = {},
     mesesMarcados = Object.entries(estado.agendas[idInstructor]?.cobros || {})
-      .filter(([mesAnterior, datos]) => mesAnterior < mes && Object.keys(datos?.adeuda || {}).length)
+      .filter(
+        ([mesAnterior, datos]) =>
+          mesAnterior < mes && (Object.keys(datos?.adeuda || {}).length || Object.keys(datos?.adeudaClase || {}).length)
+      )
       .map(([mesAnterior]) => mesAnterior)
       .sort();
   for (const mesAnterior of mesesMarcados)
     for (const fila of filasDeUnMes(mesAnterior, idInstructor, hoy))
-      if (fila.adeuda && fila.debe > 0) deudas[fila.idAlumno] = (deudas[fila.idAlumno] || 0) + fila.debe;
+      if (fila.debe > 0) deudas[fila.idAlumno] = (deudas[fila.idAlumno] || 0) + fila.debe;
   return deudas;
 }
 /* lo que debe un alumno de meses anteriores a 'mes' con ese instructor (0 si nada) */
@@ -415,6 +460,10 @@ export function cobrosDelMes(mes, idInstructor, hoy = formatearFecha(new Date())
       alternativas: null,
       adeuda: marcaDeCobro(idInstructor, idAlumno, mes, hoy).adeuda,
       debe: 0,
+      clasesAdeudadas: 0,
+      debeClases: 0,
+      sinPrecioMarcadas: 0,
+      marcasHuerfanas: [],
       pasoAPorClase: '',
       deudaAnterior: monto
     });
