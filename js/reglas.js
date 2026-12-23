@@ -6,7 +6,8 @@
 //   aunSePuedeAvisar), los precios y la membresía (mesDe, listaDePrecios, tramoDeClase, precioDeClase,
 //   turnosFijosPorSemana, descuentoMembresia, membresiaVigente, mesesParaMembresia, validarTramos, aplicarPago),
 //   las recuperaciones (DIAS_RECUPERACION, ganaRecuperacion, recuperacionesDe, respaldoDeRecuperacion,
-//   recuperacionParaUsar),
+//   recuperacionRetenida, recuperacionParaUsar), la marca "Adeuda" de Cobros (marcaDeCobro, limiteDeMembresia,
+//   diaDePasoAPorClase),
 //   las clases de
 //   cada fecha (clasesDelDia) y los filtros (pasaFiltros).
 // Qué usa: js/util.js (fechas y colores) y js/estado.js (estado, el estado compartido de la app).
@@ -333,6 +334,23 @@ export const membresiaVigente = (alumno, fecha = formatearFecha(new Date())) =>
 /* último día del mes hasta el que se puede pasar de "por clase" a membresía en el mes en curso; después, recién desde
    el mes siguiente */
 export const DIA_LIMITE_MEMBRESIA = 10;
+/* último día ('AAAA-MM-DD') del mes en que se puede empezar una membresía o pagar la cuota con descuento (el día 10) */
+export const limiteDeMembresia = mes => mes + '-' + conDosDigitos(DIA_LIMITE_MEMBRESIA);
+/* día ('AAAA-MM-DD') desde el que un miembro que adeuda la cuota pasa a pagar por clase: el siguiente al límite
+   (el 11) */
+export const diaDePasoAPorClase = mes => mes + '-' + conDosDigitos(DIA_LIMITE_MEMBRESIA + 1);
+/* Cómo está un alumno con un instructor en un mes, mirando agendas/{instructor}.cobros['AAAA-MM'] (privada: en la
+   vista de alumno no hay cobros y todo da "al día"). Devuelve { adeuda, porClase }:
+     adeuda: tiene la marca "Adeuda" (sin marca = pagado)
+     porClase: fecha desde la que ese mes se cobra por clase ('' si no). Es la anotada en porClase[idAlumno] o, si la
+     marca sigue puesta pasado el día 10 y todavía no se anotó, el día 11 calculado. */
+export function marcaDeCobro(idInstructor, idAlumno, mes, hoy = formatearFecha(new Date())) {
+  const datos = estado.agendas[idInstructor]?.cobros?.[mes],
+    adeuda = !!datos?.adeuda?.[idAlumno];
+  let porClase = String(datos?.porClase?.[idAlumno] || '');
+  if (!porClase && adeuda && hoy >= diaDePasoAPorClase(mes)) porClase = diaDePasoAPorClase(mes);
+  return { adeuda, porClase };
+}
 /* meses ('AAAA-MM') desde los que se puede empezar una membresía: el actual (solo hasta el día 10) y los 12
    siguientes */
 export const mesesParaMembresia = (hoy = formatearFecha(new Date())) => {
@@ -402,20 +420,29 @@ export function aplicarPago(membresias, forma, desdeNueva, hoy = formatearFecha(
 /* días que vale una recuperación, contados desde la fecha de la clase que faltó (el último día también vale) */
 export const DIAS_RECUPERACION = 15;
 /* ¿esa falta da una recuperación? Sí si avisó a tiempo ('ok'), la clase no la canceló la academia y tenía membresía
-   vigente ese día */
-export const ganaRecuperacion = (idAlumno, fecha, aviso, cancelada) =>
-  !cancelada && aviso === 'ok' && !!membresiaVigente(estado.alumnos[idAlumno], fecha);
+   vigente ese día, empezada a más tardar el día 10 de ese mes (el alta del 11 en adelante no gana recuperaciones ese
+   mes) */
+export function ganaRecuperacion(idAlumno, fecha, aviso, cancelada) {
+  const periodo = membresiaVigente(estado.alumnos[idAlumno], fecha);
+  return !cancelada && aviso === 'ok' && !!periodo && periodo.desde <= limiteDeMembresia(mesDe(fecha));
+}
 /* Todas las recuperaciones de un alumno, mirando las agendas que tiene la app (las privadas si es staff; las públicas
    con rc/ru si es alumno). Devuelve:
      disponibles: ganadas, sin usar y que todavía no vencieron (la que vence antes, primero)
      usadas: las que ya tienen una clase donde se usaron (usadaEn: { idInstructor, idClase, fecha })
      vencidas: sin usar y con el plazo cumplido
-     sinRespaldo: clases donde figura que usó una recuperación pero esa falta ya no existe (se cobran aparte)
+     sinRespaldo: clases donde figura que usó una recuperación pero esa falta ya no existe, o está en espera o
+       perdida por la deuda (se cobran aparte). Trae 'motivo': '' (la falta ya no existe), 'espera' o 'porClase'
+     enEspera: ganadas que no cuentan todavía porque el alumno adeuda la cuota de ese mes con ese instructor (marca
+       "Adeuda", ver js/cobros.js). Si paga (se saca la marca antes de pasar a por clase), vuelven a disponibles. Si el
+       mes pasó a por clase, esas recuperaciones se pierden: no aparecen en ninguna lista.
    Cada una trae origen ('idInstructor|idClase|fecha' de la falta), fecha (de la falta), vence e idInstructor.
    Una fecha cancelada da recuperación solo si ya la traía anotada (cuota ya cobrada, ver js/cobros.js); si es la clase
    donde se usaba una, esa recuperación vuelve a estar libre. */
 export function recuperacionesDe(idAlumno, hoy = formatearFecha(new Date())) {
   const ganadas = [],
+    enEspera = [],
+    retenidas = new Map(),
     usos = [];
   for (const [idInstructor, agenda] of Object.entries(estado.agendas)) {
     const publica = !!agenda._pub;
@@ -423,13 +450,18 @@ export function recuperacionesDe(idAlumno, hoy = formatearFecha(new Date())) {
       const [idClase, fecha] = clave.split('|'),
         ganaron = (publica ? excepcion.rc : excepcion.recup) || [],
         usaron = (publica ? excepcion.ru : excepcion.usaRecup) || {};
-      if (ganaron.includes(idAlumno))
-        ganadas.push({
-          origen: `${idInstructor}|${idClase}|${fecha}`,
-          fecha,
-          vence: formatearFecha(sumarDias(parsearFecha(fecha), DIAS_RECUPERACION)),
-          idInstructor
-        });
+      if (ganaron.includes(idAlumno)) {
+        const ganada = {
+            origen: `${idInstructor}|${idClase}|${fecha}`,
+            fecha,
+            vence: formatearFecha(sumarDias(parsearFecha(fecha), DIAS_RECUPERACION)),
+            idInstructor
+          },
+          retenida = publica ? '' : motivoDeRetencion(idInstructor, idAlumno, fecha, hoy);
+        if (retenida === 'espera') enEspera.push(ganada);
+        if (retenida) retenidas.set(ganada.origen, retenida);
+        else ganadas.push(ganada);
+      }
       /* en una fecha cancelada se LEEN las ganadas (cancelación de la academia con la cuota ya cobrada) pero no los
          usos: si ahí se usaba una recuperación, vuelve a quedar libre */
       if (usaron[idAlumno] && !excepcion.cancelada)
@@ -446,7 +478,7 @@ export function recuperacionesDe(idAlumno, hoy = formatearFecha(new Date())) {
     if (ganada && !reclamadas.has(uso.origen)) {
       reclamadas.add(uso.origen);
       usadas.push({ ...ganada, usadaEn: uso.usadaEn });
-    } else sinRespaldo.push({ origen: uso.origen, usadaEn: uso.usadaEn });
+    } else sinRespaldo.push({ origen: uso.origen, usadaEn: uso.usadaEn, motivo: retenidas.get(uso.origen) || '' });
   }
   const libres = ganadas.filter(ganada => !reclamadas.has(ganada.origen)),
     porVencimiento = (recA, recB) => recA.vence.localeCompare(recB.vence) || recA.fecha.localeCompare(recB.fecha);
@@ -454,13 +486,21 @@ export function recuperacionesDe(idAlumno, hoy = formatearFecha(new Date())) {
     disponibles: libres.filter(ganada => hoy <= ganada.vence).sort(porVencimiento),
     usadas: usadas.sort(porVencimiento),
     vencidas: libres.filter(ganada => hoy > ganada.vence).sort(porVencimiento),
+    enEspera: enEspera.sort(porVencimiento),
     sinRespaldo
   };
 }
+/* ¿por qué una recuperación ganada en esa fecha con ese instructor no cuenta? 'espera' (el alumno adeuda la cuota de
+   ese mes), 'porClase' (ese mes pasó a por clase: se pierde) o '' (cuenta). Solo las agendas privadas tienen cobros. */
+function motivoDeRetencion(idInstructor, idAlumno, fecha, hoy) {
+  const marca = marcaDeCobro(idInstructor, idAlumno, mesDe(fecha), hoy);
+  return marca.porClase ? 'porClase' : marca.adeuda ? 'espera' : '';
+}
 /* ¿la falta de origen ('idInstructor|idClase|AAAA-MM-DD') todavía respalda una recuperación de ese alumno? Devuelve
-   { origen, fecha, vence, idInstructor } o null (la falta ya no existe o la clase ya no tiene su id). Una fecha
-   cancelada con la recuperación anotada (cancelación de la academia) sigue respaldándola. */
-export function respaldoDeRecuperacion(idAlumno, origen) {
+   { origen, fecha, vence, idInstructor } o null (la falta ya no existe, la clase ya no tiene su id, o la recuperación
+   no cuenta porque el alumno adeuda la cuota de ese mes: ver recuperacionRetenida). Una fecha cancelada con la
+   recuperación anotada (cancelación de la academia) sigue respaldándola. */
+export function respaldoDeRecuperacion(idAlumno, origen, hoy = formatearFecha(new Date())) {
   const partes = String(origen).split('|'),
     fecha = partes.pop(),
     idClase = partes.pop(),
@@ -469,9 +509,21 @@ export function respaldoDeRecuperacion(idAlumno, origen) {
     excepcion = (agenda?.exc || {})[idClase + '|' + fecha];
   if (!excepcion) return null;
   const ganaron = (agenda._pub ? excepcion.rc : excepcion.recup) || [];
-  return ganaron.includes(idAlumno)
+  return ganaron.includes(idAlumno) && !motivoDeRetencion(idInstructor, idAlumno, fecha, hoy)
     ? { origen, fecha, vence: formatearFecha(sumarDias(parsearFecha(fecha), DIAS_RECUPERACION)), idInstructor }
     : null;
+}
+/* Si la falta de origen existe pero su recuperación no cuenta por la deuda: 'espera' (adeuda la cuota de ese mes) o
+   'porClase' (el mes pasó a por clase y se perdió); '' en cualquier otro caso. Sirve para explicar por qué
+   respaldoDeRecuperacion devuelve null (el diálogo de clase y Cobros lo muestran). */
+export function recuperacionRetenida(idAlumno, origen, hoy = formatearFecha(new Date())) {
+  const partes = String(origen).split('|'),
+    fecha = partes.pop(),
+    idClase = partes.pop(),
+    idInstructor = partes.join('|'),
+    agenda = estado.agendas[idInstructor];
+  if (!agenda || agenda._pub || !((agenda.exc || {})[idClase + '|' + fecha]?.recup || []).includes(idAlumno)) return '';
+  return motivoDeRetencion(idInstructor, idAlumno, fecha, hoy);
 }
 /* la recuperación que conviene usar en una clase de esa fecha: la disponible que vence antes entre las que todavía
    valen ese día (sirve también si la clase es ANTES de la falta); null si no hay ninguna */

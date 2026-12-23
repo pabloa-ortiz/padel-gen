@@ -76,6 +76,8 @@ export const estado = {
   ordenCobros: { col: 'nom', dir: 1 },
   cobroAbierto: '',
   recalcularCuota: '',
+  volverAMembresia: '',
+  soloDeudoresCobros: false,
   aviso: '',
   faltaConfigurar: false
 };

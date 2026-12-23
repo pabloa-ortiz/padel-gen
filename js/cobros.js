@@ -5,7 +5,8 @@
 //      agendas/{instructor}.cobros['AAAA-MM'] y no se recalcula sola (una vez cobrada no hay devoluciones).
 //   2. CANTIDAD DEL DÍA: cantidadDelDia dice cuántos pagan una clase (de eso depende el precio por persona).
 //   3. EL MES DE CADA ALUMNO: cobrosDelMes arma, para un instructor y un mes, una fila por alumno con su cuota, sus
-//      clases sueltas, sus faltas, el total y el "a la fecha".
+//      clases sueltas, sus faltas, el total, lo que lleva "hasta hoy" y, si tiene la marca "Adeuda", lo que debe (más
+//      la deuda de meses anteriores: deudasAnteriores). Un miembro que adeuda pasado el día 10 pasa a pagar por clase.
 //   4. CUOTAS Y TURNOS: cuotasPendientesDeCongelar (qué falta congelar), alumnosConCuotaEn, fechasConCuotaDespuesDe y
 //      tieneCuotasPorDar (los usa js/dialogo-clase.js al cancelar o dar de baja un turno).
 // Qué usa: js/util.js (fechas), js/estado.js (estado) y js/reglas.js (precios, membresía, recuperaciones).
@@ -20,8 +21,11 @@ import {
   clasesDelDia,
   descuentoMembresia,
   esIdDeAlumno,
+  limiteDeMembresia,
+  marcaDeCobro,
   mesDe,
   precioDeClase,
+  recuperacionRetenida,
   respaldoDeRecuperacion,
   tipoDeFalta,
   turnosFijosPorSemana
@@ -106,11 +110,13 @@ const periodoDelMes = (alumno, mes) =>
    - desde: primer día que cubre (el 1, o el día del alta si entró a mitad de mes); si se pasa 'desdeFijo' se conserva
    - desc: % de descuento según los turnos fijos por semana con TODOS los instructores
    - pp: precio por persona con n fijos anotados (null = sin precio)
-   - fechas: las del mes, sin las que la academia ya canceló */
+   - fechas: las del mes, sin las que la academia ya canceló
+   El día 10 es el límite del descuento: si el período de membresía empezó DESPUÉS del día 10 de ese mes, ese mes no
+   tiene cuota (devuelve null): paga por clase y la membresía con descuento arranca el mes siguiente. */
 export function congelarCuota(idInstructor, idAlumno, mes, hoy = formatearFecha(new Date()), desdeFijo = '') {
   const agenda = estado.agendas[idInstructor],
     periodo = periodoDelMes(estado.alumnos[idAlumno], mes);
-  if (!agenda || !periodo) return null;
+  if (!agenda || !periodo || periodo.desde > limiteDeMembresia(mes)) return null;
   const primerDia = mes + '-01',
     ultimoDia = ultimoDiaDelMes(primerDia),
     desde = desdeFijo || (periodo.desde > primerDia ? periodo.desde : primerDia),
@@ -221,7 +227,7 @@ function lineaDelAlumno(ocurrencia, idAlumno, cantidad, cuotaDelAlumno, hoy) {
   }
   const falta = (ocurrencia.faltaExtra || {})[idAlumno],
     usa = (ocurrencia.excepcion.usaRecup || {})[idAlumno],
-    respaldo = usa ? respaldoDeRecuperacion(idAlumno, usa) : null,
+    respaldo = usa ? respaldoDeRecuperacion(idAlumno, usa, hoy) : null,
     esReemplazo = Object.keys(ocurrencia.excepcion.reemp || {}).includes(idAlumno),
     nombre = esReemplazo ? 'Reemplazo' : 'Esporádico';
   if (respaldo)
@@ -229,7 +235,14 @@ function lineaDelAlumno(ocurrencia, idAlumno, cantidad, cuotaDelAlumno, hoy) {
       ? linea('Perdió la recuperación', 0, 'falta')
       : linea('Usa recuperación', 0, 'recup');
   if (falta) return linea(TEXTO_DE_FALTA[falta], FACTOR_DE_FALTA[falta], falta === 'ok' ? 'recup' : 'falta');
-  return linea(nombre, 1, 'clase');
+  /* usa una recuperación que no cuenta porque adeuda la cuota (o el mes pasó a por clase): se cobra como clase
+     suelta */
+  const retenida = usa ? recuperacionRetenida(idAlumno, usa, hoy) : '';
+  return linea(
+    retenida === 'porClase' ? 'Recuperación perdida' : retenida ? 'Recuperación en espera (adeuda)' : nombre,
+    1,
+    'clase'
+  );
 }
 /* ids de los alumnos (o nombres viejos sin ficha) que participan en la ocurrencia */
 const participantes = ocurrencia =>
@@ -265,18 +278,23 @@ function alternativasDePago(agenda, idAlumno, cuota, mes, hoy) {
   }
   return { restoSinDescuento: { clases, total: Math.round(total), sinPrecio }, porClase };
 }
-/* El mes de cada alumno con UN instructor: una fila por alumno (miembro o no) con alguna clase ese mes.
-   Cada fila: { idInstructor, idAlumno, sinFicha, esMiembro, cuota: { total, exacto, desc, desde, clases, sinPrecio,
-   estimada, vencida, turnos: [{ idClase, pp, n, fechas }] } | null, lineas: [...], clasesSueltas, faltas, total,
-   aLaFecha, sinPrecio, alternativas | null }.
+/* El mes de cada alumno con UN instructor: una fila por alumno (miembro o no) con alguna clase ese mes, más una por
+   cada alumno que arrastra deuda de meses anteriores. Cada fila: { idInstructor, idAlumno, sinFicha, esMiembro,
+   cuota: { total, exacto, desc, desde, clases, sinPrecio, estimada, vencida, turnos: [{ idClase, pp, n, fechas }] } |
+   null,
+   lineas: [...], clasesSueltas, faltas, total, aLaFecha ("Hasta hoy"), sinPrecio, alternativas | null, adeuda (tiene
+   la marca), debe (lo que debe de ESTE mes si adeuda, si no 0), pasoAPorClase (fecha desde la que el miembro paga por
+   clase porque adeudó la cuota pasado el día 10, o ''), deudaAnterior (suma de lo que debe de meses anteriores) }.
    Cuotas: usa la congelada si existe; si no, la calcula en vivo y la marca "estimada" (mes futuro, agenda que no se
-   puede escribir o todavía sin congelar). */
-export function cobrosDelMes(mes, idInstructor, hoy = formatearFecha(new Date())) {
+   puede escribir o todavía sin congelar). Un miembro que pasó a por clase NO usa su cuota: sus fijos se cobran clase
+   por clase y sin descuento (la cuota queda en la fila solo para mostrarla). */
+function filasDeUnMes(mes, idInstructor, hoy) {
   const agenda = estado.agendas[idInstructor];
   if (!agenda) return [];
   const enCurso = mesDe(hoy) === mes,
     congeladas = agenda.cobros?.[mes]?.cuotas || {},
     cuotas = {},
+    pasoDe = {},
     lineasPorAlumno = {};
   /* 1. cuotas: las congeladas y las estimadas (miembros con turnos fijos y sin cuota guardada) */
   for (const [idAlumno, cuota] of Object.entries(congeladas)) cuotas[idAlumno] = { ...cuota, estimada: false };
@@ -288,12 +306,18 @@ export function cobrosDelMes(mes, idInstructor, hoy = formatearFecha(new Date())
     const cuota = congelarCuota(idInstructor, idAlumno, mes, hoy);
     if (cuota) cuotas[idAlumno] = { ...cuota, estimada: true };
   }
+  /* los miembros que pasaron a por clase (adeudan la cuota pasado el día 10): no usan su cuota */
+  for (const idAlumno of Object.keys(cuotas)) {
+    const { porClase } = marcaDeCobro(idInstructor, idAlumno, mes, hoy);
+    if (porClase) pasoDe[idAlumno] = porClase;
+  }
   /* 2. líneas del mes: una por alumno y fecha */
   for (const fecha of fechasDelMes(mes))
     for (const ocurrencia of clasesDelDia(fecha).filter(o => o.idInstructor === idInstructor && !o.cancelada)) {
       const cantidad = cantidadDelDia(ocurrencia);
       for (const idAlumno of participantes(ocurrencia)) {
-        const linea = lineaDelAlumno(ocurrencia, idAlumno, cantidad, cuotas[idAlumno], hoy);
+        const cuotaQueRige = pasoDe[idAlumno] ? null : cuotas[idAlumno],
+          linea = lineaDelAlumno(ocurrencia, idAlumno, cantidad, cuotaQueRige, hoy);
         if (linea) (lineasPorAlumno[idAlumno] = lineasPorAlumno[idAlumno] || []).push(linea);
       }
     }
@@ -307,8 +331,10 @@ export function cobrosDelMes(mes, idInstructor, hoy = formatearFecha(new Date())
       importe = cuotaCruda ? importeDeCuota(cuotaCruda) : null,
       clasesSueltas = sumarTipo(lineas, 'clase'),
       faltas = sumarTipo(lineas, 'falta'),
-      cuotaExacta = importe ? importe.exacto : 0,
-      sueltas = lineas.reduce((suma, l) => suma + l.importe, 0);
+      cuotaExacta = importe && !pasoDe[idAlumno] ? importe.exacto : 0,
+      sueltas = lineas.reduce((suma, l) => suma + l.importe, 0),
+      aLaFecha = Math.round(cuotaExacta + lineas.filter(l => l.fecha <= hoy).reduce((suma, l) => suma + l.importe, 0)),
+      adeuda = marcaDeCobro(idInstructor, idAlumno, mes, hoy).adeuda;
     filas.push({
       idInstructor,
       idAlumno,
@@ -332,11 +358,65 @@ export function cobrosDelMes(mes, idInstructor, hoy = formatearFecha(new Date())
       clasesSueltas: Math.round(clasesSueltas),
       faltas: Math.round(faltas),
       total: Math.round(cuotaExacta + sueltas),
-      aLaFecha: Math.round(cuotaExacta + lineas.filter(l => l.fecha <= hoy).reduce((suma, l) => suma + l.importe, 0)),
-      sinPrecio: (importe ? importe.sinPrecio : 0) + lineas.filter(l => l.sinPrecio).length,
+      aLaFecha,
+      sinPrecio: (importe && !pasoDe[idAlumno] ? importe.sinPrecio : 0) + lineas.filter(l => l.sinPrecio).length,
       alternativas:
-        enCurso && esIdDeAlumno(idAlumno) ? alternativasDePago(agenda, idAlumno, cuotaCruda, mes, hoy) : null
+        enCurso && esIdDeAlumno(idAlumno)
+          ? alternativasDePago(agenda, idAlumno, pasoDe[idAlumno] ? null : cuotaCruda, mes, hoy)
+          : null,
+      adeuda,
+      /* lo que lleva el mes hasta hoy (la cuota entera más las clases sueltas hasta hoy; o, si paga por clase, las
+         clases hasta hoy; en un mes pasado es el mes entero) */
+      debe: adeuda ? aLaFecha : 0,
+      pasoAPorClase: pasoDe[idAlumno] || '',
+      deudaAnterior: 0
     });
   }
+  return filas;
+}
+/* Lo que cada alumno debe de los meses ANTERIORES a 'mes' con ese instructor: { idAlumno: monto }. Suma el "debe" de
+   cada mes anterior en el que el alumno tiene la marca "Adeuda" (no importa cuál mes sea; casi nunca es más de uno). */
+export function deudasAnteriores(idInstructor, mes, hoy = formatearFecha(new Date())) {
+  const deudas = {},
+    mesesMarcados = Object.entries(estado.agendas[idInstructor]?.cobros || {})
+      .filter(([mesAnterior, datos]) => mesAnterior < mes && Object.keys(datos?.adeuda || {}).length)
+      .map(([mesAnterior]) => mesAnterior)
+      .sort();
+  for (const mesAnterior of mesesMarcados)
+    for (const fila of filasDeUnMes(mesAnterior, idInstructor, hoy))
+      if (fila.adeuda && fila.debe > 0) deudas[fila.idAlumno] = (deudas[fila.idAlumno] || 0) + fila.debe;
+  return deudas;
+}
+/* lo que debe un alumno de meses anteriores a 'mes' con ese instructor (0 si nada) */
+export const deudaAnterior = (idInstructor, idAlumno, mes, hoy = formatearFecha(new Date())) =>
+  deudasAnteriores(idInstructor, mes, hoy)[idAlumno] || 0;
+/* El mes de cada alumno con UN instructor (ver filasDeUnMes) más su deuda de meses anteriores: el alumno que debe de
+   antes pero no tiene clases ni cuota este mes también tiene su fila (así la deuda no se pierde de vista). */
+export function cobrosDelMes(mes, idInstructor, hoy = formatearFecha(new Date())) {
+  const filas = filasDeUnMes(mes, idInstructor, hoy),
+    deudas = deudasAnteriores(idInstructor, mes, hoy);
+  for (const fila of filas) {
+    fila.deudaAnterior = deudas[fila.idAlumno] || 0;
+    delete deudas[fila.idAlumno];
+  }
+  for (const [idAlumno, monto] of Object.entries(deudas))
+    filas.push({
+      idInstructor,
+      idAlumno,
+      sinFicha: !esIdDeAlumno(idAlumno),
+      esMiembro: false,
+      cuota: null,
+      lineas: [],
+      clasesSueltas: 0,
+      faltas: 0,
+      total: 0,
+      aLaFecha: 0,
+      sinPrecio: 0,
+      alternativas: null,
+      adeuda: marcaDeCobro(idInstructor, idAlumno, mes, hoy).adeuda,
+      debe: 0,
+      pasoAPorClase: '',
+      deudaAnterior: monto
+    });
   return filas;
 }
