@@ -15,7 +15,7 @@
 // Ojo: casi todas leen estado (por ejemplo estado.cfg, estado.ag, estado.f). No cambian nada: solo calculan y
 // devuelven.
 //   Hacerlas 100 % "puras" (que reciban todo por parámetro) queda para la etapa 6.
-// Cómo se importa: import { nivelDelGrupo, horaAMinutos, clasesDelDia } from './js/reglas.js?v=1.3.0';
+// Cómo se importa: import { nivelDelGrupo, horaAMinutos, clasesDelDia } from './js/reglas.js?v=1.4.0';
 
 import {
   colorValido,
@@ -27,8 +27,8 @@ import {
   sumarDias,
   sumarMeses,
   ultimoDiaDelMes
-} from './util.js?v=1.3.0';
-import { estado } from './estado.js?v=1.3.0';
+} from './util.js?v=1.4.0';
+import { estado } from './estado.js?v=1.4.0';
 
 /* ===== Constantes y textos fijos ===== */
 /* aviso de niveles dispares (solo staff): diferencia mínima de categorías entre los que van */

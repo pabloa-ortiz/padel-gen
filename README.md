@@ -2,11 +2,11 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 1.3.0**
+**Versión actual: 1.4.0**
 
 ## Notas de versión
 
-### Sin publicar (1.4.0)
+### [1.4.0] — 2026-12-23
 
 **Agregado**
 - Tipo de falta: al marcar "Falta" a un alumno fijo en el diálogo de la clase, ahora se elige si avisó **a tiempo**, **tarde (50%)** o **sin aviso (100%)**. Viene sugerido según la hora en que se marca (antes del plazo de cancelación = a tiempo; después del plazo y antes de que empiece la clase = tarde; con la clase empezada o ya pasada = sin aviso) y se puede cambiar. Al marcar se explica por qué se sugiere ese tipo. Junto al nombre tachado queda la etiqueta "Tarde 50%" o "Sin aviso 100%". Las faltas ya cargadas se ven como "A tiempo". Solo se ve en el diálogo de la clase (grilla, Mis horarios y Alumnos no cambian). Por ahora no hay cobros: es solo el registro. Los alumnos esporádicos y los reemplazos que faltan quedan para más adelante.
@@ -28,6 +28,9 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 - Datos nuevos en Firebase (C5), opcionales y sin cambio de reglas: `agendas/{instructor}.cobros['AAAA-MM'].adeuda = { idAlumno: true }` (sin clave = pagado) y `.porClase = { idAlumno: 'AAAA-MM-11' }` (miembro que pasó a por clase). Un mes puede tener `adeuda` sin `cuotas`. No se escriben vacíos, no van a `publico/` (solo se dejan de publicar las recuperaciones `rc` de quien debe) y el respaldo los incluye. No cambian `firestore.rules` ni `config.js`.
 - **Deudas por clase** (C6): además del mes, en el **detalle** de un alumno en Cobros cada clase que se cobra (de hoy o anterior, con importe o sin precio) tiene su casilla **"Adeuda"**, que guarda al instante. Lo que debe el mes pasa a ser la suma de las clases marcadas (el importe se toma **en vivo**: si cambia la falta o el precio, cambia la deuda; una clase marcada sin precio suma $0 y muestra ⚠). Si el **mes** también está marcado, gana el mes: las clases quedan tildadas y grises ("Incluida en el mes adeudado") y vuelven a valer al sacar la marca del mes. Una marca cuya clase ya no existe (fecha cancelada, alumno sacado) no suma y se muestra como "Clase marcada que ya no figura (12/1)" para poder sacarla. En la tabla, junto a la casilla del mes, aparece "2 clases" cuando hay clases marcadas; la etiqueta roja "Adeuda", la tarjeta **Adeudan**, **Solo deudores** y **Deuda anterior** también cuentan estas clases. El botón **"Pagó el mes"** (doble toque) del detalle borra de una vez la marca del mes y todas las clases marcadas de ese alumno. Solo se marca desde Cobros y no cambia el paso a por clase, las recuperaciones ni lo que ve el alumno.
 - Datos nuevos en Firebase (C6), opcionales y sin cambio de reglas: `agendas/{instructor}.cobros['AAAA-MM'].adeudaClase = { idAlumno: { 'idClase|AAAA-MM-DD': true } }`. No se escribe vacío (si un alumno queda sin marcas se borra su clave; un mes sin nada se borra), no va a `publico/` y el respaldo lo incluye. No cambian `firestore.rules` ni `config.js`.
+
+**Cambiado**
+- Interno, sin cambios visibles: los `?v=` de los imports y del CSS (antes `?v=1.3.0` en todos) pasan a `?v=1.4.0` y de ahora en más tienen que coincidir siempre con `APP_VERSION`; si no, el navegador puede mezclar archivos viejos y nuevos y la página queda en "Cargando agenda…". La regresión (`tests/regresion.js`) falla si alguno no coincide.
 
 ### [1.3.0] — 2026-12-12
 

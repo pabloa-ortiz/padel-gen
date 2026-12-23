@@ -30,7 +30,7 @@ async function abrir(b, email, ancho = 1280) {
 /* membresía vigente para Ana, Luis y Zoe (el mock no trae membresías) */
 const darMembresias = p => p.evaluate(() => { for (const id of ['a-1', 'a-3', 'a-4']) window.__DB['alumnos/' + id].membresias = [{ desde: '2026-11-01', hasta: '' }]; window.__fire(); });
 const abrirClase = async (p, inst, idClase, fecha) => {
-  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.3.0'); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
+  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.4.0'); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
   await p.waitForTimeout(150);
 };
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } };
@@ -39,7 +39,7 @@ const pubExc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.string
 const caja = (p, campo, i) => p.locator(`#df [data-rc="${campo}|${i}"]`);
 const textoCaja = async (p, campo, i) => (await caja(p, campo, i).innerText()).replace(/\s+/g, ' ').trim();
 const estadoFicha = async (p, campo, i) => { const b = caja(p, campo, i).locator('button'); return await b.count() ? [(await b.innerText()).trim(), await b.getAttribute('aria-pressed')] : null; };
-const info = (p, id) => p.evaluate(async x => { const r = await import('/js/reglas.js?v=1.3.0'); const i = r.recuperacionesDe(x, '2026-12-02'); return { d: i.disponibles.length, u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, id);
+const info = (p, id) => p.evaluate(async x => { const r = await import('/js/reglas.js?v=1.4.0'); const i = r.recuperacionesDe(x, '2026-12-02'); return { d: i.disponibles.length, u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, id);
 
 async function flujo(b, rol, email) {
   const { ctx, p, errs } = await abrir(b, email);

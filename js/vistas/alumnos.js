@@ -31,8 +31,8 @@ import {
   pluralizar,
   normalizarTexto,
   copiaProfunda
-} from '../util.js?v=1.3.0';
-import { estado } from '../estado.js?v=1.3.0';
+} from '../util.js?v=1.4.0';
+import { estado } from '../estado.js?v=1.4.0';
 import {
   categoriaPorId,
   listaCategorias,
@@ -49,8 +49,8 @@ import {
   recuperacionesDe,
   faltaDeAlumno,
   DIAS_RECUPERACION
-} from '../reglas.js?v=1.3.0';
-import { guardarLote, escribirAlumno, escribirAgenda } from '../firebase.js?v=1.3.0';
+} from '../reglas.js?v=1.4.0';
+import { guardarLote, escribirAlumno, escribirAgenda } from '../firebase.js?v=1.4.0';
 import {
   HOY,
   compararAlumnos,
@@ -63,7 +63,7 @@ import {
   nombreDeAlumno,
   enlaceWhatsAppAlumno,
   resolverAlumnos
-} from '../comunes.js?v=1.3.0';
+} from '../comunes.js?v=1.4.0';
 
 /* ---------- Alumnos (instructores y Editor) ---------- */
 /* orden de la tabla de Alumnos: x,y = [id,ficha]; los "sin cargar" van siempre al final */

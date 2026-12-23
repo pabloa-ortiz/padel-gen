@@ -6,10 +6,10 @@
    (mostrarAviso, nombreCompleto, compararAlumnos).
    Lo llama: index.html (main). Para volver a dibujar la app recibe dibujar como parámetro (así no se importan en
    círculo). */
-import { $, escaparHtml, normalizarTexto } from '../util.js?v=1.3.0';
-import { estado, almacenLocal, CLAVE_ALUMNO_LOCAL } from '../estado.js?v=1.3.0';
-import { ingresar } from '../firebase.js?v=1.3.0';
-import { mostrarAviso, nombreCompleto, compararAlumnos } from '../comunes.js?v=1.3.0';
+import { $, escaparHtml, normalizarTexto } from '../util.js?v=1.4.0';
+import { estado, almacenLocal, CLAVE_ALUMNO_LOCAL } from '../estado.js?v=1.4.0';
+import { ingresar } from '../firebase.js?v=1.4.0';
+import { mostrarAviso, nombreCompleto, compararAlumnos } from '../comunes.js?v=1.4.0';
 
 const dialogoBienvenida = $('#wel');
 let pasoBienvenida = { step: 'rol' };
