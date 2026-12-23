@@ -17,8 +17,8 @@ import {
   fechaConDia,
   fechaDiaMes,
   pluralizar
-} from '../util.js?v=1.3.0';
-import { estado } from '../estado.js?v=1.3.0';
+} from '../util.js?v=1.4.0';
+import { estado } from '../estado.js?v=1.4.0';
 import {
   OBJETIVOS,
   objetivoDeGrupo,
@@ -32,7 +32,7 @@ import {
   recuperacionesDe,
   faltaDeAlumno,
   DIAS_RECUPERACION
-} from '../reglas.js?v=1.3.0';
+} from '../reglas.js?v=1.4.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -45,7 +45,7 @@ import {
   textoSemana,
   botonFaltaBloqueadoHtml,
   enlaceWhatsAppInstructor
-} from '../comunes.js?v=1.3.0';
+} from '../comunes.js?v=1.4.0';
 
 /* tarjeta "Recuperaciones" del alumno: las que puede usar y las que usó en los últimos días, con el botón que le
    escribe al instructor de la falta; '' si no tiene ninguna */

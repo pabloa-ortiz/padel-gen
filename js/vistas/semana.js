@@ -22,8 +22,8 @@ import {
   fechaCorta,
   fechaLarga,
   colorValido
-} from '../util.js?v=1.3.0';
-import { estado } from '../estado.js?v=1.3.0';
+} from '../util.js?v=1.4.0';
+import { estado } from '../estado.js?v=1.4.0';
 import {
   OBJETIVOS,
   cupoDeClase,
@@ -42,9 +42,9 @@ import {
   horaCubierta,
   clasesDelDia,
   pasaFiltros
-} from '../reglas.js?v=1.3.0';
-import { guardarAgenda } from '../firebase.js?v=1.3.0';
-import { alumnosConCuotaEn } from '../cobros.js?v=1.3.0';
+} from '../reglas.js?v=1.4.0';
+import { guardarAgenda } from '../firebase.js?v=1.4.0';
+import { alumnosConCuotaEn } from '../cobros.js?v=1.4.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -56,8 +56,8 @@ import {
   avisosHtml,
   nombreDeSedeDeClase,
   filtrosHtml
-} from '../comunes.js?v=1.3.0';
-import { textoDelDia } from './disponibles.js?v=1.3.0';
+} from '../comunes.js?v=1.4.0';
+import { textoDelDia } from './disponibles.js?v=1.4.0';
 
 /* puntitos del cupo de un turno: fijos, esporádicos y lugares libres (+N si hay de más) */
 function puntosDeCupoHtml(ocurrencia) {

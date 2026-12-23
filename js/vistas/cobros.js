@@ -25,8 +25,8 @@ import {
   opcionHtml,
   pluralizar,
   sumarMeses
-} from '../util.js?v=1.3.0';
-import { estado } from '../estado.js?v=1.3.0';
+} from '../util.js?v=1.4.0';
+import { estado } from '../estado.js?v=1.4.0';
 import {
   DIA_LIMITE_MEMBRESIA,
   diaDePasoAPorClase,
@@ -34,9 +34,9 @@ import {
   puedeEditar,
   recuperacionesDe,
   sedePorId
-} from '../reglas.js?v=1.3.0';
-import { cobrosDelMes, congelarCuota, cuotasPendientesDeCongelar } from '../cobros.js?v=1.3.0';
-import { guardarLote, escribirAgenda } from '../firebase.js?v=1.3.0';
+} from '../reglas.js?v=1.4.0';
+import { cobrosDelMes, congelarCuota, cuotasPendientesDeCongelar } from '../cobros.js?v=1.4.0';
+import { guardarLote, escribirAgenda } from '../firebase.js?v=1.4.0';
 import {
   HOY,
   avisosHtml,
@@ -46,7 +46,7 @@ import {
   mostrarAviso,
   nombreCompleto,
   nombreDeInstructor
-} from '../comunes.js?v=1.3.0';
+} from '../comunes.js?v=1.4.0';
 
 /* columnas de la tabla: [clave, título, ¿es número?]. En el celular solo se ven Alumno, Adeuda y Total. */
 const COLUMNAS_COBROS = [

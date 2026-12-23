@@ -7,14 +7,14 @@
 // Si cambiás el número también hay que actualizar el ?v=… de los imports y del CSS en index.html.
 
 /* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 
 /* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá
    y en README.md */
 export const NOVEDADES = [
   {
     v: '1.4.0',
-    f: 'sin publicar',
+    f: '23 dic 2026',
     items: [
       'Al marcar una falta se elige si avisó a tiempo, tarde (50%) o sin aviso (100%).',
       'Precios por sede y horario (en Ajustes), visibles para los alumnos en Disponibles.',
