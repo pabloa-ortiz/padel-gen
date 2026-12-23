@@ -287,7 +287,7 @@ igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-1
 
   /* agendas privadas: Pablo (i1) y Martín (i2) */
   const agendas = exc1 => ({ i1: { clases: {}, exc: exc1 }, i2: { clases: {}, exc: {} } });
-  const vacio = { disponibles: [], usadas: [], vencidas: [], sinRespaldo: [] };
+  const vacio = { disponibles: [], usadas: [], vencidas: [], enEspera: [], sinRespaldo: [] };
   const con = (exc1, exc2 = {}, hoy = '2026-12-20') => { estado.agendas = { i1: { clases: {}, exc: exc1 }, i2: { clases: {}, exc: exc2 } }; return R.recuperacionesDe('a-1', hoy); };
   igual('recuperacionesDe: sin nada = todo vacío', con({}), vacio);
   let r = con({ 'c1|2026-12-19': { ausentes: ['a-1'], recup: ['a-1'] } });
@@ -305,7 +305,7 @@ igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-1
   r = con({ 'c1|2026-12-30': { recup: ['a-1'] }, 'c9|2026-12-23': { extra: ['a-1'], usaRecup: { 'a-1': 'i1|c1|2026-12-30' } } });
   igual('recuperacionesDe: se puede usar ANTES de la falta (clase del 23/12, falta del 30/12)', [r.usadas.length, r.sinRespaldo.length], [1, 0]);
   r = con({ 'c1|2026-12-19': { ausentes: ['a-1'] }, 'c9|2026-12-23': { extra: ['a-1'], usaRecup: { 'a-1': 'i1|c1|2026-12-19' } } });
-  igual('recuperacionesDe: sin respaldo (la falta ya no tiene su id en recup)', [r.disponibles.length, r.usadas.length, r.sinRespaldo], [0, 0, [{ origen: 'i1|c1|2026-12-19', usadaEn: { idInstructor: 'i1', idClase: 'c9', fecha: '2026-12-23' } }]]);
+  igual('recuperacionesDe: sin respaldo (la falta ya no tiene su id en recup)', [r.disponibles.length, r.usadas.length, r.sinRespaldo], [0, 0, [{ origen: 'i1|c1|2026-12-19', usadaEn: { idInstructor: 'i1', idClase: 'c9', fecha: '2026-12-23' }, motivo: '' }]]);
   r = con({ 'c1|2026-12-19': { recup: ['a-1'] }, 'c9|2026-12-23': { usaRecup: { 'a-1': 'i1|c1|2026-12-19' } }, 'c8|2026-12-24': { usaRecup: { 'a-1': 'i1|c1|2026-12-19' } } });
   igual('recuperacionesDe: una recuperación se usa UNA sola vez (el segundo uso queda sin respaldo)', [r.usadas.map(x => x.usadaEn.fecha), r.sinRespaldo.map(x => x.usadaEn.fecha)], [['2026-12-23'], ['2026-12-24']]);
   r = con({ 'c1|2026-12-19': { cancelada: true, recup: ['a-1'] } });
@@ -339,6 +339,59 @@ igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-1
   estado.agendas.i1.exc['c1|2026-12-19'].recup = [];
   igual('respaldoDeRecuperacion: cancelada y sin la recup anotada, no respalda', R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-19'), null);
   igual('util: fechaConDia', [U.fechaConDia('2026-12-23'), U.fechaConDia('2027-01-03')], ['mié 23/12', 'dom 3/1']);
+}
+
+/* ---------- deudores (1.4.0 · C5): marcaDeCobro, alta después del 10 y recuperaciones en espera ---------- */
+{
+  const miembro = { membresias: [{ desde: '2026-11-01', hasta: '' }] };
+  reset({ alumnos: { 'a-1': miembro, 'a-2': miembro } });
+  const conCobros = (cobros, exc1 = {}) => { estado.agendas = { i1: { clases: {}, exc: exc1, cobros }, i2: { clases: {}, exc: {} } }; };
+  /* constantes del límite */
+  igual('limiteDeMembresia y diaDePasoAPorClase: el 10 y el 11 del mes', [R.limiteDeMembresia('2026-12'), R.diaDePasoAPorClase('2026-12')], ['2026-12-10', '2026-12-11']);
+  /* marcaDeCobro */
+  conCobros({});
+  igual('marcaDeCobro: sin cobros = pagado (ni adeuda ni por clase)', R.marcaDeCobro('i1', 'a-1', '2026-12', '2026-12-20'), { adeuda: false, porClase: '' });
+  igual('marcaDeCobro: instructor que no existe = pagado', R.marcaDeCobro('iX', 'a-1', '2026-12', '2026-12-20'), { adeuda: false, porClase: '' });
+  conCobros({ '2026-12': { adeuda: { 'a-1': true } } });
+  igual('marcaDeCobro: adeuda el día 10 todavía no pasó a por clase', R.marcaDeCobro('i1', 'a-1', '2026-12', '2026-12-10'), { adeuda: true, porClase: '' });
+  igual('marcaDeCobro: adeuda el día 11 pasa a por clase (calculado: 11/12)', R.marcaDeCobro('i1', 'a-1', '2026-12', '2026-12-11'), { adeuda: true, porClase: '2026-12-11' });
+  igual('marcaDeCobro: en un mes ya pasado, adeuda = por clase', R.marcaDeCobro('i1', 'a-1', '2026-12', '2027-01-03'), { adeuda: true, porClase: '2026-12-11' });
+  igual('marcaDeCobro: otro alumno u otro mes no se mezclan', [R.marcaDeCobro('i1', 'a-2', '2026-12', '2026-12-20'), R.marcaDeCobro('i1', 'a-1', '2027-01', '2027-01-20')], [{ adeuda: false, porClase: '' }, { adeuda: false, porClase: '' }]);
+  conCobros({ '2026-12': { porClase: { 'a-1': '2026-12-11' } } });
+  igual('marcaDeCobro: porClase anotado y sin marca = pagado por clase (queda fijo)', R.marcaDeCobro('i1', 'a-1', '2026-12', '2026-12-20'), { adeuda: false, porClase: '2026-12-11' });
+  /* ganaRecuperacion con alta después del 10 */
+  reset({ alumnos: { 'a-1': { membresias: [{ desde: '2026-12-10', hasta: '' }] }, 'a-2': { membresias: [{ desde: '2026-12-11', hasta: '' }] }, 'a-3': { membresias: [{ desde: '2026-12-01', hasta: '' }] } } });
+  igual('ganaRecuperacion: alta el 10 gana recuperación (a partir de la fecha de alta)', R.ganaRecuperacion('a-1', '2026-12-17', 'ok', false), true);
+  igual('ganaRecuperacion: alta el 11 NO gana recuperación ese mes, aunque la falta sea después', R.ganaRecuperacion('a-2', '2026-12-17', 'ok', false), false);
+  igual('ganaRecuperacion: esa misma alta del 11 sí gana el mes siguiente', R.ganaRecuperacion('a-2', '2027-01-07', 'ok', false), true);
+  igual('ganaRecuperacion: alta del 1 sí', R.ganaRecuperacion('a-3', '2026-12-03', 'ok', false), true);
+  /* recuperaciones: adeuda → en espera; sin marca → disponible; por clase → se pierde */
+  const miembros = { 'a-1': miembro, 'a-2': miembro };
+  reset({ alumnos: miembros });
+  const exc = { 'c1|2026-12-03': { ausentes: ['a-1'], recup: ['a-1'] }, 'c3|2026-12-08': { extra: ['a-1'], usaRecup: { 'a-1': 'i1|c1|2026-12-03' } } };
+  conCobros({ '2026-12': { adeuda: { 'a-1': true } } }, exc);
+  let r = R.recuperacionesDe('a-1', '2026-12-05');
+  igual('recuperacionesDe: adeuda la cuota (antes del 10) → en espera, no disponible ni usada', [r.disponibles.length, r.usadas.length, r.enEspera.map(x => x.origen)], [0, 0, ['i1|c1|2026-12-03']]);
+  igual('recuperacionesDe: el uso de una en espera queda sin respaldo con motivo "espera"', r.sinRespaldo.map(x => [x.origen, x.motivo]), [['i1|c1|2026-12-03', 'espera']]);
+  igual('respaldoDeRecuperacion: en espera = null; recuperacionRetenida = "espera"', [R.respaldoDeRecuperacion('a-1', 'i1|c1|2026-12-03', '2026-12-05'), R.recuperacionRetenida('a-1', 'i1|c1|2026-12-03', '2026-12-05')], [null, 'espera']);
+  conCobros({}, exc);
+  r = R.recuperacionesDe('a-1', '2026-12-05');
+  igual('recuperacionesDe: sin marca (paga) → vuelve a valer: la usada y nada en espera', [r.disponibles.length, r.usadas.map(x => x.origen), r.enEspera.length, r.sinRespaldo.length], [0, ['i1|c1|2026-12-03'], 0, 0]);
+  igual('recuperacionRetenida: sin marca = ""; falta que no existe = ""', [R.recuperacionRetenida('a-1', 'i1|c1|2026-12-03', '2026-12-05'), R.recuperacionRetenida('a-1', 'i1|c1|2026-12-04', '2026-12-05')], ['', '']);
+  conCobros({ '2026-12': { adeuda: { 'a-1': true } } }, exc);
+  r = R.recuperacionesDe('a-1', '2026-12-12');
+  igual('recuperacionesDe: adeuda pasado el día 10 = el mes pasó a por clase → se pierde (ni en espera ni disponible)', [r.disponibles.length, r.enEspera.length, r.sinRespaldo.map(x => x.motivo)], [0, 0, ['porClase']]);
+  conCobros({ '2026-12': { porClase: { 'a-1': '2026-12-11' } } }, exc);
+  r = R.recuperacionesDe('a-1', '2026-12-12');
+  igual('recuperacionesDe: pagó pero ya había pasado a por clase (porClase fijo) → sigue perdida', [r.disponibles.length, r.enEspera.length, r.usadas.length, r.sinRespaldo.map(x => x.motivo)], [0, 0, 0, ['porClase']]);
+  igual('recuperacionRetenida: porClase', R.recuperacionRetenida('a-1', 'i1|c1|2026-12-03', '2026-12-12'), 'porClase');
+  conCobros({ '2026-12': { adeuda: { 'a-2': true } } }, { 'c1|2026-12-03': { recup: ['a-1', 'a-2'] } });
+  igual('recuperacionesDe: la marca de otro alumno no afecta; de otro mes tampoco', [R.recuperacionesDe('a-1', '2026-12-05').disponibles.length, R.recuperacionesDe('a-2', '2026-12-05').enEspera.length], [1, 1]);
+  conCobros({ '2027-01': { adeuda: { 'a-1': true } } }, { 'c1|2026-12-03': { recup: ['a-1'] } });
+  igual('recuperacionesDe: la deuda de enero no toca una recuperación ganada en diciembre', R.recuperacionesDe('a-1', '2026-12-05').disponibles.length, 1);
+  /* vista alumno: las agendas públicas no tienen cobros */
+  estado.agendas = { i1: { _pub: true, clases: {}, exc: { 'c1|2026-12-03': { n: 1, aus: ['a-1'], rc: ['a-1'] } }, cobros: {} } };
+  igual('recuperacionesDe (vista alumno): sin cobros no retiene nada', R.recuperacionesDe('a-1', '2026-12-05').disponibles.length, 1);
 }
 
 console.log(`\n${bien}/${n} OK`);

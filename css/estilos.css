@@ -3081,6 +3081,62 @@ input[type=radio] {
    font-weight: 600
 }
 
+/* cobros (1.4.0 · C5): deudores */
+.stat[hidden] {
+   display: none
+}
+
+.tag-deuda {
+   display: inline-block;
+   padding: 1px 6px;
+   border: 1px solid var(--red);
+   border-radius: 6px;
+   font-size: 11px;
+   font-weight: 700;
+   color: var(--red)
+}
+
+.tag-paso {
+   font-size: 13px;
+   color: var(--ink-2)
+}
+
+.cobros td.ade {
+   text-align: center
+}
+
+.cobros td.ade input {
+   width: 20px;
+   height: 20px;
+   accent-color: var(--red);
+   cursor: pointer
+}
+
+.cobros td.ade input:disabled {
+   cursor: not-allowed;
+   opacity: .4
+}
+
+.cob-deuda {
+   margin: 0 0 8px
+}
+
+.cob-deuda p {
+   margin: 2px 0;
+   color: var(--red);
+   font-variant-numeric: tabular-nums
+}
+
+.cob-paso {
+   margin: 8px 0 0;
+   color: var(--ink-2)
+}
+
+button[data-a=cobSoloDeudores][aria-pressed=true] {
+   border-color: var(--red);
+   color: var(--red)
+}
+
 #cobDet h3 {
    margin: 16px 0 6px;
    font-size: 14px;

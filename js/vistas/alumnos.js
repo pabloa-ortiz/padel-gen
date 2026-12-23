@@ -362,8 +362,8 @@ function pagoFichaHtml(id, alumno) {
 /* días hacia atrás que se muestran de las recuperaciones usadas o vencidas en la ficha (para no llenarla de
    historia) */
 const DIAS_HISTORIAL_RECUPERACIONES = 60;
-/* bloque "Recuperaciones" de la ficha: disponibles, usadas, vencidas y clases sin falta que las respalde; '' si no hay
-   nada que mostrar */
+/* bloque "Recuperaciones" de la ficha: disponibles, usadas, vencidas, en espera (adeuda la cuota) y clases sin
+   falta que las respalde; '' si no hay nada que mostrar */
 function recuperacionesFichaHtml(id) {
   const info = recuperacionesDe(id, HOY),
     desde = formatearFecha(sumarDias(parsearFecha(HOY), -DIAS_HISTORIAL_RECUPERACIONES)),
@@ -374,12 +374,20 @@ function recuperacionesFichaHtml(id) {
       ...info.usadas
         .filter(r => r.usadaEn.fecha >= desde)
         .map(r => `Usada el ${fechaDiaMes(r.usadaEn.fecha)} (falta del ${fechaDiaMes(r.fecha)})`),
-      ...info.vencidas.filter(r => r.vence >= desde).map(r => `Vencida el ${fechaDiaMes(r.vence)}${deLaFalta(r)}`)
+      ...info.vencidas.filter(r => r.vence >= desde).map(r => `Vencida el ${fechaDiaMes(r.vence)}${deLaFalta(r)}`),
+      ...info.enEspera
+        .filter(r => r.vence >= desde)
+        .map(r => `En espera hasta que pague la cuota${deLaFalta(r)}`)
     ].map(texto => `<li>${escaparHtml(texto)}</li>`);
+  const motivoSinRespaldo = {
+    espera: ': recuperación en espera (adeuda la cuota) · se cobra aparte',
+    porClase: ': recuperación perdida (el mes pasó a por clase) · se cobra aparte',
+    '': ' sin falta que la respalde: se cobra aparte'
+  };
   for (const sinFalta of info.sinRespaldo)
     lineas.push(
-      `<li class="rc-aviso">⚠ Clase del ${escaparHtml(fechaDiaMes(sinFalta.usadaEn.fecha))} sin falta que la ` +
-        'respalde: se cobra aparte</li>'
+      `<li class="rc-aviso">⚠ Clase del ${escaparHtml(fechaDiaMes(sinFalta.usadaEn.fecha))}` +
+        `${motivoSinRespaldo[sinFalta.motivo || '']}</li>`
     );
   return lineas.length
     ? `<div><h3>Recuperaciones</h3><p class="sub">Se usan dentro de ${DIAS_RECUPERACION} días de la falta</p><ul

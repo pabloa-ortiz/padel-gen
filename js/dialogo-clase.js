@@ -66,6 +66,7 @@ import {
   DIAS_RECUPERACION,
   ganaRecuperacion,
   recuperacionesDe,
+  recuperacionRetenida,
   respaldoDeRecuperacion,
   recuperacionParaUsar
 } from './reglas.js?v=1.3.0';
@@ -132,7 +133,8 @@ function recuperacionOfrecible(lugar, campo, id) {
   return !!dialogoActual.idClase && lugar.aus && !!lugar.rep && lugar.faltaRep !== 'ok';
 }
 /* qué recuperación se puede usar para ese alumno en la fecha del formulario (null si ninguna):
-   { origen, vence, propia (la clase ya la usaba y su falta sigue), roto (la clase usaba una cuya falta ya no existe) }.
+   { origen, vence, propia (la clase ya la usaba y su falta sigue), roto (la clase usaba una cuya falta ya no existe o
+   no cuenta), retenida ('espera' si el alumno adeuda la cuota de ese mes, 'porClase' si ese mes pasó a por clase) }.
    Con roto y sin otra disponible, origen queda vacío: solo se muestra el aviso. */
 function opcionRecuperacion(id) {
   const fecha = dialogoActual.fecha || dialogoActual.fechaTexto,
@@ -140,9 +142,10 @@ function opcionRecuperacion(id) {
     propia = original ? respaldoDeRecuperacion(id, original) : null,
     alternativa = recuperacionParaUsar(id, fecha);
   if (propia && propia.vence >= fecha) return { origen: original, vence: propia.vence, propia: true, roto: false };
-  const roto = !!original && !propia;
-  if (alternativa) return { origen: alternativa.origen, vence: alternativa.vence, propia: false, roto };
-  return roto ? { origen: '', vence: '', propia: false, roto: true } : null;
+  const roto = !!original && !propia,
+    retenida = roto ? recuperacionRetenida(id, original) : '';
+  if (alternativa) return { origen: alternativa.origen, vence: alternativa.vence, propia: false, roto, retenida };
+  return roto ? { origen: '', vence: '', propia: false, roto: true, retenida } : null;
 }
 /* estado inicial de un lugar al abrir el diálogo: si ya usaba una recuperación queda marcada; si su falta ya no existe
    queda anotada en "roto" para no perder el dato */
@@ -175,7 +178,15 @@ function recuperacionHtml(lugar, i, campo) {
   const opcion = opcionRecuperacion(id);
   if (!opcion) return '';
   return (
-    (opcion.roto ? '<span class="rc-aviso">⚠ Sin falta que la respalde · se cobra aparte</span>' : '') +
+    (opcion.roto
+      ? `<span class="rc-aviso">⚠ ${
+          opcion.retenida === 'espera'
+            ? 'Recuperación en espera: adeuda la cuota'
+            : opcion.retenida === 'porClase'
+              ? 'Recuperación perdida: el mes pasó a por clase'
+              : 'Sin falta que la respalde'
+        } · se cobra aparte</span>`
+      : '') +
     (opcion.origen
       ? `<button type="button" class="tf rc${lugar.rc[campo].on ? ' on' : ''}" data-x="recup" data-f="${campo}"
     data-i="${i}" aria-pressed="${lugar.rc[campo].on}">Usa recuperación · vence ${fechaDiaMes(opcion.vence)}</button>`

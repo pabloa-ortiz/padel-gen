@@ -23,7 +23,10 @@ export const NOVEDADES = [
         'se ve en la ficha del alumno y en Mis horarios.',
       'Nueva pestaña Cobros: cuánto debe cada alumno en el mes (membresía y clases sueltas).',
       'Los esporádicos y los reemplazos también tienen botón Falta.',
-      'Si la academia cancela una clase ya pagada con la membresía, el alumno recibe una recuperación.'
+      'Si la academia cancela una clase ya pagada con la membresía, el alumno recibe una recuperación.',
+      'En Cobros se marca quién adeuda; la deuda de meses anteriores se acumula.',
+      'Si la membresía no se pagó hasta el 10, ese mes pasa a cobrarse por clase.',
+      'Las recuperaciones cuentan solo con la cuota paga.'
     ]
   },
   {

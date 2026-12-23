@@ -210,7 +210,7 @@ function textoDeError(error) {
     : 'No se pudo guardar. Revisá la conexión y probá de nuevo.';
 }
 /* Copia de una agenda SIN nombres de alumnos (solo cantidades e ids): es lo que ve el público en publico/{instId}.
-   No copia los cobros ni el tipo de falta (aviso, faltaExtra). */
+   No copia los cobros (cuotas, adeuda, porClase) ni el tipo de falta (aviso, faltaExtra). */
 export function copiaPublica(agenda) {
   const clasesPublicas = {},
     excepcionesPublicas = {},
@@ -246,8 +246,11 @@ export function copiaPublica(agenda) {
       gd: generosDe(fijos.filter(x => !aus.includes(x)).concat(presentes))
     };
     /* recuperaciones (1.4.0): rc = quiénes ganaron una; ru = quién usa una y de qué falta viene. Solo ids, nunca
-       vacíos */
-    const ganaron = (excepcion.recup || []).filter(esIdDeAlumno),
+       vacíos. rc NO incluye a quien adeuda (o pasó a por clase) ese mes: así el alumno no ve recuperaciones mientras
+       debe, y la deuda no se publica. */
+    const cobroDelMes = agenda.cobros?.[clave.split('|')[1].slice(0, 7)],
+      debe = id => !!(cobroDelMes?.adeuda?.[id] || cobroDelMes?.porClase?.[id]),
+      ganaron = (excepcion.recup || []).filter(esIdDeAlumno).filter(id => !debe(id)),
       usaron = Object.fromEntries(Object.entries(excepcion.usaRecup || {}).filter(([id]) => esIdDeAlumno(id)));
     if (ganaron.length) excepcionesPublicas[clave].rc = ganaron;
     if (Object.keys(usaron).length) excepcionesPublicas[clave].ru = usaron;
@@ -261,8 +264,8 @@ export function copiaPublica(agenda) {
 /* Agrega a un batch las 2 escrituras de una agenda: la privada (agendas) y la pública (publico) */
 export function escribirAgenda(lote, id, agenda) {
   const priv = copiaProfunda({ clases: agenda.clases || {}, exc: agenda.exc || {} });
-  /* cobros (1.4.0): las cuotas congeladas viven solo en la agenda privada; se conservan al guardar y nunca van a
-     publico. Si no hay ninguna, no se escribe el campo (la huella de 1.2.0 sigue igual). */
+  /* cobros (1.4.0): las cuotas congeladas y las marcas adeuda / porClase viven solo en la agenda privada; se conservan
+     al guardar y nunca van a publico. Si no hay ninguno, no se escribe el campo (la huella de 1.2.0 sigue igual). */
   if (Object.keys(agenda.cobros || {}).length) priv.cobros = copiaProfunda(agenda.cobros);
   lote.set(doc(baseDatos, 'agendas', id), priv);
   lote.set(doc(baseDatos, 'publico', id), copiaProfunda(copiaPublica(priv)));
