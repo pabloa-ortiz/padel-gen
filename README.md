@@ -6,6 +6,20 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
 ## Notas de versión
 
+### Sin publicar (1.5.0)
+
+**Agregado (C2 · config privada y costo de canchas)**
+- Tarjeta nueva en **Ajustes → "Canchas y porcentajes"** (debajo de Precios, solo el Editor): por mes, el **costo por hora de cancha** de cada sede (tramos desde/hasta, igual que los precios) la **"Comisión de la academia" de cada sede** (la pagan los instructores no vinculados, sobre lo facturado menos la cancha; puede ser distinta en cada sede) y un solo **"Ayudante"** general (del neto de la clase, después de la cancha). Se elige el mes en "Lista para" (el actual y 12 más); si el mes no tiene lista propia se parte de la que rige y, al guardar, se crea una nueva. Cambiar la lista del mes en curso pide un segundo toque ("¿Seguro? Cambia los valores de este mes, ya en curso"). C2 **no hace cuentas** de plata: deja los datos y funciones de lectura para C3 y C4.
+- Dato nuevo en Firebase: documento **`privado/main`** (colección nueva; no puede ir en `config/`, que se lee sin sesión) con `canchas: [{ desde:'AAAA-MM', ayudante, comisiones:{ idSede: % }, sedes:{ idSede:[{ desde:'07:00', hasta:'15:00', c: costoPorHora }] } }]`. Los % van por mes: si cambian en marzo, febrero no se recalcula. Una sede sin comisión cargada vale 0. `c` vacío = sin costo cargado.
+- **Hay que publicar una regla nueva en Firebase (pruebas y real) antes de mergear C2:** `match /privado/{doc} { allow read: if isAdmin() || isStaff(); allow write: if isAdmin(); }` (ya está en `firestore.rules`). Si falta, la app carga igual y la tarjeta avisa "Falta publicar la regla de Firebase para estos datos (ver LEEME.md)." con Guardar deshabilitado. No cambia `config.js`.
+- Solo el Editor y los instructores leen `privado/main` (los instructores lo van a usar en sus Ganancias, C4); los alumnos y las cuentas sin vincular no. Solo el Editor escribe.
+- **Respaldo:** "Descargar respaldo" suma `privado.main` si hay datos; "Importar" lo restaura si el respaldo lo trae, y si es un respaldo viejo (sin `privado`) no toca lo que hay.
+- Funciones nuevas en `js/reglas.js` (solo leen): `listasDeCanchas`, `listaDeCanchas(mes)`, `tramoDeCancha(sede, hora, mes)`, `costoDeCancha(sede, hora, fecha)` (número o `null`), `porcentajes(fecha, idSede)` (`{ ayudante, comision }` con la comisión de esa sede, o `null`) y `validarTramosCancha`. En `js/firebase.js`: `guardarPrivado` y la suscripción a `privado/main` (solo staff, **no cuenta** para "datos listos" y tiene su propio error).
+
+**Interno**
+- `tests/canchas.js` (47 chequeos en navegador), 14 casos nuevos en `tests/reglas.test.mjs` (216) y `tests/reglas-firebase.test.mjs` (12, con el emulador de Firebase). La regresión suma 1 chequeo (482) y acepta los campos nuevos de `estado` (`privado`, `privadoError`, `mesDeCanchas`, `confirmarCanchas`). `mock-reg.js` simula `privado/*` (lee el Editor y el staff, escribe solo el Editor, y `mockSinReglaPrivado` simula la regla sin publicar).
+- `APP_VERSION` y los `?v=` siguen en 1.4.1: se suben en el cierre (C5).
+
 ### [1.4.1] — 2026-12-24
 
 **Arreglado**

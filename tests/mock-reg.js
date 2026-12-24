@@ -51,9 +51,13 @@ export function initializeFirestore(){return{}}
 export function doc(db,c,id){return{t:'d',p:c+'/'+id}}
 export function collection(db,c){return{t:'c',c}}
 export async function getDoc(r){return snapDoc(r.p)}
-export function onSnapshot(r,cb){const s=()=>cb(r.t==='d'?snapDoc(r.p):snapCol(r.c));subs.push(s);setTimeout(s,0);return()=>{}}
+// Permisos simulados de privado/* (1.5.0 · C2): lee el Editor (pablo@x.com) o quien tenga staff/<correo>; escribe solo el Editor.
+// localStorage.mockSinReglaPrivado = '1' simula que la regla todavía no se publicó (todos reciben permission-denied).
+const esEditorMock=()=>EMAIL==='pablo@x.com',esStaffMock=()=>esEditorMock()||('staff/'+EMAIL) in DB;
+const puedeLeer=p=>!p.startsWith('privado/')||(!localStorage.getItem('mockSinReglaPrivado')&&esStaffMock());
+export function onSnapshot(r,cb,errCb){const s=()=>{if(r.t==='d'&&!puedeLeer(r.p)){errCb&&errCb({code:'permission-denied'});return}cb(r.t==='d'?snapDoc(r.p):snapCol(r.c))};subs.push(s);setTimeout(s,0);return()=>{}}
 // Huella de escrituras: cada set/update/delete queda anotado (ruta + datos) en window.__WRITES
 // y, si la prueba lo ofrece, se avisa a regresion.js por window.__anotar.
 window.__WRITES=[];
 const anotar=(op,r,d)=>{const e={op,ruta:r.p,datos:d===undefined?null:JSON.parse(JSON.stringify(d))};window.__WRITES.push(e);if(window.__anotar)window.__anotar(e)};
-export function writeBatch(){const ops=[];return{set(r,d){anotar('set',r,d);ops.push(()=>{DB[r.p]=JSON.parse(JSON.stringify(d))})},update(r,d){anotar('update',r,d);ops.push(()=>{DB[r.p]={...DB[r.p],...d}})},delete(r){anotar('delete',r);ops.push(()=>{delete DB[r.p]})},async commit(){ops.forEach(f=>f());fire()}}}
+export function writeBatch(){const ops=[],paths=[];return{set(r,d){anotar('set',r,d);paths.push(r.p);ops.push(()=>{DB[r.p]=JSON.parse(JSON.stringify(d))})},update(r,d){anotar('update',r,d);paths.push(r.p);ops.push(()=>{DB[r.p]={...DB[r.p],...d}})},delete(r){anotar('delete',r);paths.push(r.p);ops.push(()=>{delete DB[r.p]})},async commit(){if(paths.some(x=>x.startsWith('privado/')&&(localStorage.getItem('mockSinReglaPrivado')||!esEditorMock()))){const e=new Error('permission-denied');e.code='permission-denied';throw e}ops.forEach(f=>f());fire()}}}
