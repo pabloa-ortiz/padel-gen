@@ -8,7 +8,7 @@
 // Qué usa: nada (no importa otros archivos).
 // Quién lo usa: index.html (por ahora; más adelante casi todos los módulos).
 // Son funciones "puras": con los mismos datos dan siempre el mismo resultado y no tocan el objeto estado.
-// Cómo se importa: import { formatearFecha, parsearFecha, escaparHtml } from './js/util.js?v=1.4.0';
+// Cómo se importa: import { formatearFecha, parsearFecha, escaparHtml } from './js/util.js?v=1.4.1';
 
 /* selector corto: $('#main') = document.querySelector('#main') */
 export const $ = selector => document.querySelector(selector);

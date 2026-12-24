@@ -24,8 +24,8 @@ import {
   nombreDeMes,
   sumarMeses,
   formatearPrecio
-} from '../util.js?v=1.4.0';
-import { estado } from '../estado.js?v=1.4.0';
+} from '../util.js?v=1.4.1';
+import { estado } from '../estado.js?v=1.4.1';
 import {
   esIdDeAlumno,
   listaSedes,
@@ -41,8 +41,8 @@ import {
   listasDePrecios,
   listaDePrecios,
   validarTramos
-} from '../reglas.js?v=1.4.0';
-import { referencia, escribirAlumno, escribirAgenda, guardarLote } from '../firebase.js?v=1.4.0';
+} from '../reglas.js?v=1.4.1';
+import { referencia, escribirAlumno, escribirAgenda, guardarLote } from '../firebase.js?v=1.4.1';
 import {
   HOY,
   mostrarAviso,
@@ -50,7 +50,7 @@ import {
   encabezadoPaginaHtml,
   fichasDeFranjas,
   listaInstructores
-} from '../comunes.js?v=1.4.0';
+} from '../comunes.js?v=1.4.1';
 
 /* ---------- Ajustes (solo Editor) ---------- */
 const PALETA_COLORES = [

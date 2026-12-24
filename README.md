@@ -2,11 +2,15 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 1.4.0**
+**Versión actual: 1.4.1**
 
 ## Notas de versión
 
-### Sin publicar
+### [1.4.1] — 2026-12-24
+
+**Arreglado**
+- La app podía quedar en "Cargando agenda…" después de actualizarse: al publicar C1 (clases en conjunto) los `?v=` siguieron en 1.4.0 y un navegador con archivos guardados mezclaba viejos y nuevos. Ahora `APP_VERSION` y todos los `?v=` son 1.4.1. Si a alguien le pasa, Ctrl+F5 lo resuelve.
+- Esta versión incluye C1 (clases en conjunto), ya publicado en main; ver abajo. No cambian `firestore.rules`, `config.js` ni los datos de Firebase.
 
 **Agregado**
 - Clases en conjunto (C1): una clase del instructor vinculado a la academia puede tener **un ayudante** (otro instructor) **en una fecha puntual**. En **Ajustes → Academia** hay un selector nuevo, **"Academia vinculada a"** (Ninguno o un instructor). En el diálogo de esa clase aparece la fila **"Ayudante (solo el [fecha])"**: la usan el líder (dueño de la agenda) o el Editor. Los instructores que ya tienen una clase a esa hora (propia o como ayudante) salen deshabilitados con "(ocupado)"; el ayudante no necesita tener franja. Los choques **bloquean** el guardado: elegir un ayudante ocupado, que el ayudante cree o mueva un turno propio a la hora en que ayuda (se revisan la fecha y las 8 semanas siguientes), y que el líder cambie la hora de un turno con ayudantes en fechas siguientes que quedarían ocupados. Pasar un turno con ayudantes a otro instructor también se bloquea (decisión propia: si no, se perderían).
@@ -15,7 +19,6 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
 **Interno**
 - `tests/conjunto.js` (63 chequeos en navegador) y 18 casos nuevos en `tests/reglas.test.mjs` (`instructorOcupado`, `pasaFiltrosSemana`). La regresión suma 2 chequeos (la copia pública no tiene `ayudante`) y acepta el campo `ayudante` en `clasesDelDia`; `mock-reg.js` suma la cuenta `inst2@x.com` (instructor Martín).
-- `APP_VERSION` y los `?v=` siguen en 1.4.0 hasta el cierre (C5) de la 1.5.0.
 - Pruebas: los chequeos "`index.html` ya no define estas funciones" (E5a a E5e de `tests/regresion.js`) ahora arman su lista a partir de lo que exporta cada módulo, así no quedan desactualizados. La app no cambia.
 
 ### [1.4.0] — 2026-12-23
@@ -42,7 +45,7 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 - Datos nuevos en Firebase (C6), opcionales y sin cambio de reglas: `agendas/{instructor}.cobros['AAAA-MM'].adeudaClase = { idAlumno: { 'idClase|AAAA-MM-DD': true } }`. No se escribe vacío (si un alumno queda sin marcas se borra su clave; un mes sin nada se borra), no va a `publico/` y el respaldo lo incluye. No cambian `firestore.rules` ni `config.js`.
 
 **Cambiado**
-- Interno, sin cambios visibles: los `?v=` de los imports y del CSS (antes `?v=1.3.0` en todos) pasan a `?v=1.4.0` y de ahora en más tienen que coincidir siempre con `APP_VERSION`; si no, el navegador puede mezclar archivos viejos y nuevos y la página queda en "Cargando agenda…". La regresión (`tests/regresion.js`) falla si alguno no coincide.
+- Interno, sin cambios visibles: los `?v=` de los imports y del CSS (antes `?v=1.3.0` en todos) pasan a `?v=1.4.1` y de ahora en más tienen que coincidir siempre con `APP_VERSION`; si no, el navegador puede mezclar archivos viejos y nuevos y la página queda en "Cargando agenda…". La regresión (`tests/regresion.js`) falla si alguno no coincide.
 
 ### [1.3.0] — 2026-12-12
 
