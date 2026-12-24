@@ -3,8 +3,9 @@
 //   cupo, canchas y ocupación, horarios cada 30 min (horaAMinutos/minutosAHora/seSuperponen/horariosPosibles), franjas
 //   y permisos
 //   (franjaCubre, permitidoEnFranja, puedeEditar, puedeCrear), plazo de cancelación (limiteCancelacion,
-//   aunSePuedeAvisar), los precios y la membresía (mesDe, listaDePrecios, tramoDeClase, precioDeClase,
-//   turnosFijosPorSemana, descuentoMembresia, membresiaVigente, mesesParaMembresia, validarTramos, aplicarPago),
+//   aunSePuedeAvisar, tipoDeFaltaPorDefecto, canchaPorDefecto), los precios y la membresía (mesDe, listaDePrecios,
+//   tramoDeClase, precioDeClase, turnosFijosPorSemana, descuentoMembresia, membresiaVigente, mesesParaMembresia,
+//   validarTramos, aplicarPago),
 //   las recuperaciones (DIAS_RECUPERACION, ganaRecuperacion, recuperacionesDe, respaldoDeRecuperacion,
 //   recuperacionRetenida, recuperacionParaUsar), la marca "Adeuda" de Cobros (marcaDeCobro,
 //   marcasDeClase, limiteDeMembresia, diaDePasoAPorClase), las canchas y los porcentajes de privado/main (1.5.0:
@@ -263,6 +264,10 @@ export const tipoDeFaltaPorDefecto = (fechaTexto, hora, ahora = Date.now()) => {
   if (ahora < limiteCancelacion(fechaTexto, hora)) return 'ok';
   return ahora < inicioDeClase ? 'tarde' : 'sin';
 };
+/* ¿se paga la cancha de una clase cancelada? Sugerido según el mismo plazo de las faltas (1.5.0, C3): antes del límite
+   'no'; después del límite (o con la clase ya empezada) 'si'. 'ahora' se puede pasar a mano para probar. */
+export const canchaPorDefecto = (fechaTexto, hora, ahora = Date.now()) =>
+  ahora < limiteCancelacion(fechaTexto, hora) ? 'no' : 'si';
 /* tipo de falta de un alumno en una ocurrencia: 'ok' | 'tarde' | 'sin', o null si no está ausente.
    Sin dato guardado (faltas viejas) = 'ok'. */
 export const tipoDeFalta = (ocurrencia, idAlumno) =>
