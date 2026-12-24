@@ -10,7 +10,7 @@
 // Quién lo usa: index.html (más adelante, las vistas y main.js).
 // Regla de oro de este archivo: NO cambiar qué se escribe, en qué documento ni en qué orden. La "huella de
 // escrituras" de tests/huella-1.2.0.json tiene que seguir saliendo idéntica.
-// Cómo se importa: import { guardarLote, referencia, suscribir } from './js/firebase.js?v=1.4.0';
+// Cómo se importa: import { guardarLote, referencia, suscribir } from './js/firebase.js?v=1.4.1';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
@@ -29,9 +29,9 @@ import {
   writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { FIREBASE_CONFIG, ADMIN_EMAILS } from '../config.js';
-import { copiaProfunda } from './util.js?v=1.4.0';
-import { esIdDeAlumno, valorDeAlumno, esStaff } from './reglas.js?v=1.4.0';
-import { estado, CONFIG_POR_DEFECTO } from './estado.js?v=1.4.0';
+import { copiaProfunda } from './util.js?v=1.4.1';
+import { esIdDeAlumno, valorDeAlumno, esStaff } from './reglas.js?v=1.4.1';
+import { estado, CONFIG_POR_DEFECTO } from './estado.js?v=1.4.1';
 
 /* ---------- conexión ---------- */
 // baseDatos y autenticacion empiezan vacíos (null) y se completan al llamar a conectar(). Solo este archivo los toca.

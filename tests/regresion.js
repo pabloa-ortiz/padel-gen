@@ -65,13 +65,13 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} E3 reglas.js lee el estado compartido (clases del jueves 3, canceladas, canchas)`,!e3.usa||(e3.jue>=3&&e3.cancel>=1&&e3.sedeCap.length>=1&&e3.slots>=16),e3);
  
  // C1 (1.4.0) tipo de falta: reglas.js sabe el tipo por defecto (según la hora) y lee el aviso guardado
- const c1t=await p.evaluate(async()=>{try{const r=await import('/js/reglas.js?v=1.4.0');if(typeof r.tipoDeFaltaPorDefecto!=='function')return{usa:false};
+ const c1t=await p.evaluate(async()=>{try{const r=await import('/js/reglas.js?v=1.4.1');if(typeof r.tipoDeFaltaPorDefecto!=='function')return{usa:false};
   const t=(d,h,m)=>new Date(2026,11,d,h,m).getTime();const o=r.clasesDelDia('2026-12-03').find(x=>x.idClase==='c4');
   return{usa:true,def:[r.tipoDeFaltaPorDefecto('2026-12-03','18:00',t(2,16,59)),r.tipoDeFaltaPorDefecto('2026-12-03','18:00',t(2,17,0)),r.tipoDeFaltaPorDefecto('2026-12-03','18:00',t(3,18,0))],vieja:r.tipoDeFalta(o,'a-2'),noAus:r.tipoDeFalta(o,'a-1')}}catch(e){return{usa:true,err:String(e)}}});
  ok(`${tag} C1 tipoDeFaltaPorDefecto (ok/tarde/sin) y tipoDeFalta (falta vieja = ok, no ausente = null)`,!c1t.usa||(c1t.def.join()==='ok,tarde,sin'&&c1t.vieja==='ok'&&c1t.noAus===null),c1t);
 
  // C2 (1.4.0) precios y membresía: reglas.js calcula el precio por persona y el total, el descuento y la membresía vigente
- const c2r=await p.evaluate(async()=>{try{const r=await import('/js/reglas.js?v=1.4.0'),E=await import('/js/estado.js?v=1.4.0');if(typeof r.precioDeClase!=='function')return{usa:false};
+ const c2r=await p.evaluate(async()=>{try{const r=await import('/js/reglas.js?v=1.4.1'),E=await import('/js/estado.js?v=1.4.1');if(typeof r.precioDeClase!=='function')return{usa:false};
   const antes=E.estado.config.precios;E.estado.config.precios=[{desde:'2026-12',desc:[10,15,20],sedes:{s1:[{desde:'07:00',hasta:'15:00',p:[25,15,13,null]}]}}];
   try{return{usa:true,p:[1,2,3,4].map(n=>{const x=r.precioDeClase('s1','09:00',n,'2026-12-10');return x?x.total:null}),desc:[0,1,2,3,5].map(n=>r.descuentoMembresia(n,'2026-12-10')),mes:r.mesDe('2026-12-10'),
    mem:[!!r.membresiaVigente({membresias:[{desde:'2026-12-01',hasta:''}]},'2026-12-10'),!!r.membresiaVigente({membresias:[{desde:'2026-11-01',hasta:'2026-11-30'}]},'2026-12-10')],val:r.validarTramos([{desde:'07:00',hasta:'09:00',p:[1]},{desde:'08:00',hasta:'10:00',p:[1]}])!==''}}
@@ -79,7 +79,7 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} C2 precios: total = precio por persona × cantidad, descuento 0/10/15/20/20, membresía vigente y tramos superpuestos`,!c2r.usa||(!c2r.err&&c2r.p.join()==='25,30,39,'&&c2r.desc.join()==='0,10,15,20,20'&&c2r.mes==='2026-12'&&c2r.mem.join()==='true,false'&&c2r.val),c2r);
 
  // C3 (1.4.0) recuperaciones: reglas.js las calcula (disponible, usada, vencida) y copiaPublica anota rc/ru solo con ids y sin vacíos
- const c3r=await p.evaluate(async()=>{try{const r=await import('/js/reglas.js?v=1.4.0'),E=await import('/js/estado.js?v=1.4.0'),f=await import('/js/firebase.js?v=1.4.0');if(typeof r.recuperacionesDe!=='function')return{usa:false};
+ const c3r=await p.evaluate(async()=>{try{const r=await import('/js/reglas.js?v=1.4.1'),E=await import('/js/estado.js?v=1.4.1'),f=await import('/js/firebase.js?v=1.4.1');if(typeof r.recuperacionesDe!=='function')return{usa:false};
   const antes=E.estado.agendas;
   try{E.estado.agendas={i1:{clases:{},exc:{'c1|2026-12-19':{recup:['a-1']},'c2|2026-12-10':{recup:['a-1']},'c9|2026-12-23':{usaRecup:{'a-1':'i1|c1|2026-12-19'}}}}};
    const info=r.recuperacionesDe('a-1','2026-12-27'),pub=f.copiaPublica({clases:{c1:{dia:3,alumnos:['a-1']}},exc:{'c1|2026-12-03':{ausentes:['a-1'],recup:['a-1'],usaRecup:{'a-1':'i1|c3|2026-12-01',Texto:'x'}},'c1|2026-12-10':{ausentes:[]}}}).exc;
@@ -99,7 +99,7 @@ async function staff(p,errs,tag,cel,rol){
 
  // E5a vistas iniciales: bienvenida, Mis horarios y Mi perfil viven en js/vistas/ y las piezas comunes en js/comunes.js
  const e5=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/vistas\/bienvenida\.js/.test(x.textContent));if(!imp)return{usa:false};
-  try{const html=await (await fetch('/index.html')).text(),V='?v=1.4.0',b=await import('/js/vistas/bienvenida.js'+V),mi=await import('/js/vistas/mis-horarios.js'+V),pf=await import('/js/vistas/perfil.js'+V),c=await import('/js/comunes.js'+V);
+  try{const html=await (await fetch('/index.html')).text(),V='?v=1.4.1',b=await import('/js/vistas/bienvenida.js'+V),mi=await import('/js/vistas/mis-horarios.js'+V),pf=await import('/js/vistas/perfil.js'+V),c=await import('/js/comunes.js'+V);
    return{usa:true,defsEnIndex:[...new Set([[b,mi,pf].flatMap(m=>Object.keys(m)),['renderMis','renderPerfil','drawWel','fillWr','openWel']].flat())].filter(k=>new RegExp('(function|const|let|var|class) '+k+'\\b').test(html)),
     exp:[typeof b.dibujarBienvenida,typeof b.abrirBienvenida,typeof b.iniciarBienvenida,typeof mi.dibujarMisHorarios,typeof pf.dibujarPerfil,typeof c.mostrarAviso,typeof c.encabezadoPaginaHtml].filter(x=>x!=='function').length,
     pageH:c.encabezadoPaginaHtml('Hola','sub'),placeOf:c.nombreDeSedeDeClase({sede:'sede-inexistente'}),hoy:/^\d{4}-\d\d-\d\d$/.test(c.HOY)}}catch(e){return{usa:true,err:String(e)}}});
@@ -108,7 +108,7 @@ async function staff(p,errs,tag,cel,rol){
 
  // E5b Disponibles y Alumnos viven en js/vistas/ (disponibles.js y alumnos.js); index.html ya no define sus funciones
  const e5b=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/vistas/disponibles.js')&&x.textContent.includes('js/vistas/alumnos.js'));if(!imp)return{usa:false};
-  try{const V='?v=1.4.0',html=await (await fetch('/index.html')).text(),mime={};for(const f of ['disponibles','alumnos'])mime[f]=(await fetch('/js/vistas/'+f+'.js'+V)).headers.get('content-type');
+  try{const V='?v=1.4.1',html=await (await fetch('/index.html')).text(),mime={};for(const f of ['disponibles','alumnos'])mime[f]=(await fetch('/js/vistas/'+f+'.js'+V)).headers.get('content-type');
    const d=await import('/js/vistas/disponibles.js'+V),a=await import('/js/vistas/alumnos.js'+V),c=await import('/js/comunes.js'+V);
    const its=d.lugaresDisponibles('2026-12-03'),txt=d.textoDelDia('2026-12-03'),cnt=a.clasesPorAlumno();
    return{usa:true,mime,defsEnIndex:[...new Set([[d,a].flatMap(m=>Object.keys(m)),['renderDisp','renderAlumnos','lugaresDisponibles','textoDeLugar','textoDelDia','abrirCopiarDia','copiarDisponibles','rellenarTablaAlumnos','dibujarFichaAlumno','tarjetaCompletarHtml','colaDeCompletar','clasesPorAlumno','crearFichasFaltantes']].flat())].filter(k=>new RegExp('(function|const|let|var|class) '+k+'\\b').test(html)),
@@ -121,7 +121,7 @@ async function staff(p,errs,tag,cel,rol){
 
  // E5c Ajustes vive en js/vistas/ajustes.js; index.html ya no define sus funciones
  const e5c=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/vistas/ajustes.js'));if(!imp)return{usa:false};
-  try{const V='?v=1.4.0',html=await (await fetch('/index.html')).text(),mime=(await fetch('/js/vistas/ajustes.js'+V)).headers.get('content-type');
+  try{const V='?v=1.4.1',html=await (await fetch('/index.html')).text(),mime=(await fetch('/js/vistas/ajustes.js'+V)).headers.get('content-type');
    const a=await import('/js/vistas/ajustes.js'+V),E=await import('/js/estado.js'+V),old=E.estado.staff;E.estado.staff={'ana@x.com':'i9'};const em=[a.correoDeInstructor('i9'),a.correoDeInstructor('nadie')];E.estado.staff=old;
    const sr=document.createElement('div');sr.innerHTML=a.filaSede({id:'s9',nombre:'Sede <9>'});
    return{usa:true,mime,defsEnIndex:[...new Set([[a].flatMap(m=>Object.keys(m)),['renderAjustes','redibujarFichaInstructor','fichaInstructorHtml','cuerpoFichaInstructor','guardarBorradorInstructor','abrirFichaInstructor','exportar','importar','filaSede','filaCategoria','opcionesHora','opcionesMediaHora']].flat())].filter(k=>new RegExp('(function|const|let|var|class) '+k+'\\b').test(html)),
@@ -133,7 +133,7 @@ async function staff(p,errs,tag,cel,rol){
 // E5d Semana vive en js/vistas/semana.js y las animaciones en js/efectos.js; index.html ya no las define
  await go(p,'#semana');
  const e5d=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/vistas/semana.js')&&x.textContent.includes('js/efectos.js'));if(!imp)return{usa:false};
-  try{const V='?v=1.4.0',html=await (await fetch('/index.html')).text(),mime=[];for(const f of ['js/vistas/semana.js','js/efectos.js'])mime.push((await fetch('/'+f+V)).headers.get('content-type'));
+  try{const V='?v=1.4.1',html=await (await fetch('/index.html')).text(),mime=[];for(const f of ['js/vistas/semana.js','js/efectos.js'])mime.push((await fetch('/'+f+V)).headers.get('content-type'));
    const s=await import('/js/vistas/semana.js'+V),e=await import('/js/efectos.js'+V),E=await import('/js/estado.js'+V),$=q=>document.querySelector(q);
    const txt=()=>$('#main').innerText,cnt=()=>[$('#main').querySelectorAll('.chip').length,$('#main').querySelectorAll('.ev').length,$('#main').querySelectorAll('.dcol').length].join();
    const t0=txt(),c0=cnt();s.dibujarSemana();const redib={igual:txt()===t0,cuenta:cnt()===c0,ev:$('#main').querySelectorAll('.ev').length};
@@ -155,7 +155,7 @@ async function staff(p,errs,tag,cel,rol){
 
  // E5e el diálogo de Clase vive en js/dialogo-clase.js; index.html ya no lo define
  const e5e=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/dialogo-clase.js'));if(!imp)return{usa:false};
-  try{const V='?v=1.4.0',html=await (await fetch('/index.html')).text(),mime=(await fetch('/js/dialogo-clase.js'+V)).headers.get('content-type');
+  try{const V='?v=1.4.1',html=await (await fetch('/index.html')).text(),mime=(await fetch('/js/dialogo-clase.js'+V)).headers.get('content-type');
    const d=await import('/js/dialogo-clase.js'+V),$=q=>document.querySelector(q),w=ms=>new Promise(r=>setTimeout(r,ms));
    const piezas={id:[d.idAlumnoPorNombre('ana gómez'),d.idAlumnoPorNombre('Nadie Nuevo')],nuevo:[d.esFichaNueva('Nadie Nuevo'),d.esFichaNueva('Ana Gómez'),d.esFichaNueva('')],parec:d.nombresParecidos('Ana Gomes'),rep:/<option value="[^"]+" label="[^"]*mismo nivel y objetivo/.test(d.opcionesReemplazo([],'comp',7))};
    d.abrirClase({idInstructor:'i1',idClase:'c1',fechaTexto:'2026-12-03'});await w(80);
@@ -174,7 +174,7 @@ async function staff(p,errs,tag,cel,rol){
 
  // E6b nombres claros en los módulos base: se exportan los nombres nuevos; cancha() y sortK ya no; el estado se llama estado (ya no S)
  const e6b=await p.evaluate(async()=>{
-  try{const V='?v=1.4.0',U=await import('/js/util.js'+V),E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V),C=await import('/js/comunes.js'+V),F=await import('/js/firebase.js'+V),X=await import('/js/efectos.js'+V);
+  try{const V='?v=1.4.1',U=await import('/js/util.js'+V),E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V),C=await import('/js/comunes.js'+V),F=await import('/js/firebase.js'+V),X=await import('/js/efectos.js'+V);
    const falta=[[U,['escaparHtml','DIAS_CORTOS','DIAS_LARGOS','conDosDigitos','formatearFecha','parsearFecha','sumarDias','diaDeSemana','lunesDe','crearId','copiaProfunda','fechaCorta','fechaLarga','colorValido','opcionHtml','pluralizar','normalizarTexto']],
     [E,['estado','almacenLocal','CLAVE_ALUMNO_LOCAL','CONFIG_POR_DEFECTO']],
     [R,['clasesDelDia','pasaFiltros','nivelDelGrupo','listaSedes','sedePorId','categoriaPorId','canchasOcupadas','horaAMinutos','DURACION_MIN','esStaff','puedeEditar','textoReglaCancelacion','OBJETIVOS','GENEROS']],
@@ -185,7 +185,7 @@ async function staff(p,errs,tag,cel,rol){
    return{usa:true,falta,sobra,estado:typeof E.estado,filas:R.clasesDelDia('2026-12-03').length}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E6b los módulos base exportan los nombres nuevos; cancha() y sortK ya no existen; el estado es "estado" (no "S")`,!e6b.err&&e6b.falta.length===0&&e6b.sobra.length===0&&e6b.estado==='object'&&e6b.filas>=3,e6b);
  // E6e: estado, lo que devuelve clasesDelDia y los filtros tienen los campos con nombre claro
- const e6e=await p.evaluate(async()=>{try{const V='?v=1.4.0',E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V);
+ const e6e=await p.evaluate(async()=>{try{const V='?v=1.4.1',E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V);
   const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','mesDePrecios','confirmarPrecios','mesDeCobros','instructorDeCobros','busquedaCobros','ordenCobros','cobroAbierto','recalcularCuota','volverAMembresia','pagarMes','soloDeudoresCobros','aviso','faltaConfigurar'];
   const claves=Object.keys(E.estado),filt=Object.keys(E.estado.filtros),o=R.clasesDelDia('2026-12-03')[0]||{},co=Object.keys(o);
   const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos','aviso','faltaExtra','ausentesExtra','ayudante'];
@@ -194,7 +194,7 @@ async function staff(p,errs,tag,cel,rol){
 
  // E6c nombres claros en las vistas y el diálogo: se exportan los nombres nuevos; los viejos ya no; aluIdOf y aluByName son una sola función
  const e6c=await p.evaluate(async()=>{
-  try{const V='?v=1.4.0',A=await import('/js/vistas/ajustes.js'+V),L=await import('/js/vistas/alumnos.js'+V),B=await import('/js/vistas/bienvenida.js'+V),Q=await import('/js/vistas/disponibles.js'+V),S=await import('/js/vistas/semana.js'+V),G=await import('/js/dialogo-clase.js'+V);
+  try{const V='?v=1.4.1',A=await import('/js/vistas/ajustes.js'+V),L=await import('/js/vistas/alumnos.js'+V),B=await import('/js/vistas/bienvenida.js'+V),Q=await import('/js/vistas/disponibles.js'+V),S=await import('/js/vistas/semana.js'+V),G=await import('/js/dialogo-clase.js'+V);
    const falta=[[A,['dibujarAjustes','correoDeInstructor','filaSede','guardarBorradorInstructor','abrirFichaInstructor','redibujarFichaInstructor','exportar','importar']],
     [L,['dibujarAlumnos','rellenarTablaAlumnos','dibujarFichaAlumno','colaDeCompletar','validarTarjetaCompletar','tieneDatosFaltantes','clasesPorAlumno','categoriasPorMigrar','alumnosSinApellido','objetivosSugeridos','crearFichasFaltantes']],
     [B,['dibujarBienvenida','abrirBienvenida','cerrarBienvenida','iniciarBienvenida','bienvenidaAbierta','refrescarBusqueda']],

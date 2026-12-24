@@ -7,11 +7,20 @@
 // Si cambiás el número también hay que actualizar el ?v=… de los imports y del CSS en index.html.
 
 /* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.4.1';
 
 /* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá
    y en README.md */
 export const NOVEDADES = [
+  {
+    v: '1.4.1',
+    f: '24 dic 2026',
+    items: [
+      'Clases en conjunto: el instructor vinculado a la academia puede sumar un ayudante a una clase en una fecha ' +
+        'puntual (se activa eligiendo "Academia vinculada a" en Ajustes).',
+      'Arreglo: la app carga bien después de actualizarse.'
+    ]
+  },
   {
     v: '1.4.0',
     f: '23 dic 2026',
