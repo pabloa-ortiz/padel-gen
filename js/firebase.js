@@ -230,7 +230,8 @@ function textoDeError(error) {
     : 'No se pudo guardar. Revisá la conexión y probá de nuevo.';
 }
 /* Copia de una agenda SIN nombres de alumnos (solo cantidades e ids): es lo que ve el público en publico/{instId}.
-   No copia los cobros (cuotas, adeuda, porClase) ni el tipo de falta (aviso, faltaExtra). */
+   No copia los cobros (cuotas, adeuda, porClase), el pago de canchas (pagoCanchas, cancha) ni el tipo de falta (aviso,
+   faltaExtra). */
 export function copiaPublica(agenda) {
   const clasesPublicas = {},
     excepcionesPublicas = {},
@@ -287,6 +288,8 @@ export function escribirAgenda(lote, id, agenda) {
   /* cobros (1.4.0): las cuotas congeladas y las marcas adeuda / porClase viven solo en la agenda privada; se conservan
      al guardar y nunca van a publico. Si no hay ninguno, no se escribe el campo (la huella de 1.2.0 sigue igual). */
   if (Object.keys(agenda.cobros || {}).length) priv.cobros = copiaProfunda(agenda.cobros);
+  /* pago de canchas (1.5.0, C3): las marcas "Pagado" por semana y sede; igual que cobros, solo en la agenda privada */
+  if (Object.keys(agenda.pagoCanchas || {}).length) priv.pagoCanchas = copiaProfunda(agenda.pagoCanchas);
   lote.set(doc(baseDatos, 'agendas', id), priv);
   lote.set(doc(baseDatos, 'publico', id), copiaProfunda(copiaPublica(priv)));
 }

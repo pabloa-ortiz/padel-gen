@@ -192,8 +192,10 @@ import {
   volverAMembresia,
   pagarElMes,
   cancelarPagarElMes,
-  cancelarVolverAMembresia
+  cancelarVolverAMembresia,
+  irAVistaDeCobros
 } from './js/vistas/cobros.js?v=1.4.1';
+import { verCancha, cerrarCancha, alternarPagoCancha } from './js/vistas/cobros-canchas.js?v=1.4.1';
 
 /* ---------- helpers ---------- */
 const CLAVE_MODO_LOCAL = 'padelGen.modo';
@@ -208,6 +210,7 @@ function armarAgendas() {
       clases: datosAgenda.clases || {},
       exc: datosAgenda.exc || {},
       cobros: datosAgenda.cobros || {},
+      pagoCanchas: datosAgenda.pagoCanchas || {},
       _pub: estado.vistaPublica
     };
   }
@@ -319,6 +322,10 @@ const acciones = {
   cobVolverNo: cancelarVolverAMembresia,
   cobPagoMes: boton => pagarElMes(boton.dataset.k),
   cobPagoMesNo: cancelarPagarElMes,
+  cobVista: boton => irAVistaDeCobros(boton.dataset.v),
+  canVer: boton => verCancha(boton.dataset.k),
+  canCerrar: cerrarCancha,
+  canPago: boton => alternarPagoCancha(boton.dataset.k),
   copiar: copiarDisponibles,
   exportar,
   importar,
@@ -1051,7 +1058,7 @@ function dibujar() {
 function refrescar() {
   refrescarBusqueda();
   if (estado.pestana === 'ajustes' && estado.cambiosSinGuardar) return;
-  if (estado.pestana === 'cobros' && $('#cobBody')) {
+  if (estado.pestana === 'cobros' && ($('#cobBody') || $('#canBody'))) {
     rellenarTablaCobros();
     return;
   }

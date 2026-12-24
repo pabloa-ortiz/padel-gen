@@ -79,6 +79,8 @@ export const estado = {
   busquedaCobros: '',
   ordenCobros: { col: 'nom', dir: 1 },
   cobroAbierto: '',
+  vistaDeCobros: 'alumnos',
+  canchaAbierta: '',
   recalcularCuota: '',
   volverAMembresia: '',
   pagarMes: '',

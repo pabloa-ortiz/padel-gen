@@ -5,6 +5,8 @@
    alternarAdeuda (la casilla "Adeuda" del mes), alternarAdeudaClase (la casilla "Adeuda" de una clase puntual, en el
    detalle), pagarElMes (el botón "Pagó el mes", doble toque: saca la marca del mes y todas las clases marcadas),
    alternarSoloDeudores (el filtro) y volverAMembresia (doble toque).
+   Canchas (1.5.0, C3): arriba va el selector "Alumnos | Canchas" (irAVistaDeCobros, estado.vistaDeCobros); "Canchas" la
+   dibuja js/vistas/cobros-canchas.js con el mismo mes y el mismo instructor.
    Qué hace al abrirse: congela las cuotas que falten (cuotasPendientesDeCongelar de js/cobros.js) en las agendas que el
    usuario puede escribir y anota en porClase a los miembros que adeudan pasado el día 10; las demás se muestran
    "estimadas" o calculadas. No toca nada más.
@@ -37,6 +39,7 @@ import {
 } from '../reglas.js?v=1.4.1';
 import { cobrosDelMes, congelarCuota, cuotasPendientesDeCongelar } from '../cobros.js?v=1.4.1';
 import { guardarLote, escribirAgenda } from '../firebase.js?v=1.4.1';
+import { dibujarCanchas, rellenarCanchas } from './cobros-canchas.js?v=1.4.1';
 import {
   HOY,
   avisosHtml,
@@ -314,6 +317,12 @@ export function irAlMesDeCobros(paso) {
   estado.recalcularCuota = '';
   estado.volverAMembresia = '';
   estado.pagarMes = '';
+  estado.canchaAbierta = '';
+  dibujarCobros();
+}
+/* cambia entre "Alumnos" y "Canchas" (1.5.0, C3) */
+export function irAVistaDeCobros(vista) {
+  estado.vistaDeCobros = vista === 'canchas' ? 'canchas' : 'alumnos';
   dibujarCobros();
 }
 /* abre (o cierra, si ya estaba abierto) el detalle de una fila */
@@ -536,6 +545,7 @@ const encabezadoTablaCobros = () =>
   }).join('');
 /* llena las tarjetas, la tabla y el detalle sin redibujar toda la pantalla (así el buscador no pierde el foco) */
 export function rellenarTablaCobros() {
+  if (estado.vistaDeCobros === 'canchas') return rellenarCanchas();
   const body = $('#cobBody');
   if (!body) return;
   const mes = mesVisible(),
@@ -636,10 +646,30 @@ export function rellenarTablaCobros() {
   if (abierta) $('#cobLista').insertAdjacentHTML('beforebegin', detalleHtml(abierta));
   else estado.cobroAbierto = '';
 }
+/* el selector "Alumnos | Canchas" de arriba de Cobros */
+const selectorDeCobrosHtml = () =>
+  `<div class="cob-vista" role="group" aria-label="Qué ver">${[
+    ['alumnos', 'Alumnos'],
+    ['canchas', 'Canchas']
+  ]
+    .map(
+      ([vista, texto]) =>
+        `<button class="ghost" data-a="cobVista" data-v="${vista}" aria-pressed="${
+          (estado.vistaDeCobros || 'alumnos') === vista
+        }">${texto}</button>`
+    )
+    .join('')}</div>`;
 /* dibuja la pantalla de Cobros (Editor e instructores) y congela las cuotas que falten */
 export function dibujarCobros() {
   const mes = mesVisible(),
-    esEditor = estado.rol === 'admin';
+    esEditor = estado.rol === 'admin',
+    accionesMes = `<button class="ic" data-a="cobMes" data-p="-1" aria-label="Mes anterior">‹</button><span
+      class="mes-actual">${escaparHtml(nombreDeMes(mes))}</span><button class="ic" data-a="cobMes" data-p="1"
+      aria-label="Mes siguiente"${mes >= sumarMeses(mesDe(HOY), 1) ? ' disabled' : ''}>›</button>`;
+  if (estado.vistaDeCobros === 'canchas') {
+    dibujarCanchas(selectorDeCobrosHtml(), accionesMes);
+    return;
+  }
   estado.cambiosSinGuardar = false;
   const stat = (id, etiqueta, lime, plata) =>
     `<section class="card stat${plata ? ' din' : ''}"><span class="k${lime ? ' lime' : ''}" id="${id}">0</span><span
@@ -649,10 +679,9 @@ export function dibujarCobros() {
     encabezadoPaginaHtml(
       'Cobros',
       'Cuánto debe cada alumno en el mes: la membresía y las clases sueltas.',
-      `<button class="ic" data-a="cobMes" data-p="-1" aria-label="Mes anterior">‹</button><span class="mes-actual"
-      >${escaparHtml(nombreDeMes(mes))}</span><button class="ic" data-a="cobMes" data-p="1"
-      aria-label="Mes siguiente"${mes >= sumarMeses(mesDe(HOY), 1) ? ' disabled' : ''}>›</button>`
+      accionesMes
     ) +
+    selectorDeCobrosHtml() +
     `<div class="bento">${stat('cobTot', 'Total del mes', true, true)}${stat(
       'cobAlf',
       'Hasta hoy',

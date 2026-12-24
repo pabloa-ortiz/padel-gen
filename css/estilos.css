@@ -3344,3 +3344,42 @@ details.ayuda summary {
 .once .ayu-fila {
    margin-top: 10px
 }
+
+/* pago de canchas (1.5.0 · C3): fila de la cancha en el diálogo y pantalla Cobros · Canchas */
+.once .cancha-fila {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 6px 16px;
+   margin-top: 10px
+}
+
+.once .cancha-fila .sub {
+   flex: 1 0 100%;
+   font-size: 12px
+}
+
+.cob-vista {
+   display: flex;
+   gap: 8px;
+   margin: 0 0 16px
+}
+
+.cob-vista .ghost[aria-pressed=true] {
+   border-color: var(--lime);
+   color: var(--lime)
+}
+
+.can-lineas li.no-paga {
+   color: var(--ink-2)
+}
+
+.can-pago .ghost[aria-pressed=true] {
+   border-color: var(--green);
+   color: var(--lime)
+}
+
+.can-pago .ghost:disabled {
+   cursor: not-allowed;
+   opacity: .5
+}
