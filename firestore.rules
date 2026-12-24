@@ -20,6 +20,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // % y costos de cancha: solo Editor e instructores leen, solo el Editor escribe
+    match /privado/{doc} {
+      allow read: if isAdmin() || isStaff();
+      allow write: if isAdmin();
+    }
     // Perfiles de instructores (nombre, WhatsApp, franjas): todos leen, solo el Editor escribe
     match /instructores/{id} {
       allow read: if true;

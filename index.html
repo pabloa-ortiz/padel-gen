@@ -78,7 +78,8 @@ import {
   escribirAgenda,
   escribirAlumno,
   guardarLote,
-  guardarConfig
+  guardarConfig,
+  guardarPrivado
 } from './js/firebase.js?v=1.4.1';
 import {
   $,
@@ -106,6 +107,8 @@ import {
   mesDe,
   listasDePrecios,
   listaDePrecios,
+  listaDeCanchas,
+  listasDeCanchas,
   aplicarPago
 } from './js/reglas.js?v=1.4.1';
 import { estado, almacenLocal } from './js/estado.js?v=1.4.1';
@@ -141,6 +144,10 @@ import {
   leerPrecios,
   actualizarTotalesTramo,
   actualizarBotonPrecios,
+  redibujarCanchas,
+  agregarTramoCancha,
+  leerCanchas,
+  actualizarBotonCanchas,
   exportar,
   importar
 } from './js/vistas/ajustes.js?v=1.4.1';
@@ -213,6 +220,15 @@ function armarAgendas() {
    en js/firebase.js) */
 const guardarConfiguracion = config =>
   guardarConfig(config)
+    .then(() => {
+      estado.cambiosSinGuardar = false;
+      if (estado.pestana === 'ajustes') dibujarAjustes();
+    })
+    .catch(() => {});
+
+/* guarda privado/main (los % y costos de cancha) y vuelve a dibujar Ajustes */
+const guardarDatosPrivados = datos =>
+  guardarPrivado(datos)
     .then(() => {
       estado.cambiosSinGuardar = false;
       if (estado.pestana === 'ajustes') dibujarAjustes();
@@ -445,6 +461,40 @@ const acciones = {
     );
     estado.confirmarPrecios = false;
     guardarConfiguracion(config);
+  },
+  addTramoCancha(boton) {
+    agregarTramoCancha(boton);
+    estado.cambiosSinGuardar = true;
+    estado.confirmarCanchas = false;
+    actualizarBotonCanchas();
+  },
+  rmTramoCancha(boton) {
+    boton.closest('.tramo').remove();
+    estado.cambiosSinGuardar = true;
+    estado.confirmarCanchas = false;
+    actualizarBotonCanchas();
+  },
+  saveCanchas() {
+    const { lista, error } = leerCanchas(),
+      cartel = $('#caErr');
+    cartel.hidden = !error;
+    cartel.textContent = error;
+    if (error) {
+      mostrarAviso(error);
+      return;
+    }
+    /* la lista del mes en curso ya se está usando: se pide un segundo toque para cambiarla */
+    if (lista.desde === mesDe(HOY) && listaDeCanchas(lista.desde) && !estado.confirmarCanchas) {
+      estado.confirmarCanchas = true;
+      actualizarBotonCanchas();
+      return;
+    }
+    const datos = copiaProfunda(estado.privado || {});
+    datos.canchas = [...listasDeCanchas().filter(otra => otra.desde !== lista.desde), lista].sort((listaA, listaB) =>
+      listaA.desde.localeCompare(listaB.desde)
+    );
+    estado.confirmarCanchas = false;
+    guardarDatosPrivados(datos);
   },
   saveCats() {
     const config = copiaProfunda(estado.config);
@@ -1183,6 +1233,12 @@ document.addEventListener('change', e => {
     redibujarPrecios();
     return;
   }
+  if (e.target.closest('[data-cm]')) {
+    estado.mesDeCanchas = e.target.value;
+    estado.confirmarCanchas = false;
+    redibujarCanchas();
+    return;
+  }
   if (e.target.name === 'up') {
     actualizarFormularioPago();
     return;
@@ -1190,6 +1246,10 @@ document.addEventListener('change', e => {
   if (e.target.closest('#prCard') && estado.confirmarPrecios) {
     estado.confirmarPrecios = false;
     actualizarBotonPrecios();
+  }
+  if (e.target.closest('#caCard') && estado.confirmarCanchas) {
+    estado.confirmarCanchas = false;
+    actualizarBotonCanchas();
   }
   if (e.target.closest('[data-ci]')) {
     estado.instructorDeCobros = e.target.value;
@@ -1239,6 +1299,10 @@ document.addEventListener('input', e => {
       estado.confirmarPrecios = false;
       actualizarBotonPrecios();
     }
+  }
+  if (e.target.closest('#caCard') && estado.confirmarCanchas) {
+    estado.confirmarCanchas = false;
+    actualizarBotonCanchas();
   }
   if (e.target.closest('.set')) estado.cambiosSinGuardar = true;
 });

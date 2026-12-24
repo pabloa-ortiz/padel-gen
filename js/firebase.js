@@ -2,10 +2,11 @@
 // Qué hace:
 //   1. CONECTAR: conectar() abre la conexión con la base (baseDatos) y con el login de Google (autenticacion).
 //   2. LOGIN: ingresar() / salir() / alCambiarSesion() / esAdmin() / leerStaff().
-//   3. LEER EN VIVO: suscribir() se "engancha" a las colecciones y actualiza estado cuando algo cambia.
+//   3. LEER EN VIVO: suscribir() se "engancha" a las colecciones y actualiza estado cuando algo cambia (también a
+//      privado/main, solo para el staff).
 //   4. ESCRIBIR: guardarLote() guarda varias escrituras juntas (un "batch": o se guardan todas o ninguna);
 //      copiaPublica(), escribirAgenda(), escribirAlumno() arman esas escrituras; guardarAgenda() y guardarConfig() son
-//      atajos.
+//      atajos; guardarPrivado() guarda privado/main (% y costos de cancha).
 // Qué usa: el SDK de Firebase (por CDN, SOLO se importa acá), ../config.js, js/util.js, js/reglas.js, js/estado.js.
 // Quién lo usa: index.html (más adelante, las vistas y main.js).
 // Regla de oro de este archivo: NO cambiar qué se escribe, en qué documento ni en qué orden. La "huella de
@@ -181,6 +182,25 @@ export function suscribir(pantalla) {
         fallo
       )
     );
+  /* privado/main (1.5.0 · C2): los % y los costos de cancha. Solo lo leen el Editor y los instructores. NO cuenta para
+     "datos listos" y tiene su propio error: si falta publicar la regla, la app carga igual y solo la tarjeta de
+     Ajustes avisa. */
+  if (staff)
+    unsubs.push(
+      onSnapshot(
+        doc(baseDatos, 'privado', 'main'),
+        s => {
+          estado.privado = s.exists() ? s.data() : {};
+          estado.privadoError = '';
+          refrescar();
+        },
+        error => {
+          estado.privado = {};
+          estado.privadoError = error?.code === 'permission-denied' ? 'reglas' : 'conexion';
+          refrescar();
+        }
+      )
+    );
   if (estado.correoEsEditor)
     unsubs.push(
       onSnapshot(
@@ -308,6 +328,9 @@ export async function guardarLote(escribir, mensajeOk) {
 }
 /* guarda la agenda de un instructor (más su copia pública sin nombres) */
 export const guardarAgenda = (id, agenda, mensajeOk) => guardarLote(b => escribirAgenda(b, id, agenda), mensajeOk);
+/* Guarda privado/main (los % y los costos de cancha). Solo el Editor puede (lo dicen las reglas de Firebase). */
+export const guardarPrivado = datos =>
+  guardarLote(b => b.set(doc(baseDatos, 'privado', 'main'), copiaProfunda(datos)), 'Ajustes guardados');
 /* Guarda config/main (academia, sedes, cancelaciones…). Lo que pasa después en pantalla lo decide quien llama. */
 export const guardarConfig = config =>
   guardarLote(b => b.set(doc(baseDatos, 'config', 'main'), copiaProfunda(config)), 'Ajustes guardados');

@@ -1,5 +1,5 @@
 // js/estado.js — el estado compartido de la app: estado (todo lo que la app "sabe" en este momento).
-// Qué hace: define estado (config, instructores, agendas, alumnos, rol, filtros, pestaña, semana…),
+// Qué hace: define estado (config, instructores, agendas, alumnos, privado, rol, filtros, pestaña, semana…),
 //   CONFIG_POR_DEFECTO (la configuración por defecto) y almacenLocal (guardar/leer cosas en el navegador sin romper si
 //   no se puede).
 // Qué usa: js/util.js (lunesDe, diaDeSemana).
@@ -41,6 +41,8 @@ export const estado = {
   agendas: {},
   alumnos: {},
   alumnosPublicos: {},
+  privado: {},
+  privadoError: '',
   vistaPublica: true,
   rol: 'alumno',
   correo: null,
@@ -70,6 +72,8 @@ export const estado = {
   confirmarImportacion: null,
   mesDePrecios: '',
   confirmarPrecios: false,
+  mesDeCanchas: '',
+  confirmarCanchas: false,
   mesDeCobros: '',
   instructorDeCobros: '',
   busquedaCobros: '',

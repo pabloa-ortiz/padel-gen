@@ -442,5 +442,32 @@ igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-1
   ok('pasaFiltrosSemana: sin filtro de instructor no cambia nada', R.pasaFiltrosSemana(o1) === R.pasaFiltros(o1));
 }
 
+/* ---------- canchas y porcentajes (1.5.0 · C2) ---------- */
+{
+  reset();
+  estado.privado = {};
+  ok('canchas: sin privado no hay listas, ni costo, ni porcentajes', R.listasDeCanchas().length === 0 && R.listaDeCanchas('2026-12') === null && R.costoDeCancha('s1', '09:00', '2026-12-10') === null && R.porcentajes('2026-12-10') === null);
+  estado.privado = {
+    canchas: [
+      { desde: '2027-03', ayudante: 25, comisiones: { s1: 35 }, sedes: { s1: [{ desde: '07:00', hasta: '23:00', c: 12000 }] } },
+      { desde: '2026-12', ayudante: 30, comisiones: { s1: 40, s2: 20 }, sedes: { s1: [{ desde: '07:00', hasta: '12:00', c: 10000 }, { desde: '12:00', hasta: '23:00', c: 15000 }, { desde: '23:00', hasta: '23:30', c: null }], s2: [{ desde: '07:00', hasta: '23:00', c: 0 }] } }
+    ]
+  };
+  igual('listasDeCanchas: ordenadas de la más vieja a la más nueva', R.listasDeCanchas().map(l => l.desde), ['2026-12', '2027-03']);
+  igual('listaDeCanchas: rige la última con desde <= mes (ene y feb = dic; mar = mar; antes de dic = null)', [R.listaDeCanchas('2027-01').desde, R.listaDeCanchas('2027-02').desde, R.listaDeCanchas('2027-03').desde, R.listaDeCanchas('2026-11')], ['2026-12', '2026-12', '2027-03', null]);
+  igual('costoDeCancha: toma el tramo donde EMPIEZA la clase (11:30 = 10000, 12:00 = 15000)', [R.costoDeCancha('s1', '11:30', '2026-12-10'), R.costoDeCancha('s1', '12:00', '2026-12-10'), R.costoDeCancha('s1', '09:00', '2026-12-10')], [10000, 15000, 10000]);
+  igual('costoDeCancha: por sede, 0 es un costo válido y fuera de tramo es null', [R.costoDeCancha('s2', '09:00', '2026-12-10'), R.costoDeCancha('s1', '06:00', '2026-12-10'), R.costoDeCancha('s9', '09:00', '2026-12-10')], [0, null, null]);
+  igual('costoDeCancha: tramo con costo vacío = null (sin costo cargado)', R.costoDeCancha('s1', '23:00', '2026-12-10'), null);
+  igual('costoDeCancha: depende del mes de la fecha (feb = 10000, mar = 12000)', [R.costoDeCancha('s1', '09:00', '2027-02-28'), R.costoDeCancha('s1', '09:00', '2027-03-01')], [10000, 12000]);
+  igual('porcentajes: el ayudante es general y la comisión es de la sede (dic: s1 = 40, s2 = 20; mar: s1 = 35; antes de dic = null)', [R.porcentajes('2026-12-10', 's1'), R.porcentajes('2026-12-10', 's2'), R.porcentajes('2027-03-02', 's1'), R.porcentajes('2026-11-30', 's1')], [{ ayudante: 30, comision: 40 }, { ayudante: 30, comision: 20 }, { ayudante: 25, comision: 35 }, null]);
+igual('porcentajes: una sede sin comisión cargada (o sin sede) da 0', [R.porcentajes('2027-03-02', 's2').comision, R.porcentajes('2026-12-10').comision], [0, 0]);
+  igual('validarTramosCancha: tramos buenos (y costo vacío) no dan error', R.validarTramosCancha([{ desde: '07:00', hasta: '12:00', c: 10000 }, { desde: '12:00', hasta: '23:00', c: null }, { desde: '23:00', hasta: '23:30', c: '' }]), '');
+  ok('validarTramosCancha: desde >= hasta da error', /terminar después/.test(R.validarTramosCancha([{ desde: '12:00', hasta: '12:00', c: 1 }])));
+  ok('validarTramosCancha: superpuestos dan error', /superponerse/.test(R.validarTramosCancha([{ desde: '07:00', hasta: '13:00', c: 1 }, { desde: '12:00', hasta: '23:00', c: 1 }])));
+  ok('validarTramosCancha: costo con decimales o negativo da error', /enteros/.test(R.validarTramosCancha([{ desde: '07:00', hasta: '12:00', c: 10.5 }])) && /enteros/.test(R.validarTramosCancha([{ desde: '07:00', hasta: '12:00', c: -1 }])));
+  ok('validarTramosCancha: falta una hora da error', /Elegí desde y hasta/.test(R.validarTramosCancha([{ desde: '', hasta: '12:00', c: 1 }])));
+  estado.privado = {};
+}
+
 console.log(`\n${bien}/${n} OK`);
 process.exit(bien === n ? 0 : 1);
