@@ -8,7 +8,14 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
 ### Sin publicar
 
+**Agregado**
+- Clases en conjunto (C1): una clase del instructor vinculado a la academia puede tener **un ayudante** (otro instructor) **en una fecha puntual**. En **Ajustes → Academia** hay un selector nuevo, **"Academia vinculada a"** (Ninguno o un instructor). En el diálogo de esa clase aparece la fila **"Ayudante (solo el [fecha])"**: la usan el líder (dueño de la agenda) o el Editor. Los instructores que ya tienen una clase a esa hora (propia o como ayudante) salen deshabilitados con "(ocupado)"; el ayudante no necesita tener franja. Los choques **bloquean** el guardado: elegir un ayudante ocupado, que el ayudante cree o mueva un turno propio a la hora en que ayuda (se revisan la fecha y las 8 semanas siguientes), y que el líder cambie la hora de un turno con ayudantes en fechas siguientes que quedarían ocupados. Pasar un turno con ayudantes a otro instructor también se bloquea (decisión propia: si no, se perderían).
+- El ayudante, con el filtro de instructor en él, ve la clase en **Semana** con la marca **"Ayudante"** y en **"Tus próximas clases de hoy"** ("Pablo · Ayudante"). No suma a sus estadísticas. Al tocarla se abre una **ficha de solo lectura** ("Clase de [líder]"): fecha, hora, sede, alumnos con faltas y reemplazos, cupo y notas. No puede editar nada. Con otro filtro, el staff ve "+ Nombre" en la tarjeta del líder. Disponibles, Mis horarios, Alumnos y Cobros no cambian, y los alumnos no ven al ayudante.
+- Datos nuevos en Firebase, opcionales y sin cambio de reglas: `agendas/{líder}.exc['idClase|fecha'].ayudante = 'idInstructor'` (solo en la agenda privada: `copiaPublica` no lo copia; al quitarlo se borra la clave y, si la excepción queda vacía, también ella) y `config/main.academiaInst = 'idInstructor'` (si se elige "Ninguno" o se borra a ese instructor, el campo se borra). El respaldo de Ajustes ya los incluye. C2 a C4 (canchas, ganancias y comisiones) leen estos datos. No cambian `firestore.rules` ni `config.js`.
+
 **Interno**
+- `tests/conjunto.js` (63 chequeos en navegador) y 18 casos nuevos en `tests/reglas.test.mjs` (`instructorOcupado`, `pasaFiltrosSemana`). La regresión suma 2 chequeos (la copia pública no tiene `ayudante`) y acepta el campo `ayudante` en `clasesDelDia`; `mock-reg.js` suma la cuenta `inst2@x.com` (instructor Martín).
+- `APP_VERSION` y los `?v=` siguen en 1.4.0 hasta el cierre (C5) de la 1.5.0.
 - Pruebas: los chequeos "`index.html` ya no define estas funciones" (E5a a E5e de `tests/regresion.js`) ahora arman su lista a partir de lo que exporta cada módulo, así no quedan desactualizados. La app no cambia.
 
 ### [1.4.0] — 2026-12-23

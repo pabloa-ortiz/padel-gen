@@ -188,7 +188,7 @@ async function staff(p,errs,tag,cel,rol){
  const e6e=await p.evaluate(async()=>{try{const V='?v=1.4.0',E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V);
   const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','mesDePrecios','confirmarPrecios','mesDeCobros','instructorDeCobros','busquedaCobros','ordenCobros','cobroAbierto','recalcularCuota','volverAMembresia','pagarMes','soloDeudoresCobros','aviso','faltaConfigurar'];
   const claves=Object.keys(E.estado),filt=Object.keys(E.estado.filtros),o=R.clasesDelDia('2026-12-03')[0]||{},co=Object.keys(o);
-  const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos','aviso','faltaExtra','ausentesExtra'];
+  const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos','aviso','faltaExtra','ausentesExtra','ayudante'];
   return{usa:true,faltan:nuevos.filter(x=>!claves.includes(x)),sobran:claves.filter(x=>!nuevos.includes(x)&&x!=='cancelacionRapida'&&x!=='completar'),filt:filt.join(),occFaltan:occ.filter(x=>!co.includes(x)),occSobran:co.filter(x=>!occ.includes(x))}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E6e estado, filtros y clasesDelDia tienen los campos nuevos (y ninguno viejo)`,!e6e.err&&e6e.faltan.length===0&&e6e.sobran.length===0&&e6e.filt==='sede,instructor,categoria,juegaEn,objetivo'&&e6e.occFaltan.length===0&&e6e.occSobran.length===0,e6e);
 
@@ -369,4 +369,8 @@ const hDiff=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
  {const arch=['index.html'];const rec=d=>{for(const x of fs.readdirSync(path.join(W,d),{withFileTypes:true})){const r=d+'/'+x.name;x.isDirectory()?rec(r):/\.js$/.test(x.name)&&arch.push(r)}};try{rec('js')}catch{}
   const malos=[];let n=0;for(const a of arch)for(const mm of leer(a).matchAll(/\?v=([0-9][0-9.]*)/g)){n++;if(mm[1]!==APPV)malos.push(a+' ?v='+mm[1])}
   ok('C7 todos los ?v= de index.html y js/ coinciden con APP_VERSION ('+APPV+')',!!APPV&&n>0&&malos.length===0,{n,malos:malos.slice(0,10)})}
+ // C1 (1.5.0): el ayudante vive solo en la agenda privada: copiaPublica no lo copia y lo escrito sin ayudante no cambia
+ {const fb=leer('js/firebase.js'),a=fb.indexOf('export function copiaPublica'),z=fb.indexOf('export function escribirAgenda'),cuerpo=fb.slice(a,z);
+  ok('1.5.0 C1 copiaPublica no copia el ayudante a publico/',a>0&&z>a&&!/ayudante/.test(cuerpo.replace(/\/\*[\s\S]*?\*\//g,'')),{a,z});
+  ok('1.5.0 C1 sin vínculo ni ayudante no se escribe ningún campo nuevo (academiaInst solo si se elige)',!/academiaInst/.test(leer('js/estado.js'))&&/delete config\.academiaInst/.test(leer('index.html')))}
  await b.close();huellaFinal();console.log(`\n${total-fails}/${total} OK, ${fails} FAIL`);process.exit(fails?1:0)})();
