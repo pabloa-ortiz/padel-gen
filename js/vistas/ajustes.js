@@ -264,8 +264,11 @@ export function dibujarAjustes() {
   html += `<section class="card"><h2>Academia</h2><div class="fg"><label class="w">Nombre<input id="aN"
   value="${escaparHtml(estado.config.academia || '')}"></label><label>Primera clase<select
   id="aI">${opcionesHora(horaInicio, 5, 14)}</select></label><label>Termina a las<select
-  id="aF">${opcionesHora(horaFin, 15, 24)}</select></label></div><div class="acts"><button class="pri"
-  data-a="saveAcad">Guardar</button></div></section>`;
+  id="aF">${opcionesHora(horaFin, 15, 24)}</select></label><label class="w">Academia vinculada a<select
+  id="aV">${opcionHtml('', 'Ninguno', estado.config.academiaInst || '')}${listaInstructores()
+    .map(([id, a]) => opcionHtml(id, a.nombre || 'Instructor', estado.config.academiaInst || ''))
+    .join('')}</select></label><p class="w hint" style="margin:0">Solo las clases de este instructor pueden tener
+  ayudante.</p></div><div class="acts"><button class="pri" data-a="saveAcad">Guardar</button></div></section>`;
   const regla = reglaCancelacion(),
     cOpts = [
       ...[12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].map(x => 'd' + x),

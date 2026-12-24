@@ -9,7 +9,8 @@
 //   recuperacionRetenida, recuperacionParaUsar), la marca "Adeuda" de Cobros (marcaDeCobro,
 //   marcasDeClase, limiteDeMembresia, diaDePasoAPorClase),
 //   las clases de
-//   cada fecha (clasesDelDia) y los filtros (pasaFiltros).
+//   cada fecha (clasesDelDia), el ayudante de una fecha (choqueDeInstructor, instructorOcupado, esAyudanteDelFiltro,
+//   1.5.0) y los filtros (pasaFiltros, pasaFiltrosSemana).
 // Qué usa: js/util.js (fechas y colores) y js/estado.js (estado, el estado compartido de la app).
 // Quién lo usa: index.html (por ahora; más adelante las vistas y js/main.js) y tests/reglas.test.mjs.
 // Ojo: casi todas leen estado (por ejemplo estado.cfg, estado.ag, estado.f). No cambian nada: solo calculan y
@@ -577,6 +578,8 @@ export function clasesDelDia(fechaTexto) {
         fechaTexto,
         hora: clase.hora,
         cancelada: !!(excepcion.cancelada || clase.cancelada),
+        /* ayudante de esa fecha (1.5.0, C1): id de otro instructor; solo existe en la agenda privada */
+        ayudante: agenda._pub ? '' : excepcion.ayudante || '',
         alumnosQueVan: fijos.concat(esporadicos),
         fijos,
         ausentes,
@@ -603,6 +606,25 @@ export function clasesDelDia(fechaTexto) {
   }
   return out;
 }
+/* Instructores ocupados (1.5.0, C1): ¿tiene ese instructor otra clase que se pise con esa hora en esa fecha? Cuenta las
+   clases propias y las que ayuda, no canceladas, sin contar la clase idClaseOmitir (la que se está editando).
+   choqueDeInstructor devuelve la ocurrencia que choca (o undefined); instructorOcupado, true o false. */
+export const choqueDeInstructor = (idInstructor, fechaTexto, hora, idClaseOmitir) =>
+  clasesDelDia(fechaTexto).find(
+    o =>
+      o.idClase !== idClaseOmitir &&
+      !o.cancelada &&
+      seSuperponen(o.hora, hora) &&
+      (o.idInstructor === idInstructor || o.ayudante === idInstructor)
+  );
+/* ¿está ocupado ese instructor? (true o false) */
+export const instructorOcupado = (idInstructor, fechaTexto, hora, idClaseOmitir) =>
+  !!choqueDeInstructor(idInstructor, fechaTexto, hora, idClaseOmitir);
+/* ¿esta ocurrencia es una clase donde el instructor del filtro es el ayudante (y no el líder)? */
+export const esAyudanteDelFiltro = ocurrencia =>
+  !!ocurrencia.ayudante &&
+  ocurrencia.ayudante === estado.filtros.instructor &&
+  ocurrencia.idInstructor !== estado.filtros.instructor;
 /* ¿ese alumno avisó que falta en esa ocurrencia? Vale para fijos ausentes y para esporádicos y reemplazos con falta */
 export const faltaDeAlumno = (ocurrencia, idAlumno) =>
   ocurrencia.ausentes.includes(idAlumno) || ocurrencia.ausentesExtra.includes(idAlumno);
@@ -617,3 +639,8 @@ export const pasaFiltros = ocurrencia => {
     (!filtros.objetivo || ocurrencia.objetivo === filtros.objetivo || ocurrencia.objetivo === 'mix')
   );
 };
+/* Semana (1.5.0, C1): igual que pasaFiltros, pero cuando el filtro de instructor es X también deja pasar las clases
+   donde X es el ayudante de esa fecha (cumpliendo los demás filtros). Disponibles sigue usando pasaFiltros. */
+export const pasaFiltrosSemana = ocurrencia =>
+  pasaFiltros(ocurrencia) ||
+  (esAyudanteDelFiltro(ocurrencia) && pasaFiltros({ ...ocurrencia, idInstructor: ocurrencia.ayudante }));

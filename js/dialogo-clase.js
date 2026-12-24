@@ -13,6 +13,8 @@
    { idAlumno: 'ok'|'tarde'|'sin' } en la excepción de la fecha (en el diálogo: faltaAl y faltaRep de cada lugar).
    Cobros (1.4.0, C4): al cancelar una fecha o dar de baja un turno, los alumnos cuya cuota congelada incluye esa fecha
    reciben una recuperación (js/cobros.js); un turno con cuotas por dar no se puede eliminar ni pasar a otro instructor.
+   Ayudante (1.5.0, C1): la fila "Ayudante (solo el [fecha])" guarda exc['cid|fecha'].ayudante en la agenda del líder;
+   guardarDialogo bloquea los choques del ayudante (ayudanteOcupadoMensaje y los controles de 8 semanas).
    dialogoActual es el estado del diálogo abierto (null si está cerrado): instructor, fecha, turno y los 4 lugares con
    su falta y reemplazo.
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (nivel, cupo, canchas, permisos), js/firebase.js (guardarLote,
@@ -61,6 +63,7 @@ import {
   puedeEditar,
   permitidoEnFranja,
   clasesDelDia,
+  choqueDeInstructor,
   limiteCancelacion,
   tipoDeFaltaPorDefecto,
   DIAS_RECUPERACION,
@@ -336,6 +339,9 @@ function abrirClase(datos) {
     clase: clase,
     legacy,
     canceladaEsaFecha: !!(excepcion.cancelada || (legacy && clase.cancelada)),
+    /* ayudante de esta fecha ('' = ninguno); ayudanteOriginal es el que estaba guardado */
+    ayudante: isNew || legacy ? '' : excepcion.ayudante || '',
+    ayudanteOriginal: isNew || legacy ? '' : excepcion.ayudante || '',
     /* recuperaciones de esta fecha como estaban guardadas: quiénes ganaron una (recup) y quiénes usan una
        (usaRecup) */
     recupOriginal: excepcion.recup || [],
@@ -519,6 +525,39 @@ const tiposDeFaltaExtraHtml = (lugar, i, campo) => {
 /* etiqueta corta de la falta ("Tarde 50%"); '' si avisó a tiempo */
 const etiquetaDeFalta = tipo =>
   tipo && tipo !== 'ok' ? `<span class="tag-falta ${tipo}">${TIPOS_DE_FALTA.find(t => t[0] === tipo)[2]}</span>` : '';
+/* fila "Ayudante (solo el [fecha])" del diálogo (1.5.0, C1). Se muestra si el turno ya existe, no es de un solo día
+   y la fecha no está cancelada, y además el líder es la academia vinculada o esa fecha ya tiene un ayudante guardado.
+   En ese segundo caso (el vínculo cambió después) solo se puede dejar el que está o quitarlo. Los candidatos ocupados
+   a esa hora aparecen deshabilitados. */
+function ayudanteHtml(textoFecha) {
+  const dato = dialogoActual,
+    guardado = dato.ayudanteOriginal;
+  if (!dato.idClase || dato.legacy || dato.canceladaEsaFecha) return '';
+  const vinculado = estado.config.academiaInst === dato.idInstructor;
+  if (!vinculado && !guardado) return '';
+  const fecha = dato.fecha || dato.fechaTexto,
+    candidatos = listaInstructores().filter(([id]) => id !== dato.idInstructor && (vinculado || id === guardado));
+  return (
+    `<label class="w ayu-fila">Ayudante (solo el ${escaparHtml(textoFecha)})<select name="ayu">` +
+    '<option value="">Ninguno</option>' +
+    candidatos
+      .map(([id, a]) => {
+        const ocupado = !!fecha && !!dato.clase.hora && !!choqueDeInstructor(id, fecha, dato.clase.hora, dato.idClase);
+        return `<option value="${escaparHtml(id)}"${id === dato.ayudante ? ' selected' : ''}${
+          ocupado ? ' disabled' : ''
+        }>${escaparHtml(a.nombre || 'Instructor')}${ocupado ? ' (ocupado)' : ''}</option>`;
+      })
+      .join('') +
+    '</select></label>'
+  );
+}
+/* ¿el ayudante ya tiene otra clase (propia o como ayudante) en esa fecha y hora? Devuelve el mensaje o '' */
+function mensajeAyudanteOcupado(idAyudante, fecha, hora, idClase) {
+  const choque = choqueDeInstructor(idAyudante, fecha, hora, idClase);
+  return choque
+    ? `${nombreDeInstructor(idAyudante)} ya tiene otra clase el ${fechaLarga(fecha)} a las ${choque.hora}.`
+    : '';
+}
 /* arma todo el formulario del diálogo (fecha, hora, sede, cupo, lugares, notas y botones) */
 function dibujarDialogo() {
   const { clase } = dialogoActual,
@@ -701,7 +740,7 @@ function dibujarDialogo() {
   type="checkbox" name="cancD"${dialogoActual.canceladaEsaFecha ? ' checked' : ''}> ` +
         `Cancelar la clase solo esta fecha ` +
         `(lluvia, ` +
-        `feriado…)</label></section>`
+        `feriado…)</label>${ayudanteHtml(textoFecha)}</section>`
       : ''
   }
   ${dialogoActual.mensaje ? `<p class="warn" role="alert">${escaparHtml(dialogoActual.mensaje)}</p>` : ''}
@@ -732,6 +771,80 @@ function leerDialogo() {
   });
   clase.cupo = dialogoActual.lugares.filter(s => s.on).length;
   if (formulario.querySelector('[name=cancD]')) dialogoActual.canceladaEsaFecha = datosForm.has('cancD');
+  if (datosForm.has('ayu')) dialogoActual.ayudante = leer('ayu');
+}
+/* Choques del ayudante (1.5.0, C1): bloquean el guardado (no hay "Guardar igual"). Devuelve false si bloqueó.
+   1) el ayudante elegido ya tiene otra clase a esa hora; 2) este instructor crea o mueve un turno y esa hora es la de
+   una clase donde es ayudante (la fecha y las 8 semanas siguientes); 3) cambia la hora de un turno que tiene
+   ayudantes en fechas siguientes y alguno quedaría ocupado; 4) pasar el turno a otro instructor con ayudantes. */
+function revisarAyudantes(fecha) {
+  const dato = dialogoActual,
+    clase = dato.clase,
+    bloquear = mensaje => {
+      dato.mensaje = mensaje;
+      dato.avisado = false;
+      dibujarDialogo();
+      return false;
+    };
+  /* 1) el ayudante elegido (si la fecha no está cancelada) */
+  if (dato.ayudante && !(dato.idClase && dato.canceladaEsaFecha)) {
+    const mensaje = mensajeAyudanteOcupado(dato.ayudante, fecha, clase.hora, dato.idClase);
+    if (mensaje) return bloquear(mensaje);
+  }
+  if (dato.legacy) return true;
+  const diaNuevo = diaDeSemana(parsearFecha(fecha));
+  /* 2) este instructor es ayudante de otra clase a la hora del turno que crea o mueve */
+  const cambioDeHorario =
+    !dato.original ||
+    dato.original.h !== clase.hora ||
+    diaDeSemana(parsearFecha(dato.original.f)) !== diaNuevo ||
+    dato.instructorOriginal !== dato.idInstructor;
+  if (cambioDeHorario) {
+    for (let semana = 0; semana <= 8; semana++) {
+      const fechaRevisada = formatearFecha(sumarDias(parsearFecha(fecha), 7 * semana));
+      if (semana === 0 && dato.idClase && dato.canceladaEsaFecha) continue;
+      const choque = clasesDelDia(fechaRevisada).find(
+        o =>
+          o.idClase !== dato.idClase &&
+          !o.cancelada &&
+          o.ayudante === dato.idInstructor &&
+          seSuperponen(o.hora, clase.hora)
+      );
+      if (choque) {
+        const quien =
+            dato.idInstructor === estado.miIdInstructor ? 'Ese día sos' : nombreDeInstructor(dato.idInstructor) + ' es',
+          lider = nombreDeInstructor(choque.idInstructor);
+        return bloquear(`${quien} ayudante de ${lider} a las ${choque.hora} (${fechaLarga(fechaRevisada)}).`);
+      }
+    }
+  }
+  if (!dato.idClase) return true;
+  /* ayudantes ya guardados en fechas siguientes de este turno (sin contar las canceladas) */
+  const agendaVieja = estado.agendas[dato.instructorOriginal],
+    siguientes = Object.entries(agendaVieja?.exc || {})
+      .filter(
+        ([clave, excepcion]) =>
+          clave.startsWith(dato.idClase + '|') && excepcion.ayudante && !excepcion.cancelada && clave.slice(-10) > fecha
+      )
+      .map(([clave, excepcion]) => ({ fecha: clave.slice(-10), ayudante: excepcion.ayudante }))
+      .sort((x, y) => x.fecha.localeCompare(y.fecha));
+  /* 3) cambia la hora del turno: ningún ayudante de las fechas siguientes puede quedar ocupado */
+  if (dato.original && dato.original.h !== clase.hora && dato.instructorOriginal === dato.idInstructor) {
+    for (const siguiente of siguientes) {
+      if (diaDeSemana(parsearFecha(siguiente.fecha)) !== diaNuevo || (clase.hasta && siguiente.fecha > clase.hasta))
+        continue;
+      const choque = choqueDeInstructor(siguiente.ayudante, siguiente.fecha, clase.hora, dato.idClase);
+      if (choque)
+        return bloquear(
+          `${nombreDeInstructor(siguiente.ayudante)} es ayudante de esta clase el ${fechaLarga(siguiente.fecha)} ` +
+            `y a las ${clase.hora} ya tiene otra clase. Sacalo de esa fecha o elegí otra hora.`
+        );
+    }
+  }
+  /* 4) pasar el turno a otro instructor con ayudantes cargados */
+  if (dato.instructorOriginal !== dato.idInstructor && (dato.ayudante || siguientes.length))
+    return bloquear('Este turno tiene ayudantes cargados: sacalos antes de pasarlo a otro instructor.');
+  return true;
 }
 /* valida lo cargado (franjas, canchas de las próximas 8 semanas, fichas nuevas) y lo guarda en Firestore */
 async function guardarDialogo() {
@@ -797,6 +910,7 @@ async function guardarDialogo() {
       return;
     }
   }
+  if (!revisarAyudantes(fecha)) return;
   const cap = canchasDeSede(clase.sede);
   if (cap) {
     const fechas = dialogoActual.legacy
@@ -947,6 +1061,9 @@ async function guardarDialogo() {
       cancelada: !!(dialogoActual.idClase && dialogoActual.canceladaEsaFecha)
     };
   if (Object.keys(reemp).length) excepcion.reemp = reemp;
+  /* ayudante de esta fecha (1.5.0): sin ayudante no se escribe el campo; una fecha cancelada lo conserva */
+  if (dialogoActual.idClase && !dialogoActual.legacy && dialogoActual.ayudante)
+    excepcion.ayudante = dialogoActual.ayudante;
   const aviso = {};
   for (const lugar of ausS) {
     const idAusente = resolucion.get(lugar.name);
@@ -990,7 +1107,7 @@ async function guardarDialogo() {
     if (old.reemp) excepcion.reemp = old.reemp;
     excepcion.extra = old.extra || excepcion.extra;
   }
-  if (excepcion.cancelada || excepcion.ausentes.length || excepcion.extra.length)
+  if (excepcion.cancelada || excepcion.ausentes.length || excepcion.extra.length || excepcion.ayudante)
     agenda.exc[claveExcepcion] = excepcion;
   else delete agenda.exc[claveExcepcion];
   jobs.push([dialogoActual.idInstructor, agenda]);
@@ -1180,7 +1297,7 @@ function iniciarDialogoClase() {
   });
   formulario.addEventListener('change', e => {
     if (!dialogoActual) return;
-    if (['sede', 'fecha', 'hora', 'cat', 'cancD'].includes(e.target.name)) {
+    if (['inst', 'sede', 'fecha', 'hora', 'cat', 'cancD'].includes(e.target.name)) {
       leerDialogo();
       if (estado.rol !== 'admin' && dialogoActual) {
         const sedes = sedesPermitidas(

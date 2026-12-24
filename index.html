@@ -150,6 +150,7 @@ import {
   abrirCancelacionRapida,
   confirmarCancelacionRapida,
   abrirDetalleClase,
+  abrirFichaAyudante,
   iniciarSemana
 } from './js/vistas/semana.js?v=1.4.0';
 import { moverCarrusel, deslizamientoConsumido, CONSULTA_SIN_HOVER, iniciarEfectos } from './js/efectos.js?v=1.4.0';
@@ -391,6 +392,10 @@ const acciones = {
       mostrarAviso('El horario de fin tiene que ser posterior al de inicio');
       return;
     }
+    /* academia vinculada a un instructor (1.5.0): "Ninguno" no escribe el campo */
+    const idVinculado = $('#aV').value;
+    if (idVinculado && estado.agendas[idVinculado]) config.academiaInst = idVinculado;
+    else delete config.academiaInst;
     guardarConfiguracion(config);
   },
   saveSedes() {
@@ -568,6 +573,12 @@ const acciones = {
     estado.cambiosSinGuardar = false;
     const correo = correoDeInstructor(id);
     guardarLote(x => {
+      /* si era el instructor vinculado a la academia, el vínculo se borra en la misma escritura */
+      if (estado.config.academiaInst === id) {
+        const config = copiaProfunda(estado.config);
+        delete config.academiaInst;
+        x.set(referencia('config', 'main'), config);
+      }
       x.delete(referencia('instructores', id));
       x.delete(referencia('agendas', id));
       x.delete(referencia('publico', id));
@@ -1105,6 +1116,11 @@ document.addEventListener('click', e => {
       abrirDetalleClase(dc2);
       return;
     }
+  }
+  const fichaAyudante = e.target.closest('button.chip[data-ay]');
+  if (fichaAyudante) {
+    abrirFichaAyudante(fichaAyudante);
+    return;
   }
   const tarjeta = e.target.closest('button.chip');
   if (tarjeta) {

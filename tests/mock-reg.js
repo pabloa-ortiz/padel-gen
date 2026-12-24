@@ -31,7 +31,8 @@ const DB={
  'config/main':{academia:'CM',horaInicio:7,horaFin:23,sedes:[{id:'s1',nombre:'Paraná Soccer Club Norte',n:6},{id:'s2',nombre:'Club',n:2}],catColors:{}},
  'instructores/i1':{nombre:'Pablo Alejandro Ortiz Fernández',telefono:'',franjas:[{dia:3,desde:8,hasta:11,sede:''},{dia:3,desde:21,hasta:22,sede:'s1'},{dia:3,desde:21,hasta:22,sede:'s2'}]},
  'instructores/i2':{nombre:'Martín',telefono:'',franjas:[{dia:3,desde:15,hasta:17,sede:'s1'}]},
- 'staff/inst@x.com':{instId:'i1'}
+ 'staff/inst@x.com':{instId:'i1'},
+ 'staff/inst2@x.com':{instId:'i2'}
 };
 for(const [k,v] of Object.entries(ALU)){DB['alumnos/'+k]=v;DB['alumnosPub/'+k]={nombre:v.nombre+' '+v.apellido,obj:v.obj,nv:+v.cat+(v.genero==='dama'?1:0)}}
 for(const [k,v] of Object.entries(AG)){DB['agendas/'+k]=v;DB['publico/'+k]=toPublic(v)}

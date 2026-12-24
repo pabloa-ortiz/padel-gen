@@ -3308,3 +3308,20 @@ details.ayuda summary {
    margin-top: 8px;
    display: inline-flex
 }
+
+/* ayudante (1.5.0): marca "Ayudante" en la tarjeta de la clase y fila del diálogo */
+.ayu {
+   display: inline-block;
+   padding: 1px 6px;
+   border-radius: 10px;
+   border: 1px solid var(--lime);
+   color: var(--lime);
+   font: 700 10px/1.4 Inter, sans-serif;
+   text-transform: uppercase;
+   letter-spacing: .04em;
+   vertical-align: middle
+}
+
+.once .ayu-fila {
+   margin-top: 10px
+}

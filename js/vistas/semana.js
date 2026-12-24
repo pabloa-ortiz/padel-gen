@@ -9,6 +9,9 @@
    js/vistas/disponibles.js.
    El diálogo de Clase (abrirClase) sigue en index.html hasta la etapa 5e: esta vista NO lo llama; los clics en tarjetas
    y casilleros salen de index.html. Las animaciones (marquesina y carrusel) viven en js/efectos.js.
+   Ayudante (1.5.0, C1): con el filtro de instructor en X, la grilla y "Tus próximas clases de hoy" también muestran las
+   clases donde X es el ayudante (pasaFiltrosSemana), con la marca "Ayudante"; no suman a las estadísticas. Tocar esa
+   tarjeta abre abrirFichaAyudante (ficha de solo lectura).
    Lo llama: dibujar() en index.html cuando la pestaña es "semana". */
 import {
   $,
@@ -21,7 +24,8 @@ import {
   copiaProfunda,
   fechaCorta,
   fechaLarga,
-  colorValido
+  colorValido,
+  pluralizar
 } from '../util.js?v=1.4.0';
 import { estado } from '../estado.js?v=1.4.0';
 import {
@@ -41,7 +45,9 @@ import {
   permitidoEnFranja,
   horaCubierta,
   clasesDelDia,
-  pasaFiltros
+  pasaFiltrosSemana,
+  esAyudanteDelFiltro,
+  faltaDeAlumno
 } from '../reglas.js?v=1.4.0';
 import { guardarAgenda } from '../firebase.js?v=1.4.0';
 import { alumnosConCuotaEn } from '../cobros.js?v=1.4.0';
@@ -75,12 +81,19 @@ function tarjetaDeClaseHtml(ocurrencia, numeroCarrusel) {
   const categoria = nivelComoCategoria(ocurrencia.nivel),
     editable = puedeEditar(ocurrencia.idInstructor);
   const where = sedePorId(ocurrencia.clase.sede)?.nombre || 'Sin sede';
+  /* ayudante (1.5.0): quien mira es el ayudante de esa fecha y no puede editar la clase: la tarjeta abre una ficha de
+     solo lectura (data-ay) */
+  const comoAyudante = esAyudanteDelFiltro(ocurrencia),
+    fichaAyudante = comoAyudante && !editable;
   const reemplazos = ocurrencia.excepcion?.reemp || {};
   const attrs = editable
     ? ` data-i="${escaparHtml(ocurrencia.idInstructor)}" data-c="${escaparHtml(ocurrencia.idClase)}" ` +
       `data-d="${ocurrencia.fechaTexto}" type="button"`
-    : '';
-  const tag = editable ? 'button' : 'div';
+    : fichaAyudante
+      ? ` data-ay="1" data-i="${escaparHtml(ocurrencia.idInstructor)}" data-c="${escaparHtml(ocurrencia.idClase)}" ` +
+        `data-d="${ocurrencia.fechaTexto}" type="button"`
+      : '';
+  const tag = editable || fichaAyudante ? 'button' : 'div';
   const vac = !ocurrencia.cancelada && ocurrencia.cantidad === 0 && esStaff();
   const dispersion = dispersionDeClase(ocurrencia);
   /* toque rápido: cancelar un turno vacío solo esa fecha (hoy o más adelante) */
@@ -89,6 +102,11 @@ function tarjetaDeClaseHtml(ocurrencia, numeroCarrusel) {
   const detalle = [
     `${DIAS_CORTOS[(new Date(ocurrencia.fechaTexto + 'T12:00').getDay() + 6) % 7]} ${ocurrencia.hora} · ${where}`,
     nombreDeInstructor(ocurrencia.idInstructor),
+    comoAyudante
+      ? 'Ayudante'
+      : esStaff() && ocurrencia.ayudante
+        ? 'Ayudante: ' + nombreDeInstructor(ocurrencia.ayudante)
+        : '',
     [categoria?.nombre, OBJETIVOS[ocurrencia.objetivo]].filter(Boolean).join(' · '),
     ocurrencia.cancelada ? 'Cancelada' : vac ? 'Sin alumnos' : '',
     dispersion ? '⚠ ' + textoDispersion(dispersion) : '',
@@ -106,7 +124,9 @@ function tarjetaDeClaseHtml(ocurrencia, numeroCarrusel) {
     .join('&#10;');
   return (
     (cancelableRapido ? `<div class="chw">` : '') +
-    `<${tag} class="chip${ocurrencia.cancelada ? ' canc' : ''}${vac ? ' vac' : ''}"${attrs}><span class="cw"
+    `<${tag} class="chip${ocurrencia.cancelada ? ' canc' : ''}${vac ? ' vac' : ''}${
+      comoAyudante ? ' ayc' : ''
+    }"${attrs}><span class="cw"
     title="${detalle}">${
       horaAMinutos(ocurrencia.hora) % 60 ? `<span class="ct">${escaparHtml(ocurrencia.hora)}</span>` : ''
     }<span
@@ -120,6 +140,10 @@ function tarjetaDeClaseHtml(ocurrencia, numeroCarrusel) {
           : ''
     }<span class="mq"><span class="mi"><span
     class="nm">${escaparHtml(nombreDeInstructor(ocurrencia.idInstructor))}</span>${
+      !comoAyudante && esStaff() && ocurrencia.ayudante
+        ? `<span class="nvl"> + ${escaparHtml(nombreDeInstructor(ocurrencia.ayudante))}</span>`
+        : ''
+    }${
       categoria
         ? `<span
     class="nvl"> · ${escaparHtml(categoria.nombre)}</span>`
@@ -132,7 +156,9 @@ function tarjetaDeClaseHtml(ocurrencia, numeroCarrusel) {
         ? '<em>Cancelada</em>'
         : vac
           ? '<em class="v">Sin alumnos</em>'
-          : OBJETIVOS[ocurrencia.objetivo]
+          : comoAyudante
+            ? '<span class="tg ayu">Ayudante</span>'
+            : OBJETIVOS[ocurrencia.objetivo]
             ? `<span
     class="tg">${OBJETIVOS[ocurrencia.objetivo]}</span>`
             : ''
@@ -224,9 +250,10 @@ export function dibujarSemana() {
   for (const fecha of days) {
     const fechaTexto = formatearFecha(fecha);
     for (const ocurrencia of clasesDelDia(fechaTexto)) {
-      if (!pasaFiltros(ocurrencia)) continue;
+      if (!pasaFiltrosSemana(ocurrencia)) continue;
       (porCasillero[fechaTexto + ocurrencia.hora] = porCasillero[fechaTexto + ocurrencia.hora] || []).push(ocurrencia);
-      if (ocurrencia.cancelada) continue;
+      /* las clases donde solo es ayudante no suman a las estadísticas */
+      if (ocurrencia.cancelada || esAyudanteDelFiltro(ocurrencia)) continue;
       nFree += Math.max(0, cupoDeClase(ocurrencia.clase) - ocurrencia.cantidad);
       if (ocurrencia.cantidad > 0) {
         nCl++;
@@ -355,7 +382,7 @@ export function dibujarSemana() {
   const now = new Date(),
     nowM = now.getHours() * 60 + now.getMinutes();
   const clasesDeHoy = clasesDelDia(HOY)
-    .filter(o => pasaFiltros(o) && !o.cancelada && o.cantidad > 0 && horaAMinutos(o.hora) + DURACION_MIN > nowM)
+    .filter(o => pasaFiltrosSemana(o) && !o.cancelada && o.cantidad > 0 && horaAMinutos(o.hora) + DURACION_MIN > nowM)
     .sort((a, b) => a.hora.localeCompare(b.hora))
     .slice(0, 4);
   let cuentaRegresiva = '';
@@ -384,6 +411,8 @@ export function dibujarSemana() {
             class="ni"><b>${escaparHtml(
               nombreDeSedeDeClase(o.clase) || 'Clase'
             )}</b><span>${escaparHtml(nombreDeInstructor(o.idInstructor))}${
+              esAyudanteDelFiltro(o) ? ' · Ayudante' : ''
+            }${
               dispersion
                 ? ` · <span class="dw" role="img"
             aria-label="${escaparHtml(textoDispersion(dispersion))}"
@@ -453,9 +482,40 @@ export function dibujarSemana() {
   <div class="scroll"><div class="grid" style="--n:${show.length};--hh:76px">${grilla}</div></div>
   ${puedeCrearTurno ? '<p class="hint">Tocá un casillero vacío para cargar una clase.</p>' : ''}</section></div>`;
 }
+/* ficha de solo lectura de una clase donde el instructor es el ayudante (1.5.0): fecha, hora, sede, alumnos con sus
+   faltas y reemplazos, cupo y notas. Usa el cuadro de detalle (#cdet); solo tiene "Cerrar". */
+export function abrirFichaAyudante(tarjeta) {
+  const { i: idInstructor, c: idClase, d: fechaTexto } = tarjeta.dataset,
+    ocurrencia = clasesDelDia(fechaTexto).find(o => o.idInstructor === idInstructor && o.idClase === idClase);
+  if (!ocurrencia) return;
+  const reemplazos = ocurrencia.excepcion?.reemp || {},
+    nombres = ocurrencia.fijos
+      .concat(ocurrencia.esporadicos)
+      .filter(x => !faltaDeAlumno(ocurrencia, x))
+      .map(x =>
+        reemplazos[x] ? `${nombreDeAlumno(x)} (reemplaza a ${nombreDeAlumno(reemplazos[x])})` : nombreDeAlumno(x)
+      ),
+    faltan = ocurrencia.ausentes.concat(ocurrencia.ausentesExtra).map(x => `${nombreDeAlumno(x)} (falta)`),
+    lineas = [
+      `${fechaLarga(fechaTexto)} · ${ocurrencia.hora} · ${sedePorId(ocurrencia.clase.sede)?.nombre || 'Sin sede'}`,
+      ocurrencia.cancelada ? 'Cancelada' : '',
+      'Alumnos: ' + (nombres.concat(faltan).join(', ') || 'ninguno'),
+      `Cupo: ${cupoDeClase(ocurrencia.clase)} lugares · ${pluralizar(ocurrencia.cantidad, 'anotado', 'anotados')}`,
+      ocurrencia.clase.notas ? 'Notas: ' + ocurrencia.clase.notas : ''
+    ].filter(Boolean);
+  $('#cdetT').textContent = 'Clase de ' + nombreDeInstructor(idInstructor);
+  $('#cdetL').innerHTML = lineas.map(x => `<li>${escaparHtml(x)}</li>`).join('');
+  const dialogo = $('#cdet');
+  try {
+    dialogo.showModal();
+  } catch (e) {
+    dialogo.setAttribute('open', '');
+  }
+}
 /* abre el detalle de una tarjeta (todos los datos del turno) cuando el texto está cortado */
 export function abrirDetalleClase(tarjeta) {
   const titulo = tarjeta.querySelector('.cw')?.getAttribute('title') || '';
+  $('#cdetT').textContent = 'Clase';
   $('#cdetL').innerHTML = titulo
     .split('\n')
     .filter(Boolean)

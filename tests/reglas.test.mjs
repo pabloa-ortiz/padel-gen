@@ -394,5 +394,53 @@ igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-1
   igual('recuperacionesDe (vista alumno): sin cobros no retiene nada', R.recuperacionesDe('a-1', '2026-12-05').disponibles.length, 1);
 }
 
+/* ---------- ayudante de una fecha (1.5.0 · C1): instructorOcupado, esAyudanteDelFiltro, pasaFiltrosSemana ---------- */
+{
+  /* 2026-12-24 es jueves (dia 3). i1 (líder) c1 18:00; i2 tiene d1 15:00 y d2 18:30; i3 no tiene clases */
+  const JUE = '2026-12-24', JUE2 = '2026-12-31';
+  const clase = (hora, extra = {}) => ({ dia: 3, desde: '2026-11-30', hora, sede: 's1', cupo: 4, alumnos: [], notas: '', ...extra });
+  const montar = exc1 => {
+    reset({
+      alumnos: { 'a-1': { cat: '5', genero: 'caballero' } },
+      agendas: {
+        i1: { nombre: 'Pablo', clases: { c1: clase(hora1), c2: clase('10:00') }, exc: exc1 },
+        i2: { nombre: 'Martín', clases: { d1: clase('15:00'), d2: clase('18:30') }, exc: {} },
+        i3: { nombre: 'Sofía', clases: {}, exc: {} }
+      }
+    });
+  };
+  let hora1 = '18:00';
+  montar({});
+  ok('instructorOcupado: clase propia superpuesta (18:30 pisa 18:00)', R.instructorOcupado('i2', JUE, '18:00') === true);
+  ok('instructorOcupado: a una hora de distancia no se pisan (15:00 y 16:00)', R.instructorOcupado('i2', JUE, '16:00') === false);
+  ok('instructorOcupado: instructor sin clases', R.instructorOcupado('i3', JUE, '18:00') === false);
+  ok('instructorOcupado: no cuenta la clase que se está editando', R.instructorOcupado('i1', JUE, '18:00', 'c1') === false && R.instructorOcupado('i1', JUE, '18:00') === true);
+  ok('instructorOcupado: choqueDeInstructor devuelve la ocurrencia que choca', R.choqueDeInstructor('i2', JUE, '18:00')?.idClase === 'd2');
+  ok('instructorOcupado: un martes no hay nada', R.instructorOcupado('i2', '2026-12-22', '18:00') === false);
+  montar({ 'c1|2026-12-24': { ayudante: 'i3' } });
+  ok('instructorOcupado: ser ayudante de una clase ocupa al instructor esa fecha', R.instructorOcupado('i3', JUE, '18:30') === true && R.instructorOcupado('i3', JUE, '10:00') === false);
+  ok('instructorOcupado: la otra fecha del turno no lo ocupa', R.instructorOcupado('i3', JUE2, '18:00') === false);
+  ok('instructorOcupado: si se edita esa clase, su ayudante no cuenta como choque', R.instructorOcupado('i3', JUE, '18:00', 'c1') === false);
+  montar({ 'c1|2026-12-24': { ayudante: 'i3', cancelada: true } });
+  ok('instructorOcupado: una fecha cancelada no ocupa a su ayudante ni a su líder', R.instructorOcupado('i3', JUE, '18:00') === false && R.instructorOcupado('i1', JUE, '18:00') === false);
+  montar({ 'c1|2026-12-24': { ayudante: 'i3' } });
+  const o1 = R.clasesDelDia(JUE).find(o => o.idClase === 'c1'), o2 = R.clasesDelDia(JUE2).find(o => o.idClase === 'c1');
+  ok('clasesDelDia: cada ocurrencia trae su ayudante (vacío si no hay)', o1.ayudante === 'i3' && o2.ayudante === '');
+  estado.agendas = { i1: { _pub: true, clases: { c1: { dia: 3, desde: '2026-11-30', hora: '18:00', sede: 's1', n: 0, ids: [] } }, exc: { 'c1|2026-12-24': { n: 0, aus: [], extra: [], rep: [], cancelada: false } } } };
+  ok('clasesDelDia (vista pública): el ayudante siempre vacío', R.clasesDelDia(JUE)[0].ayudante === '');
+  montar({ 'c1|2026-12-24': { ayudante: 'i3' } });
+  estado.filtros = { ...estado.filtros, sede: '', instructor: 'i3', categoria: '', juegaEn: '', objetivo: '' };
+  ok('esAyudanteDelFiltro: sí para el ayudante, no para su líder', R.esAyudanteDelFiltro(o1) === true && R.esAyudanteDelFiltro(o2) === false);
+  ok('pasaFiltros no deja pasar al ayudante (Disponibles no cambia)', R.pasaFiltros(o1) === false);
+  ok('pasaFiltrosSemana sí deja pasar la clase del líder al ayudante, y solo esa fecha', R.pasaFiltrosSemana(o1) === true && R.pasaFiltrosSemana(o2) === false);
+  estado.filtros.sede = 's9';
+  ok('pasaFiltrosSemana: respeta los otros filtros (otra sede no pasa)', R.pasaFiltrosSemana(o1) === false);
+  estado.filtros.sede = '';
+  estado.filtros.instructor = 'i1';
+  ok('pasaFiltrosSemana: con el filtro en el líder pasa como siempre', R.pasaFiltrosSemana(o1) === true && R.esAyudanteDelFiltro(o1) === false);
+  estado.filtros.instructor = '';
+  ok('pasaFiltrosSemana: sin filtro de instructor no cambia nada', R.pasaFiltrosSemana(o1) === R.pasaFiltros(o1));
+}
+
 console.log(`\n${bien}/${n} OK`);
 process.exit(bien === n ? 0 : 1);
