@@ -2,7 +2,8 @@
    categorías, instructores con sus franjas y respaldo (descargar / importar).
    Qué exporta: dibujarAjustes (arma la pantalla en #main), filaSede (una fila de sede, la usa "+ Agregar sede"),
    los de la tarjeta Precios (redibujarPrecios, agregarTramo, leerPrecios, actualizarTotalesTramo,
-   actualizarBotonPrecios),
+   actualizarBotonPrecios), los de la tarjeta Canchas y porcentajes (redibujarCanchas, agregarTramoCancha, leerCanchas,
+   actualizarBotonCanchas; 1.5.0),
    correoDeInstructor (correo de Google de un instructor),
    guardarBorradorInstructor / abrirFichaInstructor / redibujarFichaInstructor (la ficha de instructor abierta: guardar
    lo escrito, abrirla, redibujarla), exportar (descargar respaldo) e importar (restaurar respaldo, escribe en
@@ -24,8 +25,8 @@ import {
   nombreDeMes,
   sumarMeses,
   formatearPrecio
-} from '../util.js?v=1.4.1';
-import { estado } from '../estado.js?v=1.4.1';
+} from '../util.js?v=1.5.0';
+import { estado } from '../estado.js?v=1.5.0';
 import {
   esIdDeAlumno,
   listaSedes,
@@ -40,9 +41,12 @@ import {
   mesDe,
   listasDePrecios,
   listaDePrecios,
-  validarTramos
-} from '../reglas.js?v=1.4.1';
-import { referencia, escribirAlumno, escribirAgenda, guardarLote } from '../firebase.js?v=1.4.1';
+  validarTramos,
+  listasDeCanchas,
+  listaDeCanchas,
+  validarTramosCancha
+} from '../reglas.js?v=1.5.0';
+import { referencia, escribirAlumno, escribirAgenda, guardarLote } from '../firebase.js?v=1.5.0';
 import {
   HOY,
   mostrarAviso,
@@ -50,7 +54,7 @@ import {
   encabezadoPaginaHtml,
   fichasDeFranjas,
   listaInstructores
-} from '../comunes.js?v=1.4.1';
+} from '../comunes.js?v=1.5.0';
 
 /* ---------- Ajustes (solo Editor) ---------- */
 const PALETA_COLORES = [
@@ -244,6 +248,133 @@ export function leerPrecios() {
     return { lista: null, error: 'Los descuentos son números enteros entre 0 y 100' };
   return { lista: { desde: mesDeLaLista(), desc, sedes }, error: '' };
 }
+/* ---------- Canchas y porcentajes (1.5.0 · C2) ---------- */
+/* mes ('AAAA-MM') para el que se está editando la lista de canchas; por defecto, el mes actual */
+const mesDeLasCanchas = () => estado.mesDeCanchas || mesDe(HOY);
+/* una fila de costo de una sede: desde, hasta y el costo POR HORA de cancha */
+const filaTramoCancha = tramo => {
+  const horaInicio = +estado.config.horaInicio || 7,
+    horaFin = +estado.config.horaFin || 23,
+    primera = minutosAHora(horaInicio * 60),
+    ultimaDesde = minutosAHora(horaFin * 60 - 30),
+    ultima = minutosAHora(horaFin * 60);
+  return `<div class="tramo tc"><div class="row pr"><label><span class="sub">Desde</span><select class="tr-desde"
+  aria-label="Desde qué hora">${opcionesHoraTramo(tramo.desde, primera, ultimaDesde)}</select></label><label><span
+  class="sub">Hasta</span><select class="tr-hasta" aria-label="Hasta qué hora">${opcionesHoraTramo(
+    tramo.hasta,
+    minutosAHora(horaInicio * 60 + 30),
+    ultima
+  )}</select></label><label class="pc"><span class="sub">Costo por hora</span><input class="cc" type="number" min="0"
+  step="1" inputmode="numeric" value="${escaparHtml(tramo.c ?? '')}"
+  aria-label="Costo de la cancha por hora"></label><button type="button" class="ic" data-a="rmTramoCancha"
+  aria-label="Quitar tramo">×</button></div></div>`;
+};
+/* texto del botón de guardar: pide un segundo toque si se cambia la lista del mes que ya está en curso */
+const textoBotonCanchas = () =>
+  estado.confirmarCanchas ? '¿Seguro? Cambia los valores de este mes, ya en curso' : 'Guardar canchas y %';
+/* HTML de adentro de la tarjeta Canchas y porcentajes: mes, costos por sede, los dos % y botón de guardar */
+function tarjetaCanchasHtml() {
+  const hoyMes = mesDe(HOY),
+    mes = mesDeLasCanchas(),
+    meses = Array.from({ length: 13 }, (_, i) => sumarMeses(hoyMes, i)),
+    propia = listasDeCanchas().find(lista => lista.desde === mes),
+    base = propia || listaDeCanchas(mes),
+    listas = listasDeCanchas(),
+    sinRegla = estado.privadoError === 'reglas';
+  if (!meses.includes(mes)) meses.push(mes);
+  const opcionesMes = meses
+    .map(opcion => opcionHtml(opcion, nombreDeMes(opcion) + (opcion === hoyMes ? ' · este mes' : ''), mes))
+    .join('');
+  const aviso = sinRegla
+    ? '<p class="warn" role="alert">Falta publicar la regla de Firebase para estos datos (ver LEEME.md).</p>'
+    : propia
+      ? ''
+      : base
+        ? `<p class="note">Rige la lista de ${nombreDeMes(base.desde)}. Al guardar, se crea una nueva desde ` +
+          `${nombreDeMes(mes)}.</p>`
+        : '<p class="muted">Todavía no hay costos ni porcentajes cargados. Al guardar, se crea la primera lista.</p>';
+  const sedes = listaSedes().length
+    ? listaSedes()
+        .map(
+          sede => `<div class="prs" data-s="${escaparHtml(sede.id)}"><h3>${escaparHtml(sede.nombre)}</h3><div
+  class="rows">${[...((base?.sedes || {})[sede.id] || [])]
+    .sort((tramoA, tramoB) => horaAMinutos(tramoA.desde) - horaAMinutos(tramoB.desde))
+    .map(filaTramoCancha)
+    .join('')}</div><div class="acts"><button type="button" class="ghost sm" data-a="addTramoCancha"
+  data-s="${escaparHtml(sede.id)}">+ Agregar tramo</button></div><label class="com">Comisión de la academia<span
+  class="pct"><input class="ca-co" type="number" min="0" max="100" step="1" inputmode="numeric"
+  value="${escaparHtml((base?.comisiones || {})[sede.id] ?? '')}"
+  aria-label="Comisión de la academia en ${escaparHtml(sede.nombre)}"><b>%</b></span><span class="sub">la pagan los
+  instructores no vinculados, sobre lo facturado menos la cancha</span></label></div>`
+        )
+        .join('')
+    : '<p class="muted">Primero cargá al menos una sede (arriba).</p>';
+  return `<h2>Canchas y porcentajes</h2><p class="muted">Cuánto cuesta la hora de cancha y qué comisión
+  de la academia hay en cada sede, y el % general del ayudante. Solo lo ves vos. La clase pertenece al tramo en el que
+  EMPIEZA y los valores cambian solo por mes.</p><div class="fg"><label class="w">Lista para<select id="caM"
+  data-cm>${opcionesMes}</select></label></div>${aviso}<div class="prl">${sedes}</div><div
+  class="prd"><h3>Ayudante</h3><label>Porcentaje general<span class="pct"><input class="ca-ay" type="number" min="0"
+  max="100" step="1" inputmode="numeric" value="${escaparHtml(base?.ayudante ?? '')}"
+  aria-label="Ayudante"><b>%</b></span><span class="sub">del neto de la clase, después de la
+  cancha</span></label></div><p class="warn" id="caErr" role="alert" hidden></p><div class="acts"><button
+  type="button" class="pri" id="caSave" data-a="saveCanchas"${
+    sinRegla ? ' disabled' : ''
+  }>${textoBotonCanchas()}</button></div>${
+    listas.length
+      ? `<p class="sub">Listas: ${listas
+          .map(lista => 'desde ' + nombreDeMes(lista.desde) + (lista.desde > hoyMes ? ' (programada)' : ''))
+          .join(' · ')}</p>`
+      : ''
+  }`;
+}
+/* cambia solo el texto del botón de guardar (sin redibujar, para no perder lo escrito) */
+export function actualizarBotonCanchas() {
+  const boton = $('#caSave');
+  if (boton) boton.textContent = textoBotonCanchas();
+}
+/* vuelve a dibujar la tarjeta Canchas y porcentajes (por ejemplo, al cambiar de mes o después de guardar) */
+export function redibujarCanchas() {
+  const tarjeta = $('#caCard');
+  if (tarjeta) tarjeta.innerHTML = tarjetaCanchasHtml();
+}
+/* agrega un tramo nuevo a una sede: arranca donde termina el último y llega hasta el cierre de la academia */
+export function agregarTramoCancha(boton) {
+  const bloque = boton.closest('.prs'),
+    horaInicio = +estado.config.horaInicio || 7,
+    horaFin = +estado.config.horaFin || 23,
+    cierres = [...bloque.querySelectorAll('.tr-hasta')].map(selector => horaAMinutos(selector.value)),
+    desde = cierres.length ? Math.min(Math.max(...cierres), horaFin * 60 - 30) : horaInicio * 60;
+  bloque
+    .querySelector('.rows')
+    .insertAdjacentHTML(
+      'beforeend',
+      filaTramoCancha({ desde: minutosAHora(desde), hasta: minutosAHora(horaFin * 60), c: '' })
+    );
+}
+/* lee la tarjeta Canchas y porcentajes y arma la lista del mes elegido: { lista, error } (error vacío = todo bien) */
+export function leerCanchas() {
+  const sedes = {},
+    comisiones = {};
+  for (const bloque of document.querySelectorAll('#caCard .prs')) {
+    const tramos = [...bloque.querySelectorAll('.tramo')]
+      .map(fila => ({
+        desde: fila.querySelector('.tr-desde').value,
+        hasta: fila.querySelector('.tr-hasta').value,
+        c: fila.querySelector('.cc').value.trim() === '' ? null : Number(fila.querySelector('.cc').value)
+      }))
+      .sort((tramoA, tramoB) => horaAMinutos(tramoA.desde) - horaAMinutos(tramoB.desde));
+    const error = validarTramosCancha(tramos);
+    if (error) return { lista: null, error: `${sedePorId(bloque.dataset.s)?.nombre || 'Sede'}: ${error}` };
+    if (tramos.length) sedes[bloque.dataset.s] = tramos;
+    const casillero = bloque.querySelector('.ca-co');
+    comisiones[bloque.dataset.s] = casillero.value.trim() === '' ? 0 : Number(casillero.value);
+  }
+  const casilleroAyudante = document.querySelector('#caCard .ca-ay'),
+    ayudante = casilleroAyudante.value.trim() === '' ? 0 : Number(casilleroAyudante.value);
+  if (![ayudante, ...Object.values(comisiones)].every(valor => Number.isInteger(valor) && valor >= 0 && valor <= 100))
+    return { lista: null, error: 'Los porcentajes son números enteros entre 0 y 100' };
+  return { lista: { desde: mesDeLasCanchas(), ayudante, comisiones, sedes }, error: '' };
+}
 /* fila de una categoría en Ajustes: nombre y paleta para elegir su color */
 const filaCategoria = categoria =>
   `<div class="row cat"><span class="cn-n"><span class="cq"
@@ -294,6 +425,7 @@ export function dibujarAjustes() {
   data-a="addSede">+ Agregar sede</button><button class="pri"
   data-a="saveSedes">Guardar sedes</button></div></section>`;
   html += `<section class="card" id="prCard">${tarjetaPreciosHtml()}</section>`;
+  html += `<section class="card" id="caCard">${tarjetaCanchasHtml()}</section>`;
   html +=
     `<section class="card"><h2>Categorías</h2><p class="muted">Son fijas, de Inicial a 1ra. Las damas cuentan una ` +
     `categoría más para el nivel del turno (dama 6ta = 7ma cab). Elegí el color de cada una.</p><div class="rows"
@@ -322,7 +454,7 @@ export function dibujarAjustes() {
     `horarios, o mira los lugares disponibles.</p></section>`;
   $('#main').innerHTML =
     avisosHtml() +
-    encabezadoPaginaHtml('Ajustes', 'Configuración general, sedes, precios, categorías e instructores.') +
+    encabezadoPaginaHtml('Ajustes', 'Configuración general, sedes, precios, canchas, categorías e instructores.') +
     `<div class="set">${html}</div>`;
 }
 /* guarda en estado.pf lo escrito en la ficha de instructor abierta (todavía no va a Firestore) */
@@ -461,10 +593,20 @@ export function exportar() {
     staff: {},
     alumnos: estado.alumnos
   };
+  /* 1.5.0: los % y costos de cancha (privado/main) van en el respaldo solo si hay datos */
+  if (Object.keys(estado.privado || {}).length) data.privado = { main: estado.privado };
   for (const id in estado.instructores) {
     data.agendas[id] = { clases: estado.agendas[id]?.clases || {}, exc: estado.agendas[id]?.exc || {} };
     /* las cuotas congeladas (cobros) también van en el respaldo; si no hay, no se agrega el campo */
     if (Object.keys(estado.agendas[id]?.cobros || {}).length) data.agendas[id].cobros = estado.agendas[id].cobros;
+    /* las marcas de pago de canchas (1.5.0, C3) también; si no hay, no se agrega el campo */
+    if (Object.keys(estado.agendas[id]?.pagoCanchas || {}).length)
+      data.agendas[id].pagoCanchas = estado.agendas[id].pagoCanchas;
+    /* las marcas "Pagado al ayudante" y "Comisión pagada" (1.5.0, C4); si no hay, no se agregan */
+    if (Object.keys(estado.agendas[id]?.pagoAyudante || {}).length)
+      data.agendas[id].pagoAyudante = estado.agendas[id].pagoAyudante;
+    if (Object.keys(estado.agendas[id]?.pagoComision || {}).length)
+      data.agendas[id].pagoComision = estado.agendas[id].pagoComision;
   }
   for (const [correo, idInstructor] of Object.entries(estado.staff)) data.staff[correo] = { instId: idInstructor };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -506,7 +648,20 @@ export async function importar() {
   try {
     for (let desde = 0; desde < ops.length; desde += 150)
       await guardarLote(b => ops.slice(desde, desde + 150).forEach(f => f(b)));
-    mostrarAviso('Datos importados');
-  } catch (e) {}
+  } catch (e) {
+    dibujarAjustes();
+    return;
+  }
+  /* privado/main va aparte, al final: si el respaldo no lo trae (respaldo viejo) no se toca lo que hay; si falta
+     publicar la regla de Firebase, el resto de los datos ya quedó importado */
+  if (respaldo.privado?.main) {
+    try {
+      await guardarLote(b => b.set(referencia('privado', 'main'), copiaProfunda(respaldo.privado.main)));
+    } catch (e) {
+      dibujarAjustes();
+      return;
+    }
+  }
+  mostrarAviso('Datos importados');
   dibujarAjustes();
 }

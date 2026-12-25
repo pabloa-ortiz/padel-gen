@@ -617,7 +617,8 @@
     "c5|2026-12-03": {
      "ausentes": [],
      "extra": [],
-     "cancelada": true
+     "cancelada": true,
+     "cancha": "no"
     }
    }
   }

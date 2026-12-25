@@ -2,8 +2,9 @@
 // Uso:  node --no-warnings tests/reglas.test.mjs      (o:  npm run test:reglas)
 // Cada chequeo imprime OK o FAIL; al final "N/M OK" y sale con código 1 si algo falla.
 // Los valores esperados salen de lo que hace la app hoy (mismo código que tenía index.html en la 1.2.0).
-import { estado, CONFIG_POR_DEFECTO } from '../js/estado.js?v=1.4.1';
-import * as R from '../js/reglas.js?v=1.4.1';
+import { estado, CONFIG_POR_DEFECTO } from '../js/estado.js?v=1.5.0';
+import * as R from '../js/reglas.js?v=1.5.0';
+import * as C from '../js/canchas.js?v=1.5.0';
 
 let n = 0, bien = 0;
 const ok = (nombre, cond, dato) => { n++; if (cond) { bien++; console.log('OK   ' + nombre); } else console.log('FAIL ' + nombre + (dato !== undefined ? '  → ' + JSON.stringify(dato) : '')); };
@@ -268,7 +269,7 @@ igual('aplicarPago: un mes más allá del año que se ofrece no se acepta', R.ap
 igual('aplicarPago: activar con una membresía abierta no la duplica', R.aplicarPago([{ desde: '2026-11-03', hasta: '' }], 'membresia', '2026-12-01', '2026-12-10').membresias, [{ desde: '2026-11-03', hasta: '' }]);
 { const antes = [{ desde: '2026-11-03', hasta: '' }]; R.aplicarPago(antes, 'clase', '', '2026-12-10'); igual('aplicarPago: no modifica la lista original', antes, [{ desde: '2026-11-03', hasta: '' }]); }
 /* util nuevo */
-const U = await import('../js/util.js?v=1.4.1');
+const U = await import('../js/util.js?v=1.5.0');
 igual('util: ultimoDiaDelMes (dic, feb año común, feb bisiesto)', ['2026-12-05', '2027-02-10', '2028-02-10'].map(U.ultimoDiaDelMes), ['2026-12-31', '2027-02-28', '2028-02-29']);
 igual('util: sumarMeses cruza el año hacia los dos lados', [U.sumarMeses('2026-12', 1), U.sumarMeses('2026-12', 12), U.sumarMeses('2026-01', -1)], ['2027-01', '2027-12', '2025-12']);
 igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-12'), U.fechaDiaMes('2026-12-03'), U.formatearPrecio(30000), U.formatearPrecio(950), U.formatearPrecio(1234567)], ['dic 2026', '3/12', '$30.000', '$950', '$1.234.567']);
@@ -440,6 +441,122 @@ igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-1
   ok('pasaFiltrosSemana: con el filtro en el líder pasa como siempre', R.pasaFiltrosSemana(o1) === true && R.esAyudanteDelFiltro(o1) === false);
   estado.filtros.instructor = '';
   ok('pasaFiltrosSemana: sin filtro de instructor no cambia nada', R.pasaFiltrosSemana(o1) === R.pasaFiltros(o1));
+}
+
+/* ---------- canchas y porcentajes (1.5.0 · C2) ---------- */
+{
+  reset();
+  estado.privado = {};
+  ok('canchas: sin privado no hay listas, ni costo, ni porcentajes', R.listasDeCanchas().length === 0 && R.listaDeCanchas('2026-12') === null && R.costoDeCancha('s1', '09:00', '2026-12-10') === null && R.porcentajes('2026-12-10') === null);
+  estado.privado = {
+    canchas: [
+      { desde: '2027-03', ayudante: 25, comisiones: { s1: 35 }, sedes: { s1: [{ desde: '07:00', hasta: '23:00', c: 12000 }] } },
+      { desde: '2026-12', ayudante: 30, comisiones: { s1: 40, s2: 20 }, sedes: { s1: [{ desde: '07:00', hasta: '12:00', c: 10000 }, { desde: '12:00', hasta: '23:00', c: 15000 }, { desde: '23:00', hasta: '23:30', c: null }], s2: [{ desde: '07:00', hasta: '23:00', c: 0 }] } }
+    ]
+  };
+  igual('listasDeCanchas: ordenadas de la más vieja a la más nueva', R.listasDeCanchas().map(l => l.desde), ['2026-12', '2027-03']);
+  igual('listaDeCanchas: rige la última con desde <= mes (ene y feb = dic; mar = mar; antes de dic = null)', [R.listaDeCanchas('2027-01').desde, R.listaDeCanchas('2027-02').desde, R.listaDeCanchas('2027-03').desde, R.listaDeCanchas('2026-11')], ['2026-12', '2026-12', '2027-03', null]);
+  igual('costoDeCancha: toma el tramo donde EMPIEZA la clase (11:30 = 10000, 12:00 = 15000)', [R.costoDeCancha('s1', '11:30', '2026-12-10'), R.costoDeCancha('s1', '12:00', '2026-12-10'), R.costoDeCancha('s1', '09:00', '2026-12-10')], [10000, 15000, 10000]);
+  igual('costoDeCancha: por sede, 0 es un costo válido y fuera de tramo es null', [R.costoDeCancha('s2', '09:00', '2026-12-10'), R.costoDeCancha('s1', '06:00', '2026-12-10'), R.costoDeCancha('s9', '09:00', '2026-12-10')], [0, null, null]);
+  igual('costoDeCancha: tramo con costo vacío = null (sin costo cargado)', R.costoDeCancha('s1', '23:00', '2026-12-10'), null);
+  igual('costoDeCancha: depende del mes de la fecha (feb = 10000, mar = 12000)', [R.costoDeCancha('s1', '09:00', '2027-02-28'), R.costoDeCancha('s1', '09:00', '2027-03-01')], [10000, 12000]);
+  igual('porcentajes: el ayudante es general y la comisión es de la sede (dic: s1 = 40, s2 = 20; mar: s1 = 35; antes de dic = null)', [R.porcentajes('2026-12-10', 's1'), R.porcentajes('2026-12-10', 's2'), R.porcentajes('2027-03-02', 's1'), R.porcentajes('2026-11-30', 's1')], [{ ayudante: 30, comision: 40 }, { ayudante: 30, comision: 20 }, { ayudante: 25, comision: 35 }, null]);
+igual('porcentajes: una sede sin comisión cargada (o sin sede) da 0', [R.porcentajes('2027-03-02', 's2').comision, R.porcentajes('2026-12-10').comision], [0, 0]);
+  igual('validarTramosCancha: tramos buenos (y costo vacío) no dan error', R.validarTramosCancha([{ desde: '07:00', hasta: '12:00', c: 10000 }, { desde: '12:00', hasta: '23:00', c: null }, { desde: '23:00', hasta: '23:30', c: '' }]), '');
+  ok('validarTramosCancha: desde >= hasta da error', /terminar después/.test(R.validarTramosCancha([{ desde: '12:00', hasta: '12:00', c: 1 }])));
+  ok('validarTramosCancha: superpuestos dan error', /superponerse/.test(R.validarTramosCancha([{ desde: '07:00', hasta: '13:00', c: 1 }, { desde: '12:00', hasta: '23:00', c: 1 }])));
+  ok('validarTramosCancha: costo con decimales o negativo da error', /enteros/.test(R.validarTramosCancha([{ desde: '07:00', hasta: '12:00', c: 10.5 }])) && /enteros/.test(R.validarTramosCancha([{ desde: '07:00', hasta: '12:00', c: -1 }])));
+  ok('validarTramosCancha: falta una hora da error', /Elegí desde y hasta/.test(R.validarTramosCancha([{ desde: '', hasta: '12:00', c: 1 }])));
+  estado.privado = {};
+}
+
+/* ---------- pago de canchas (1.5.0 · C3) ---------- */
+/* canchaPorDefecto: clase jueves 10-dic-2026 a las 18:00; se pasa 'ahora' a mano */
+for (const [nombre, regla, antes, enLimite, inicio] of [
+  ['d17', 'd17', T(2026, 12, 9, 16, 59), T(2026, 12, 9, 17, 0), T(2026, 12, 10, 18, 0)],
+  ['h24', 'h24', T(2026, 12, 9, 17, 59), T(2026, 12, 9, 18, 0), T(2026, 12, 10, 18, 0)],
+  ['0', '0', T(2026, 12, 10, 17, 59), T(2026, 12, 10, 18, 0), T(2026, 12, 10, 18, 0)]
+]) {
+  reset({ config: { ...CONFIG_POR_DEFECTO, cancel: regla } });
+  const sug = ahoraX => R.canchaPorDefecto('2026-12-10', '18:00', ahoraX);
+  igual('canchaPorDefecto (' + nombre + '): antes del plazo = no; en el límite y después = si', [sug(antes), sug(enLimite), sug(inicio), sug(inicio + 3600000)], ['no', 'si', 'si', 'si']);
+}
+reset({ config: { ...CONFIG_POR_DEFECTO, cancel: 'd17' } });
+igual('canchaPorDefecto: una clase de la semana pasada = si', R.canchaPorDefecto('2026-12-03', '18:00', T(2026, 12, 10, 9)), 'si');
+{
+  /* canchaDeClase: un turno por caso, todos el jueves 10-dic-2026 en la sede s1 (10000 en diciembre, 20000 desde enero) */
+  const privadoCanchas = { canchas: [
+    { desde: '2026-12', ayudante: 30, comisiones: {}, sedes: { s1: [{ desde: '07:00', hasta: '23:00', c: 10000 }] } },
+    { desde: '2027-01', ayudante: 30, comisiones: {}, sedes: { s1: [{ desde: '07:00', hasta: '23:00', c: 20000 }] } }
+  ] };
+  const turno = (hora, alumnos, sede = 's1') => ({ dia: 3, desde: '2026-11-30', hora, sede, cupo: 4, alumnos });
+  const F = '2026-12-10';
+  reset({ agendas: { i1: { clases: {
+    dada: turno('08:00', ['a-1', 'a-2']), todosOk: turno('09:00', ['a-1', 'a-2']), unaTarde: turno('10:00', ['a-1', 'a-2']),
+    unaSin: turno('11:00', ['a-1']), espOk: turno('12:00', ['a-1']), espTarde: turno('13:00', ['a-1']), conReemp: turno('14:00', ['a-1']),
+    vacia: turno('15:00', []), canSin: turno('16:00', ['a-1']), canNo: turno('17:00', ['a-1']), canSi: turno('18:00', ['a-1']),
+    sinCosto: turno('19:00', ['a-1'], 's2'), canSiSinCosto: turno('20:00', [], 's2'), vaciaEnFuga: turno('21:00', [])
+  }, exc: {
+    [`todosOk|${F}`]: { ausentes: ['a-1', 'a-2'] },
+    [`unaTarde|${F}`]: { ausentes: ['a-1', 'a-2'], aviso: { 'a-2': 'tarde' } },
+    [`unaSin|${F}`]: { ausentes: ['a-1'], aviso: { 'a-1': 'sin' } },
+    [`espOk|${F}`]: { ausentes: ['a-1'], extra: ['a-3'], faltaExtra: { 'a-3': 'ok' } },
+    [`espTarde|${F}`]: { ausentes: ['a-1'], extra: ['a-3'], faltaExtra: { 'a-3': 'tarde' } },
+    [`conReemp|${F}`]: { ausentes: ['a-1'], extra: ['a-3'], reemp: { 'a-3': 'a-1' } },
+    [`canSin|${F}`]: { cancelada: true, ausentes: [], extra: [] },
+    [`canNo|${F}`]: { cancelada: true, cancha: 'no', ausentes: [], extra: [] },
+    [`canSi|${F}`]: { cancelada: true, cancha: 'si', ausentes: [], extra: [] },
+    [`canSiSinCosto|${F}`]: { cancelada: true, cancha: 'si', ausentes: [], extra: [] }
+  } } }, privado: privadoCanchas });
+  const por = Object.fromEntries(R.clasesDelDia(F).map(o => [o.idClase, C.canchaDeClase(o)]));
+  const res = id => [por[id].paga, por[id].motivo, por[id].costo];
+  igual('canchaDeClase: clase dada = paga, con el costo del mes', res('dada'), [true, 'Clase dada', 10000]);
+  igual('canchaDeClase: todos los fijos avisaron a tiempo = no paga', res('todosOk'), [false, 'Todos avisaron a tiempo', 0]);
+  igual('canchaDeClase: una falta tarde y nadie va = paga ("Faltas sin aviso")', res('unaTarde'), [true, 'Faltas sin aviso', 10000]);
+  igual('canchaDeClase: una falta sin aviso y nadie va = paga', res('unaSin'), [true, 'Faltas sin aviso', 10000]);
+  igual('canchaDeClase: el esporádico que avisó a tiempo también cuenta (todo a tiempo = no paga)', res('espOk'), [false, 'Todos avisaron a tiempo', 0]);
+  igual('canchaDeClase: el esporádico que avisó tarde hace que pague', res('espTarde'), [true, 'Faltas sin aviso', 10000]);
+  igual('canchaDeClase: si va un reemplazo, la clase se da y paga', res('conReemp'), [true, 'Clase dada', 10000]);
+  igual('canchaDeClase: turno vacío (reserva) paga', res('vacia'), [true, 'Turno vacío', 10000]);
+  igual('canchaDeClase: cancelada sin dato guardado (vieja) = no paga', res('canSin'), [false, 'Cancelada con tiempo', 0]);
+  igual('canchaDeClase: cancelada con cancha "no" = no paga', res('canNo'), [false, 'Cancelada con tiempo', 0]);
+  igual('canchaDeClase: cancelada con cancha "si" = paga', res('canSi'), [true, 'Cancelada sobre la hora', 10000]);
+  igual('canchaDeClase: sin costo cargado → costo 0 y sinCosto', [por.sinCosto.paga, por.sinCosto.costo, por.sinCosto.sinCosto, por.dada.sinCosto], [true, 0, true, false]);
+  igual('canchaDeClase: cancelada "si" en una sede sin costo también avisa sinCosto', [por.canSiSinCosto.paga, por.canSiSinCosto.sinCosto], [true, true]);
+  igual('canchaDeClase: lo que no paga nunca figura sin costo', [por.todosOk.sinCosto, por.canNo.sinCosto], [false, false]);
+  /* clase vieja de un solo día (tipo esp) */
+  reset({ agendas: { i1: { clases: { v: { tipo: 'esp', fecha: F, hora: '08:00', sede: 's1', cupo: 4, alumnos: ['a-1'] }, w: { tipo: 'esp', fecha: F, hora: '09:00', sede: 's1', cupo: 4, alumnos: [], cancelada: true } }, exc: {} } }, privado: privadoCanchas });
+  const viejas = Object.fromEntries(R.clasesDelDia(F).map(o => [o.idClase, C.canchaDeClase(o)]));
+  igual('canchaDeClase: clase vieja de un solo día (esp): dada paga; cancelada no', [viejas.v.paga, viejas.w.paga, viejas.w.motivo], [true, false, 'Cancelada con tiempo']);
+}
+{
+  /* semanasDelMes y canchasDelMes (la semana del lunes 28-dic cruza a enero: va entera a diciembre) */
+  igual('semanasDelMes: lunes cuyo lunes cae en el mes (dic 2026 y ene 2027)', [C.semanasDelMes('2026-12'), C.semanasDelMes('2027-01')], [['2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28'], ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25']]);
+  igual('semanasDelMes: un mes que empieza en lunes incluye el día 1 (feb 2027)', C.semanasDelMes('2027-02')[0], '2027-02-01');
+  const dos = t => ({ dia: t, desde: '2026-11-30', hora: '10:00', sede: 's1', cupo: 4, alumnos: ['a-1'] });
+  reset({
+    config: { ...CONFIG_POR_DEFECTO, sedes: [{ id: 's1', nombre: 'Norte', n: 2 }, { id: 's2', nombre: 'Sur', n: 1 }] },
+    privado: { canchas: [
+      { desde: '2026-12', ayudante: 30, comisiones: {}, sedes: { s1: [{ desde: '07:00', hasta: '23:00', c: 10000 }] } },
+      { desde: '2027-01', ayudante: 30, comisiones: {}, sedes: { s1: [{ desde: '07:00', hasta: '23:00', c: 20000 }] } }
+    ] },
+    agendas: {
+      i1: { clases: { kA: dos(3), kB: dos(4) }, exc: {}, pagoCanchas: { '2026-12-07|s1': { m: 20000 }, '2026-12-14|s1': { m: 15000 } } },
+      i2: { clases: { kC: { dia: 0, desde: '2026-11-30', hora: '18:00', sede: 's2', cupo: 4, alumnos: [] } }, exc: { 'kC|2026-12-14': { ayudante: 'i1', ausentes: [], extra: [] } } }
+    }
+  });
+  const dic = C.canchasDelMes('i1', '2026-12');
+  igual('canchasDelMes: una fila por semana (lunes) y sede, con el total de cada una', dic.map(f => [f.lunes, f.idSede, f.sede, f.cantidad, f.total]), [['2026-12-07', 's1', 'Norte', 2, 20000], ['2026-12-14', 's1', 'Norte', 2, 20000], ['2026-12-21', 's1', 'Norte', 2, 20000], ['2026-12-28', 's1', 'Norte', 2, 30000]]);
+  igual('canchasDelMes: la semana que cruza a enero usa el costo del mes de cada fecha (31-dic = 10000, 1-ene = 20000)', dic[3].clases.map(c => [c.fecha, c.costo]), [['2026-12-31', 10000], ['2027-01-01', 20000]]);
+  igual('canchasDelMes: la semana del 28-dic no se cuenta otra vez en enero (enero arranca el 4)', C.canchasDelMes('i1', '2027-01').map(f => [f.lunes, f.total]), [['2027-01-04', 40000], ['2027-01-11', 40000], ['2027-01-18', 40000], ['2027-01-25', 40000]]);
+  igual('canchasDelMes: pagado (monto igual), pagado con cambio y sin marca', dic.map(f => [f.pagado, f.montoPagado, f.cambio]), [[true, 20000, false], [true, 15000, true], [false, null, false], [false, null, false]]);
+  igual('resumenDeCanchas: total, pagado y falta pagar', C.resumenDeCanchas(dic), { total: 90000, pagado: 40000, falta: 50000 });
+  igual('canchasDelMes: solo las clases PROPIAS (el ayudante no paga; el líder sí)', [C.canchasDelMes('i1', '2026-12').every(f => f.idSede === 's1'), C.canchasDelMes('i2', '2026-12').map(f => [f.lunes, f.idSede, f.sede, f.cantidad]).slice(0, 2)], [true, [['2026-12-07', 's2', 'Sur', 1], ['2026-12-14', 's2', 'Sur', 1]]]);
+  igual('canchasDelMes: clavePagoCancha = lunes|sede', C.clavePagoCancha('2026-12-07', 's1'), '2026-12-07|s1');
+  estado.agendas.i1.exc['kA|2026-12-10'] = { cancelada: true, ausentes: [], extra: [] };
+  igual('canchasDelMes: cancelar una clase (sin pagar cancha) baja el total y avisa el cambio', [C.canchasDelMes('i1', '2026-12')[0].total, C.canchasDelMes('i1', '2026-12')[0].cantidad, C.canchasDelMes('i1', '2026-12')[0].clases.length, C.canchasDelMes('i1', '2026-12')[0].cambio], [10000, 1, 2, true]);
+  estado.privado = {};
+  igual('canchasDelMes: sin costos cargados todo paga 0 y avisa sinCosto (la clase cancelada con tiempo no cuenta)', [C.canchasDelMes('i1', '2026-12')[0].total, C.canchasDelMes('i1', '2026-12')[0].sinCosto], [0, 1]);
 }
 
 console.log(`\n${bien}/${n} OK`);

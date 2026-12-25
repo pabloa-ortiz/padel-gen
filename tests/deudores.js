@@ -41,7 +41,7 @@ const preparar = p => p.evaluate(() => {
 });
 const ir = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(700); };
 const abrirClase = async (p, inst, idClase, fecha) => {
-  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.4.1'); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
+  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
   await p.waitForTimeout(150);
 };
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } };
@@ -50,8 +50,8 @@ const db = (p, ruta) => p.evaluate(r => JSON.parse(JSON.stringify(window.__DB[r]
 const exc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].exc[c] ?? null)), [inst, clave]);
 const pubExc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['publico/' + i].exc[c] ?? null)), [inst, clave]);
 const cuotaDe = (p, inst, mes, alumno) => p.evaluate(([i, m, a]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].cobros?.[m]?.cuotas?.[a] ?? null)), [inst, mes, alumno]);
-const info = (p, id, hoy = '2026-12-02') => p.evaluate(async ([x, h]) => { const r = await import('/js/reglas.js?v=1.4.1'); const i = r.recuperacionesDe(x, h); return { d: i.disponibles.map(e => e.origen), u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, [id, hoy]);
-const ocurr = (p, fecha, idClase) => p.evaluate(async ([f, c]) => { const r = await import('/js/reglas.js?v=1.4.1'); const o = r.clasesDelDia(f).find(x => x.idClase === c); return o && { cantidad: o.cantidad, esporadicos: o.esporadicos, reemplazos: o.reemplazos, ausentesExtra: o.ausentesExtra, faltaExtra: o.faltaExtra }; }, [fecha, idClase]);
+const info = (p, id, hoy = '2026-12-02') => p.evaluate(async ([x, h]) => { const r = await import('/js/reglas.js?v=1.5.0'); const i = r.recuperacionesDe(x, h); return { d: i.disponibles.map(e => e.origen), u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, [id, hoy]);
+const ocurr = (p, fecha, idClase) => p.evaluate(async ([f, c]) => { const r = await import('/js/reglas.js?v=1.5.0'); const o = r.clasesDelDia(f).find(x => x.idClase === c); return o && { cantidad: o.cantidad, esporadicos: o.esporadicos, reemplazos: o.reemplazos, ausentesExtra: o.ausentesExtra, faltaExtra: o.faltaExtra }; }, [fecha, idClase]);
 const filas = p => p.$$eval('#cobBody tr', r => r.map(x => [...x.cells].map(c => c.innerText.replace(/\s+/g, ' ').trim())));
 const dinero = t => +String(t).replace(/[^\d]/g, '');
 
@@ -108,13 +108,13 @@ async function editor(b) {
     await p.waitForTimeout(250);
     await abrirDetalle(p, 'Ana Gómez');
     ok('Editor 1 detalle: "1 recuperación en espera hasta que pague"', (await detalle(p)).includes('1 recuperación en espera hasta que pague'), await detalle(p));
-    ok('Editor 1 recuperacionesDe: en espera, no disponible', JSON.stringify(await p.evaluate(async () => { const r = (await import('/js/reglas.js?v=1.4.1')).recuperacionesDe('a-1', '2026-12-05'); return [r.disponibles.length, r.enEspera.length]; })) === '[0,1]');
+    ok('Editor 1 recuperacionesDe: en espera, no disponible', JSON.stringify(await p.evaluate(async () => { const r = (await import('/js/reglas.js?v=1.5.0')).recuperacionesDe('a-1', '2026-12-05'); return [r.disponibles.length, r.enEspera.length]; })) === '[0,1]');
     await p.locator('#cobDet button[data-a=cobCerrar]').click(); await p.waitForTimeout(200);
     // sacar la marca
     await tocar(p, 'Ana Gómez');
     m = await marca(p, 'i1', '2026-12');
     ok('Editor 1 sacar la marca borra "adeuda" (no queda vacío) y las cuotas siguen', m && !('adeuda' in m) && !('porClase' in m) && Object.keys(m.cuotas).length === 3, m);
-    ok('Editor 1 sin marca, la recuperación vuelve a estar disponible', JSON.stringify(await p.evaluate(async () => { const r = (await import('/js/reglas.js?v=1.4.1')).recuperacionesDe('a-1', '2026-12-05'); return [r.disponibles.length, r.enEspera.length]; })) === '[1,0]');
+    ok('Editor 1 sin marca, la recuperación vuelve a estar disponible', JSON.stringify(await p.evaluate(async () => { const r = (await import('/js/reglas.js?v=1.5.0')).recuperacionesDe('a-1', '2026-12-05'); return [r.disponibles.length, r.enEspera.length]; })) === '[1,0]');
     // quien paga por clase (Juan, a-2) también se marca
     await tocar(p, /Juan Pérez.*Pablo/s);
     m = await marca(p, 'i1', '2026-12');
@@ -251,7 +251,7 @@ async function anterior(b) {
     await p.evaluate(() => { window.__DB['agendas/i1'].cobros = { '2026-12': { creada: '2026-12-02', adeuda: { 'a-3': true } } }; window.__fire(); });
     await ir(p, 'cobros');
     const luis = (await filas(p)).find(f => /Luis Díaz/.test(f[0]));
-    const calculado = await p.evaluate(async () => (await import('/js/cobros.js?v=1.4.1')).deudaAnterior('i1', 'a-3', '2027-01', '2027-01-12'));
+    const calculado = await p.evaluate(async () => (await import('/js/cobros.js?v=1.5.0')).deudaAnterior('i1', 'a-3', '2027-01', '2027-01-12'));
     ok('Anterior: Luis muestra la deuda anterior de diciembre en su fila', calculado > 0 && dinero(luis[7]) === calculado && /Adeuda/.test(luis[0]), [luis, calculado]);
     ok('Anterior: no tiene la marca del mes (casilla sin tildar)', !(await casilla(p, 'Luis Díaz').isChecked()));
     const t = await tarjetas(p);
@@ -279,7 +279,7 @@ async function copiaPublica(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
   try {
     const r = await p.evaluate(async () => {
-      const { copiaPublica } = await import('/js/firebase.js?v=1.4.1');
+      const { copiaPublica } = await import('/js/firebase.js?v=1.5.0');
       const base = cobros => ({ clases: { c1: { dia: 3, desde: '2026-11-30', hora: '18:00', sede: 's1', cupo: 4, alumnos: ['a-1', 'a-2'] } },
         exc: { 'c1|2026-12-03': { ausentes: ['a-1', 'a-2'], recup: ['a-1', 'a-2'] } }, cobros });
       const rc = a => copiaPublica(a).exc['c1|2026-12-03'].rc;

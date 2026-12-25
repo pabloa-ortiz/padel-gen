@@ -1,14 +1,14 @@
 // js/estado.js — el estado compartido de la app: estado (todo lo que la app "sabe" en este momento).
-// Qué hace: define estado (config, instructores, agendas, alumnos, rol, filtros, pestaña, semana…),
+// Qué hace: define estado (config, instructores, agendas, alumnos, privado, rol, filtros, pestaña, semana…),
 //   CONFIG_POR_DEFECTO (la configuración por defecto) y almacenLocal (guardar/leer cosas en el navegador sin romper si
 //   no se puede).
 // Qué usa: js/util.js (lunesDe, diaDeSemana).
 // Quién lo usa: js/reglas.js e index.html (más adelante, todos los módulos).
 // estado es un objeto único: todos los archivos que lo importan ven y cambian el MISMO objeto.
 // La conexión a Firebase (baseDatos, autenticacion) vive en js/firebase.js.
-// Cómo se importa: import { estado, almacenLocal } from './js/estado.js?v=1.4.1';
+// Cómo se importa: import { estado, almacenLocal } from './js/estado.js?v=1.5.0';
 
-import { lunesDe, diaDeSemana } from './util.js?v=1.4.1';
+import { lunesDe, diaDeSemana } from './util.js?v=1.5.0';
 
 /* localStorage seguro: si el navegador no deja guardar (modo privado), no falla */
 export const almacenLocal = {
@@ -41,6 +41,8 @@ export const estado = {
   agendas: {},
   alumnos: {},
   alumnosPublicos: {},
+  privado: {},
+  privadoError: '',
   vistaPublica: true,
   rol: 'alumno',
   correo: null,
@@ -70,11 +72,16 @@ export const estado = {
   confirmarImportacion: null,
   mesDePrecios: '',
   confirmarPrecios: false,
+  mesDeCanchas: '',
+  confirmarCanchas: false,
   mesDeCobros: '',
   instructorDeCobros: '',
   busquedaCobros: '',
   ordenCobros: { col: 'nom', dir: 1 },
   cobroAbierto: '',
+  vistaDeCobros: 'alumnos',
+  canchaAbierta: '',
+  gananciaAbierta: '',
   recalcularCuota: '',
   volverAMembresia: '',
   pagarMes: '',

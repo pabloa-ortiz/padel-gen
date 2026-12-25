@@ -127,13 +127,13 @@ async function editorPrecios(b) {
       && cfg.precios[0].sedes.s1[0].p[0] === 29 && cfg.precios[1].sedes.s1[0].p[0] === 35 && cfg.precios[1].desc[2] === 25, cfg.precios);
     const hist = await p.locator('#prCard').innerText();
     ok('Editor: el historial marca la lista futura como programada', /Listas: desde dic 2026 · desde ene 2027 \(programada\)/.test(hist), hist.slice(-120));
-    ok('Editor: la lista futura no cambia el precio del mes en curso (la de dic sigue con 29 y 20%)', await p.evaluate(async () => { const r = await import('/js/reglas.js?v=1.4.1'); return r.precioDeClase('s1', '09:00', 1, '2026-12-20').total === 29 && r.descuentoMembresia(3, '2026-12-20') === 20 && r.precioDeClase('s1', '09:00', 1, '2027-01-02').total === 35; }));
+    ok('Editor: la lista futura no cambia el precio del mes en curso (la de dic sigue con 29 y 20%)', await p.evaluate(async () => { const r = await import('/js/reglas.js?v=1.5.0'); return r.precioDeClase('s1', '09:00', 1, '2026-12-20').total === 29 && r.descuentoMembresia(3, '2026-12-20') === 20 && r.precioDeClase('s1', '09:00', 1, '2027-01-02').total === 35; }));
     // volver al mes actual muestra la lista propia, sin aviso de "rige"
     await p.selectOption('#prM', '2026-12'); await w(p, 250);
     ok('Editor: al volver al mes actual aparece su lista propia (sin aviso)', await p.locator('#prCard .note').count() === 0 && (await p.locator('#prCard .prs[data-s=s1] .tramo').first().locator('.pp').first().inputValue()) === '29');
     ok('Editor: sin errores de página', errs.length === 0, errs);
     // respaldo: exportar lleva los precios; importar los restaura
-    const resp = await p.evaluate(async () => { const e = await import('/js/estado.js?v=1.4.1'); return JSON.stringify({ config: { main: e.estado.config } }); });
+    const resp = await p.evaluate(async () => { const e = await import('/js/estado.js?v=1.5.0'); return JSON.stringify({ config: { main: e.estado.config } }); });
     ok('Editor: el respaldo incluye config.precios', JSON.parse(resp).config.main.precios.length === 2);
   } catch (er) { ok('Editor precios: flujo completo', false, String(er.message).split('\n')[0]); }
   await ctx.close();
@@ -173,7 +173,7 @@ async function editorMembresia(b) {
     await p.evaluate(id => document.querySelector(`#aluBody [data-a=aluVer][data-id="${id}"]`).click(), idEditado); await w(p, 250);
     const fichaTxt = await p.locator('#aluVer .pago').first().innerText();
     ok('Editor: la ficha dice "Membresía desde dic 2026 · N turnos fijos por semana → X%"', /^Membresía desde dic 2026 · \d+ turnos? fijos? por semana → (\d+%|sin descuento)$/.test(fichaTxt), fichaTxt);
-    const turnos = await p.evaluate(async id => { const r = await import('/js/reglas.js?v=1.4.1'); return [r.turnosFijosPorSemana(id), r.descuentoMembresia(r.turnosFijosPorSemana(id))]; }, idEditado);
+    const turnos = await p.evaluate(async id => { const r = await import('/js/reglas.js?v=1.5.0'); return [r.turnosFijosPorSemana(id), r.descuentoMembresia(r.turnosFijosPorSemana(id))]; }, idEditado);
     ok('Editor: el número y el % de la ficha coinciden con las reglas', fichaTxt.includes(`${turnos[0]} turno`) && (turnos[1] ? fichaTxt.endsWith(turnos[1] + '%') : fichaTxt.endsWith('sin descuento')), [fichaTxt, turnos]);
     await shot(p, 'membresia-ficha-pc');
     // desactivar: sigue hasta fin de mes
@@ -224,7 +224,7 @@ async function editorMembresia(b) {
     ok('Crear sus fichas no pisó la membresía de otro alumno (a-7)', JSON.stringify(f7.membresias) === JSON.stringify(mem));
     // Importar: copia con membresía propia y copia VIEJA sin el campo
     await go(p, '#ajustes');
-    await p.evaluate(async () => { const e = await import('/js/estado.js?v=1.4.1'); e.estado.confirmarImportacion = { name: 'x.json', data: { alumnos: {
+    await p.evaluate(async () => { const e = await import('/js/estado.js?v=1.5.0'); e.estado.confirmarImportacion = { name: 'x.json', data: { alumnos: {
       'a-7': { nombre: 'Dario', apellido: 'Molina', cat: '8', genero: 'caballero', obj: 'comp' },
       'a-10': { nombre: 'Pedro', apellido: 'Quiroga', cat: '5', genero: 'caballero', obj: 'comp', membresias: [{ desde: '2026-10-01', hasta: '2026-10-31' }] } } } }; });
     await ir(p, '#ajustes'); await p.click('[data-a=importar]'); await w(p, 500);
@@ -316,14 +316,14 @@ async function alumno(b, cel) {
     ok(`${tag}: la nota de membresía`, txt.includes('Membresía mensual: 10% con 1 turno fijo por semana, 15% con 2, 20% con 3 o más.'), txt);
     await shot(p, tag.replace(/\s+/g, '-') + '-disponibles-precios');
     // filtro de sede
-    await p.evaluate(async () => { const e = await import('/js/estado.js?v=1.4.1'); e.estado.filtros.sede = 's2'; });
+    await p.evaluate(async () => { const e = await import('/js/estado.js?v=1.5.0'); e.estado.filtros.sede = 's2'; });
     await p.evaluate(() => window.__fire()); await w(p, 300);
     const t2 = await p.locator('details.prc').textContent();
     ok(`${tag}: respeta el filtro de Sede (solo "Club")`, /Club/.test(t2) && !/Paraná/.test(t2), t2);
     ok(`${tag}: sin scroll horizontal`, await noScroll(p));
     ok(`${tag}: sin errores de JS`, errs.length === 0, errs);
     // el alumno no ve membresías ni nada de plata de otros: alumnosPub no trae membresias
-    ok(`${tag}: no tiene a su alcance membresías (alumnosPub sin el campo)`, await p.evaluate(async () => { const e = await import('/js/estado.js?v=1.4.1'); return !JSON.stringify(e.estado.alumnosPublicos).includes('membres') && Object.keys(e.estado.alumnos).length === 0; }));
+    ok(`${tag}: no tiene a su alcance membresías (alumnosPub sin el campo)`, await p.evaluate(async () => { const e = await import('/js/estado.js?v=1.5.0'); return !JSON.stringify(e.estado.alumnosPublicos).includes('membres') && Object.keys(e.estado.alumnos).length === 0; }));
   } catch (er) { ok(`${tag}: flujo completo`, false, String(er.message).split('\n')[0]); }
   await ctx.close();
 }

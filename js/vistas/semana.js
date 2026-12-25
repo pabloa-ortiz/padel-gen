@@ -9,6 +9,8 @@
    js/vistas/disponibles.js.
    El diálogo de Clase (abrirClase) sigue en index.html hasta la etapa 5e: esta vista NO lo llama; los clics en tarjetas
    y casilleros salen de index.html. Las animaciones (marquesina y carrusel) viven en js/efectos.js.
+   Cancha (1.5.0, C3): la cancelación rápida guarda exc.cancha con lo sugerido por el plazo (canchaPorDefecto);
+   "Deshacer" lo saca junto con la cancelación.
    Ayudante (1.5.0, C1): con el filtro de instructor en X, la grilla y "Tus próximas clases de hoy" también muestran las
    clases donde X es el ayudante (pasaFiltrosSemana), con la marca "Ayudante"; no suman a las estadísticas. Tocar esa
    tarjeta abre abrirFichaAyudante (ficha de solo lectura).
@@ -26,8 +28,8 @@ import {
   fechaLarga,
   colorValido,
   pluralizar
-} from '../util.js?v=1.4.1';
-import { estado } from '../estado.js?v=1.4.1';
+} from '../util.js?v=1.5.0';
+import { estado } from '../estado.js?v=1.5.0';
 import {
   OBJETIVOS,
   cupoDeClase,
@@ -45,12 +47,13 @@ import {
   permitidoEnFranja,
   horaCubierta,
   clasesDelDia,
+  canchaPorDefecto,
   pasaFiltrosSemana,
   esAyudanteDelFiltro,
   faltaDeAlumno
-} from '../reglas.js?v=1.4.1';
-import { guardarAgenda } from '../firebase.js?v=1.4.1';
-import { alumnosConCuotaEn } from '../cobros.js?v=1.4.1';
+} from '../reglas.js?v=1.5.0';
+import { guardarAgenda } from '../firebase.js?v=1.5.0';
+import { alumnosConCuotaEn } from '../cobros.js?v=1.5.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -62,8 +65,8 @@ import {
   avisosHtml,
   nombreDeSedeDeClase,
   filtrosHtml
-} from '../comunes.js?v=1.4.1';
-import { textoDelDia } from './disponibles.js?v=1.4.1';
+} from '../comunes.js?v=1.5.0';
+import { textoDelDia } from './disponibles.js?v=1.5.0';
 
 /* puntitos del cupo de un turno: fijos, esporádicos y lugares libres (+N si hay de más) */
 function puntosDeCupoHtml(ocurrencia) {
@@ -221,7 +224,14 @@ export function confirmarCancelacionRapida() {
     agenda = copiaProfunda(estado.agendas[datos.idInstructor]);
   agenda.exc = agenda.exc || {};
   const prev = agenda.exc[clave] ? copiaProfunda(agenda.exc[clave]) : null;
-  agenda.exc[clave] = { ausentes: [], extra: [], ...(prev || {}), cancelada: true };
+  /* la cancha de esa fecha: se guarda lo sugerido por el plazo de cancelación, sin preguntar (1.5.0, C3) */
+  agenda.exc[clave] = {
+    ausentes: [],
+    extra: [],
+    ...(prev || {}),
+    cancelada: true,
+    cancha: canchaPorDefecto(datos.fechaTexto, datos.h)
+  };
   /* quienes ya pagaron esa fecha con la cuota del mes reciben una recuperación (js/cobros.js) */
   const conCuota = alumnosConCuotaEn(datos.idInstructor, datos.idClase, datos.fechaTexto);
   if (conCuota.length) agenda.exc[clave].recup = conCuota;

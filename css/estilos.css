@@ -2575,7 +2575,8 @@ input[type=radio] {
 }
 
 /* precios y membresía (1.4.0): tarjeta Precios de Ajustes, "M" en la tabla de alumnos y tarjeta plegada en Disponibles */
-#prCard {
+#prCard,
+#caCard {
    grid-column: 1/-1
 }
 
@@ -2609,6 +2610,19 @@ input[type=radio] {
 .row.pr label {
    display: grid;
    gap: 4px
+}
+
+/* canchas (1.5.0): la comisión de la academia de cada sede, debajo de sus tramos */
+.prs .com,
+#caCard .prd label {
+   display: grid;
+   gap: 4px;
+   max-width: 320px
+}
+
+/* canchas (1.5.0): la fila de costos tiene solo desde, hasta y costo por hora */
+.tc .row.pr {
+   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) 44px
 }
 
 .row.pr .pp,
@@ -2694,8 +2708,13 @@ input[type=radio] {
 }
 
 @media(max-width:600px) {
-   .row.pr {
+   .row.pr,
+   .tc .row.pr {
       grid-template-columns: repeat(2, minmax(0, 1fr))
+   }
+
+   .tc .row.pr .pc {
+      grid-column: 1/-1
    }
 
    .row.pr .ic {
@@ -3324,4 +3343,43 @@ details.ayuda summary {
 
 .once .ayu-fila {
    margin-top: 10px
+}
+
+/* pago de canchas (1.5.0 · C3): fila de la cancha en el diálogo y pantalla Cobros · Canchas */
+.once .cancha-fila {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 6px 16px;
+   margin-top: 10px
+}
+
+.once .cancha-fila .sub {
+   flex: 1 0 100%;
+   font-size: 12px
+}
+
+.cob-vista {
+   display: flex;
+   gap: 8px;
+   margin: 0 0 16px
+}
+
+.cob-vista .ghost[aria-pressed=true] {
+   border-color: var(--lime);
+   color: var(--lime)
+}
+
+.can-lineas li.no-paga {
+   color: var(--ink-2)
+}
+
+.can-pago .ghost[aria-pressed=true] {
+   border-color: var(--green);
+   color: var(--lime)
+}
+
+.can-pago .ghost:disabled {
+   cursor: not-allowed;
+   opacity: .5
 }

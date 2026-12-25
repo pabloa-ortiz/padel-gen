@@ -3,11 +3,13 @@
 //   cupo, canchas y ocupación, horarios cada 30 min (horaAMinutos/minutosAHora/seSuperponen/horariosPosibles), franjas
 //   y permisos
 //   (franjaCubre, permitidoEnFranja, puedeEditar, puedeCrear), plazo de cancelación (limiteCancelacion,
-//   aunSePuedeAvisar), los precios y la membresía (mesDe, listaDePrecios, tramoDeClase, precioDeClase,
-//   turnosFijosPorSemana, descuentoMembresia, membresiaVigente, mesesParaMembresia, validarTramos, aplicarPago),
+//   aunSePuedeAvisar, tipoDeFaltaPorDefecto, canchaPorDefecto), los precios y la membresía (mesDe, listaDePrecios,
+//   tramoDeClase, precioDeClase, turnosFijosPorSemana, descuentoMembresia, membresiaVigente, mesesParaMembresia,
+//   validarTramos, aplicarPago),
 //   las recuperaciones (DIAS_RECUPERACION, ganaRecuperacion, recuperacionesDe, respaldoDeRecuperacion,
 //   recuperacionRetenida, recuperacionParaUsar), la marca "Adeuda" de Cobros (marcaDeCobro,
-//   marcasDeClase, limiteDeMembresia, diaDePasoAPorClase),
+//   marcasDeClase, limiteDeMembresia, diaDePasoAPorClase), las canchas y los porcentajes de privado/main (1.5.0:
+//   listasDeCanchas, listaDeCanchas, tramoDeCancha, costoDeCancha, porcentajes, validarTramosCancha),
 //   las clases de
 //   cada fecha (clasesDelDia), el ayudante de una fecha (choqueDeInstructor, instructorOcupado, esAyudanteDelFiltro,
 //   1.5.0) y los filtros (pasaFiltros, pasaFiltrosSemana).
@@ -16,7 +18,7 @@
 // Ojo: casi todas leen estado (por ejemplo estado.cfg, estado.ag, estado.f). No cambian nada: solo calculan y
 // devuelven.
 //   Hacerlas 100 % "puras" (que reciban todo por parámetro) queda para la etapa 6.
-// Cómo se importa: import { nivelDelGrupo, horaAMinutos, clasesDelDia } from './js/reglas.js?v=1.4.1';
+// Cómo se importa: import { nivelDelGrupo, horaAMinutos, clasesDelDia } from './js/reglas.js?v=1.5.0';
 
 import {
   colorValido,
@@ -28,8 +30,8 @@ import {
   sumarDias,
   sumarMeses,
   ultimoDiaDelMes
-} from './util.js?v=1.4.1';
-import { estado } from './estado.js?v=1.4.1';
+} from './util.js?v=1.5.0';
+import { estado } from './estado.js?v=1.5.0';
 
 /* ===== Constantes y textos fijos ===== */
 /* aviso de niveles dispares (solo staff): diferencia mínima de categorías entre los que van */
@@ -262,6 +264,10 @@ export const tipoDeFaltaPorDefecto = (fechaTexto, hora, ahora = Date.now()) => {
   if (ahora < limiteCancelacion(fechaTexto, hora)) return 'ok';
   return ahora < inicioDeClase ? 'tarde' : 'sin';
 };
+/* ¿se paga la cancha de una clase cancelada? Sugerido según el mismo plazo de las faltas (1.5.0, C3): antes del límite
+   'no'; después del límite (o con la clase ya empezada) 'si'. 'ahora' se puede pasar a mano para probar. */
+export const canchaPorDefecto = (fechaTexto, hora, ahora = Date.now()) =>
+  ahora < limiteCancelacion(fechaTexto, hora) ? 'no' : 'si';
 /* tipo de falta de un alumno en una ocurrencia: 'ok' | 'tarde' | 'sin', o null si no está ausente.
    Sin dato guardado (faltas viejas) = 'ok'. */
 export const tipoDeFalta = (ocurrencia, idAlumno) =>
@@ -379,6 +385,65 @@ export function validarTramos(tramos) {
     if (horaAMinutos(tramo.desde) >= horaAMinutos(tramo.hasta))
       return 'Cada tramo tiene que terminar después de empezar';
     if (!(tramo.p || []).every(precioValido)) return 'Los precios son números enteros, sin decimales ni negativos';
+    rangos.push([horaAMinutos(tramo.desde), horaAMinutos(tramo.hasta)]);
+  }
+  rangos.sort((rangoA, rangoB) => rangoA[0] - rangoB[0]);
+  for (let i = 1; i < rangos.length; i++)
+    if (rangos[i][0] < rangos[i - 1][1]) return 'Los tramos de una sede no pueden superponerse';
+  return '';
+}
+/* ===== Canchas y porcentajes (1.5.0 · C2) ===== */
+/* Viven en privado/main (NO en config/main, que es público): estado.privado.canchas es una lista por mes de inicio,
+   como los precios:
+   [{ desde: '2026-12', ayudante: 30, comisiones: { idSede: 10 },
+       sedes: { idSede: [{ desde: '07:00', hasta: '12:00', c: 10000 }] } }]
+   c = costo POR HORA de cancha (null = sin costo cargado). Las clases duran DURACION_MIN, así que el costo de una clase
+   es el c del tramo donde EMPIEZA. ayudante (general) y comisiones (la comisión de la academia, una por SEDE) son
+   % (0 a 100) y también van por mes. Rige para un mes la última lista
+   cuyo "desde" sea ese mes o uno anterior. Estas funciones solo leen: las cuentas son de C3 y C4. */
+/* todas las listas de canchas guardadas, de la más vieja a la más nueva */
+export const listasDeCanchas = () =>
+  (Array.isArray(estado.privado?.canchas) ? estado.privado.canchas : [])
+    .slice()
+    .sort((listaA, listaB) => String(listaA.desde).localeCompare(String(listaB.desde)));
+/* lista de canchas que rige en un mes ('AAAA-MM'): la última con desde <= mes; null si no hay ninguna */
+export const listaDeCanchas = mes =>
+  listasDeCanchas()
+    .filter(lista => String(lista.desde) <= mes)
+    .pop() || null;
+/* tramo de costos de una sede que incluye la hora de INICIO de la clase (desde <= hora < hasta); null si no hay */
+export const tramoDeCancha = (idSede, hora, mes) => {
+  const minutos = horaAMinutos(hora);
+  return (
+    ((listaDeCanchas(mes)?.sedes || {})[idSede] || []).find(
+      tramo => horaAMinutos(tramo.desde) <= minutos && minutos < horaAMinutos(tramo.hasta)
+    ) || null
+  );
+};
+/* costo de la cancha para una clase (el de la hora en que EMPIEZA, en su sede y en el mes de esa fecha): un número, o
+   null si no hay costo cargado */
+export function costoDeCancha(idSede, hora, fecha) {
+  const costo = tramoDeCancha(idSede, hora, mesDe(fecha))?.c;
+  return costo === null || costo === undefined || costo === '' || !(+costo >= 0) ? null : +costo;
+}
+/* los % del mes de esa fecha: { ayudante, comision } o null si no hay lista. El % del ayudante es general; la
+   comisión de la academia es la de la sede (0 si esa sede no tiene una cargada) */
+export function porcentajes(fecha, idSede) {
+  const lista = listaDeCanchas(mesDe(fecha));
+  return lista ? { ayudante: +lista.ayudante || 0, comision: +(lista.comisiones || {})[idSede] || 0 } : null;
+}
+/* revisa los tramos de costos de UNA sede: devuelve el texto del error, o '' si están bien (desde < hasta, sin
+   superponerse y con costos enteros desde 0 o vacíos) */
+export function validarTramosCancha(tramos) {
+  const horaValida = hora => /^\d{1,2}:\d\d$/.test(String(hora || '')),
+    costoValido = costo =>
+      costo === null || costo === undefined || String(costo).trim() === '' || (Number.isInteger(+costo) && +costo >= 0),
+    rangos = [];
+  for (const tramo of tramos || []) {
+    if (!horaValida(tramo.desde) || !horaValida(tramo.hasta)) return 'Elegí desde y hasta en cada tramo';
+    if (horaAMinutos(tramo.desde) >= horaAMinutos(tramo.hasta))
+      return 'Cada tramo tiene que terminar después de empezar';
+    if (!costoValido(tramo.c)) return 'Los costos son números enteros, sin decimales ni negativos';
     rangos.push([horaAMinutos(tramo.desde), horaAMinutos(tramo.hasta)]);
   }
   rangos.sort((rangoA, rangoB) => rangoA[0] - rangoB[0]);

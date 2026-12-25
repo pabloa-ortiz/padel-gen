@@ -15,6 +15,8 @@
    reciben una recuperación (js/cobros.js); un turno con cuotas por dar no se puede eliminar ni pasar a otro instructor.
    Ayudante (1.5.0, C1): la fila "Ayudante (solo el [fecha])" guarda exc['cid|fecha'].ayudante en la agenda del líder;
    guardarDialogo bloquea los choques del ayudante (ayudanteOcupadoMensaje y los controles de 8 semanas).
+   Cancha (1.5.0, C3): al cancelar una fecha aparece "Cancha: se paga / no se paga" (canchaHtml) y se guarda en
+   exc['cid|fecha'].cancha ('si' | 'no'); lo sugiere canchaPorDefecto (js/reglas.js) y lo elegido se respeta.
    dialogoActual es el estado del diálogo abierto (null si está cerrado): instructor, fecha, turno y los 4 lugares con
    su falta y reemplazo.
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (nivel, cupo, canchas, permisos), js/firebase.js (guardarLote,
@@ -39,8 +41,8 @@ import {
   conDosDigitos,
   fechaConDia,
   fechaDiaMes
-} from './util.js?v=1.4.1';
-import { estado } from './estado.js?v=1.4.1';
+} from './util.js?v=1.5.0';
+import { estado } from './estado.js?v=1.5.0';
 import {
   OBJETIVOS,
   GENEROS,
@@ -66,15 +68,16 @@ import {
   choqueDeInstructor,
   limiteCancelacion,
   tipoDeFaltaPorDefecto,
+  canchaPorDefecto,
   DIAS_RECUPERACION,
   ganaRecuperacion,
   recuperacionesDe,
   recuperacionRetenida,
   respaldoDeRecuperacion,
   recuperacionParaUsar
-} from './reglas.js?v=1.4.1';
-import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=1.4.1';
-import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=1.4.1';
+} from './reglas.js?v=1.5.0';
+import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=1.5.0';
+import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=1.5.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -85,7 +88,7 @@ import {
   listaInstructores,
   resolverAlumnos,
   enlaceWhatsAppAlumno
-} from './comunes.js?v=1.4.1';
+} from './comunes.js?v=1.5.0';
 
 let dialogoActual = null;
 const dialogo = $('#dlg'),
@@ -339,6 +342,14 @@ function abrirClase(datos) {
     clase: clase,
     legacy,
     canceladaEsaFecha: !!(excepcion.cancelada || (legacy && clase.cancelada)),
+    /* ¿se paga la cancha de esa fecha cancelada? 'si' | 'no' ('' = fecha no cancelada, todavía sin elegir). Una
+       cancelación vieja sin dato cuenta como 'no' (1.5.0, C3) */
+    cancha:
+      excepcion.cancha === 'si' || excepcion.cancha === 'no'
+        ? excepcion.cancha
+        : excepcion.cancelada || (legacy && clase.cancelada)
+          ? 'no'
+          : '',
     /* ayudante de esta fecha ('' = ninguno); ayudanteOriginal es el que estaba guardado */
     ayudante: isNew || legacy ? '' : excepcion.ayudante || '',
     ayudanteOriginal: isNew || legacy ? '' : excepcion.ayudante || '',
@@ -551,6 +562,22 @@ function ayudanteHtml(textoFecha) {
     '</select></label>'
   );
 }
+/* fila "Cancha: se paga / no se paga" (1.5.0, C3): solo aparece cuando la fecha está cancelada. La opción sugerida sale
+   del plazo de cancelación (canchaPorDefecto); lo que ya estaba guardado se respeta. */
+function canchaHtml() {
+  const dato = dialogoActual;
+  if (!dato.idClase || !dato.canceladaEsaFecha) return '';
+  const opcion = (valor, texto) =>
+    `<label class="chk"><input type="radio" name="pagaCancha" value="${valor}"${
+      dato.cancha === valor ? ' checked' : ''
+    }> ${texto}</label>`;
+  return (
+    '<div class="cancha-fila" role="radiogroup" aria-label="Cancha"><b>Cancha:</b> ' +
+    opcion('si', 'se paga') +
+    opcion('no', 'no se paga') +
+    '<span class="sub">Sugerido según el plazo de cancelación</span></div>'
+  );
+}
 /* ¿el ayudante ya tiene otra clase (propia o como ayudante) en esa fecha y hora? Devuelve el mensaje o '' */
 function mensajeAyudanteOcupado(idAyudante, fecha, hora, idClase) {
   const choque = choqueDeInstructor(idAyudante, fecha, hora, idClase);
@@ -740,7 +767,7 @@ function dibujarDialogo() {
   type="checkbox" name="cancD"${dialogoActual.canceladaEsaFecha ? ' checked' : ''}> ` +
         `Cancelar la clase solo esta fecha ` +
         `(lluvia, ` +
-        `feriado…)</label>${ayudanteHtml(textoFecha)}</section>`
+        `feriado…)</label>${canchaHtml()}${ayudanteHtml(textoFecha)}</section>`
       : ''
   }
   ${dialogoActual.mensaje ? `<p class="warn" role="alert">${escaparHtml(dialogoActual.mensaje)}</p>` : ''}
@@ -770,7 +797,14 @@ function leerDialogo() {
     if (datosForm.has('rep' + i)) s.rep = leer('rep' + i);
   });
   clase.cupo = dialogoActual.lugares.filter(s => s.on).length;
-  if (formulario.querySelector('[name=cancD]')) dialogoActual.canceladaEsaFecha = datosForm.has('cancD');
+  if (formulario.querySelector('[name=cancD]')) {
+    const estabaCancelada = dialogoActual.canceladaEsaFecha;
+    dialogoActual.canceladaEsaFecha = datosForm.has('cancD');
+    /* al marcar la cancelación por primera vez se sugiere según el plazo; si ya había una elección, se respeta */
+    if (dialogoActual.canceladaEsaFecha && !estabaCancelada && !dialogoActual.cancha)
+      dialogoActual.cancha = canchaPorDefecto(dialogoActual.fecha || dialogoActual.fechaTexto, clase.hora);
+  }
+  if (datosForm.has('pagaCancha')) dialogoActual.cancha = leer('pagaCancha');
   if (datosForm.has('ayu')) dialogoActual.ayudante = leer('ayu');
 }
 /* Choques del ayudante (1.5.0, C1): bloquean el guardado (no hay "Guardar igual"). Devuelve false si bloqueó.
@@ -1103,6 +1137,8 @@ async function guardarDialogo() {
     if (old.usaRecup) excepcion.usaRecup = old.usaRecup;
     if (old.faltaExtra) excepcion.faltaExtra = old.faltaExtra;
     delete excepcion.aviso;
+    /* cancha de esa fecha cancelada (1.5.0, C3): lo elegido; si no hay nada, 'no' */
+    excepcion.cancha = dialogoActual.cancha === 'si' ? 'si' : 'no';
     if (old.aviso) excepcion.aviso = old.aviso;
     if (old.reemp) excepcion.reemp = old.reemp;
     excepcion.extra = old.extra || excepcion.extra;
@@ -1297,7 +1333,7 @@ function iniciarDialogoClase() {
   });
   formulario.addEventListener('change', e => {
     if (!dialogoActual) return;
-    if (['inst', 'sede', 'fecha', 'hora', 'cat', 'cancD'].includes(e.target.name)) {
+    if (['inst', 'sede', 'fecha', 'hora', 'cat', 'cancD', 'pagaCancha'].includes(e.target.name)) {
       leerDialogo();
       if (estado.rol !== 'admin' && dialogoActual) {
         const sedes = sedesPermitidas(

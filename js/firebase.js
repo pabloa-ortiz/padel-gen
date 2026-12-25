@@ -2,15 +2,16 @@
 // Qué hace:
 //   1. CONECTAR: conectar() abre la conexión con la base (baseDatos) y con el login de Google (autenticacion).
 //   2. LOGIN: ingresar() / salir() / alCambiarSesion() / esAdmin() / leerStaff().
-//   3. LEER EN VIVO: suscribir() se "engancha" a las colecciones y actualiza estado cuando algo cambia.
+//   3. LEER EN VIVO: suscribir() se "engancha" a las colecciones y actualiza estado cuando algo cambia (también a
+//      privado/main, solo para el staff).
 //   4. ESCRIBIR: guardarLote() guarda varias escrituras juntas (un "batch": o se guardan todas o ninguna);
 //      copiaPublica(), escribirAgenda(), escribirAlumno() arman esas escrituras; guardarAgenda() y guardarConfig() son
-//      atajos.
+//      atajos; guardarPrivado() guarda privado/main (% y costos de cancha).
 // Qué usa: el SDK de Firebase (por CDN, SOLO se importa acá), ../config.js, js/util.js, js/reglas.js, js/estado.js.
 // Quién lo usa: index.html (más adelante, las vistas y main.js).
 // Regla de oro de este archivo: NO cambiar qué se escribe, en qué documento ni en qué orden. La "huella de
 // escrituras" de tests/huella-1.2.0.json tiene que seguir saliendo idéntica.
-// Cómo se importa: import { guardarLote, referencia, suscribir } from './js/firebase.js?v=1.4.1';
+// Cómo se importa: import { guardarLote, referencia, suscribir } from './js/firebase.js?v=1.5.0';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
@@ -29,9 +30,9 @@ import {
   writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { FIREBASE_CONFIG, ADMIN_EMAILS } from '../config.js';
-import { copiaProfunda } from './util.js?v=1.4.1';
-import { esIdDeAlumno, valorDeAlumno, esStaff } from './reglas.js?v=1.4.1';
-import { estado, CONFIG_POR_DEFECTO } from './estado.js?v=1.4.1';
+import { copiaProfunda } from './util.js?v=1.5.0';
+import { esIdDeAlumno, valorDeAlumno, esStaff } from './reglas.js?v=1.5.0';
+import { estado, CONFIG_POR_DEFECTO } from './estado.js?v=1.5.0';
 
 /* ---------- conexión ---------- */
 // baseDatos y autenticacion empiezan vacíos (null) y se completan al llamar a conectar(). Solo este archivo los toca.
@@ -181,6 +182,25 @@ export function suscribir(pantalla) {
         fallo
       )
     );
+  /* privado/main (1.5.0 · C2): los % y los costos de cancha. Solo lo leen el Editor y los instructores. NO cuenta para
+     "datos listos" y tiene su propio error: si falta publicar la regla, la app carga igual y solo la tarjeta de
+     Ajustes avisa. */
+  if (staff)
+    unsubs.push(
+      onSnapshot(
+        doc(baseDatos, 'privado', 'main'),
+        s => {
+          estado.privado = s.exists() ? s.data() : {};
+          estado.privadoError = '';
+          refrescar();
+        },
+        error => {
+          estado.privado = {};
+          estado.privadoError = error?.code === 'permission-denied' ? 'reglas' : 'conexion';
+          refrescar();
+        }
+      )
+    );
   if (estado.correoEsEditor)
     unsubs.push(
       onSnapshot(
@@ -210,7 +230,8 @@ function textoDeError(error) {
     : 'No se pudo guardar. Revisá la conexión y probá de nuevo.';
 }
 /* Copia de una agenda SIN nombres de alumnos (solo cantidades e ids): es lo que ve el público en publico/{instId}.
-   No copia los cobros (cuotas, adeuda, porClase) ni el tipo de falta (aviso, faltaExtra). */
+   No copia los cobros (cuotas, adeuda, porClase), el pago de canchas (pagoCanchas, cancha), las marcas de ganancias
+   (pagoAyudante, pagoComision) ni el tipo de falta (aviso, faltaExtra). */
 export function copiaPublica(agenda) {
   const clasesPublicas = {},
     excepcionesPublicas = {},
@@ -267,6 +288,11 @@ export function escribirAgenda(lote, id, agenda) {
   /* cobros (1.4.0): las cuotas congeladas y las marcas adeuda / porClase viven solo en la agenda privada; se conservan
      al guardar y nunca van a publico. Si no hay ninguno, no se escribe el campo (la huella de 1.2.0 sigue igual). */
   if (Object.keys(agenda.cobros || {}).length) priv.cobros = copiaProfunda(agenda.cobros);
+  /* pago de canchas (1.5.0, C3): las marcas "Pagado" por semana y sede; igual que cobros, solo en la agenda privada */
+  if (Object.keys(agenda.pagoCanchas || {}).length) priv.pagoCanchas = copiaProfunda(agenda.pagoCanchas);
+  /* ganancias (1.5.0, C4): "Pagado al ayudante" (por mes y ayudante) y "Comisión pagada" (por mes); también privadas */
+  if (Object.keys(agenda.pagoAyudante || {}).length) priv.pagoAyudante = copiaProfunda(agenda.pagoAyudante);
+  if (Object.keys(agenda.pagoComision || {}).length) priv.pagoComision = copiaProfunda(agenda.pagoComision);
   lote.set(doc(baseDatos, 'agendas', id), priv);
   lote.set(doc(baseDatos, 'publico', id), copiaProfunda(copiaPublica(priv)));
 }
@@ -308,6 +334,9 @@ export async function guardarLote(escribir, mensajeOk) {
 }
 /* guarda la agenda de un instructor (más su copia pública sin nombres) */
 export const guardarAgenda = (id, agenda, mensajeOk) => guardarLote(b => escribirAgenda(b, id, agenda), mensajeOk);
+/* Guarda privado/main (los % y los costos de cancha). Solo el Editor puede (lo dicen las reglas de Firebase). */
+export const guardarPrivado = datos =>
+  guardarLote(b => b.set(doc(baseDatos, 'privado', 'main'), copiaProfunda(datos)), 'Ajustes guardados');
 /* Guarda config/main (academia, sedes, cancelaciones…). Lo que pasa después en pantalla lo decide quien llama. */
 export const guardarConfig = config =>
   guardarLote(b => b.set(doc(baseDatos, 'config', 'main'), copiaProfunda(config)), 'Ajustes guardados');
