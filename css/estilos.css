@@ -7219,3 +7219,524 @@ button[data-a=cobMes][data-p="-1"] svg {
       font-size: 72px
    }
 }
+
+/* ============================================================================
+   Inicio (2.0, C7): avisos, próxima clase, clases de hoy y estadísticas (js/vistas/inicio.js)
+   ¿Dónde cambio…?
+     la tarjeta hueso de Avisos ...................... .ini-avisos, .ini-aviso, .ini-ic
+     la tarjeta Próxima clase (color secundario) ..... .ini-prox
+     una fila de Clases de hoy ....................... .ini-fila
+     Hoy, Alumnos y Ocupación ........................ .ini-nums, .ini-num
+     las barras (por día y por categoría) ............ .ini-barras, .ini-barra, .ini-pista
+     Asistencia y Cobrado ............................ .ini-asis, .ini-faltas, .ini-cob, .ini-comp, .ini-hz
+   Celular (menos de 900 px): pestañas Inicio / Estadísticas, una columna. Compu: lo de hoy a la izquierda y las
+   estadísticas a la derecha.
+   ============================================================================ */
+.ini-ver,
+.ini-tabs {
+   display: flex;
+   flex-wrap: wrap;
+   gap: var(--esp-2);
+   margin: 0 0 var(--esp-3)
+}
+
+.ini-ver .ghost[aria-pressed=true],
+.ini-tabs .ghost[aria-pressed=true] {
+   border-color: var(--acento);
+   color: var(--acento-texto)
+}
+
+.ini-tabs .ghost {
+   display: inline-flex;
+   align-items: center;
+   gap: var(--esp-2)
+}
+
+.ini {
+   display: grid;
+   gap: var(--esp-3);
+   grid-template-columns: minmax(0, 1fr)
+}
+
+.ini[data-pg=hoy] .ini-estadisticas,
+.ini[data-pg=estad] .ini-col-hoy {
+   display: none
+}
+
+.ini-col-hoy,
+.ini-estadisticas {
+   display: grid;
+   gap: var(--esp-3);
+   align-content: start;
+   min-width: 0
+}
+
+.ini .k {
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 12px;
+   letter-spacing: .08em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.ini-ic {
+   width: 34px;
+   height: 34px;
+   border-radius: 50%;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   flex: none;
+   background: var(--aviso-suave);
+   color: var(--aviso-hueso)
+}
+
+.ini-avisos .k {
+   color: var(--carbon);
+   opacity: .6
+}
+
+.ini-avisos ul {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.ini-aviso,
+.ini-fila,
+.ini-prox {
+   text-transform: none;
+   letter-spacing: normal
+}
+
+.ini-aviso {
+   display: flex;
+   align-items: flex-start;
+   gap: var(--esp-3);
+   width: 100%;
+   padding: 0;
+   border: 0;
+   background: none;
+   color: var(--carbon);
+   text-align: left;
+   cursor: pointer;
+   font: inherit;
+   min-height: var(--toque)
+}
+
+.ini-aviso-t b {
+   display: block;
+   font-size: 15px;
+   font-weight: 600;
+   line-height: 1.3
+}
+
+.ini-aviso-t small {
+   display: block;
+   font-size: 13px;
+   opacity: .68;
+   margin-top: 2px
+}
+
+.ini-sin-avisos {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3);
+   color: var(--texto-3);
+   font-size: 14px;
+   padding: var(--esp-4)
+}
+
+.ini-sin-avisos .ini-ic {
+   background: var(--exito-suave);
+   color: var(--exito-texto)
+}
+
+.ini-prox {
+   display: grid;
+   gap: var(--esp-1);
+   width: 100%;
+   text-align: left;
+   cursor: pointer;
+   font: inherit;
+   color: var(--texto);
+   border: 1px solid color-mix(in srgb, var(--panel) 45%, var(--claro-3));
+   background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 60%, var(--claro-3)), color-mix(in srgb, var(--panel) 28%, var(--claro-1)))
+}
+
+.ini-prox.vacia {
+   cursor: default
+}
+
+.ini-prox.vacia p {
+   margin: 0;
+   color: var(--texto-2)
+}
+
+.ini-prox-h {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 40px;
+   line-height: 1;
+   font-variant-numeric: tabular-nums
+}
+
+.ini-prox-q {
+   font-size: 15px;
+   font-weight: 600;
+   line-height: 1.3
+}
+
+.ini-prox-s {
+   font-size: 13px;
+   color: var(--texto-2)
+}
+
+.ini-hoy-lista .ch {
+   margin: 0 var(--esp-1) var(--esp-2)
+}
+
+.ini-hoy-lista h2 {
+   margin: 0;
+   font-family: var(--letra-etiqueta);
+   font-size: 12px;
+   letter-spacing: .08em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.ini-filas {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.ini-fila {
+   position: relative;
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3);
+   width: 100%;
+   min-height: 58px;
+   padding: var(--esp-2) var(--esp-4);
+   border: 1px solid var(--claro-3);
+   border-radius: var(--radio-fila);
+   background: linear-gradient(180deg, var(--claro-2), var(--claro-1));
+   color: var(--texto);
+   text-align: left;
+   cursor: pointer;
+   font: inherit
+}
+
+.ini-fila-h {
+   width: 58px;
+   flex: none;
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 23px;
+   font-variant-numeric: tabular-nums
+}
+
+.ini-fila-t {
+   flex: 1;
+   min-width: 0
+}
+
+.ini-fila-t b {
+   display: block;
+   font-size: 15px;
+   font-weight: 600;
+   line-height: 1.2
+}
+
+.ini-fila-t small {
+   display: block;
+   font-size: 13px;
+   color: var(--texto-3);
+   margin-top: 2px
+}
+
+.ini-fila.canc {
+   color: var(--texto-3)
+}
+
+.ini-fila.canc .ini-fila-h {
+   text-decoration: line-through
+}
+
+.ini-fila.canc .ini-fila-t small,
+.ini-fila.canc .ini-fila-t b {
+   color: var(--error-texto)
+}
+
+.ini-fila.vacia {
+   color: var(--texto-3)
+}
+
+.ini-nums {
+   display: grid;
+   grid-template-columns: repeat(3, minmax(0, 1fr));
+   gap: var(--esp-2)
+}
+
+.ini-num {
+   padding: var(--esp-3);
+   gap: var(--esp-1)
+}
+
+.ini-num b {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 30px;
+   line-height: 1;
+   font-variant-numeric: tabular-nums
+}
+
+.ini-num .sub {
+   font-size: 12px;
+   line-height: 1.2
+}
+
+.ini-est-grilla {
+   display: grid;
+   gap: var(--esp-3);
+   grid-template-columns: minmax(0, 1fr)
+}
+
+.ini-est {
+   padding: var(--esp-4);
+   gap: var(--esp-2)
+}
+
+.ini-est .ch {
+   display: flex;
+   justify-content: space-between;
+   align-items: baseline
+}
+
+.ini-vacio,
+.ini-texto {
+   margin: 0;
+   font-size: 14px;
+   line-height: 1.4;
+   color: var(--texto-2)
+}
+
+.ini-barras {
+   display: grid;
+   gap: var(--esp-2);
+   margin-top: var(--esp-2)
+}
+
+.ini-barras.siete {
+   grid-template-columns: repeat(7, minmax(0, 1fr))
+}
+
+.ini-barras.nueve {
+   grid-template-columns: repeat(9, minmax(0, 1fr));
+   gap: 4px
+}
+
+.ini-barras.nueve .k {
+   letter-spacing: 0
+}
+
+.ini-barra {
+   display: grid;
+   gap: 5px;
+   text-align: center;
+   justify-items: center
+}
+
+.ini-barra-n {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 16px;
+   font-variant-numeric: tabular-nums
+}
+
+.ini-barra.max .ini-barra-n {
+   color: var(--acento-texto)
+}
+
+.ini-pista {
+   position: relative;
+   display: flex;
+   align-items: flex-end;
+   width: 100%;
+   height: 84px;
+   overflow: hidden;
+   border-radius: 9px;
+   background: var(--claro-2)
+}
+
+.ini-pista i {
+   display: block;
+   width: 100%;
+   border-radius: 9px;
+   background: var(--n500);
+   transition: height 560ms var(--curva)
+}
+
+.ini-barra.max .ini-pista i {
+   background: var(--degrade)
+}
+
+.ini-asis {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-4)
+}
+
+.ini-grande {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 64px;
+   line-height: 1;
+   font-variant-numeric: tabular-nums;
+   color: var(--acento-texto)
+}
+
+.ini-faltas {
+   display: grid;
+   grid-template-columns: repeat(3, minmax(0, 1fr));
+   gap: var(--esp-2);
+   margin-top: var(--esp-2)
+}
+
+.ini-falta {
+   padding-top: var(--esp-2);
+   border-top: 2px solid var(--info);
+   display: grid;
+   gap: 3px
+}
+
+.ini-falta.aviso {
+   border-color: var(--aviso)
+}
+
+.ini-falta.error {
+   border-color: var(--error)
+}
+
+.ini-falta b {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 24px;
+   font-variant-numeric: tabular-nums
+}
+
+.ini-falta span {
+   font-size: 13px;
+   line-height: 1.25;
+   color: var(--texto-3)
+}
+
+.ini-cob {
+   display: flex;
+   align-items: baseline;
+   flex-wrap: wrap;
+   gap: var(--esp-2) var(--esp-3)
+}
+
+.ini-cob .ini-grande {
+   font-size: 44px
+}
+
+.ini-dif {
+   font-size: 14px;
+   font-weight: 600
+}
+
+.ini-dif.sube {
+   color: var(--exito-texto)
+}
+
+.ini-dif.baja {
+   color: var(--error-texto)
+}
+
+.ini-comp {
+   display: grid;
+   grid-template-columns: 90px minmax(0, 1fr) auto;
+   gap: var(--esp-2) var(--esp-3);
+   align-items: center;
+   font-size: 13px
+}
+
+.ini-hz {
+   position: relative;
+   display: block;
+   height: 16px;
+   overflow: hidden;
+   border-radius: var(--radio-pildora);
+   background: var(--claro-2)
+}
+
+.ini-hz i {
+   display: block;
+   height: 100%;
+   border-radius: var(--radio-pildora);
+   background: var(--degrade);
+   transition: width 640ms var(--curva)
+}
+
+.ini-hz.previo i {
+   background: var(--n400)
+}
+
+.ini-sin-conexion {
+   margin: 0;
+   padding: var(--esp-2) var(--esp-3);
+   border-radius: var(--radio-dato);
+   background: var(--aviso-suave);
+   color: var(--aviso-texto);
+   font-size: 13px
+}
+
+.ini-nueva {
+   white-space: nowrap
+}
+
+@media (max-width: 899px) {
+   .ini-nueva {
+      display: none
+   }
+}
+
+@media (min-width: 900px) {
+   .ini-tabs {
+      display: none
+   }
+
+   .ini,
+   .ini[data-pg] {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      align-items: start
+   }
+
+   .ini[data-pg=hoy] .ini-estadisticas,
+   .ini[data-pg=estad] .ini-col-hoy {
+      display: grid
+   }
+
+   .ini-est-grilla {
+      grid-template-columns: repeat(2, minmax(0, 1fr))
+   }
+
+   .ini-grande {
+      font-size: 56px
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .ini-pista i,
+   .ini-hz i {
+      transition: none
+   }
+}

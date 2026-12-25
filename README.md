@@ -29,6 +29,9 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 **2.0.0 · C6 (Cobros)**
 - Cobros nuevo con tres pestañas (Alumnos, Cancha y Comisiones) y el selector "Ver" para el Editor. Alumnos arranca con "Lo que deben" (quién debe, desde cuándo y cuánto, el más viejo primero), "Cobrado" y "Membresías del mes", y abajo sigue "Todos los alumnos" con la tabla de siempre. Nueva ventana "Anotar deuda" (desde el +, desde Cobros y desde la ficha del alumno) que marca lo mismo que la casilla "Adeuda". Sin conexión se apagan las marcas. Las cuentas de plata no cambiaron. Código en `js/vistas/cobros.js`, `js/vistas/anotar-deuda.js`, `cobros-canchas.js` y `cobros-ganancias.js`; estilos en la sección "Cobros" de `css/estilos.css`.
 
+**2.0.0 · C7 (Inicio)**
+- Inicio nuevo: avisos de hoy (clase cancelada, clase sin alumnos, membresías sin cobrar), próxima clase, clases de hoy y estadísticas (hoy, alumnos, ocupación, ocupación por día, alumnos por categoría, asistencia del mes y cobrado hasta hoy con el mes pasado). El Editor vinculado a un instructor elige "Mis clases" o "Academia". En el celular hay dos pestañas, Inicio y Estadísticas. Las cuentas están en `js/estadisticas.js` y la pantalla en `js/vistas/inicio.js`. Las estadísticas y "Tus próximas clases" salieron del Calendario.
+
 ### [1.5.0] — 2026-12-25
 
 **Cierre de la versión (C5)**

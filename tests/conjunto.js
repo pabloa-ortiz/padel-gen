@@ -204,12 +204,12 @@ async function instructores(b) {
     await ir(p, 'semana');
     const marca = p.locator('.ev .chip.ayc');
     ok('Ayudante: la grilla muestra la clase con la marca "Ayudante"', await marca.count() === 1 && /ayudante/i.test(await marca.innerText()), await marca.count());
-    /* las estadísticas y "Tus próximas clases de hoy" ya no están en el Calendario: van al Inicio (C5) */
+    /* las estadísticas y las clases de hoy viven en el Inicio (C5 las sacó del Calendario, C7 las rehízo) */
     await ir(p, 'inicio');
-    const stats = await p.$$eval('.st-sem .k', es => es.map(e => e.innerText));
-    ok('Ayudante: la clase no suma a sus estadísticas (3 clases y 3 alumnos: solo las propias)', stats[0] === '3' && stats[1] === '3', stats);
-    const prox = await p.locator('.card.next').innerText();
-    ok('Ayudante: aparece en "Tus próximas clases de hoy" con "· Ayudante"', /Tus próximas clases de hoy/.test(prox) && /Pablo Alejandro Ortiz Fernández · Ayudante/.test(prox) && /18:00/.test(prox), prox);
+    const stats = await p.$$eval('#iniNumHoy b, #iniNumAlu b', es => es.map(e => e.innerText));
+    ok('Ayudante: la clase no suma a sus estadísticas (3 clases hoy y 3 alumnos: solo las propias)', stats[0] === '3' && stats[1] === '3', stats);
+    const fila = await p.locator('.ini-fila', { hasText: '18:00' }).innerText();
+    ok('Ayudante: aparece en "Clases de hoy" con "(ayudante)"', /\(ayudante\)/i.test(fila) && /18:00/.test(fila), fila);
     await ir(p, 'semana');
     const antes = await escrituras(p);
     await marca.click(); await p.waitForTimeout(300);
