@@ -2,11 +2,17 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 1.4.1**
+**Versión actual: 1.5.0**
 
 ## Notas de versión
 
-### Sin publicar (1.5.0)
+### [1.5.0] — 2026-12-25
+
+**Cierre de la versión (C5)**
+- `APP_VERSION` pasa a **1.5.0**, sumamos el bloque en Novedades y todos los `?v=` (index, `js/`, tests) quedan en `1.5.0`.
+- La prueba `tests/conjunto.js` fallaba a veces ("Choque inverso" y "Vínculo cambiado"): era la prueba, que abría un diálogo mientras el anterior se estaba cerrando. Ahora espera a que se cierre. La app no cambió.
+- Los "480" de la regresión eran 482 sin los 2 chequeos de huella (se corre con `--huella-comparar tests/huella-1.2.0.json`): no se perdió ningún chequeo.
+- Resumen de la 1.5.0: clases en conjunto (C1), configuración privada y costo de canchas (C2), pago de canchas (C3), ganancias y comisiones (C4). Detalle abajo.
 
 **Agregado (C4 · ganancias y comisiones)**
 - **Cobros ahora tiene tres vistas: "Alumnos | Canchas | Ganancias"** (mismo mes y mismo instructor en las tres). **Ganancias** muestra, por instructor y mes: lo **facturado** (lo mismo que Alumnos, sin la deuda de meses anteriores y se haya cobrado o no), la **cancha** (las mismas filas de la pantalla Canchas), la **comisión** de la academia, lo que se le paga al **ayudante** y **lo que le queda**. Mientras el mes no termina, los totales dicen **"estimado"** (cuentan todas las clases agendadas).
@@ -22,7 +28,6 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
 **Interno (C4)**
 - `tests/ganancias.test.mjs` (40 chequeos en Node: el ejemplo 40.000 / 10.000 / 30 %, cuota por sede y por clase, recuperación usada, neto y base negativos, comisión por sede, vinculado y Academia, cambio de % entre meses, sin porcentajes, semana que cruza meses, marcas), `tests/ganancias.js` (63 en navegador: Editor "Todos" y un instructor, detalle, marcas, "Antes / ahora", permisos del líder, el autónomo y el ayudante, Academia sin vincular, sin porcentajes, mes anterior, respaldo, copia pública, celular y alumno) y la regresión (480, huella sin cambios: acepta el campo nuevo `gananciaAbierta` de `estado`). `npm run test:ganancias`.
-- `APP_VERSION` y los `?v=` siguen en 1.4.1: se suben en el cierre (C5).
 
 **Agregado (C3 · pago de canchas)**
 - **Cobros ahora tiene dos vistas: "Alumnos | Canchas"** (en C4 se suma "Ganancias"; selector arriba, mismo mes y mismo instructor en las dos). **Canchas** muestra cuánto paga de cancha cada instructor, **una fila por semana y sede** ("Semana 7–13 dic · sede · 8 clases · $80.000"), con las tarjetas **Total del mes / Pagado / Falta pagar**, un detalle al tocar la fila (cada clase con día, hora, motivo y costo; las que no pagan, en gris) y el botón **"Pagado"**. El instructor ve lo suyo y puede marcar; el Editor elige el instructor (o "Todos") y puede marcar cualquiera. Si falta cargar costos para el mes avisa "No hay costos de cancha cargados para este mes (Ajustes → Canchas y porcentajes)".
@@ -35,7 +40,6 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
 **Interno (C3)**
 - `tests/pago-canchas.js` (73 chequeos en navegador), 30 casos nuevos en `tests/reglas.test.mjs` (246) y la regresión (482 con `--huella-comparar`): acepta los campos nuevos de `estado` (`vistaDeCobros`, `canchaAbierta`). **La huella de escrituras cambia en un solo dato esperado:** la cancelación rápida ahora escribe `"cancha": "no"` (se regeneró `tests/huella-1.2.0.json`; es la única diferencia).
-- `APP_VERSION` y los `?v=` siguen en 1.4.1: se suben en el cierre (C5).
 
 **Agregado (C2 · config privada y costo de canchas)**
 - Tarjeta nueva en **Ajustes → "Canchas y porcentajes"** (debajo de Precios, solo el Editor): por mes, el **costo por hora de cancha** de cada sede (tramos desde/hasta, igual que los precios) la **"Comisión de la academia" de cada sede** (la pagan los instructores no vinculados, sobre lo facturado menos la cancha; puede ser distinta en cada sede) y un solo **"Ayudante"** general (del neto de la clase, después de la cancha). Se elige el mes en "Lista para" (el actual y 12 más); si el mes no tiene lista propia se parte de la que rige y, al guardar, se crea una nueva. Cambiar la lista del mes en curso pide un segundo toque ("¿Seguro? Cambia los valores de este mes, ya en curso"). C2 **no hace cuentas** de plata: deja los datos y funciones de lectura para C3 y C4.
@@ -47,7 +51,6 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
 **Interno**
 - `tests/canchas.js` (47 chequeos en navegador), 14 casos nuevos en `tests/reglas.test.mjs` (216) y `tests/reglas-firebase.test.mjs` (12, con el emulador de Firebase). La regresión suma 1 chequeo (482) y acepta los campos nuevos de `estado` (`privado`, `privadoError`, `mesDeCanchas`, `confirmarCanchas`). `mock-reg.js` simula `privado/*` (lee el Editor y el staff, escribe solo el Editor, y `mockSinReglaPrivado` simula la regla sin publicar).
-- `APP_VERSION` y los `?v=` siguen en 1.4.1: se suben en el cierre (C5).
 
 ### [1.4.1] — 2026-12-24
 

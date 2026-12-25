@@ -19,17 +19,17 @@ import {
   formatearPrecio,
   opcionHtml,
   pluralizar
-} from '../util.js?v=1.4.1';
-import { estado } from '../estado.js?v=1.4.1';
-import { mesDe, puedeEditar } from '../reglas.js?v=1.4.1';
+} from '../util.js?v=1.5.0';
+import { estado } from '../estado.js?v=1.5.0';
+import { mesDe, puedeEditar } from '../reglas.js?v=1.5.0';
 import {
   academiaDelMes,
   ayudantesDelLider,
   comisionDelMes,
   gananciasDelMes
-} from '../ganancias.js?v=1.4.1';
-import { guardarLote, escribirAgenda } from '../firebase.js?v=1.4.1';
-import { HOY, avisosHtml, encabezadoPaginaHtml, listaInstructores, nombreDeInstructor } from '../comunes.js?v=1.4.1';
+} from '../ganancias.js?v=1.5.0';
+import { guardarLote, escribirAgenda } from '../firebase.js?v=1.5.0';
+import { HOY, avisosHtml, encabezadoPaginaHtml, listaInstructores, nombreDeInstructor } from '../comunes.js?v=1.5.0';
 
 /* aviso cuando falta la lista de % del mes */
 const TEXTO_SIN_PORCENTAJES = 'No hay porcentajes cargados para este mes (Ajustes → Canchas y porcentajes).';

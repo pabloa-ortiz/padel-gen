@@ -11,7 +11,7 @@
    este archivo.
    Lo usa: index.html (clics en las flechas del carrusel) y js/vistas/semana.js indirectamente (las clases .mq, .mi,
    .ev.car que dibuja). */
-import { estado } from './estado.js?v=1.4.1';
+import { estado } from './estado.js?v=1.5.0';
 
 /* función que cierra el cartelito de cancelar; la entrega index.html con iniciarEfectos */
 let cerrarCancelacionRapida = () => {};

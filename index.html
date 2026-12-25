@@ -10,7 +10,7 @@
 <link
   href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600&display=swap"
   rel="stylesheet">
-<link rel="stylesheet" href="css/estilos.css?v=1.4.1">
+<link rel="stylesheet" href="css/estilos.css?v=1.5.0">
 </head>
 <body>
 <header class="top">
@@ -80,7 +80,7 @@ import {
   guardarLote,
   guardarConfig,
   guardarPrivado
-} from './js/firebase.js?v=1.4.1';
+} from './js/firebase.js?v=1.5.0';
 import {
   $,
   escaparHtml,
@@ -94,8 +94,8 @@ import {
   fechaLarga,
   pluralizar,
   normalizarTexto
-} from './js/util.js?v=1.4.1';
-import { APP_VERSION, NOVEDADES } from './js/version.js?v=1.4.1';
+} from './js/util.js?v=1.5.0';
+import { APP_VERSION, NOVEDADES } from './js/version.js?v=1.5.0';
 import {
   COLORES_CATEGORIA,
   sedePorId,
@@ -110,8 +110,8 @@ import {
   listaDeCanchas,
   listasDeCanchas,
   aplicarPago
-} from './js/reglas.js?v=1.4.1';
-import { estado, almacenLocal } from './js/estado.js?v=1.4.1';
+} from './js/reglas.js?v=1.5.0';
+import { estado, almacenLocal } from './js/estado.js?v=1.5.0';
 import {
   nombreDeInstructor,
   textoFranja,
@@ -121,17 +121,17 @@ import {
   mostrarAviso,
   CAMPO_DE_FILTRO,
   HOY
-} from './js/comunes.js?v=1.4.1';
+} from './js/comunes.js?v=1.5.0';
 import {
   abrirBienvenida,
   cerrarBienvenida,
   iniciarBienvenida,
   bienvenidaAbierta,
   refrescarBusqueda
-} from './js/vistas/bienvenida.js?v=1.4.1';
-import { dibujarMisHorarios } from './js/vistas/mis-horarios.js?v=1.4.1';
-import { dibujarPerfil } from './js/vistas/perfil.js?v=1.4.1';
-import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=1.4.1';
+} from './js/vistas/bienvenida.js?v=1.5.0';
+import { dibujarMisHorarios } from './js/vistas/mis-horarios.js?v=1.5.0';
+import { dibujarPerfil } from './js/vistas/perfil.js?v=1.5.0';
+import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=1.5.0';
 import {
   dibujarAjustes,
   filaSede,
@@ -150,7 +150,7 @@ import {
   actualizarBotonCanchas,
   exportar,
   importar
-} from './js/vistas/ajustes.js?v=1.4.1';
+} from './js/vistas/ajustes.js?v=1.5.0';
 import {
   dibujarSemana,
   cerrarCancelacionRapida,
@@ -159,9 +159,9 @@ import {
   abrirDetalleClase,
   abrirFichaAyudante,
   iniciarSemana
-} from './js/vistas/semana.js?v=1.4.1';
-import { moverCarrusel, deslizamientoConsumido, CONSULTA_SIN_HOVER, iniciarEfectos } from './js/efectos.js?v=1.4.1';
-import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=1.4.1';
+} from './js/vistas/semana.js?v=1.5.0';
+import { moverCarrusel, deslizamientoConsumido, CONSULTA_SIN_HOVER, iniciarEfectos } from './js/efectos.js?v=1.5.0';
+import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=1.5.0';
 import {
   dibujarAlumnos,
   rellenarTablaAlumnos,
@@ -175,7 +175,7 @@ import {
   objetivosSugeridos,
   crearFichasFaltantes,
   actualizarFormularioPago
-} from './js/vistas/alumnos.js?v=1.4.1';
+} from './js/vistas/alumnos.js?v=1.5.0';
 import {
   dibujarCobros,
   rellenarTablaCobros,
@@ -194,14 +194,14 @@ import {
   cancelarPagarElMes,
   cancelarVolverAMembresia,
   irAVistaDeCobros
-} from './js/vistas/cobros.js?v=1.4.1';
-import { verCancha, cerrarCancha, alternarPagoCancha } from './js/vistas/cobros-canchas.js?v=1.4.1';
+} from './js/vistas/cobros.js?v=1.5.0';
+import { verCancha, cerrarCancha, alternarPagoCancha } from './js/vistas/cobros-canchas.js?v=1.5.0';
 import {
   verAyudante,
   cerrarAyudante,
   alternarPagoAyudante,
   alternarPagoComision
-} from './js/vistas/cobros-ganancias.js?v=1.4.1';
+} from './js/vistas/cobros-ganancias.js?v=1.5.0';
 
 /* ---------- helpers ---------- */
 const CLAVE_MODO_LOCAL = 'padelGen.modo';

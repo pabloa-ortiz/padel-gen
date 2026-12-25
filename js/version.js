@@ -7,11 +7,25 @@
 // Si cambiás el número también hay que actualizar el ?v=… de los imports y del CSS en index.html.
 
 /* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
-export const APP_VERSION = '1.4.1';
+export const APP_VERSION = '1.5.0';
 
 /* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá
    y en README.md */
 export const NOVEDADES = [
+  {
+    v: '1.5.0',
+    f: '25 dic 2026',
+    items: [
+      'Nueva pantalla Ganancias dentro de Cobros: lo facturado, la cancha, la comisión de la academia, ' +
+        'lo que se le paga al ayudante y lo que te queda en el mes.',
+      'Cobros también tiene la vista Canchas: cuánto se paga de cancha por semana y sede, con la marca "Pagado".',
+      'Al cancelar una clase se elige si la cancha se paga (viene sugerido según el plazo).',
+      'En Ajustes, el Editor carga el costo de cancha de cada sede y los porcentajes de comisión y de ayudante, ' +
+        'mes por mes.',
+      'Clases en conjunto: el ayudante cobra un porcentaje de lo que queda después de la cancha.',
+      'Se pueden marcar como pagados el ayudante y la comisión de cada mes.'
+    ]
+  },
   {
     v: '1.4.1',
     f: '24 dic 2026',

@@ -13,11 +13,11 @@
 // Quién lo usa: js/vistas/cobros-canchas.js (la pantalla) y, más adelante, las ganancias (C4).
 // Todas LEEN estado y devuelven datos: no escriben nada en Firebase. Solo cuentan las clases PROPIAS del instructor (la
 // cancha de una clase en conjunto la paga el líder; al ayudante no le toca nada).
-// Cómo se importa: import { canchasDelMes, canchaDeClase } from './js/canchas.js?v=1.4.1';
+// Cómo se importa: import { canchasDelMes, canchaDeClase } from './js/canchas.js?v=1.5.0';
 
-import { diaDeSemana, formatearFecha, parsearFecha, sumarDias } from './util.js?v=1.4.1';
-import { estado } from './estado.js?v=1.4.1';
-import { clasesDelDia, costoDeCancha, listaSedes, sedePorId } from './reglas.js?v=1.4.1';
+import { diaDeSemana, formatearFecha, parsearFecha, sumarDias } from './util.js?v=1.5.0';
+import { estado } from './estado.js?v=1.5.0';
+import { clasesDelDia, costoDeCancha, listaSedes, sedePorId } from './reglas.js?v=1.5.0';
 
 /* los motivos que ve el usuario en el detalle */
 export const MOTIVOS_DE_CANCHA = {
