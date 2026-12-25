@@ -67,7 +67,7 @@ export const estado = {
   alumnoPorBorrar: null,
   alumnoSucio: false,
   alumnoAbierto: null,
-  carruseles: {},
+  calMas: new Set(),
   datosListos: false,
   cambiosSinGuardar: false,
   temaAjustes: '',

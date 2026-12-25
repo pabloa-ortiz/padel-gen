@@ -23,6 +23,9 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 **2.0.0 · C4 (Alumnos)**
 - Alumnos nuevo: lista con buscador, filtros con cantidades, "Ordenar por" y, para quien tiene instructor vinculado, "Mis alumnos / Academia". Al tocar un alumno se abre su ficha (a la derecha en compu, a pantalla completa en celular) con próxima clase, turnos, asistencia del mes, recuperaciones, pagos y categoría; Editar y Eliminar están al pie. El alta y la edición son una hoja (celular) o ventana (compu) con Guardar apagado sin cambios y pregunta al salir. Código en `js/vistas/alumnos.js` y `js/vistas/ficha-alumno.js`; estilos en la sección "Alumnos" de `css/estilos.css`.
 
+**2.0.0 · C5 (Calendario)**
+- Calendario nuevo: en el celular se ve un día por vez con la tira de la semana y las clases de la misma hora apiladas (sin carrusel); en la compu, la semana entera. Cada clase muestra su estado (Con lugar, Confirmada, Llena). La ventana de la clase tiene dos partes: el detalle y "Editar" (el guardado es el de siempre). "Lugares libres" estrena textos y las estadísticas pasan a Inicio. "Sumar a una clase" de la ficha del alumno abre Nueva clase con el alumno ya cargado. Código en `js/vistas/semana.js` y `js/dialogo-clase.js`; estado en `estadoDelTurno()` de `js/comunes.js`.
+
 ### [1.5.0] — 2026-12-25
 
 **Cierre de la versión (C5)**

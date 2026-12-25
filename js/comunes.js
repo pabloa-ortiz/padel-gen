@@ -28,7 +28,8 @@ import {
   esIdDeAlumno,
   listaCategorias,
   esStaff,
-  esEditorInstructor
+  esEditorInstructor,
+  cupoDeClase
 } from './reglas.js?v=1.5.0';
 import { APP_VERSION } from './version.js?v=1.5.0';
 import { icono } from './iconos.js?v=1.5.0';
@@ -428,3 +429,19 @@ export const enlaceWhatsAppAlumno = (id, cls, label) => {
   return `<a class="${cls}" href="https://wa.me/${tel}?text=${escaparHtml(encodeURIComponent(msg))}" target="_blank"
   rel="noopener" aria-label="${escaparHtml(titulo)}" title="${escaparHtml(titulo)}">${label || ICONO_WHATSAPP}</a>`;
 };
+
+/* Estado de un turno en una fecha (2.0, C5). Solo lee: cuenta los que vienen (fijos que no faltan, esporádicos y
+   reemplazos) contra el cupo de ese turno.
+   Devuelve { clave, texto, clase }: clave 'llena' | 'confirmada' | 'lugar' | 'vacia' | 'cancelada';
+   clase es la píldora de C0 (.estado ok | aviso | error | info).
+   Llena = no quedan lugares; Confirmada = 3 o más que vienen y queda lugar; Con lugar = el resto. Sin nadie, el equipo
+   ve "Sin alumnos" y el alumno ve "Con lugar". */
+export function estadoDelTurno(ocurrencia) {
+  if (ocurrencia.cancelada) return { clave: 'cancelada', texto: 'Cancelada', clase: 'info' };
+  const vienen = ocurrencia.cantidad,
+    cupo = cupoDeClase(ocurrencia.clase);
+  if (vienen === 0 && esStaff()) return { clave: 'vacia', texto: 'Sin alumnos', clase: 'info' };
+  if (vienen > 0 && vienen >= cupo) return { clave: 'llena', texto: 'Llena', clase: 'error' };
+  if (vienen >= 3) return { clave: 'confirmada', texto: 'Confirmada', clase: 'ok' };
+  return { clave: 'lugar', texto: 'Con lugar', clase: 'aviso' };
+}

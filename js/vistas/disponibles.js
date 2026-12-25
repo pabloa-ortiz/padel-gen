@@ -117,8 +117,8 @@ export function lugaresDisponibles(fechaTexto) {
     .filter(x => horaAMinutos(x.h) > nowM)
     .sort((a, b) => a.h.localeCompare(b.h) || (a.kind === 'cupo' ? -1 : 1));
 }
-/* arma los textos de una tarjeta de Disponibles: título ('1 lugar libre', 'por única vez · reemplazo'), nivel, sede
-   e instructor */
+/* arma los textos de una tarjeta de Disponibles: título ('1 lugar libre', '1 lugar por única vez, reemplazo'),
+   nivel, sede e instructor */
 function textoDeLugar(lugar) {
   const categoria = nivelComoCategoria(lugar.niv),
     sede = sedePorId(lugar.sede)?.nombre;
@@ -129,8 +129,8 @@ function textoDeLugar(lugar) {
     title:
       lugar.kind === 'cupo'
         ? libres && porUnicaVez
-          ? `${libres} · ${lugar.ot} por única vez`
-          : libres || `${porUnicaVez} · reemplazo`
+          ? `${libres} y ${lugar.ot} por única vez`
+          : libres || `${porUnicaVez}, reemplazo`
         : 'Hora libre para clase nueva',
     once: !lugar.fr && !!lugar.ot,
     cat: categoria,
@@ -216,7 +216,7 @@ export function dibujarDisponibles() {
                   : ''
               }<span
               class="sub">${escaparHtml(textos.place)}${
-                textos.place ? ' · ' : ''
+                textos.place ? ', ' : ''
               }con ${escaparHtml(textos.who)}</span></div>${enlaceWhatsAppInstructor(x.iid, msg, 'Consultar')}</li>`;
             })
             .join('')}</ul>`
@@ -228,10 +228,10 @@ export function dibujarDisponibles() {
     avisosHtml() +
     encabezadoPaginaHtml(
       esStaff() ? 'Lugares libres' : 'Lugares',
-      `<b style="color:var(--lime)">${pluralizar(total, 'opción', 'opciones')}</b> · ${textoSemana()}${
+      `<b style="color:var(--lime)">${pluralizar(total, 'opción', 'opciones')}</b>, ${textoSemana()}${
         estado.filtros.categoria || estado.filtros.objetivo
           ? ''
-          : ' · clases armadas y horas libres de los instructores'
+          : '. Clases armadas y horas libres de los instructores'
       }`,
       botonesDeSemanaHtml() + '<button class="ghost" data-a="copiar">Copiar lista para WhatsApp</button>'
     ) +

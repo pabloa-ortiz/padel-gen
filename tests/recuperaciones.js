@@ -32,9 +32,13 @@ async function abrir(b, email, ancho = 1280) {
 /* membresía vigente para Ana, Luis y Zoe (el mock no trae membresías) */
 const darMembresias = p => p.evaluate(() => { for (const id of ['a-1', 'a-3', 'a-4']) window.__DB['alumnos/' + id].membresias = [{ desde: '2026-11-01', hasta: '' }]; window.__fire(); });
 const abrirClase = async (p, inst, idClase, fecha) => {
-  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
+  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
   await p.waitForTimeout(150);
 };
+/* la cancelación de la fecha ya no se marca en el formulario de Editar sino en el detalle ("Cancelar esta fecha"); estas
+   pruebas revisan la lógica de guardado, así que mueven el mismo campo del formulario sin pasar por el detalle */
+const cancelarFecha = (p, on) => p.evaluate(on => { const e = document.querySelector('#df [name=cancD]'); e.checked = on; e.dispatchEvent(new Event('change', { bubbles: true })); }, on);
+const elegirCancha = (p, v) => p.evaluate(v => { const e = document.querySelector(`#df [name=pagaCancha][value=${v}]`); e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } };
 const exc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].exc[c] ?? null)), [inst, clave]);
 const pubExc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['publico/' + i].exc[c] ?? null)), [inst, clave]);
@@ -75,14 +79,14 @@ async function flujo(b, rol, email) {
     ok(`${rol} 2 volver a "A tiempo" la devuelve`, e.recup?.join() === 'a-1' && !('aviso' in e && e.aviso['a-1']), e);
     // ---- 3. cancelar la fecha borra recup; reactivar la devuelve
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
-    await p.check('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, true); await guardar(p);
     e = await exc(p, 'i1', 'c1|2026-12-03');
     ok(`${rol} 3 cancelar la fecha ("Solo el …") borra recup`, e.cancelada === true && !('recup' in e) && e.ausentes.join() === 'a-1,a-2', e);
     pe = await pubExc(p, 'i1', 'c1|2026-12-03');
     ok(`${rol} 3 y publico/ ya no lleva rc`, !('rc' in pe), pe);
     ok(`${rol} 3 la clase cancelada no da recuperación (0 disponibles)`, (await info(p, 'a-1')).d === 0);
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
-    await p.uncheck('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, false); await guardar(p);
     e = await exc(p, 'i1', 'c1|2026-12-03');
     ok(`${rol} 3 reactivar la fecha vuelve a dar la recuperación`, !e.cancelada && e.recup?.join() === 'a-1', e);
     // ---- 4. no se ofrece a los fijos de esa clase

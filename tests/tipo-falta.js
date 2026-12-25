@@ -27,9 +27,13 @@ async function abrir(b, email, hora) {
   return { ctx, p, errs };
 }
 const abrirClase = async (p, idClase) => {
-  await p.evaluate(async id => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ idInstructor: 'i1', idClase: id, fechaTexto: '2026-12-03' }); }, idClase);
+  await p.evaluate(async id => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ vista: 'editar', idInstructor: 'i1', idClase: id, fechaTexto: '2026-12-03' }); }, idClase);
   await p.waitForTimeout(150);
 };
+/* la cancelación de la fecha ya no se marca en el formulario de Editar sino en el detalle ("Cancelar esta fecha"); estas
+   pruebas revisan la lógica de guardado, así que mueven el mismo campo del formulario sin pasar por el detalle */
+const cancelarFecha = (p, on) => p.evaluate(on => { const e = document.querySelector('#df [name=cancD]'); e.checked = on; e.dispatchEvent(new Event('change', { bubbles: true })); }, on);
+const elegirCancha = (p, v) => p.evaluate(v => { const e = document.querySelector(`#df [name=pagaCancha][value=${v}]`); e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } };
 const exc = (p, clave) => p.evaluate(c => JSON.parse(JSON.stringify(window.__DB['agendas/i1'].exc[c] ?? null)), clave);
 const fichas = p => p.evaluate(() => [...document.querySelectorAll('#df .tf')].map(b => b.textContent + ':' + b.getAttribute('aria-pressed')));
@@ -55,10 +59,10 @@ async function flujo(b, rol, email) {
     await abrirClase(p, 'c1');
     ok(`${rol} al reabrir se ve "Sin aviso" elegido, sin línea de motivo y con etiqueta`, (await fichas(p))[2] === 'Sin aviso (100%):true' && await p.locator('#df .tf-motivo').count() === 0 && (await p.locator('#df .tag-falta').innerText()) === 'Sin aviso 100%');
     // cancelar la fecha conserva el aviso
-    await p.check('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, true); await guardar(p);
     e = await exc(p, 'c1|2026-12-03');
     ok(`${rol} cancelar la fecha conserva el aviso`, e && e.cancelada === true && JSON.stringify(e.aviso) === '{"a-1":"sin"}' && e.ausentes.join() === 'a-1', e);
-    await abrirClase(p, 'c1'); await p.uncheck('#df [name=cancD]'); await guardar(p);
+    await abrirClase(p, 'c1'); await cancelarFecha(p, false); await guardar(p);
     e = await exc(p, 'c1|2026-12-03');
     ok(`${rol} reactivar la fecha tampoco lo pierde`, e && !e.cancelada && JSON.stringify(e.aviso) === '{"a-1":"sin"}', e);
     // desmarcar la falta borra la clave (y la excepción entera si queda vacía)

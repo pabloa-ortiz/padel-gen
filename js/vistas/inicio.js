@@ -7,7 +7,7 @@
    Dónde cambiar el título: acá, en encabezadoPaginaHtml(...). */
 import { $, escaparHtml } from '../util.js?v=1.5.0';
 import { avisosHtml, encabezadoPaginaHtml, perfilActual } from '../comunes.js?v=1.5.0';
-import { tarjetaProximasClasesHtml } from './semana.js?v=1.5.0';
+import { tarjetaProximasClasesHtml, estadisticasHtml } from './semana.js?v=1.5.0';
 
 /* dibuja "Hola, {nombre de pila}" con la fecha de hoy y la tarjeta de próximas clases */
 export function dibujarInicio() {
@@ -15,5 +15,5 @@ export function dibujarInicio() {
   $('#main').innerHTML =
     avisosHtml() +
     encabezadoPaginaHtml(`Hola, ${escaparHtml(nombrePila || 'equipo')}`) +
-    `<div class="bento inicio-bento">${tarjetaProximasClasesHtml()}</div>`;
+    `<div class="bento inicio-bento">${tarjetaProximasClasesHtml()}${estadisticasHtml()}</div>`;
 }

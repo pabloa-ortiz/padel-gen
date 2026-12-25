@@ -150,21 +150,14 @@ async function staff(p,errs,tag,cel,rol){
    const s=await import('/js/vistas/semana.js'+V),e=await import('/js/efectos.js'+V),E=await import('/js/estado.js'+V),$=q=>document.querySelector(q);
    const txt=()=>$('#main').innerText,cnt=()=>[$('#main').querySelectorAll('.chip').length,$('#main').querySelectorAll('.ev').length,$('#main').querySelectorAll('.dcol').length].join();
    const t0=txt(),c0=cnt();s.dibujarSemana();const redib={igual:txt()===t0,cuenta:cnt()===c0,ev:$('#main').querySelectorAll('.ev').length};
-   const car=document.createElement('div');car.className='ev car';car.dataset.car='prueba|1';
-   car.innerHTML='<div class="cs" data-id="a|1"></div><div class="cs" data-id="b|2" hidden></div><div class="cs" data-id="c|3" hidden></div><div class="cnav"><button type="button" class="cv pv" data-cv="-1"></button><span class="cc">1/3</span><button type="button" class="cv nx" data-cv="1"></button></div>';
-   document.body.append(car);const cx=$('#cxp');cx.hidden=false;E.estado.cancelacionRapida={x:1};
-   e.moverCarrusel(car,1);const hid=()=>[...car.querySelectorAll(':scope>.cs')].map(x=>x.hidden?1:0).join('');
-   const m1={hid:hid(),cc:car.querySelector('.cc').textContent,aria:car.querySelector('.nx').getAttribute('aria-label'),mem:E.estado.carruseles['prueba|1']?.i,cxCerrado:cx.hidden&&E.estado.cancelacionRapida===null};
-   e.moverCarrusel(car,-1);e.moverCarrusel(car,-1);const m2={hid:hid(),cc:car.querySelector('.cc').textContent};
-   car.remove();delete E.estado.carruseles['prueba|1'];
-   const ch=document.createElement('div');ch.innerHTML='<span class="cw" title="Jue 18:00 · Sede&#10;Pablo"></span>';s.abrirDetalleClase(ch);const det={n:$('#cdetL').querySelectorAll('li').length,abre:$('#cdet').open};
+   const sinCarrusel={car:$('#main').querySelectorAll('.ev.car,[data-cv]').length,mq:$('#main').querySelectorAll('.mq').length};
+   const ch=document.createElement('div');ch.setAttribute('title','Jue 18:00 - 19:00, Sede\nPablo');s.abrirDetalleClase(ch);const det={n:$('#cdetL').querySelectorAll('li').length,abre:$('#cdet').open};
    $('#cdet').querySelector('[data-cdet="x"]').click();det.cierra=!$('#cdet').open;
-   const ev=$('.ev .cw')?.closest('.ev'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches,hov=matchMedia('(hover:hover) and (pointer:fine)').matches;let runs=-1;if(ev){e.iniciarMarquesina(ev);runs=ev.querySelectorAll('.run').length;e.detenerMarquesina(ev)}
    return{usa:true,mime,defsEnIndex:[...new Set([[s,e].flatMap(m=>Object.keys(m)),['renderSemana','tarjetaDeClaseHtml','abrirCancelacionRapida','confirmarCancelacionRapida','cerrarCancelacionRapida','puntosDeCupoHtml','carMove','mqStart','mqStop','abrirDetalleClase']].flat())].filter(k=>new RegExp('(function|const|let|var|class) '+k+'\\b').test(html)),
-    exp:[typeof s.dibujarSemana,typeof s.abrirCancelacionRapida,typeof s.cerrarCancelacionRapida,typeof s.confirmarCancelacionRapida,typeof s.abrirDetalleClase,typeof s.iniciarSemana,typeof e.moverCarrusel,typeof e.iniciarMarquesina,typeof e.detenerMarquesina,typeof e.deslizamientoConsumido,typeof e.iniciarEfectos].filter(x=>x!=='function').length,
-    redib,m1,m2,det,rm,hov,runs,swipe:e.deslizamientoConsumido()}}catch(er){return{usa:true,err:String(er)}}});
+    exp:[typeof s.dibujarSemana,typeof s.abrirCancelacionRapida,typeof s.cerrarCancelacionRapida,typeof s.confirmarCancelacionRapida,typeof s.abrirDetalleClase,typeof s.iniciarSemana,typeof e.deslizamientoConsumido,typeof e.iniciarEfectos].filter(x=>x!=='function').length,
+    redib,sinCarrusel,det,swipe:e.deslizamientoConsumido()}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E5d Semana y efectos viven en js/ (MIME de JavaScript, exportan sus funciones, index.html ya no las define)`,!e5d.usa||(!e5d.err&&e5d.exp===0&&e5d.defsEnIndex.length===0&&e5d.mime.every(m=>/javascript/.test(m))),e5d);
- ok(`${tag} E5d dibujarSemana redibuja la misma grilla; el carrusel (moverCarrusel) cambia de tarjeta, da la vuelta y cierra el cartelito; el detalle abre y cierra; la marquesina respeta "reducir movimiento"`,!e5d.usa||(!e5d.err&&e5d.redib.igual&&e5d.redib.cuenta&&e5d.redib.ev>0&&e5d.m1.hid==='101'&&e5d.m1.cc==='2/3'&&/2 de 3/.test(e5d.m1.aria)&&e5d.m1.mem===1&&e5d.m1.cxCerrado&&e5d.m2.hid==='110'&&e5d.m2.cc==='3/3'&&e5d.det.n===2&&e5d.det.abre&&e5d.det.cierra&&((e5d.rm||!e5d.hov)?e5d.runs===0:e5d.runs>=0)&&e5d.swipe===false),e5d);
+ ok(`${tag} E5d dibujarSemana redibuja la misma grilla; ya no hay carrusel ni marquesina (las clases de la misma hora van apiladas); el detalle abre y cierra`,!e5d.usa||(!e5d.err&&e5d.redib.igual&&e5d.redib.cuenta&&e5d.redib.ev>0&&e5d.sinCarrusel.car===0&&e5d.sinCarrusel.mq===0&&e5d.det.n===2&&e5d.det.abre&&e5d.det.cierra&&e5d.swipe===false),e5d);
 
  // E5e el diálogo de Clase vive en js/dialogo-clase.js; index.html ya no lo define
  const e5e=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>x.textContent.includes('js/dialogo-clase.js'));if(!imp)return{usa:false};
@@ -183,7 +176,7 @@ async function staff(p,errs,tag,cel,rol){
    return{usa:true,mime,defsEnIndex:[...new Set([[d].flatMap(m=>Object.keys(m)),['abrirClase','cerrarDialogo','dibujarDialogo','leerDialogo','guardarDialogo','darDeBajaClase','idsDelDialogo','textoNivelDialogo','actualizarNivel','actualizarAvisosFichaNueva','opcionesReemplazo','nombresParecidos','avisoFichaNuevaHtml','horasPermitidas','sedesPermitidas','idAlumnoPorNombre','esFichaNueva']].flat())].filter(k=>new RegExp('(function|const|let|var|class) '+k+'\\b').test(html)),
     exp:[typeof d.abrirClase,typeof d.cerrarDialogo,typeof d.iniciarDialogoClase,typeof d.dialogoContiene,typeof d.idAlumnoPorNombre,typeof d.esFichaNueva,typeof d.nombresParecidos,typeof d.opcionesReemplazo].filter(x=>x!=='function').length,piezas,ab,fa,cupo,cierra,nueva}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E5e el diálogo de Clase vive en js/dialogo-clase.js (MIME de JavaScript, exporta sus funciones, index.html ya no las define)`,!e5e.usa||(!e5e.err&&e5e.exp===0&&e5e.defsEnIndex.length===0&&/javascript/.test(e5e.mime)),e5e);
- ok(`${tag} E5e abrirClase arma el formulario (alumnos, 4 lugares, Falta con reemplazo, cupo), cerrarDialogo lo cierra; idAlumnoPorNombre, esFichaNueva, nombresParecidos y opcionesReemplazo andan`,!e5e.usa||(!e5e.err&&e5e.piezas.id[0]==='a-1'&&!e5e.piezas.id[1]&&e5e.piezas.nuevo.join()==='true,false,false'&&e5e.piezas.parec.includes('Ana Gómez')&&e5e.piezas.rep&&e5e.ab.abre&&e5e.ab.titulo==='Editar clase'&&e5e.ab.al.join()==='Ana Gómez,Juan Pérez'&&e5e.ab.slots===4&&e5e.ab.faltas===2&&e5e.ab.dentro&&!e5e.ab.fuera&&/Nivel del turno/.test(e5e.ab.lvl)&&e5e.fa.aus===1&&e5e.fa.rep===1&&e5e.fa.al0off&&e5e.fa.vuelve&&/cupo de esta clase: 3/.test(e5e.cupo)&&e5e.cierra&&e5e.nueva.titulo==='Nueva clase'&&e5e.nueva.sinBaja&&/cupo de esta clase: 4/.test(e5e.nueva.cupo)),e5e);
+ ok(`${tag} E5e abrirClase arma el formulario (alumnos, 4 lugares, Falta con reemplazo, cupo), cerrarDialogo lo cierra; idAlumnoPorNombre, esFichaNueva, nombresParecidos y opcionesReemplazo andan`,!e5e.usa||(!e5e.err&&e5e.piezas.id[0]==='a-1'&&!e5e.piezas.id[1]&&e5e.piezas.nuevo.join()==='true,false,false'&&e5e.piezas.parec.includes('Ana Gómez')&&e5e.piezas.rep&&e5e.ab.abre&&e5e.ab.titulo==='Clase'&&e5e.ab.al.join()==='Ana Gómez,Juan Pérez'&&e5e.ab.slots===4&&e5e.ab.faltas===2&&e5e.ab.dentro&&!e5e.ab.fuera&&/Nivel del turno/.test(e5e.ab.lvl)&&e5e.fa.aus===1&&e5e.fa.rep===1&&e5e.fa.al0off&&e5e.fa.vuelve&&/cupo de esta clase: 3/.test(e5e.cupo)&&e5e.cierra&&e5e.nueva.titulo==='Nueva clase'&&e5e.nueva.sinBaja&&/cupo de esta clase: 4/.test(e5e.nueva.cupo)),e5e);
 
  // E6b nombres claros en los módulos base: se exportan los nombres nuevos; cancha() y sortK ya no; el estado se llama estado (ya no S)
  const e6b=await p.evaluate(async()=>{
@@ -193,13 +186,13 @@ async function staff(p,errs,tag,cel,rol){
     [R,['clasesDelDia','pasaFiltros','nivelDelGrupo','listaSedes','sedePorId','categoriaPorId','canchasOcupadas','horaAMinutos','DURACION_MIN','esStaff','puedeEditar','textoReglaCancelacion','OBJETIVOS','GENEROS']],
     [C,['HOY','mostrarAviso','nombreDeAlumno','encabezadoPaginaHtml','filtrosHtml','resolverAlumnos','enlaceWhatsAppAlumno','compararAlumnos']],
     [F,['guardarLote','referencia','copiaPublica','escribirAgenda','escribirAlumno','guardarAgenda','guardarConfig','suscribir']],
-    [X,['moverCarrusel','deslizamientoConsumido','iniciarMarquesina','detenerMarquesina','CONSULTA_SIN_HOVER','iniciarEfectos']]].flatMap(([m,ns])=>ns.filter(n=>!(n in m)));
+    [X,['deslizamientoConsumido','CONSULTA_SIN_HOVER','iniciarEfectos']]].flatMap(([m,ns])=>ns.filter(n=>!(n in m)));
    const sobra=[['cancha',R],['sortK',C],['claveDeOrden',C],['S',E],['LS',E]].filter(([n,m])=>n in m).map(([n])=>n);
    return{usa:true,falta,sobra,estado:typeof E.estado,filas:R.clasesDelDia('2026-12-03').length}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E6b los módulos base exportan los nombres nuevos; cancha() y sortK ya no existen; el estado es "estado" (no "S")`,!e6b.err&&e6b.falta.length===0&&e6b.sobra.length===0&&e6b.estado==='object'&&e6b.filas>=3,e6b);
  // E6e: estado, lo que devuelve clasesDelDia y los filtros tienen los campos con nombre claro
  const e6e=await p.evaluate(async()=>{try{const V='?v=1.5.0',E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V);
-  const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','privado','privadoError','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoSucio','ambitoAlumnos','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','temaAjustes','ajustesAbierto','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','mesDePrecios','confirmarPrecios','mesDeCanchas','confirmarCanchas','mesDeCobros','instructorDeCobros','busquedaCobros','ordenCobros','cobroAbierto','vistaDeCobros','canchaAbierta','gananciaAbierta','recalcularCuota','volverAMembresia','pagarMes','soloDeudoresCobros','aviso','faltaConfigurar'];
+  const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','privado','privadoError','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoSucio','ambitoAlumnos','alumnoAbierto','calMas','datosListos','cambiosSinGuardar','temaAjustes','ajustesAbierto','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','mesDePrecios','confirmarPrecios','mesDeCanchas','confirmarCanchas','mesDeCobros','instructorDeCobros','busquedaCobros','ordenCobros','cobroAbierto','vistaDeCobros','canchaAbierta','gananciaAbierta','recalcularCuota','volverAMembresia','pagarMes','soloDeudoresCobros','aviso','faltaConfigurar'];
   const claves=Object.keys(E.estado),filt=Object.keys(E.estado.filtros),o=R.clasesDelDia('2026-12-03')[0]||{},co=Object.keys(o);
   const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos','aviso','faltaExtra','ausentesExtra','ayudante'];
   return{usa:true,faltan:nuevos.filter(x=>!claves.includes(x)),sobran:claves.filter(x=>!nuevos.includes(x)&&x!=='cancelacionRapida'&&x!=='completar'),filt:filt.join(),occFaltan:occ.filter(x=>!co.includes(x)),occSobran:co.filter(x=>!occ.includes(x))}}catch(er){return{usa:true,err:String(er)}}});
@@ -223,26 +216,22 @@ async function staff(p,errs,tag,cel,rol){
  await verMenu(p,'perfil');const mp=await textoMenu(p);await close(p);
  ok(`${tag} 1.1 la versión está en el menú del perfil`,APPV&&mp.includes('v'+APPV),mp);
  // 1.2 C1 barra de navegación
- const gb=await p.locator('.gbar').innerText();ok(`${tag} C1 barra ‹ › Hoy + Nueva clase`,/‹/.test(gb)&&/›/.test(gb)&&/hoy/i.test(gb)&&/nueva clase/i.test(gb),gb);
- const wl=()=>p.locator('.gbar .wl').innerText();const w0=await wl();await p.click('.gbar [data-a=next]');await p.waitForTimeout(200);const w1=await wl();await p.click('.gbar [data-a=hoy]');await p.waitForTimeout(200);
+ const gb=await p.locator('.cal-bar').innerText();ok(`${tag} C1 barra ‹ › Hoy + Nueva clase`,/‹/.test(gb)&&/›/.test(gb)&&/hoy/i.test(gb)&&/nueva clase/i.test(gb),gb);
+ const wl=()=>p.locator('.cal-bar .wl').innerText();const w0=await wl();await p.click('.cal-bar [data-a=next]');await p.waitForTimeout(200);const w1=await wl();await p.click('.cal-bar [data-a=hoy]');await p.waitForTimeout(200);
  ok(`${tag} C1 semana siguiente y Hoy`,w0!==w1&&(await wl())===w0,[w0,w1]);
- await p.click('.gbar [data-a=nueva]');await p.waitForTimeout(300);ok(`${tag} C1 + Nueva clase abre diálogo`,await p.locator('#df').isVisible());await close(p);
+ await p.click('.cal-bar [data-a=nueva]');await p.waitForTimeout(300);ok(`${tag} C1 + Nueva clase abre diálogo`,await p.locator('#df').isVisible());await close(p);
  if(cel){await p.click('[data-day="3"]');await p.waitForTimeout(300)} // el celular muestra un día: jueves
  // 1.1 hay tarjetas y abrir una clase
  ok(`${tag} 1.1 tarjetas en la grilla`,(await p.locator('.ev').count())>0,await p.locator('.ev').count());
- // C2 texto recortado
- ok(`${tag} C2 texto con recorte (.mq)`,(await p.locator('.ev .mq').count())>0);
- // C3 carrusel
- const car=p.locator('.ev.car').first();
- if(rol==='Editor'){ok(`${tag} C3 hay carrusel`,(await car.count())>0);}
- if(rol==='Editor'&&await car.count()){await car.scrollIntoViewIfNeeded();const c0=await car.locator('.cnav .cc').innerText();await car.locator('.cv.nx').click();await p.waitForTimeout(500);const c1=await car.locator('.cnav .cc').innerText();ok(`${tag} C3 flecha cambia de clase`,c0!==c1,[c0,c1])}
+ // C2 tarjetas apiladas, sin carrusel (2.0, C5)
+ ok(`${tag} C5 sin carrusel ni flechas`,(await p.locator('.ev.car,[data-cv]').count())===0);
  // C4 dispersión
  if(rol==='Editor')ok(`${tag} C4 ⚠ de dispersión visible al staff`,(await p.locator('.dw').count())>0);
  // C5 📋
  const dcp=p.locator('.dcp').first();ok(`${tag} C5 botón 📋 por día`,(await dcp.count())>0);
  if(await dcp.count()){await dcp.click();await p.waitForTimeout(300);const t=await p.evaluate(()=>(document.querySelector('#cpd')?.innerText||''));ok(`${tag} C5 diálogo con texto WhatsApp y Copiar`,/🟢|🟡|🆕/.test(t)&&/copiar/i.test(t),t.slice(0,120));await close(p)}
  // abrir clase (click en tarjeta) y ver ⚠ / nivel
- const ev1=p.locator('.ev:not(.car)').first();await ev1.scrollIntoViewIfNeeded();await ev1.click({position:{x:20,y:10}});await p.waitForTimeout(350);
+ const ev1=p.locator('.ev').first();await ev1.scrollIntoViewIfNeeded();await ev1.click({position:{x:20,y:10}});await p.waitForTimeout(350);
  ok(`${tag} 1.1 diálogo de clase abre`,await p.locator('#df h2').count()>0&&await p.locator('#df').isVisible(),await p.locator('#df h2').count());
  await shot(p,tag.replace(/\s+/g,'-')+'-clase');await close(p);
  // Novedades
@@ -301,7 +290,7 @@ async function alumno(p,errs,tag,cel){
  ok(`${tag} 1.1 versión en el menú del perfil, sin Novedades`,mpa.includes('v'+APPV)&&!hayNov&&/Cambiar de alumno/.test(mpa),mpa);
  await go(p,'#semana');ok(`${tag} alumno ve la grilla sin 📋 ni ⚠ ni lista de nombres`,(await p.locator('.dcp').count())===0&&(await p.locator('.dw').count())===0);
  // C3 tocar tarjeta en celular
- if(cel&&await p.locator('.ev').count()){const c=p.locator('.ev.car').first();if(await c.count()){await c.scrollIntoViewIfNeeded();await c.click({position:{x:30,y:20}});await p.waitForTimeout(300);ok(`${tag} C3 alumno toca tarjeta → detalle`,await p.locator('#cdet').isVisible())}}
+ if(await p.locator('.ev').count()){const c=p.locator('.ev').first();await c.scrollIntoViewIfNeeded();await c.click({position:{x:30,y:20}});await p.waitForTimeout(300);ok(`${tag} C3 alumno toca tarjeta → detalle`,await p.locator('#cdet').isVisible())}
  await go(p,'#disponibles');ok(`${tag} 1.0 Disponibles carga`,(await p.locator('#main').innerText()).length>50);
  ok(`${tag} C2 Disponibles sin lista de precios no muestra la tarjeta Precios`,await p.locator('details.prc').count()===0);
  ok(`${tag} sin scroll horizontal`,await noScroll(p));
@@ -321,7 +310,7 @@ async function escrituras(p,errs,tag){
  await tema(p,'categorias');await p.evaluate(()=>document.querySelector('#kR input:checked').dispatchEvent(new Event('change',{bubbles:true})));await p.click('[data-a=saveCats]');await w(400);ok(`${tag} escribe: colores de categorías`,n()>n0,n()-n0);n0=n();
  await tema(p,'equipo');await p.click('[data-a=newInst]');await w(400);ok(`${tag} escribe: instructor nuevo`,n()>n0,n()-n0);n0=n();
  // 3) Semana: guardar una clase existente (diálogo) y cancelar una clase suelta del jueves
- await go(p,'#semana');const ev=p.locator('.ev:not(.car)').first();await ev.scrollIntoViewIfNeeded();await ev.click({position:{x:20,y:10}});await w(350);
+ await go(p,'#semana');const ev=p.locator('.ev').first();await ev.scrollIntoViewIfNeeded();await ev.click({position:{x:20,y:10}});await w(350);
  for(let i=0;i<3&&n()===n0;i++){await p.evaluate(()=>document.querySelector('#df').requestSubmit());await w(400)}
  ok(`${tag} escribe: guardar clase desde el diálogo`,n()>n0,n()-n0);n0=n();
  await p.evaluate(()=>{const b=[...document.querySelectorAll("[data-cx]")][0];b&&b.click()});await w(300);

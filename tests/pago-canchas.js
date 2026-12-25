@@ -47,9 +47,13 @@ const poner = (p, js) => p.evaluate(x => { const D = window.__DB; new Function('
 const ir = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(700); };
 const irACanchas = async p => { await ir(p, 'cobros'); await p.click('[data-a=cobVista][data-v=canchas]'); await p.waitForTimeout(400); };
 const abrirClase = async (p, inst, idClase, fecha, hora) => {
-  await p.evaluate(async ([i, c, f, h, v]) => { const d = await import('/js/dialogo-clase.js' + v); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f, hora: h }); }, [inst, idClase, fecha, hora, V]);
+  await p.evaluate(async ([i, c, f, h, v]) => { const d = await import('/js/dialogo-clase.js' + v); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f, hora: h }); }, [inst, idClase, fecha, hora, V]);
   await p.waitForTimeout(200);
 };
+/* la cancelación de la fecha ya no se marca en el formulario de Editar sino en el detalle ("Cancelar esta fecha"); estas
+   pruebas revisan la lógica de guardado, así que mueven el mismo campo del formulario sin pasar por el detalle */
+const cancelarFecha = (p, on) => p.evaluate(on => { const e = document.querySelector('#df [name=cancD]'); e.checked = on; e.dispatchEvent(new Event('change', { bubbles: true })); }, on);
+const elegirCancha = (p, v) => p.evaluate(v => { const e = document.querySelector(`#df [name=pagaCancha][value=${v}]`); e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } await p.waitForTimeout(250); };
 const cerrarDlg = p => p.evaluate(() => document.querySelector('#df [data-x=close]')?.click());
 const db = (p, ruta) => p.evaluate(r => JSON.parse(JSON.stringify(window.__DB[r] ?? null)), ruta);
@@ -125,28 +129,28 @@ async function pagoYDialogo(b) {
     /* diálogo: cancelar una clase de la semana pagada */
     await abrirClase(p, 'i1', 'c1', '2026-12-17');
     ok('Diálogo: sin cancelar no aparece la fila de cancha', await p.locator('.cancha-fila').count() === 0);
-    await p.check('input[name=cancD]'); await p.waitForTimeout(200);
+    await cancelarFecha(p, true); await p.waitForTimeout(200);
     ok('Diálogo: al cancelar con tiempo (17-dic) aparece la fila y lo sugerido es "no se paga"', await p.locator('.cancha-fila').count() === 1 && await radio(p, 'no').isChecked() && !(await radio(p, 'si').isChecked()), await texto(p, '.cancha-fila'));
     ok('Diálogo: muestra "Sugerido según el plazo de cancelación"', /Sugerido según el plazo de cancelación/.test(await texto(p, '.cancha-fila')));
     await guardar(p);
     const e17 = await exc(p, 'i1', 'c1|2026-12-17');
     ok('Diálogo: guarda cancelada y cancha "no"', e17 && e17.cancelada === true && e17.cancha === 'no', e17);
     await abrirClase(p, 'i1', 'c1', '2026-12-10');
-    await p.check('input[name=cancD]'); await p.waitForTimeout(200);
+    await cancelarFecha(p, true); await p.waitForTimeout(200);
     ok('Diálogo: cancelar pasado el plazo (10-dic 18:00, ya venció) sugiere "se paga"', await radio(p, 'si').isChecked() && !(await radio(p, 'no').isChecked()));
-    await radio(p, 'no').check(); await p.waitForTimeout(200);
+    await elegirCancha(p, 'no'); await p.waitForTimeout(200);
     ok('Diálogo: se puede cambiar la opción', await radio(p, 'no').isChecked());
     await guardar(p);
     ok('Diálogo: guarda lo elegido ("no"), no lo sugerido', (await exc(p, 'i1', 'c1|2026-12-10'))?.cancha === 'no', await exc(p, 'i1', 'c1|2026-12-10'));
     await abrirClase(p, 'i1', 'c1', '2026-12-10');
     ok('Diálogo: al volver a abrir se respeta lo guardado ("no") y no se recalcula', await radio(p, 'no').isChecked() && !(await radio(p, 'si').isChecked()));
-    await p.uncheck('input[name=cancD]'); await p.waitForTimeout(150);
+    await cancelarFecha(p, false); await p.waitForTimeout(150);
     ok('Diálogo: al destildar la cancelación la fila de cancha desaparece', await p.locator('.cancha-fila').count() === 0);
-    await p.check('input[name=cancD]'); await p.waitForTimeout(150);
+    await cancelarFecha(p, true); await p.waitForTimeout(150);
     ok('Diálogo: al volver a tildar sigue lo elegido ("no")', await radio(p, 'no').isChecked());
     await cerrarDlg(p);
     await abrirClase(p, 'i1', 'c2', '2026-12-10');
-    await p.check('input[name=cancD]'); await guardar(p);
+    await cancelarFecha(p, true); await guardar(p);
     ok('Diálogo: si no se toca la sugerencia se guarda "se paga" (después del plazo)', (await exc(p, 'i1', 'c2|2026-12-10'))?.cancha === 'si');
     /* la semana ya pagada cambió: c1 dejó de pagar, c2 sigue pagando */
     const f7 = await texto(fila(p, '2026-12-07', 's1'), ':scope');
@@ -162,7 +166,7 @@ async function pagoYDialogo(b) {
     ok('Pagado: marcarlo otra vez guarda el monto nuevo ($70.000) y sin aviso de cambio', (await db(p, 'agendas/i1')).pagoCanchas['2026-12-07|s1'].m === 70000 && !/Antes/.test(await texto(fila(p, '2026-12-07', 's1'), ':scope')));
     /* reactivar la clase vuelve a sumar */
     await abrirClase(p, 'i1', 'c1', '2026-12-10');
-    await p.uncheck('input[name=cancD]'); await guardar(p);
+    await cancelarFecha(p, false); await guardar(p);
     ok('Reactivar: al sacar la cancelación se borra la excepción (con su cancha)', (await exc(p, 'i1', 'c1|2026-12-10')) === null);
     ok('Reactivar: la fila vuelve a avisar el cambio ("Antes $70.000, ahora $80.000")', /Antes \$70\.000, ahora \$80\.000/.test(await texto(fila(p, '2026-12-07', 's1'), ':scope')));
     /* una cancelación vieja (sin cancha) se muestra "no se paga" */

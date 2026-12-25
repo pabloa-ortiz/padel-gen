@@ -334,6 +334,8 @@ const sinBarraHorizontal = pag => pag.evaluate(() => document.documentElement.sc
       await pag.mouse.click(900, 700);
       await pag.waitForTimeout(700);
       ok('8 1024 px: tocar afuera también la cierra', (await medida()).barra === 84);
+      /* el toque cayó sobre una clase del Calendario: se cierra su ventana */
+      await pag.evaluate(() => document.querySelector('#dlg')?.open && document.querySelector('#dlg').close());
       await pag.click('#agrandar');
       await pag.waitForTimeout(600);
       await pag.click('#barra [data-tab=cobros]');
@@ -398,7 +400,7 @@ const sinBarraHorizontal = pag => pag.evaluate(() => document.documentElement.sc
    /* 11 · las direcciones viejas siguen abriendo su pantalla */
    {
       const equipo = await abrir(navegador, { rol: 'editor', ancho: 1280, hash: '#semana' });
-      const sem = await equipo.pag.evaluate(() => ({ h1: document.querySelector('#main h1').textContent, grilla: !!document.querySelector('.grid'), pestanas: [...document.querySelectorAll('.calendario-tabs a')].map(a => a.textContent + (a.classList.contains('on') ? '*' : '')), marcada: document.querySelector('#barra [aria-current]')?.dataset.tab }));
+      const sem = await equipo.pag.evaluate(() => ({ h1: document.querySelector('#main h1').textContent, grilla: !!document.querySelector('.cal-grid'), pestanas: [...document.querySelectorAll('.calendario-tabs a')].map(a => a.textContent + (a.classList.contains('on') ? '*' : '')), marcada: document.querySelector('#barra [aria-current]')?.dataset.tab }));
       ok('11 #semana abre el Calendario con sus dos pestañas (Semana marcada) y la barra marca Calendario', /calendario/i.test(sem.h1) && sem.grilla && sem.pestanas.join() === 'Semana*,Lugares libres' && sem.marcada === 'semana', sem);
       await foto(equipo.pag, 'editor-1280-calendario');
       await equipo.pag.click('.calendario-tabs [data-sub=disponibles]');

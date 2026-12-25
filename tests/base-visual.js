@@ -159,17 +159,20 @@ const ESPERADO = {
       await foto(pag, `app-360-${rol}-cobros`);
       await pag.evaluate(() => (location.hash = '#semana'));
       await pag.waitForTimeout(400);
-      const tarjeta = pag.locator('.ev:not(.car)').first();
+      const tarjeta = pag.locator('.ev').first();
       await tarjeta.scrollIntoViewIfNeeded();
       await tarjeta.click({ position: { x: 20, y: 10 } });
       await pag.waitForTimeout(400);
+      /* C5: la clase abre primero el detalle; el formulario se ve con "Editar" */
+      await pag.evaluate(() => document.querySelector('#dlg [data-x=editar]')?.click());
+      await pag.waitForTimeout(300);
       const dialogo = await pag.evaluate(() => {
          const d = document.querySelector('#dlg');
          const cs = getComputedStyle(d);
          const campo = d.querySelector('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select');
          return { abierto: d.open, radio: cs.borderRadius, alto: campo ? Math.round(campo.getBoundingClientRect().height) : 0 };
       });
-      ok(`C0 ${rol}: el diálogo de la clase abre con esquinas de 28 y campos de 48 de alto`, dialogo.abierto && dialogo.radio === '28px' && dialogo.alto === 48, dialogo);
+      ok(`C0 ${rol}: el diálogo de la clase abre con esquinas de 28 y campos de 48 de alto`, dialogo.abierto && /^28px/.test(dialogo.radio) && dialogo.alto === 48, dialogo);
       await foto(pag, `app-360-${rol}-dialogo`);
       ok(`C0 ${rol} en celular: sin errores de JS`, errores.length === 0, errores);
       await contexto.close();

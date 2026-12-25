@@ -39,9 +39,13 @@ const preparar = p => p.evaluate(() => {
 });
 const ir = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(700); };
 const abrirClase = async (p, inst, idClase, fecha) => {
-  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
+  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
   await p.waitForTimeout(150);
 };
+/* la cancelación de la fecha ya no se marca en el formulario de Editar sino en el detalle ("Cancelar esta fecha"); estas
+   pruebas revisan la lógica de guardado, así que mueven el mismo campo del formulario sin pasar por el detalle */
+const cancelarFecha = (p, on) => p.evaluate(on => { const e = document.querySelector('#df [name=cancD]'); e.checked = on; e.dispatchEvent(new Event('change', { bubbles: true })); }, on);
+const elegirCancha = (p, v) => p.evaluate(v => { const e = document.querySelector(`#df [name=pagaCancha][value=${v}]`); e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } };
 const enviar1 = async p => { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); };
 const db = (p, ruta) => p.evaluate(r => JSON.parse(JSON.stringify(window.__DB[r] ?? null)), ruta);
@@ -130,7 +134,7 @@ async function editor(b) {
 
     // ---- 5. cancelar una fecha de la cuota da recuperación; se ve en la ficha y en publico
     await abrirClase(p, 'i1', 'c9', '2026-12-09');
-    await p.check('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, true); await guardar(p);
     let e = await exc(p, 'i1', 'c9|2026-12-09');
     ok('Editor 5 cancelar el 9/12 (en la cuota de Ana): recup [a-1]', e.cancelada === true && JSON.stringify(e.recup) === '["a-1"]', e);
     let pe = await pubExc(p, 'i1', 'c9|2026-12-09');
@@ -140,12 +144,12 @@ async function editor(b) {
     await ir(p, 'alumnos'); await p.click('button[data-a=aluVer][data-id="a-1"]'); await p.waitForTimeout(300);
     ok('Editor 5 la ficha de Ana la muestra', /Recuperaciones/.test(await p.locator('#aluVer').innerText()) && /9\/12/.test(await p.locator('#aluVer').innerText()));
     await abrirClase(p, 'i1', 'c9', '2026-12-09');
-    await p.uncheck('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, false); await guardar(p);
     e = await exc(p, 'i1', 'c9|2026-12-09');
     ok('Editor 5 reactivar la fecha: sin recup (como en C3, nadie faltó)', e === null || (!e.cancelada && !('recup' in e)), e);
     // cancelación rápida de una clase con cuota
     await abrirClase(p, 'i1', 'c9', '2026-12-16');
-    await p.check('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, true); await guardar(p);
     ok('Editor 5 y el 16/12 también', JSON.stringify((await exc(p, 'i1', 'c9|2026-12-16')).recup) === '["a-1"]');
     // una fecha cancelada ANTES de congelar no está en la cuota (c6|12-03 viene cancelada en el mock)
     ok('Editor 5 la fecha cancelada antes de congelar (c6, 3/12) no entró en la cuota', !(await cuotaDe(p, 'i1', '2026-12', 'a-1')).clases.c6.fechas.includes('2026-12-03'));
@@ -156,7 +160,7 @@ async function editor(b) {
     await guardar(p);
     ok('Editor 6 queda usada', (await info(p, 'a-1')).u === 1);
     await abrirClase(p, 'i1', 'c5', '2026-12-10');
-    await p.check('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, true); await guardar(p);
     r = await info(p, 'a-1');
     ok('Editor 6 si se cancela la clase donde se usaba, la recuperación vuelve a estar libre', r.d.join() === 'i1|c9|2026-12-16' && r.u === 0 && r.s === 0, r);
     await p.evaluate(() => { const a = window.__DB['agendas/i1']; delete a.exc['c5|2026-12-10']; window.__fire(); });
