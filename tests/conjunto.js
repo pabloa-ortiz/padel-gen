@@ -53,7 +53,7 @@ const abrirClase = async (p, inst, idClase, fecha, hora) => {
   /* si el diálogo anterior se está cerrando, se espera a que termine: abrir otro en ese instante no es algo que haga una persona */
   await p.waitForFunction(() => !document.querySelector('#dlg[open]')).catch(() => {});
   await p.waitForTimeout(150);
-  await p.evaluate(async ([i, c, f, h, v]) => { const d = await import('/js/dialogo-clase.js' + v); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f, hora: h }); }, [inst, idClase, fecha, hora, V]);
+  await p.evaluate(async ([i, c, f, h, v]) => { const d = await import('/js/dialogo-clase.js' + v); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f, hora: h }); }, [inst, idClase, fecha, hora, V]);
   await p.waitForTimeout(200);
 };
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } await p.waitForTimeout(250); };
@@ -204,10 +204,13 @@ async function instructores(b) {
     await ir(p, 'semana');
     const marca = p.locator('.ev .chip.ayc');
     ok('Ayudante: la grilla muestra la clase con la marca "Ayudante"', await marca.count() === 1 && /ayudante/i.test(await marca.innerText()), await marca.count());
+    /* las estadísticas y "Tus próximas clases de hoy" ya no están en el Calendario: van al Inicio (C5) */
+    await ir(p, 'inicio');
     const stats = await p.$$eval('.st-sem .k', es => es.map(e => e.innerText));
     ok('Ayudante: la clase no suma a sus estadísticas (3 clases y 3 alumnos: solo las propias)', stats[0] === '3' && stats[1] === '3', stats);
     const prox = await p.locator('.card.next').innerText();
     ok('Ayudante: aparece en "Tus próximas clases de hoy" con "· Ayudante"', /Tus próximas clases de hoy/.test(prox) && /Pablo Alejandro Ortiz Fernández · Ayudante/.test(prox) && /18:00/.test(prox), prox);
+    await ir(p, 'semana');
     const antes = await escrituras(p);
     await marca.click(); await p.waitForTimeout(300);
     const ficha = await p.locator('#cdet').innerText();
@@ -216,11 +219,11 @@ async function instructores(b) {
     ok('Ayudante: la ficha solo tiene el botón "Cerrar" y no escribe nada', await p.locator('#cdet button').count() === 1 && /Cerrar/.test(await p.locator('#cdet button').innerText()) && await escrituras(p) === antes);
     await p.click('#cdet [data-cdet=x]'); await p.waitForTimeout(200);
     ok('Ayudante: "Cerrar" cierra la ficha', await p.locator('#cdet[open]').count() === 0);
-    /* otro instructor mirando al líder: ve "+ Martín" y no la marca Ayudante */
+    /* otro instructor mirando al líder: ve "con Martín" y no la marca Ayudante */
     await p.evaluate(async v => { const e = await import('/js/estado.js' + v); e.estado.filtros.instructor = 'i1'; }, V);
     await ir(p, 'semana'); await p.evaluate(() => window.__fire()); await p.waitForTimeout(300);
     const chipLider = await p.locator('.ev .chip').allInnerTexts();
-    ok('Filtro = líder: la tarjeta del líder muestra "+ Martín" y no la marca "Ayudante"', chipLider.some(t => /\+ Martín/.test(t)) && await p.locator('.chip.ayc').count() === 0, chipLider);
+    ok('Filtro = líder: la tarjeta del líder muestra "con Martín" y no la marca "Ayudante"', chipLider.some(t => /con Martín/.test(t)) && await p.locator('.chip.ayc').count() === 0, chipLider);
     /* 9. Disponibles: filtrado por el ayudante no muestra la clase del líder */
     const disp = await p.evaluate(async v => {
       const e = await import('/js/estado.js' + v), d = await import('/js/vistas/disponibles.js' + v);

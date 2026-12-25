@@ -40,7 +40,8 @@ import {
   normalizarTexto,
   conDosDigitos,
   fechaConDia,
-  fechaDiaMes
+  fechaDiaMes,
+  colorValido
 } from './util.js?v=1.5.0';
 import { estado } from './estado.js?v=1.5.0';
 import {
@@ -67,6 +68,9 @@ import {
   clasesDelDia,
   choqueDeInstructor,
   limiteCancelacion,
+  DURACION_MIN,
+  horaAMinutos,
+  minutosAHora,
   tipoDeFaltaPorDefecto,
   canchaPorDefecto,
   DIAS_RECUPERACION,
@@ -87,8 +91,12 @@ import {
   mostrarAviso,
   listaInstructores,
   resolverAlumnos,
-  enlaceWhatsAppAlumno
+  enlaceWhatsAppAlumno,
+  estadoDelTurno,
+  colorDeSede,
+  textoFranja
 } from './comunes.js?v=1.5.0';
+import { icono } from './iconos.js?v=1.5.0';
 
 let dialogoActual = null;
 const dialogo = $('#dlg'),
@@ -359,7 +367,16 @@ function abrirClase(datos) {
     usaRecupOriginal: excepcion.usaRecup || {},
     avisado: false,
     dandoDeBaja: false,
-    mensaje: ''
+    mensaje: '',
+    /* ventana en dos partes (2.0, C5): 'detalle' (una clase existente) o 'editar' (formulario); lo demás es lo que
+       está abierto adentro del detalle */
+    vista: isNew || datos.vista === 'editar' ? 'editar' : 'detalle',
+    menu: '',
+    elegirReemplazo: -1,
+    cancelando: false,
+    avisarGrupo: false,
+    confirmandoSalida: false,
+    huella: ''
   };
   dialogoActual.lugares = [0, 1, 2, 3].map(i => ({
     on: i < cupo,
@@ -377,12 +394,51 @@ function abrirClase(datos) {
     /* estado de "usa recuperación" del alumno de este lugar (al) y de su reemplazo (rep) */
     rc: { al: iniciarRc(list[i]?.idAl), rep: iniciarRc(list[i]?.idRep) }
   }));
+  /* "Sumar a una clase" de la ficha del alumno: la clase nueva se abre con el alumno ya puesto como fijo; no se guarda
+     nada hasta tocar Guardar */
+  if (isNew && datos.idAlumno && estado.alumnos[datos.idAlumno]) {
+    Object.assign(dialogoActual.lugares[0], { name: nombreCompleto(estado.alumnos[datos.idAlumno]), fijo: true });
+    dialogoActual.lugares[0].rc.al = iniciarRc(datos.idAlumno);
+  }
   dibujarDialogo();
+  /* sin cambios: Guardar apagado (con alumno precargado cuenta como cambio) */
+  dialogoActual.huella = isNew && datos.idAlumno ? null : huellaActual();
+  actualizarGuardar();
   try {
     dialogo.showModal();
   } catch (e) {
     dialogo.setAttribute('open', '');
   }
+}
+/* "huella" de lo cargado en la ventana: sirve para saber si hay cambios sin guardar */
+const huellaActual = () =>
+  new URLSearchParams([...new FormData(formulario)].map(([k, v]) => [k, String(v)])).toString() +
+  JSON.stringify(
+    dialogoActual.lugares.map(x => [x.on, x.fijo, x.aus, x.aviso, x.faltaAl, x.faltaRep, x.rc.al.on, x.rc.rep.on])
+  ) +
+  [dialogoActual.canceladaEsaFecha, dialogoActual.cancha].join();
+/* ¿hay cambios sin guardar? */
+const hayCambios = () => !!dialogoActual && (dialogoActual.huella === null || huellaActual() !== dialogoActual.huella);
+/* apaga "Guardar" si no hay cambios (o no hay conexión) y prende los avisos */
+function actualizarGuardar() {
+  if (!dialogoActual) return;
+  const sinRed = navigator.onLine === false,
+    apagado = sinRed || (!hayCambios() && !dialogoActual.avisado);
+  formulario.querySelectorAll('[data-guardar]').forEach(b => {
+    b.disabled = apagado;
+    b.title = sinRed ? 'Sin conexión: conectate para guardar' : apagado ? 'No hay cambios para guardar' : '';
+  });
+}
+/* cerrar la ventana: con cambios sin guardar pregunta primero "¿Guardar los cambios?" */
+function pedirCierre() {
+  if (!dialogoActual) return;
+  if (dialogoActual.confirmandoSalida || !hayCambios()) {
+    cerrarDialogo();
+    return;
+  }
+  leerDialogo();
+  dialogoActual.confirmandoSalida = true;
+  dibujarDialogo();
 }
 /* cierra el diálogo de Clase y olvida lo que tenía cargado */
 function cerrarDialogo() {
@@ -501,8 +557,8 @@ function actualizarAvisosFichaNueva() {
     el.innerHTML = inp && !inp.disabled ? avisoFichaNuevaHtml(inp.value, campo, lugar) : '';
   });
 }
-/* lista para reemplazos: primero mismo nivel y objetivo, después mismo nivel */
-function opcionesReemplazo(omitir, objetivo, nivel) {
+/* lista para reemplazos: primero mismo nivel y objetivo, después mismo nivel. Devuelve [{ nombre, etiqueta }] */
+function listaDeReemplazos(omitir, objetivo, nivel) {
   const omitidos = new Set((omitir || []).map(normalizarTexto));
   const rank = alumno =>
     (nivel && valorDeAlumno(alumno) === nivel ? 0 : 2) +
@@ -513,14 +569,20 @@ function opcionesReemplazo(omitir, objetivo, nivel) {
     .map(a => {
       const sameC = nivel && valorDeAlumno(a) === nivel,
         sameO = objetivo && objetivo !== 'mix' && a.obj === objetivo;
-      return `<option value="${escaparHtml(nombreCompleto(a))}" label="${escaparHtml(
-        [categoriaPorId(a.cat)?.nombre || 'Sin categoría', GENEROS[a.genero] || '', OBJETIVOS[a.obj] || '']
-          .filter(Boolean)
-          .join(' · ')
-      )}${sameC && sameO ? ' · mismo nivel y objetivo' : sameC ? ' · mismo nivel' : ''}">`;
-    })
-    .join('');
+      return {
+        nombre: nombreCompleto(a),
+        etiqueta:
+          [categoriaPorId(a.cat)?.nombre || 'Sin categoría', GENEROS[a.genero] || '', OBJETIVOS[a.obj] || '']
+            .filter(Boolean)
+            .join(' · ') + (sameC && sameO ? ' · mismo nivel y objetivo' : sameC ? ' · mismo nivel' : '')
+      };
+    });
 }
+/* lo mismo en <option> para el buscador del formulario */
+const opcionesReemplazo = (omitir, objetivo, nivel) =>
+  listaDeReemplazos(omitir, objetivo, nivel)
+    .map(x => `<option value="${escaparHtml(x.nombre)}" label="${escaparHtml(x.etiqueta)}">`)
+    .join('');
 /* las 3 fichas de tipo de falta de un esporádico (campo 'al') o de un reemplazo (campo 'rep'), con la frase que explica
    el tipo sugerido */
 const tiposDeFaltaExtraHtml = (lugar, i, campo) => {
@@ -585,6 +647,171 @@ function mensajeAyudanteOcupado(idAyudante, fecha, hora, idClase) {
     ? `${nombreDeInstructor(idAyudante)} ya tiene otra clase el ${fechaLarga(fecha)} a las ${choque.hora}.`
     : '';
 }
+/* ---------- ventana en dos partes (2.0, C5): detalle y editar ---------- */
+/* texto de cada tipo de falta en el detalle */
+const TEXTO_DE_FALTA = { ok: 'Avisó a tiempo', tarde: 'Avisó tarde', sin: 'Sin aviso' };
+/* "¿Guardar los cambios?" (aparece al cerrar con cambios sin guardar) */
+function salidaHtml() {
+  if (!dialogoActual.confirmandoSalida) return '';
+  return `<div class="det-panel salida" role="alertdialog" aria-label="Cambios sin guardar"><b>¿Guardar los
+  cambios?</b><div class="acts"><button type="button" class="pri"
+  data-x="salirGuardar">Guardar</button><button type="button"
+  class="ghost" data-x="salirDescartar">Descartar</button><button type="button" class="ghost"
+  data-x="salirSeguir">Seguir editando</button></div></div>`;
+}
+/* quiénes vienen según lo cargado ahora: fijos que no faltan, esporádicos sin falta y reemplazos sin falta */
+function cuantosVienen() {
+  return dialogoActual.lugares.reduce((total, x) => {
+    if (!x.on || !x.name) return total;
+    if (x.fijo) return total + (x.aus ? (x.rep && !x.faltaRep ? 1 : 0) : 1);
+    return total + (x.faltaAl ? 0 : 1);
+  }, 0);
+}
+/* datos para armar la lista de reemplazos de ahora: a quién omitir, objetivo y nivel de quienes van */
+function datosDeReemplazo() {
+  const presentes = dialogoActual.lugares
+    .filter(x => x.on && x.name && !x.aus)
+    .map(x => idAlumnoPorNombre(x.name))
+    .filter(Boolean);
+  return {
+    omitir: dialogoActual.lugares.filter(x => x.on && x.name).map(x => x.name),
+    objetivo: objetivoDeGrupo(presentes),
+    nivel: nivelDelGrupo(presentes)?.cv
+  };
+}
+/* una fila del detalle: el alumno (o el reemplazo), su rol y su falta; al tocarla abre el menú de faltas */
+function filaDeAlumnoHtml(i, campo, nombre, falta, puedeFaltar) {
+  const lugar = dialogoActual.lugares[i],
+    rol = campo === 'rep' ? 'Reemplazo' : lugar.fijo ? 'Fijo' : 'Esporádico',
+    clave = campo + '|' + i,
+    abierto = dialogoActual.menu === clave,
+    pildora =
+      rol === 'Fijo' ? '<span class="fijo mini">Fijo</span>' : `<span class="det-rol">${escaparHtml(rol)}</span>`,
+    marca = falta ? `<span class="tag-falta ${falta}">${TEXTO_DE_FALTA[falta]}</span>` : '';
+  const opciones = [
+    ['vino', 'Vino'],
+    ['ok', 'Avisó a tiempo'],
+    ['tarde', 'Avisó tarde'],
+    ['sin', 'Sin aviso']
+  ];
+  const actual = falta || 'vino';
+  const menu = abierto
+    ? `<div class="det-menu" role="menu" aria-label="Faltas de ${escaparHtml(nombre)}">${opciones
+        .map(
+          ([t, texto]) => `<button type="button" role="menuitemradio" class="tf${actual === t ? ' on' : ''}"
+    data-x="mSet" data-f="${campo}" data-i="${i}" data-t="${t}" aria-checked="${actual === t}">${texto}</button>`
+        )
+        .join('')}</div>${
+        campo !== 'fijo' ? `<div class="rc-box" data-rc="${campo === 'rep' ? 'rep' : 'al'}|${i}">${recuperacionHtml(
+          lugar,
+          i,
+          campo === 'rep' ? 'rep' : 'al'
+        )}</div>` : ''
+      }`
+    : '';
+  const cuerpo = `<span class="det-nom">${escaparHtml(nombre)}</span>${pildora}${marca}`;
+  return `<li class="det-fila${falta ? ' falto' : ''}${abierto ? ' abierto' : ''}">${
+    puedeFaltar
+      ? `<button type="button" class="det-btn" data-x="mAl" data-f="${campo}" data-i="${i}" aria-expanded="${abierto}"
+    aria-haspopup="menu">${cuerpo}</button>`
+      : `<span class="det-btn">${cuerpo}</span>`
+  }${menu}</li>`;
+}
+/* la parte "reemplazo" de un fijo que faltó: el reemplazo elegido o el botón para elegir uno, con su lista */
+function reemplazoDeFijoHtml(i, puedeFaltar) {
+  const lugar = dialogoActual.lugares[i];
+  if (!lugar.aus) return '';
+  if (lugar.rep)
+    return (
+      filaDeAlumnoHtml(i, 'rep', lugar.rep, lugar.faltaRep, puedeFaltar) +
+      `<li class="det-acc"><button type="button" class="txt" data-x="repQuitar"
+      data-i="${i}">Quitar reemplazo</button></li>`
+    );
+  if (dialogoActual.elegirReemplazo !== i)
+    return `<li class="det-acc"><button type="button" class="ghost" data-x="repAbrir"
+    data-i="${i}">Elegir reemplazo</button></li>`;
+  const { omitir, objetivo, nivel } = datosDeReemplazo(),
+    lista = listaDeReemplazos(omitir, objetivo, nivel);
+  return `<li class="det-acc det-rep-lista"><label class="det-buscar">Reemplazo de ${escaparHtml(lugar.name)}<input
+  type="search" data-repbuscar placeholder="Buscá un alumno" autocomplete="off"></label><div class="det-opciones"
+  role="listbox">${lista
+    .map(
+      x => `<button type="button" class="det-op" role="option" data-x="repSet" data-i="${i}"
+    data-n="${escaparHtml(x.nombre)}"><b>${escaparHtml(x.nombre)}</b><span>${escaparHtml(x.etiqueta)}</span></button>`
+    )
+    .join('')}</div><p class="hint" data-repvacio hidden>No hay alumnos con ese nombre</p><button type="button"
+  class="txt" data-x="repCerrar">Cancelar</button></li>`;
+}
+/* el panel "¿Hay que pagar la cancha igual?" al cancelar esta fecha */
+function cancelarHtml() {
+  const sugerido = canchaPorDefecto(dialogoActual.fecha || dialogoActual.fechaTexto, dialogoActual.clase.hora);
+  const boton = (valor, texto) =>
+    `<button type="button" class="${sugerido === valor ? 'pri' : 'ghost'}" data-x="cancOk" data-v="${valor}">${texto}${
+      sugerido === valor ? ' <small>(sugerido)</small>' : ''
+    }</button>`;
+  return `<div class="det-panel" role="group" aria-label="Cancelar esta fecha"><b>¿Hay que pagar la cancha
+  igual?</b><div
+  class="acts">${boton('si', 'Sí, se paga')}${boton('no', 'No se paga')}<button type="button" class="txt"
+  data-x="cancVolver">No cancelar</button></div></div>`;
+}
+/* "Avisar al grupo": un enlace de WhatsApp por alumno que tiene teléfono */
+function grupoHtml() {
+  const enlaces = idsDelDialogo()
+    .map(id => enlaceWhatsAppAlumno(id, 'det-wa', escaparHtml(nombreDeAlumno(id))))
+    .filter(Boolean);
+  return `<div class="det-panel" role="group" aria-label="Avisar al grupo">${
+    enlaces.length
+      ? `<b>Elegí a quién avisar</b><div class="det-was">${enlaces.join('')}</div>`
+      : '<b>Ninguno de los alumnos tiene teléfono cargado.</b>'
+  }</div>`;
+}
+/* la primera parte de la ventana de una clase existente: datos, alumnos y botones (2.0, C5) */
+function detalleHtml() {
+  const dato = dialogoActual,
+    clase = dato.clase,
+    fecha = dato.fecha || dato.fechaTexto,
+    puedeFaltar = !dato.legacy && !dato.canceladaEsaFecha,
+    cupo = dato.lugares.filter(x => x.on).length,
+    vienen = cuantosVienen(),
+    est = estadoDelTurno({ cancelada: dato.canceladaEsaFecha, cantidad: vienen, clase: { cupo } }),
+    fin = minutosAHora(horaAMinutos(clase.hora) + DURACION_MIN),
+    sede = sedePorId(clase.sede),
+    nivelHtml = textoNivelDialogo();
+  const filas = dato.lugares
+    .map((x, i) => {
+      if (!x.on || !x.name) return '';
+      if (x.fijo)
+        return (
+          filaDeAlumnoHtml(i, 'fijo', x.name, x.aus ? x.aviso : '', puedeFaltar) + reemplazoDeFijoHtml(i, puedeFaltar)
+        );
+      return filaDeAlumnoHtml(i, 'al', x.name, x.faltaAl, puedeFaltar);
+    })
+    .join('');
+  const ayudante = dato.ayudante ? ` con ${escaparHtml(nombreDeInstructor(dato.ayudante))}` : '';
+  return `<div class="det">
+  <div class="det-cab"><div><h3>${escaparHtml(fechaLarga(fecha))}</h3><p
+  class="det-hora">${escaparHtml(clase.hora)} - ${fin}</p></div><span
+  class="estado ${est.clase}">${escaparHtml(est.texto)}</span></div>
+  <ul class="det-datos"><li><span class="cq" style="--c:${colorValido(colorDeSede(clase.sede))}"></span>${escaparHtml(
+    sede?.nombre || 'Sin sede'
+  )}</li><li>${escaparHtml(nombreDeInstructor(dato.idInstructor))}${ayudante}</li><li>${vienen} de ${
+    cupo
+  } lugares</li></ul>
+  <p class="lvl">${nivelHtml}</p>
+  <ul class="det-lista">${filas || '<li class="det-vacio">Todavía no hay alumnos en esta clase.</li>'}</ul>
+  ${puedeFaltar && filas ? '<p class="hint">Tocá un alumno para marcar una falta.</p>' : ''}
+  ${dato.cancelando ? cancelarHtml() : ''}${dato.avisarGrupo ? grupoHtml() : ''}
+  <div class="det-botones">
+  <button type="button" class="ghost" data-x="avisarGrupo">${icono('mensaje', 20)}Avisar al grupo</button>
+  <button type="button" class="ghost" data-x="editar">${icono('editar', 20)}Editar</button>
+  ${
+    dato.canceladaEsaFecha
+      ? '<button type="button" class="ghost" data-x="react">Reactivar esta fecha</button>'
+      : '<button type="button" class="ghost" data-x="canc">Cancelar esta fecha</button>'
+  }</div>
+  <div class="acts det-pie"><button type="button" class="ghost" data-x="close">Cerrar</button><button type="button"
+  class="pri" data-x="detGuardar" data-guardar>Guardar</button></div></div>`;
+}
 /* arma todo el formulario del diálogo (fecha, hora, sede, cupo, lugares, notas y botones) */
 function dibujarDialogo() {
   const { clase } = dialogoActual,
@@ -594,9 +821,13 @@ function dibujarDialogo() {
   sincronizarRecuperaciones();
   const nOn = dialogoActual.lugares.filter(s => s.on).length,
     canAus = !!dialogoActual.idClase && !dialogoActual.legacy && !dialogoActual.canceladaEsaFecha;
+  formulario.dataset.vista = dialogoActual.vista;
   formulario.innerHTML =
-    `<header><h2>${dialogoActual.idClase ? 'Editar clase' : 'Nueva clase'}</h2><button type="button"
-  class="ic" data-x="close" aria-label="Cerrar">×</button></header>
+    `<header><h2>${
+      dialogoActual.vista === 'detalle' ? 'Clase' : dialogoActual.idClase ? 'Editar clase' : 'Nueva clase'
+    }</h2><button type="button" class="ic" data-x="close" aria-label="Cerrar">${icono('cerrar', 24)}</button></header>
+  ${dialogoActual.mensaje ? `<p class="warn" role="alert">${escaparHtml(dialogoActual.mensaje)}</p>` : ''}
+  ${salidaHtml()}${dialogoActual.vista === 'detalle' ? detalleHtml() : ''}<div class="edt">
   <datalist id="aluList">${Object.values(estado.alumnos)
     .sort(compararAlumnos)
     .map(a => `<option value="${escaparHtml(nombreCompleto(a))}">`)
@@ -763,14 +994,15 @@ function dibujarDialogo() {
   </div>
   ${
     dialogoActual.idClase
-      ? `<section class="once"><h3>Solo el ${escaparHtml(textoFecha)}</h3><label class="chk"><input
-  type="checkbox" name="cancD"${dialogoActual.canceladaEsaFecha ? ' checked' : ''}> ` +
-        `Cancelar la clase solo esta fecha ` +
-        `(lluvia, ` +
-        `feriado…)</label>${canchaHtml()}${ayudanteHtml(textoFecha)}</section>`
+      ? `<div hidden><label><input type="checkbox" name="cancD"${
+          dialogoActual.canceladaEsaFecha ? ' checked' : ''
+        }></label>${canchaHtml()}</div>${
+          ayudanteHtml(textoFecha)
+            ? `<section class="once"><h3>Solo el ${escaparHtml(textoFecha)}</h3>${ayudanteHtml(textoFecha)}</section>`
+            : ''
+        }`
       : ''
   }
-  ${dialogoActual.mensaje ? `<p class="warn" role="alert">${escaparHtml(dialogoActual.mensaje)}</p>` : ''}
   <footer>${
     dialogoActual.idClase
       ? `<button type="button" class="dang"
@@ -780,7 +1012,8 @@ function dibujarDialogo() {
       : ''
   }<div class="acts"
   style="margin-left:auto"><button type="button" class="ghost" data-x="close">Cerrar</button><button
-  class="pri">${dialogoActual.avisado ? 'Guardar igual' : 'Guardar'}</button></div></footer>`;
+  class="pri" data-guardar>${dialogoActual.avisado ? 'Guardar igual' : 'Guardar'}</button></div></footer></div>`;
+  actualizarGuardar();
 }
 /* pasa lo escrito en el formulario a dialogoActual (todavía no guarda nada) */
 function leerDialogo() {
@@ -954,15 +1187,9 @@ async function guardarDialogo() {
       if (fechaRevisada === fecha && dialogoActual.idClase && dialogoActual.canceladaEsaFecha) continue;
       const turnos = canchasOcupadas(fechaRevisada, clase.hora, clase.sede, dialogoActual.idClase);
       if (turnos >= cap) {
-        dialogoActual.mensaje = `${sedePorId(clase.sede)?.nombre || 'La sede'} ya tiene ${pluralizar(
-          turnos,
-          'turno',
-          'turnos'
-        )} el ${fechaLarga(fechaRevisada)} a las ${clase.hora} y tiene ${pluralizar(
-          cap,
-          'cancha',
-          'canchas'
-        )}. Elegí otro horario o sede.`;
+        dialogoActual.mensaje =
+          `No quedan canchas libres en ${sedePorId(clase.sede)?.nombre || 'la sede'} a esa hora. ` +
+          'Elegí otra hora o sede.';
         dialogoActual.avisado = false;
         dibujarDialogo();
         return;
@@ -1206,13 +1433,115 @@ function darDeBajaClase(fin) {
   );
 }
 
+/* muestra solo los reemplazos que contienen el texto buscado (sin tildes ni mayúsculas) */
+function filtrarReemplazos(texto) {
+  const clave = normalizarTexto(texto);
+  let visibles = 0;
+  formulario.querySelectorAll('.det-op').forEach(boton => {
+    const coincide = normalizarTexto(boton.dataset.n).includes(clave);
+    boton.hidden = !coincide;
+    if (coincide) visibles++;
+  });
+  const aviso = formulario.querySelector('[data-repvacio]');
+  if (aviso) aviso.hidden = visibles > 0;
+}
+/* acciones de la parte "detalle" y de la salida con cambios (2.0, C5). Devuelve true si la acción era de acá. */
+function accionDeDetalle(accion, boton) {
+  const dato = dialogoActual,
+    i = +boton.dataset.i;
+  const redibujar = foco => {
+    dato.avisado = false;
+    dato.mensaje = '';
+    dibujarDialogo();
+    if (foco) formulario.querySelector(foco)?.focus();
+  };
+  if (accion === 'salirGuardar') {
+    dato.confirmandoSalida = false;
+    guardarDialogo();
+  } else if (accion === 'salirDescartar') cerrarDialogo();
+  else if (accion === 'salirSeguir') {
+    dato.confirmandoSalida = false;
+    redibujar();
+  } else if (accion === 'detGuardar') guardarDialogo();
+  else if (accion === 'editar') {
+    leerDialogo();
+    dato.vista = 'editar';
+    dato.menu = '';
+    dato.cancelando = false;
+    redibujar('.edt [name=hora]');
+  } else if (accion === 'mAl') {
+    const clave = boton.dataset.f + '|' + i;
+    dato.menu = dato.menu === clave ? '' : clave;
+    dato.elegirReemplazo = -1;
+    dibujarDialogo();
+    formulario.querySelector(`[data-x=mAl][data-f="${boton.dataset.f}"][data-i="${i}"]`)?.focus();
+  } else if (accion === 'mSet') {
+    ponerFalta(boton.dataset.f, i, boton.dataset.t);
+    dato.menu = '';
+    redibujar(`[data-x=mAl][data-f="${boton.dataset.f}"][data-i="${i}"]`);
+  } else if (accion === 'repAbrir') {
+    dato.elegirReemplazo = i;
+    dato.menu = '';
+    dibujarDialogo();
+    formulario.querySelector('[data-repbuscar]')?.focus();
+  } else if (accion === 'repCerrar') {
+    dato.elegirReemplazo = -1;
+    dibujarDialogo();
+  } else if (accion === 'repSet') {
+    Object.assign(dato.lugares[i], { rep: boton.dataset.n, faltaRep: '', motivoRep: '' });
+    dato.elegirReemplazo = -1;
+    redibujar();
+  } else if (accion === 'repQuitar') {
+    Object.assign(dato.lugares[i], { rep: '', faltaRep: '', motivoRep: '' });
+    dato.menu = '';
+    redibujar();
+  } else if (accion === 'avisarGrupo') {
+    dato.avisarGrupo = !dato.avisarGrupo;
+    dato.cancelando = false;
+    dibujarDialogo();
+  } else if (accion === 'canc') {
+    dato.cancelando = true;
+    dato.avisarGrupo = false;
+    dibujarDialogo();
+  } else if (accion === 'cancVolver') {
+    dato.cancelando = false;
+    dibujarDialogo();
+  } else if (accion === 'cancOk' || accion === 'react') {
+    /* cancelar con lo elegido para la cancha, o reactivar: se guarda por el mismo camino de siempre */
+    dato.canceladaEsaFecha = accion === 'cancOk';
+    dato.cancha = accion === 'cancOk' ? boton.dataset.v : '';
+    dato.cancelando = false;
+    dibujarDialogo();
+    guardarDialogo();
+  } else return false;
+  return true;
+}
+/* marca la falta de un alumno desde el menú del detalle: campo 'fijo' (falta de un fijo), 'al' (esporádico) o 'rep'
+   (reemplazo); tipo 'vino' la saca. Deja el mismo estado que los botones "Falta" del formulario. */
+function ponerFalta(campo, i, tipo) {
+  const lugar = dialogoActual.lugares[i],
+    fechaDialogo = dialogoActual.fecha || dialogoActual.fechaTexto,
+    hora = dialogoActual.clase.hora;
+  if (campo === 'fijo') {
+    lugar.aus = tipo !== 'vino';
+    lugar.aviso = lugar.aus ? tipo : 'ok';
+    lugar.motivo = lugar.aus ? motivoDeFalta(tipo, fechaDialogo, hora) : '';
+    if (!lugar.aus) Object.assign(lugar, { rep: '', faltaRep: '', motivoRep: '' });
+    return;
+  }
+  const nombre = campo === 'rep' ? 'Rep' : 'Al';
+  lugar['falta' + nombre] = tipo === 'vino' ? '' : tipo;
+  lugar['motivo' + nombre] = tipo === 'vino' ? '' : motivoDeFalta(tipo, fechaDialogo, hora);
+}
+
 /* ---------- eventos del diálogo ---------- */
 function iniciarDialogoClase() {
   formulario.addEventListener('click', e => {
     const boton = e.target.closest('button[data-x]');
     if (!boton || !dialogoActual) return;
     const accion = boton.dataset.x;
-    if (accion === 'close') cerrarDialogo();
+    if (accion === 'close') pedirCierre();
+    else if (accionDeDetalle(accion, boton)) return;
     else if (accion === 'del') {
       if (!dialogoActual.dandoDeBaja) {
         leerDialogo();
@@ -1370,6 +1699,14 @@ function iniciarDialogoClase() {
   });
   formulario.addEventListener('input', e => {
     if (/^(al|rep)\d$/.test(e.target.name || '')) actualizarNivel();
+    if (e.target.matches('[data-repbuscar]')) filtrarReemplazos(e.target.value);
+    else actualizarGuardar();
+  });
+  /* Escape y el botón de atrás: si hay cambios sin guardar, primero pregunta */
+  dialogo.addEventListener('cancel', e => {
+    if (!dialogoActual) return;
+    e.preventDefault();
+    pedirCierre();
   });
   dialogo.addEventListener('close', () => {
     dialogoActual = null;
