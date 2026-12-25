@@ -20,6 +20,9 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 **2.0.0 · C3 (Ajustes)**
 - Ajustes nuevo: una lista de ocho temas (Academia, Sedes, Precios, Cancelaciones, Comisiones, Categorías, Equipo y Respaldo) con su panel al lado (compu) o a pantalla completa con "Volver" (celular). Cada tema tiene su botón de guardar, apagado mientras no haya cambios, y al salir con cambios la app pregunta "¿Guardar los cambios?". Los colores de la academia (acento y secundario) se eligen en Academia con una vista previa y se guardan en `config/main`. Código en `js/vistas/ajustes.js`; estilos en la sección "Ajustes" de `css/estilos.css`.
 
+**2.0.0 · C4 (Alumnos)**
+- Alumnos nuevo: lista con buscador, filtros con cantidades, "Ordenar por" y, para quien tiene instructor vinculado, "Mis alumnos / Academia". Al tocar un alumno se abre su ficha (a la derecha en compu, a pantalla completa en celular) con próxima clase, turnos, asistencia del mes, recuperaciones, pagos y categoría; Editar y Eliminar están al pie. El alta y la edición son una hoja (celular) o ventana (compu) con Guardar apagado sin cambios y pregunta al salir. Código en `js/vistas/alumnos.js` y `js/vistas/ficha-alumno.js`; estilos en la sección "Alumnos" de `css/estilos.css`.
+
 ### [1.5.0] — 2026-12-25
 
 **Cierre de la versión (C5)**

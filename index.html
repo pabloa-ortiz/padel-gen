@@ -141,8 +141,7 @@ import {
   listasDePrecios,
   listaDePrecios,
   listaDeCanchas,
-  listasDeCanchas,
-  aplicarPago
+  listasDeCanchas
 } from './js/reglas.js?v=1.5.0';
 import { estado, almacenLocal, CLAVE_EQUIPO_ADENTRO } from './js/estado.js?v=1.5.0';
 import {
@@ -216,12 +215,24 @@ import {
   colaDeCompletar,
   validarTarjetaCompletar,
   tieneDatosFaltantes,
-  clasesPorAlumno,
   categoriasPorMigrar,
   alumnosSinApellido,
   objetivosSugeridos,
   crearFichasFaltantes,
-  actualizarFormularioPago
+  actualizarFormularioPago,
+  iniciarAlumnos,
+  abrirFichaAlumno,
+  cerrarFichaAlumno,
+  nuevoAlumno,
+  editarAlumno,
+  guardarAlumno,
+  cerrarFormulario,
+  responderPregunta,
+  eliminarAlumno,
+  cambiarAmbito,
+  alternarFaltantes,
+  quitarFiltros,
+  invertirOrden
 } from './js/vistas/alumnos.js?v=1.5.0';
 import {
   dibujarCobros,
@@ -855,29 +866,9 @@ const acciones = {
         validarTarjetaCompletar();
       });
   },
-  aluVer(boton) {
-    estado.completar = null;
-    estado.alumnoEnEdicion = null;
-    estado.alumnoPorBorrar = null;
-    estado.alumnoAbierto = boton.dataset.id;
-    dibujarAlumnos();
-    $('#aluVer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  },
-  aluSort(boton) {
-    const columna = boton.dataset.c;
-    estado.ordenAlumnos =
-      estado.ordenAlumnos.col === columna ? { col: columna, dir: -estado.ordenAlumnos.dir } : { col: columna, dir: 1 };
-    rellenarTablaAlumnos();
-    $('#aluHead [data-c=' + columna + ']')?.focus();
-  },
-  aluInv() {
-    estado.ordenAlumnos = { col: estado.ordenAlumnos.col, dir: -estado.ordenAlumnos.dir };
-    rellenarTablaAlumnos();
-  },
-  aluVerX() {
-    estado.alumnoAbierto = null;
-    dibujarAlumnos();
-  },
+  aluVer: boton => abrirFichaAlumno(boton.dataset.id),
+  aluInv: invertirOrden,
+  aluVerX: cerrarFichaAlumno,
   aluAbrir(boton) {
     if (!estado.agendas[boton.dataset.i]?.clases?.[boton.dataset.c]) {
       mostrarAviso('Esa clase ya no existe');
@@ -886,93 +877,34 @@ const acciones = {
     }
     abrirClase({ idInstructor: boton.dataset.i, idClase: boton.dataset.c, fechaTexto: boton.dataset.d });
   },
-  aluNew() {
-    estado.completar = null;
-    estado.alumnoAbierto = null;
-    estado.alumnoEnEdicion = 'new';
-    estado.alumnoPorBorrar = null;
-    dibujarAlumnos();
-  },
-  aluEdit(boton) {
-    estado.completar = null;
-    estado.alumnoAbierto = null;
-    estado.alumnoEnEdicion = boton.dataset.id;
-    estado.alumnoPorBorrar = null;
-    dibujarAlumnos();
-    $('#aluForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  },
-  aluCancel() {
+  aluNew: nuevoAlumno,
+  aluEdit: boton => editarAlumno(boton.dataset.id),
+  aluCancel: cerrarFormulario,
+  aluSave: guardarAlumno,
+  aluPreg: boton => responderPregunta(boton.dataset.r),
+  aluDel: boton => eliminarAlumno(boton.dataset.id),
+  aluAmbito: boton => cambiarAmbito(boton.dataset.v),
+  aluAcademia: () => cambiarAmbito('academia'),
+  aluFalt: alternarFaltantes,
+  aluLimpiar: quitarFiltros,
+  /* "Ver ficha" del aviso de nombre repetido: cierra el formulario y abre la ficha de ese alumno */
+  aluVerDup(boton) {
     estado.alumnoEnEdicion = null;
-    estado.alumnoPorBorrar = null;
-    dibujarAlumnos();
+    abrirFichaAlumno(boton.dataset.id);
   },
-  aluSave() {
-    const nombre = $('#uN').value.trim().replace(/\s+/g, ' '),
-      apellido = $('#uA').value.trim().replace(/\s+/g, ' ');
-    if (!nombre) {
-      mostrarAviso('Escribí el nombre');
-      return;
-    }
-    const id = estado.alumnoEnEdicion === 'new' ? crearId('a-') : estado.alumnoEnEdicion;
-    const dup = Object.entries(estado.alumnos).find(
-      ([k, a]) => k !== id && normalizarTexto(nombreCompleto(a)) === normalizarTexto(nombre + ' ' + apellido)
-    );
-    if (dup) {
-      mostrarAviso('Ya existe un alumno con ese nombre');
-      return;
-    }
-    const datos = {
-      nombre: nombre,
-      apellido: apellido,
-      telefono: $('#uT').value.trim(),
-      cat: $('#uC').value,
-      genero: document.querySelector('input[name=ug]:checked')?.value || '',
-      obj: document.querySelector('input[name=uo]:checked')?.value || ''
-    };
-    const pago = aplicarPago(
-      estado.alumnos[id]?.membresias,
-      document.querySelector('input[name=up]:checked')?.value || 'clase',
-      $('#uM').value ? $('#uM').value + '-01' : '',
-      HOY
-    );
-    if (pago.error) {
-      mostrarAviso(pago.error);
-      return;
-    }
-    datos.membresias = pago.membresias;
-    guardarLote(b => escribirAlumno(b, id, datos), 'Alumno guardado')
-      .then(() => {
-        estado.alumnoEnEdicion = null;
-        dibujarAlumnos();
-      })
-      .catch(() => {});
+  /* "Sumar a una clase" de la ficha: abre una clase nueva (el alumno se suma desde el buscador de la clase) */
+  aluSumar(boton) {
+    mostrarAviso('Sumá a ' + nombreDeAlumno(boton.dataset.id) + ' desde la lista de alumnos de la clase');
+    abrirClase({ fechaTexto: HOY });
   },
-  aluDel() {
-    const id = estado.alumnoEnEdicion,
-      cantidad = clasesPorAlumno()[id] || 0;
-    if (cantidad) {
-      mostrarAviso(
-        `Está anotado en ${pluralizar(cantidad, 'clase', 'clases')}. Quitalo de ${
-          cantidad === 1 ? 'esa clase' : 'esas clases'
-        } primero.`
-      );
-      return;
-    }
-    if (estado.alumnoPorBorrar !== id) {
-      estado.alumnoPorBorrar = id;
-      dibujarAlumnos();
-      return;
-    }
-    guardarLote(b => {
-      b.delete(referencia('alumnos', id));
-      b.delete(referencia('alumnosPub', id));
-    }, 'Alumno eliminado')
-      .then(() => {
-        estado.alumnoEnEdicion = null;
-        estado.alumnoPorBorrar = null;
-        dibujarAlumnos();
-      })
-      .catch(() => {});
+  /* "Anotar deuda" de la ficha: va a Cobros con el alumno abierto (hasta que C6 arme su propia ventana) */
+  aluDeuda(boton) {
+    estado.vistaDeCobros = 'alumnos';
+    estado.mesDeCobros = '';
+    estado.busquedaCobros = '';
+    estado.soloDeudoresCobros = false;
+    estado.cobroAbierto = boton.dataset.k;
+    location.hash = 'cobros';
   }
 };
 
@@ -1083,15 +1015,12 @@ function refrescar() {
     return;
   }
   if (estado.pestana === 'alumnos' && $('#aluBody')) {
-    rellenarTablaAlumnos();
-    const ficha = $('#aluVer');
-    if (ficha) {
-      if (estado.alumnoAbierto && estado.alumnos[estado.alumnoAbierto])
-        ficha.outerHTML = dibujarFichaAlumno(estado.alumnoAbierto);
-      else {
-        estado.alumnoAbierto = null;
-        ficha.remove();
-      }
+    /* con un formulario abierto no se redibuja nada: solo se rellena la lista y se actualiza la ficha */
+    if (estado.alumnoAbierto && !estado.alumnos[estado.alumnoAbierto]) dibujarAlumnos();
+    else {
+      rellenarTablaAlumnos();
+      const ficha = $('#aluVer');
+      if (ficha) ficha.outerHTML = dibujarFichaAlumno(estado.alumnoAbierto);
     }
     return;
   }
@@ -1413,6 +1342,7 @@ function iniciar() {
 aplicarTema(calcularTema(TEMA_CM.acento, TEMA_CM.secundario));
 iniciarAvisoConexion();
 iniciarAjustes();
+iniciarAlumnos();
 usarAvisos(mostrarAviso);
 iniciarEfectos({ cerrarCancelacionRapida: cerrarCancelacionRapida });
 iniciarSemana();
