@@ -602,6 +602,11 @@ export function exportar() {
     /* las marcas de pago de canchas (1.5.0, C3) también; si no hay, no se agrega el campo */
     if (Object.keys(estado.agendas[id]?.pagoCanchas || {}).length)
       data.agendas[id].pagoCanchas = estado.agendas[id].pagoCanchas;
+    /* las marcas "Pagado al ayudante" y "Comisión pagada" (1.5.0, C4); si no hay, no se agregan */
+    if (Object.keys(estado.agendas[id]?.pagoAyudante || {}).length)
+      data.agendas[id].pagoAyudante = estado.agendas[id].pagoAyudante;
+    if (Object.keys(estado.agendas[id]?.pagoComision || {}).length)
+      data.agendas[id].pagoComision = estado.agendas[id].pagoComision;
   }
   for (const [correo, idInstructor] of Object.entries(estado.staff)) data.staff[correo] = { instId: idInstructor };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));

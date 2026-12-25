@@ -81,6 +81,7 @@ export const estado = {
   cobroAbierto: '',
   vistaDeCobros: 'alumnos',
   canchaAbierta: '',
+  gananciaAbierta: '',
   recalcularCuota: '',
   volverAMembresia: '',
   pagarMes: '',

@@ -230,8 +230,8 @@ function textoDeError(error) {
     : 'No se pudo guardar. Revisá la conexión y probá de nuevo.';
 }
 /* Copia de una agenda SIN nombres de alumnos (solo cantidades e ids): es lo que ve el público en publico/{instId}.
-   No copia los cobros (cuotas, adeuda, porClase), el pago de canchas (pagoCanchas, cancha) ni el tipo de falta (aviso,
-   faltaExtra). */
+   No copia los cobros (cuotas, adeuda, porClase), el pago de canchas (pagoCanchas, cancha), las marcas de ganancias
+   (pagoAyudante, pagoComision) ni el tipo de falta (aviso, faltaExtra). */
 export function copiaPublica(agenda) {
   const clasesPublicas = {},
     excepcionesPublicas = {},
@@ -290,6 +290,9 @@ export function escribirAgenda(lote, id, agenda) {
   if (Object.keys(agenda.cobros || {}).length) priv.cobros = copiaProfunda(agenda.cobros);
   /* pago de canchas (1.5.0, C3): las marcas "Pagado" por semana y sede; igual que cobros, solo en la agenda privada */
   if (Object.keys(agenda.pagoCanchas || {}).length) priv.pagoCanchas = copiaProfunda(agenda.pagoCanchas);
+  /* ganancias (1.5.0, C4): "Pagado al ayudante" (por mes y ayudante) y "Comisión pagada" (por mes); también privadas */
+  if (Object.keys(agenda.pagoAyudante || {}).length) priv.pagoAyudante = copiaProfunda(agenda.pagoAyudante);
+  if (Object.keys(agenda.pagoComision || {}).length) priv.pagoComision = copiaProfunda(agenda.pagoComision);
   lote.set(doc(baseDatos, 'agendas', id), priv);
   lote.set(doc(baseDatos, 'publico', id), copiaProfunda(copiaPublica(priv)));
 }
