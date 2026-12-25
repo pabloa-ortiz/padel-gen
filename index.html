@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Padel Gen</title>
 <meta name="description" content="Horarios de clases de pádel: turnos, sedes, canchas y lugares disponibles.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%20width%3D%2296%22%20height%3D%2296%22%20role%3D%22img%22%20aria-label%3D%22Padel%20Gen%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2222%22%20fill%3D%22%23BDF500%22/%3E%3Cg%20transform%3D%22translate%2826.5%2020%29%22%3E%3Cpath%20d%3D%22M38%205H15L5%2015V51H38V28H22%22%20fill%3D%22none%22%20stroke%3D%22%23181818%22%20stroke-width%3D%2211%22%20stroke-linejoin%3D%22miter%22/%3E%3C/g%3E%3C/svg%3E">
@@ -16,33 +16,53 @@
 <link rel="stylesheet" href="css/estilos.css?v=1.5.0">
 </head>
 <body>
-<header class="top">
-  <div class="tt">
-    <div class="brand"><svg aria-label="Padel Gen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 451 72"
-      role="img"><rect width="72" height="72" rx="17" fill="#BDF500"/><g
-      transform="translate(19.5 13.5) scale(.75)"><path d="M38 5H15L5 15V51H38V28H22" fill="none" stroke="#181818"
-      stroke-width="11" stroke-linejoin="miter"/></g><g transform="translate(94 8)" fill="none" stroke-width="10"
-      stroke-linejoin="miter"><g stroke="#F4F4F4"><path transform="translate(0 0)" d="M5 51V13L13 5H30V29H5"/><path
-      transform="translate(43 0)" d="M5 51V13L13 5H30V51M5 31H30"/><path transform="translate(86 0)"
-      d="M5 5H22L30 13V43L22 51H5Z"/><path transform="translate(129 0)" d="M30 5H5V51H30M5 28H25"/><path
-      transform="translate(172 0)" d="M5 5V51H30"/></g><g stroke="#BDF500"><path transform="translate(230 0)"
-      d="M30 5H13L5 13V51H30V28H18"/><path transform="translate(273 0)" d="M30 5H5V51H30M5 28H25"/><path
-      transform="translate(316 0)" d="M0 0H10V56H0ZM25 0H35V56H25ZM0 0H11L35 56H24Z" stroke="none"
-      fill="#BDF500"/></g></g></svg><div class="brand-t"><span class="bl">ACADEMY MANAGEMENT</span><p class="ac"
-      id="acad">Academia de pádel</p></div></div>
-    <div class="hdr-r"><span class="pill" id="role">Cargando…</span><button id="login" class="ghost sm"
-      hidden>Ingresar</button><button id="logout" class="ghost sm" hidden>Salir</button></div>
-  </div>
-  <nav class="tabs" aria-label="Secciones">
-    <a href="#mis" data-tab="mis" hidden>Mis horarios</a>
-    <a href="#semana" data-tab="semana">Semana</a>
-    <a href="#disponibles" data-tab="disponibles">Horarios disponibles</a>
-    <a href="#alumnos" data-tab="alumnos" hidden>Alumnos</a>
-    <a href="#cobros" data-tab="cobros" hidden>Cobros</a>
-    <a href="#perfil" data-tab="perfil" hidden>Mi perfil</a>
-    <a href="#ajustes" data-tab="ajustes" hidden>Ajustes</a>
-  </nav>
-</header>
+<!-- ============================================================================================================
+     NAVEGACIÓN (2.0, C1). Una sola barra: abajo en el celular (menos de 900 px) y al costado en la compu.
+     Dónde cambio…
+       · el nombre o el ícono de una sección → su <a data-tab="…"> acá abajo (data-ico = ícono de js/iconos.js);
+       · qué secciones ve cada rol → pestanasPermitidas() en el <script> de abajo, y data-para de cada <a>
+         ("equipo" = Editor e instructores, "alumno" = alumnos, "todos" = todos);
+       · la burbuja, los menús (perfil, ⋯ y +) y sus opciones → js/navegacion.js;
+       · colores, medidas y movimiento de la barra → css/estilos.css, sección "Navegación 2.0" (.barra, .menu).
+     Los <a data-tab> conservan hidden según el rol: js/navegacion.js los muestra u oculta en cada dibujar().
+     ============================================================================================================ -->
+<nav id="barra" class="barra" aria-label="Secciones">
+  <!-- fondo del celular: vidrio con la muesca del + (en la compu no se ve) -->
+  <div class="barra-fondo" aria-hidden="true"><i class="bf-lado bf-izq vidrio"></i><span
+    class="bf-muesca vidrio"></span><svg class="bf-curva" width="108" height="104" viewBox="0 0 108 104"><path
+    d="M0 18 C20 18 20 62 54 62 C88 62 88 18 108 18" fill="none" stroke="currentColor" stroke-width="1"/></svg><i
+    class="bf-lado bf-der vidrio"></i></div>
+  <!-- logo y nombre de la academia (solo compu) -->
+  <div class="barra-marca"><span class="logo" id="logo" aria-hidden="true"></span><span class="barra-nombre"><b
+    id="acad">Academia de pádel</b><small>con Padel Gen</small></span></div>
+  <!-- + en el celular; "Nueva…" en la compu. Abre el menú Nueva clase / Nuevo alumno (solo el equipo) -->
+  <button type="button" class="barra-nueva" data-menu="nueva" aria-haspopup="menu" aria-expanded="false"
+    aria-label="Nueva…" title="Nueva…" hidden><span class="ico"></span><span class="nu-tx">Nueva…</span></button>
+  <span class="burbuja" id="burbuja" aria-hidden="true"></span>
+  <a href="#inicio" data-tab="inicio" data-para="equipo" data-ico="inicio" hidden><span class="icw"></span><span
+    class="et">Inicio</span></a>
+  <a href="#mis" data-tab="mis" data-para="alumno" data-ico="horarios" hidden><span class="icw"></span><span
+    class="et">Mis clases</span></a>
+  <a href="#semana" data-tab="semana" data-para="todos" data-ico="semana"><span class="icw"></span><span
+    class="et">Calendario</span></a>
+  <span class="hueco" data-hueco aria-hidden="true" hidden></span>
+  <a href="#alumnos" data-tab="alumnos" data-para="equipo" data-ico="alumnos" hidden><span class="icw"></span><span
+    class="et">Alumnos</span></a>
+  <a href="#cobros" data-tab="cobros" data-para="equipo" data-ico="pago" hidden><span class="icw"></span><span
+    class="et">Cobros</span></a>
+  <a href="#disponibles" data-tab="disponibles" data-para="alumno" data-ico="lugar"><span class="icw"></span><span
+    class="et">Lugares</span></a>
+  <!-- abajo de la barra de la compu: tu perfil, ⋯ y "Agrandar menú" (compu angosta) -->
+  <div class="barra-pie"><button type="button" class="barra-perfil" data-menu="perfil" aria-haspopup="menu"
+    aria-expanded="false" aria-label="Mi perfil"><span class="avatar" id="yo-avatar"></span><span
+    class="barra-yo"><b id="yo-nombre">Cargando…</b><small id="yo-rol"></small></span></button><button type="button"
+    class="redondo barra-mas" data-menu="mas" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones"
+    hidden></button><button type="button" class="barra-agrandar" id="agrandar" aria-expanded="false"
+    aria-label="Agrandar menú" title="Agrandar menú"></button></div>
+</nav>
+<!-- franja de vidrio con el título, fija arriba cuando se baja (solo celular) -->
+<div id="franja" class="franja vidrio" aria-hidden="true"></div>
+<div class="lienzo">
 <main id="main"><div class="esq" role="status" aria-busy="true">
 <span class="solo-lectores">Cargando agenda…</span><div class="esq-grilla">
   <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
@@ -50,7 +70,9 @@
   <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
   <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
 </div></div></main>
-<p class="appv" id="appv">Padel Gen</p>
+</div>
+<!-- cuadro de los menús del perfil, ⋯ y + (lo llena js/navegacion.js) -->
+<div id="menu" class="menu vidrio" role="menu" hidden></div>
 <dialog id="nov" aria-labelledby="novT"><div class="wbox"><h2 id="novT">Novedades</h2><div class="vers"
   id="novL"></div><div class="acts"><button type="button" class="ghost"
   data-nov="x">Cerrar</button></div></div></dialog>
@@ -79,7 +101,6 @@ import {
   hayConfig,
   conectar,
   referencia,
-  salir,
   alCambiarSesion,
   esAdmin,
   leerStaff,
@@ -104,7 +125,6 @@ import {
   pluralizar,
   normalizarTexto
 } from './js/util.js?v=1.5.0';
-import { APP_VERSION, NOVEDADES } from './js/version.js?v=1.5.0';
 import {
   COLORES_CATEGORIA,
   sedePorId,
@@ -138,6 +158,7 @@ import {
   bienvenidaAbierta,
   refrescarBusqueda
 } from './js/vistas/bienvenida.js?v=1.5.0';
+import { dibujarInicio } from './js/vistas/inicio.js?v=1.5.0';
 import { dibujarMisHorarios } from './js/vistas/mis-horarios.js?v=1.5.0';
 import { dibujarPerfil } from './js/vistas/perfil.js?v=1.5.0';
 import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=1.5.0';
@@ -171,6 +192,7 @@ import {
 } from './js/vistas/semana.js?v=1.5.0';
 import { aplicarTema, calcularTema, TEMA_CM } from './js/tema.js?v=1.5.0';
 import { errorHtml, iniciarAvisoConexion } from './js/estados.js?v=1.5.0';
+import { iniciarNavegacion, dibujarNavegacion, actualizarFranja, cerrarMenus } from './js/navegacion.js?v=1.5.0';
 import { moverCarrusel, deslizamientoConsumido, CONSULTA_SIN_HOVER, iniciarEfectos } from './js/efectos.js?v=1.5.0';
 import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=1.5.0';
 import {
@@ -926,72 +948,19 @@ const acciones = {
 };
 
 /* ---------- dibujar y eventos ---------- */
+/* qué secciones puede abrir cada rol (la barra de js/navegacion.js muestra las que corresponden).
+   Editor: Inicio, Calendario (Semana y Lugares libres), Alumnos, Cobros y Ajustes; Mi perfil se abre desde el menú del
+   perfil ("Mis datos") y no está en la barra. Instructor: lo mismo, con Mi perfil en lugar de Ajustes. */
 function pestanasPermitidas() {
-  if (estado.rol === 'admin') return ['semana', 'disponibles', 'alumnos', 'cobros', 'ajustes'];
-  if (estado.rol === 'inst') return ['semana', 'disponibles', 'alumnos', 'cobros', 'perfil'];
+  if (estado.rol === 'admin') return ['inicio', 'semana', 'disponibles', 'alumnos', 'cobros', 'ajustes', 'perfil'];
+  if (estado.rol === 'inst') return ['inicio', 'semana', 'disponibles', 'alumnos', 'cobros', 'perfil'];
   return idAlumnoActual() ? ['mis', 'semana', 'disponibles'] : ['semana', 'disponibles'];
-}
-/* pie con la versión; para Editor e instructores suma "Novedades" con un puntito hasta que las abren */
-const CLAVE_NOVEDADES_VISTAS = 'padelGen.novedadesVistas';
-/* dibuja el pie con la versión; Editor e instructores ven además 'Novedades' */
-function dibujarPie() {
-  const staff = estado.rol === 'admin' || estado.rol === 'inst',
-    nuevo = staff && almacenLocal.get(CLAVE_NOVEDADES_VISTAS) !== APP_VERSION;
-  $('#appv').innerHTML = `<span>Padel Gen · v${APP_VERSION}</span>${
-    staff
-      ? ` · <button type="button" class="linkb"
-    data-nov="open">Novedades${nuevo ? '<i class="dot" aria-label="nuevo"></i>' : ''}</button>`
-      : ''
-  }`;
-}
-/* abre el diálogo de Novedades y marca la versión actual como vista */
-function abrirNovedades() {
-  $('#novL').innerHTML = NOVEDADES.map(
-    n =>
-      `<section><h3>Versión ${escaparHtml(n.v)}<small>${escaparHtml(n.f)}</small></h3><ul>${n.items
-        .map(i => `<li>${escaparHtml(i)}</li>`)
-        .join('')}</ul></section>`
-  ).join('');
-  const dialogo = $('#nov');
-  try {
-    dialogo.showModal();
-  } catch (e) {
-    dialogo.setAttribute('open', '');
-  }
-  almacenLocal.set(CLAVE_NOVEDADES_VISTAS, APP_VERSION);
-  dibujarPie();
-}
-/* dibuja la etiqueta del rol arriba a la derecha (botón ⇄ si el Editor también es instructor) */
-function dibujarRol() {
-  let rol = $('#role');
-  const dual = estado.datosListos && (estado.rol === 'admin' || estado.rol === 'inst') && esEditorInstructor();
-  if ((rol.tagName === 'BUTTON') !== dual) {
-    const nuevo = document.createElement(dual ? 'button' : 'span');
-    nuevo.id = 'role';
-    nuevo.className = 'pill' + (dual ? ' pillb' : '');
-    if (dual) nuevo.type = 'button';
-    rol.replaceWith(nuevo);
-    rol = nuevo;
-  }
-  if (!estado.datosListos) rol.textContent = 'Cargando…';
-  else if (estado.rol === 'admin') rol.innerHTML = dual ? 'Editor <i aria-hidden="true">⇄</i>' : 'Editor';
-  else if (estado.rol === 'inst')
-    rol.innerHTML = `Instructor · <b>${escaparHtml(nombreDeInstructor(estado.miIdInstructor))}</b>${
-      dual ? '<i aria-hidden="true">⇄</i>' : ''
-    }`;
-  else if (idAlumnoActual() && estado.alumnosPublicos[idAlumnoActual()])
-    rol.innerHTML = `Alumno · <b>${escaparHtml(nombreDeAlumno(idAlumnoActual()))}</b>`;
-  else rol.textContent = 'Vista alumno';
-  if (dual) {
-    const texto = estado.rol === 'admin' ? 'Cambiar a vista de Instructor' : 'Cambiar a vista de Editor';
-    rol.setAttribute('aria-label', texto);
-    rol.title = texto;
-  }
 }
 /* cierra el diálogo de Clase, la cancelación rápida y los diálogos de copiar, detalle y novedades */
 function cerrarTodosLosDialogos() {
   cerrarDialogo();
   cerrarCancelacionRapida();
+  cerrarMenus();
   ['#cpd', '#cdet', '#nov'].forEach(q => {
     const dialogo = $(q);
     if (dialogo.open) {
@@ -1031,13 +1000,12 @@ function cambiarVista() {
   if (estado.rol === 'inst') estado.filtros.instructor = estado.miIdInstructor;
   estado.filtrosVisibles.clear();
   if (!pestanasPermitidas().includes(estado.pestana)) {
-    estado.pestana = 'semana';
-    location.hash = 'semana';
+    estado.pestana = 'inicio';
+    location.hash = 'inicio';
   }
   almacenLocal.set(CLAVE_MODO_LOCAL, estado.rol);
   dibujar();
   mostrarAviso(estado.rol === 'inst' ? 'Ahora ves la app como Instructor' : 'Ahora ves la app como Editor');
-  $('#role').focus();
 }
 /* si el instructor al que está vinculado el Editor ya no existe, vuelve a la vista de Editor */
 function revisarDobleRol() {
@@ -1046,41 +1014,33 @@ function revisarDobleRol() {
   almacenLocal.set(CLAVE_MODO_LOCAL, 'admin');
   estado.filtros.instructor = '';
   estado.filtrosVisibles.clear();
-  if (!pestanasPermitidas().includes(estado.pestana)) estado.pestana = 'semana';
+  if (!pestanasPermitidas().includes(estado.pestana)) estado.pestana = 'inicio';
   mostrarAviso('Tu correo ya no está vinculado a un instructor');
 }
-/* elige la pestaña que corresponde y dibuja la pantalla (Mis horarios, Semana, Disponibles, Alumnos, Cobros, Perfil o
-   Ajustes) */
+/* elige la pestaña que corresponde y dibuja la barra y la pantalla (Inicio, Mis clases, Calendario = Semana y Lugares
+   libres, Alumnos, Cobros, Mi perfil o Ajustes) */
 function dibujar() {
   const tabs = pestanasPermitidas();
   if (!estado.pestana || !tabs.includes(estado.pestana))
     estado.pestana = tabs.includes(location.hash.slice(1))
       ? location.hash.slice(1)
       : esStaff()
-        ? 'semana'
+        ? 'inicio'
         : idAlumnoActual()
           ? 'mis'
           : 'disponibles';
-  document.querySelectorAll('[data-tab]').forEach(a => {
-    a.hidden = !tabs.includes(a.dataset.tab);
-    a.classList.toggle('on', a.dataset.tab === estado.pestana);
-  });
-  const nombreAcademia = estado.config.academia || 'Academia de pádel';
-  $('#acad').textContent = nombreAcademia;
-  document.title = 'Padel Gen · ' + nombreAcademia;
-  dibujarRol();
-  const botonIngresar = $('#login');
-  botonIngresar.hidden = estado.conSesion || estado.faltaConfigurar;
-  botonIngresar.textContent = idAlumnoActual() ? 'Cambiar' : 'Ingresar';
-  $('#logout').hidden = !estado.conSesion;
-  dibujarPie();
-  if (estado.pestana === 'mis') dibujarMisHorarios();
+  /* la barra (secciones según el rol, burbuja, logo y perfil) vive en js/navegacion.js */
+  dibujarNavegacion();
+  if (estado.pestana === 'inicio') dibujarInicio();
+  else if (estado.pestana === 'mis') dibujarMisHorarios();
   else if (estado.pestana === 'semana') dibujarSemana();
   else if (estado.pestana === 'disponibles') dibujarDisponibles();
   else if (estado.pestana === 'alumnos') dibujarAlumnos();
   else if (estado.pestana === 'cobros') dibujarCobros();
   else if (estado.pestana === 'perfil') dibujarPerfil();
   else dibujarAjustes();
+  /* la franja de arriba (celular) copia el título de la pantalla recién dibujada */
+  actualizarFranja();
 }
 /* cuando llegan datos nuevos de Firebase, actualiza la pantalla sin pisar lo que se está escribiendo */
 function refrescar() {
@@ -1216,12 +1176,6 @@ document.addEventListener('click', e => {
   if (mitad && !e.target.closest('.chip,.cx'))
     abrirClase({ fechaTexto: mitad.closest('.dcol').dataset.ds, hora: mitad.dataset.h });
 });
-document.addEventListener('click', e => {
-  if (e.target.closest('button#role')) cambiarVista();
-});
-$('#appv').addEventListener('click', e => {
-  if (e.target.closest('[data-nov="open"]')) abrirNovedades();
-});
 $('#nov').addEventListener('click', e => {
   const dialogo = $('#nov');
   if (e.target.closest('[data-nov="x"]') || e.target === dialogo) {
@@ -1349,12 +1303,10 @@ addEventListener('hashchange', () => {
 matchMedia('(max-width:760px)').addEventListener('change', () => {
   if (estado.pestana === 'semana') dibujar();
 });
-$('#login').addEventListener('click', () => abrirBienvenida('rol'));
-$('#logout').addEventListener('click', () => salir());
 
 /* ---------- data ---------- */
 const suscribirDatos = () =>
-  suscribir({ refrescar, armarAgendas, revisarDobleRol, dibujarRol, dibujar, listo: alTenerDatos });
+  suscribir({ refrescar, armarAgendas, revisarDobleRol, dibujarRol: dibujarNavegacion, dibujar, listo: alTenerDatos });
 /* primera vez que llegaron los datos: dibuja y, si no hay alumno ni sesión, abre la bienvenida */
 function alTenerDatos() {
   revisarDobleRol();
@@ -1417,6 +1369,19 @@ iniciarAvisoConexion();
 usarAvisos(mostrarAviso);
 iniciarEfectos({ cerrarCancelacionRapida: cerrarCancelacionRapida });
 iniciarSemana();
+iniciarNavegacion({
+  permitidas: pestanasPermitidas,
+  cambiarVista,
+  /* + → Nueva clase: abre el diálogo de clase nueva con la fecha de hoy (la hora y la sede se eligen adentro) */
+  nuevaClase: () => abrirClase({ fechaTexto: HOY }),
+  /* + → Nuevo alumno: va a Alumnos y abre el formulario de alta (lo mismo que el botón "+ Nuevo alumno") */
+  nuevoAlumno() {
+    estado.pestana = 'alumnos';
+    acciones.aluNew();
+    if (location.hash === '#alumnos') dibujar();
+    else location.hash = 'alumnos';
+  }
+});
 iniciarDialogoClase();
 iniciarBienvenida({ dibujar });
 dibujar();

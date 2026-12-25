@@ -1,6 +1,7 @@
 /* Vista Mi perfil (etapa 5a): pantalla de solo lectura del instructor (WhatsApp, cuenta, clases cargadas y franjas).
    Qué exporta: dibujarPerfil (arma el HTML y lo pone en #main).
    Usa: js/estado.js (estado), js/util.js y js/comunes.js (avisosHtml, encabezadoPaginaHtml, fichasDeFranjas).
+   2.0 (C1): se abre desde "Mis datos" del menú del perfil (js/navegacion.js); ya no hay una pestaña "Mi perfil".
    Lo llama: dibujar() en index.html cuando la pestaña es "perfil". */
 import { $, escaparHtml, DIAS_CORTOS, DIAS_LARGOS } from '../util.js?v=1.5.0';
 import { estado } from '../estado.js?v=1.5.0';
@@ -10,10 +11,14 @@ import { avisosHtml, encabezadoPaginaHtml, fichasDeFranjas } from '../comunes.js
 export function dibujarPerfil() {
   const agenda = estado.agendas[estado.miIdInstructor];
   if (!agenda) {
+    /* el Editor sin instructor vinculado también llega acá (menú del perfil → Mis datos): ve solo su cuenta */
     $('#main').innerHTML =
       avisosHtml() +
       encabezadoPaginaHtml('Mi perfil') +
-      '<p class="note">Tu cuenta no tiene un perfil de instructor.</p>';
+      (estado.rol === 'admin'
+        ? `<div class="set"><section class="card"><h2>${escaparHtml(estado.correo || 'Tu cuenta')}</h2>
+  <p class="muted">Tu cuenta es de Editor y no tiene un perfil de instructor.</p></section></div>`
+        : '<p class="note">Tu cuenta no tiene un perfil de instructor.</p>');
     return;
   }
   const franjas = (agenda.franjas || []).slice().sort((x, y) => x.dia - y.dia || x.desde - y.desde);

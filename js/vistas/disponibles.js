@@ -39,7 +39,8 @@ import {
   sedePorId,
   listaSedes,
   mesDe,
-  listaDePrecios
+  listaDePrecios,
+  esStaff
 } from '../reglas.js?v=1.5.0';
 import {
   HOY,
@@ -226,7 +227,7 @@ export function dibujarDisponibles() {
   $('#main').innerHTML =
     avisosHtml() +
     encabezadoPaginaHtml(
-      'Lugares libres',
+      esStaff() ? 'Lugares libres' : 'Lugares',
       `<b style="color:var(--lime)">${pluralizar(total, 'opción', 'opciones')}</b> · ${textoSemana()}${
         estado.filtros.categoria || estado.filtros.objetivo
           ? ''

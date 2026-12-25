@@ -136,7 +136,26 @@
    --fs: var(--letra-texto); /* apodo viejo: se borra en C9 */
    --r-sm: var(--radio-dato); /* apodo viejo: se borra en C9 */
    --r-lg: var(--radio-tarjeta); /* apodo viejo: se borra en C9 */
-   --ease: var(--curva) /* apodo viejo: se borra en C9 */
+   --ease: var(--curva); /* apodo viejo: se borra en C9 */
+
+   /* 8 · Navegación (2.0, C1): barra, menús y tarjeta de encabezado */
+   --alto-barra: 104px;
+   --ancho-barra: 84px;
+   --ancho-barra-ancha: 264px;
+   --margen-barra: 16px;
+   --margen-contenido: 40px;
+   --ancho-maximo: 1440px;
+   --fondo-barra-lado: rgba(26, 28, 24, .62);
+   --fondo-menu: rgba(26, 28, 24, .94);
+   --sombra-barra: 0 -8px 20px rgba(0, 0, 0, .45);
+   --sombra-barra-lado: 0 20px 50px rgba(0, 0, 0, .45);
+   --sombra-fab: 0 5px 0 rgba(0, 0, 0, .35), 0 14px 26px rgba(0, 0, 0, .45);
+   --sombra-fab-presionado: 0 2px 0 rgba(0, 0, 0, .35), 0 8px 16px rgba(0, 0, 0, .4);
+   --sombra-menu: 0 18px 40px rgba(0, 0, 0, .55);
+   --curva-burbuja: cubic-bezier(.3, .7, .3, 1);
+   --encabezado-fondo: linear-gradient(180deg, rgba(11, 12, 9, 0) 0%, color-mix(in srgb, var(--panel) 16%, rgba(11, 12, 9, 0)) 30%, color-mix(in srgb, var(--panel) 48%, #1F221C) 100%);
+   --encabezado-borde: color-mix(in srgb, var(--panel) 40%, rgba(245, 247, 242, .35));
+   --encabezado-sombra: 0 16px 30px rgba(0, 0, 0, .35)
 }
 
 * {
@@ -217,113 +236,8 @@ p {
    font-weight: 500
 }
 
-/* encabezado */
-header.top {
-   max-width: 1440px;
-   margin: 0 auto;
-   padding: 24px clamp(16px, 3vw, 32px) 0
-}
-
-.tt {
-   display: flex;
-   flex-wrap: wrap;
-   gap: 16px;
-   align-items: center;
-   justify-content: space-between
-}
-
-.brand {
-   display: flex;
-   align-items: center;
-   gap: 16px
-}
-
-.brand svg {
-   height: 36px;
-   width: auto;
-   display: block;
-   flex: none
-}
-
-.brand-t {
-   display: flex;
-   flex-direction: column;
-   gap: 2px;
-   border-left: 1px solid var(--line);
-   padding-left: 16px
-}
-
-.bl {
-   font-size: 12px;
-   line-height: 14px;
-   font-weight: 600;
-   letter-spacing: .14em;
-   color: var(--ink-2)
-}
-
-.ac {
-   font-size: 13px;
-   line-height: 18px;
-   font-weight: 500
-}
-
-.hdr-r {
-   display: flex;
-   gap: 8px;
-   align-items: center
-}
-
-.pill {
-   font-family: var(--letra-etiqueta);
-   font-weight: 600;
-   font-size: 14px;
-   line-height: 18px;
-   letter-spacing: .03em;
-   color: var(--texto-3);
-   padding: 6px 14px;
-   border-radius: var(--radio-pildora);
-   background: var(--n700);
-   border: 0;
-   white-space: nowrap
-}
-
-.pill b {
-   color: var(--acento-texto);
-   font-weight: 700
-}
-
-button.pillb {
-   min-height: 0;
-   padding: 6px 14px;
-   text-transform: none;
-   font-weight: 600;
-   max-width: min(60vw, 320px);
-   display: flex;
-   align-items: center;
-   gap: 5px;
-   color: var(--texto-3);
-   box-shadow: none;
-   transition: background var(--rapida) var(--curva), color var(--rapida) var(--curva)
-}
-
-button.pillb:hover {
-   color: var(--texto);
-   background: var(--n600)
-}
-
-button.pillb b {
-   min-width: 0;
-   overflow: hidden;
-   text-overflow: ellipsis;
-   white-space: nowrap
-}
-
-button.pillb i {
-   font-style: normal;
-   flex: none;
-   color: var(--ink)
-}
-
+/* pestañas chicas en píldora (las usa Calendario: Semana / Lugares libres). El encabezado, la barra y los menús están
+   más abajo, en la sección "Navegación 2.0" */
 .tabs {
    display: flex;
    gap: 4px;
@@ -364,53 +278,6 @@ button.pillb i {
 
 .tabs a[hidden] {
    display: none
-}
-
-main {
-   max-width: 1440px;
-   margin: 0 auto;
-   padding: 24px clamp(16px, 3vw, 32px) 64px
-}
-
-/* número de versión al pie (lo ven todos) */
-.appv {
-   margin: -32px auto 0;
-   padding: 0 16px 24px;
-   text-align: center;
-   font-size: 12px;
-   line-height: 16px;
-   color: var(--ink-2);
-   font-variant-numeric: tabular-nums
-}
-
-.appv>span {
-   opacity: .7
-}
-
-.appv .linkb {
-   font: inherit;
-   color: var(--ink-2);
-   background: none;
-   border: 0;
-   padding: 4px 2px;
-   cursor: pointer;
-   text-decoration: underline;
-   text-underline-offset: 2px;
-   padding: 8px 4px
-}
-
-.appv .linkb:hover {
-   color: var(--ink)
-}
-
-.appv .dot {
-   display: inline-block;
-   width: 7px;
-   height: 7px;
-   border-radius: 50%;
-   background: var(--acento);
-   margin-left: 5px;
-   vertical-align: 1px
 }
 
 /* novedades (Editor e instructores) */
@@ -3130,7 +2997,7 @@ input[type=radio] {
    transition: opacity .2s var(--ease), transform .2s var(--ease);
    pointer-events: none;
    max-width: 90vw;
-   z-index: 5
+   z-index: 60
 }
 
 #toast.on {
@@ -3190,7 +3057,7 @@ input[type=radio] {
 
 #cxp {
    position: fixed;
-   z-index: 6;
+   z-index: 60;
    width: min(280px, calc(100vw - 32px));
    background: var(--surface-2);
    border: 1px solid var(--gray);
@@ -3250,14 +3117,6 @@ input[type=radio] {
 @media(max-width:600px) {
    .card {
       padding: 20px
-   }
-
-   .brand svg {
-      height: 28px
-   }
-
-   .brand-t {
-      display: none
    }
 
    .fg,
@@ -4143,4 +4002,837 @@ time,
    font-weight: 600;
    line-height: 1.35;
    text-align: center
+}
+
+/* ============================================================================================================
+   Navegación 2.0 (C1): barra de secciones, burbuja, menús (perfil, ⋯ y +), tarjeta de encabezado y desliz.
+   Dónde cambio…  la barra → .barra (celular) y @media (min-width: 900px) (compu) · la burbuja → .burbuja · los menús → .menu
+   · el encabezado de cada pantalla → .enc · medidas y sombras → variables "8 · Navegación" arriba de todo, en :root.
+   El HTML de la barra está en index.html (<nav id="barra">) y su comportamiento en js/navegacion.js.
+   ============================================================================================================ */
+.barra [hidden],
+.menu[hidden] {
+   display: none !important
+}
+
+/* botón redondo de 44 px (⋯ y botón de iniciales) */
+.redondo {
+   position: relative;
+   width: var(--toque);
+   height: var(--toque);
+   min-height: 0;
+   padding: 0;
+   flex: none;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   border-radius: 50%;
+   background: var(--claro-2);
+   border: 1.5px solid var(--claro-4);
+   color: var(--texto);
+   box-shadow: none;
+   transition: border-color var(--media) var(--curva), transform var(--rebote-t) var(--curva-rebote)
+}
+
+.redondo:hover,
+.redondo[aria-expanded=true] {
+   border-color: var(--acento)
+}
+
+.redondo svg,
+.barra svg,
+.menu svg,
+.enc-botones svg {
+   margin: 0 !important
+}
+
+/* puntito de "hay novedades" */
+.dot {
+   display: inline-block;
+   width: 9px;
+   height: 9px;
+   border-radius: 50%;
+   background: var(--acento)
+}
+
+.avatar {
+   position: relative
+}
+
+.avatar .dot {
+   position: absolute;
+   top: -2px;
+   right: -2px;
+   border: 2px solid var(--carbon);
+   box-sizing: content-box
+}
+
+button.avatar {
+   padding: 0;
+   min-height: 0;
+   cursor: pointer;
+   box-shadow: none;
+   letter-spacing: 0;
+   transition: border-color var(--media) var(--curva), transform var(--rebote-t) var(--curva-rebote)
+}
+
+button.avatar[aria-expanded=true] {
+   background: var(--acento-suave)
+}
+
+/* ---- barra: celular (menos de 900 px), pegada abajo con la muesca del + ---- */
+.barra {
+   position: fixed;
+   left: 0;
+   right: 0;
+   bottom: 0;
+   z-index: 40;
+   height: calc(var(--alto-barra) + env(safe-area-inset-bottom));
+   padding-top: 18px;
+   display: grid;
+   grid-auto-flow: column;
+   grid-auto-columns: 1fr;
+   align-items: start;
+   font-family: var(--letra-texto)
+}
+
+.barra-fondo {
+   position: absolute;
+   inset: 0;
+   display: flex;
+   pointer-events: none
+}
+
+.bf-lado {
+   flex: 1;
+   margin-top: 18px;
+   box-shadow: var(--sombra-barra)
+}
+
+.bf-izq {
+   border-radius: 24px 0 0 0;
+   border-width: 1px 0 0 1px
+}
+
+.bf-der {
+   border-radius: 0 24px 0 0;
+   border-width: 1px 1px 0 0
+}
+
+.bf-muesca {
+   flex: none;
+   width: 108px;
+   border: 0;
+   clip-path: path("M0 18 C20 18 20 62 54 62 C88 62 88 18 108 18 V600 H0 Z")
+}
+
+.bf-curva {
+   position: absolute;
+   top: 0;
+   left: calc(50% - 54px);
+   color: var(--borde-ventana)
+}
+
+.barra.sin-mas .bf-muesca,
+.barra.sin-mas .bf-der,
+.barra.sin-mas .bf-curva {
+   display: none
+}
+
+.barra.sin-mas .bf-izq {
+   border-radius: 24px 24px 0 0;
+   border-width: 1px 1px 0 1px
+}
+
+.barra-marca,
+.barra-pie {
+   display: none
+}
+
+.barra>a {
+   position: relative;
+   z-index: 2;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 4px;
+   padding-top: 8px;
+   color: var(--texto-3);
+   text-decoration: none;
+   font-size: 12px;
+   line-height: 16px;
+   font-weight: 600;
+   transition: color var(--media) var(--curva)
+}
+
+.barra>a.on {
+   color: var(--acento-texto)
+}
+
+.barra .icw {
+   width: 56px;
+   height: 34px;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   transition: color var(--media) var(--curva)
+}
+
+.barra>a.on .icw {
+   color: var(--sobre-acento)
+}
+
+/* la parte de acento de los íconos (var(--acento)) se perdería sobre la burbuja: en la sección marcada va del color del texto */
+.barra>a.on .icw [stroke="var(--acento)"] {
+   stroke: currentColor
+}
+
+.barra>a.on .icw [fill="var(--acento)"] {
+   fill: currentColor
+}
+
+.barra>a:active .icw svg {
+   transform: scale(.86)
+}
+
+.barra .icw svg {
+   transition: transform var(--rebote-t) var(--curva-rebote)
+}
+
+.barra>a:focus-visible,
+.barra button:focus-visible {
+   outline: 4px solid var(--halo);
+   outline-offset: -2px
+}
+
+.burbuja {
+   position: absolute;
+   z-index: 1;
+   top: 26px;
+   left: 0;
+   height: 34px;
+   width: 56px;
+   border-radius: var(--radio-pildora);
+   background: var(--degrade);
+   opacity: 0;
+   pointer-events: none;
+   transition: left 300ms var(--curva-burbuja), width 300ms var(--curva-burbuja), top 300ms var(--curva-burbuja), height 300ms var(--curva-burbuja), opacity var(--media) var(--curva)
+}
+
+.burbuja.visible {
+   opacity: 1
+}
+
+.burbuja.sin-transicion {
+   transition: none
+}
+
+/* el + al centro de la barra del celular */
+.barra-nueva {
+   position: absolute;
+   z-index: 6;
+   left: calc(50% - 31px);
+   top: -14px;
+   width: 62px;
+   height: 62px;
+   min-height: 0;
+   padding: 0;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   border: 0;
+   border-radius: 50%;
+   background: var(--degrade);
+   color: var(--sobre-acento);
+   box-shadow: var(--sombra-fab);
+   transition: transform var(--rebote-t) var(--curva-rebote), box-shadow var(--rapida) var(--curva)
+}
+
+.barra-nueva:active:not(:disabled) {
+   transform: translateY(3px);
+   box-shadow: var(--sombra-fab-presionado)
+}
+
+.barra-nueva .nu-tx {
+   display: none
+}
+
+.barra-nueva .ico {
+   display: flex;
+   transition: transform var(--rebote-t) var(--curva-rebote)
+}
+
+.barra-nueva[aria-expanded=true] .ico {
+   transform: rotate(45deg)
+}
+
+/* franja de vidrio con el título al bajar (celular) */
+.franja {
+   position: fixed;
+   top: 0;
+   left: 0;
+   right: 0;
+   z-index: 35;
+   padding: calc(env(safe-area-inset-top) + 12px) var(--esp-4) 12px;
+   border-width: 0 0 1px;
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 22px;
+   line-height: 28px;
+   text-transform: uppercase;
+   opacity: 0;
+   transform: translateY(-100%);
+   pointer-events: none;
+   transition: opacity var(--media) var(--curva), transform var(--media) var(--curva)
+}
+
+body.bajo .franja {
+   opacity: 1;
+   transform: none
+}
+
+/* ---- contenido y tarjeta de encabezado ---- */
+.lienzo {
+   min-height: 100vh
+}
+
+main {
+   max-width: var(--ancho-maximo);
+   margin: 0 auto;
+   padding: 0 var(--esp-4) calc(var(--alto-barra) + var(--esp-4) + env(safe-area-inset-bottom))
+}
+
+main.entra {
+   animation: entra var(--media) var(--curva) backwards
+}
+
+@keyframes entra {
+   from {
+      opacity: 0;
+      transform: translateY(10px)
+   }
+
+   to {
+      opacity: 1;
+      transform: none
+   }
+}
+
+.enc {
+   margin: 0 calc(var(--esp-4) * -1) var(--esp-4);
+   padding: calc(50px + env(safe-area-inset-top)) var(--esp-4) var(--esp-4);
+   border-radius: 0 0 var(--radio-encabezado) var(--radio-encabezado);
+   background: var(--encabezado-fondo);
+   box-shadow: inset 0 -1.5px 0 var(--encabezado-borde), var(--encabezado-sombra)
+}
+
+.enc-fila {
+   display: flex;
+   align-items: flex-start;
+   justify-content: space-between;
+   gap: var(--esp-3)
+}
+
+.enc-textos {
+   min-width: 0
+}
+
+.enc-fecha {
+   margin: 0 0 4px;
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 12px;
+   line-height: 16px;
+   letter-spacing: .08em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.enc h1 {
+   overflow-wrap: anywhere
+}
+
+.enc-botones {
+   display: flex;
+   gap: var(--esp-2);
+   flex: none
+}
+
+.enc-botones .avatar {
+   width: var(--toque);
+   height: var(--toque);
+   font-size: 16px
+}
+
+.calendario-tabs {
+   margin: 0 0 var(--esp-4)
+}
+
+/* ---- menús (perfil, ⋯ y +) ---- */
+.menu {
+   position: fixed;
+   z-index: 70;
+   width: 288px;
+   max-width: calc(100vw - 16px);
+   padding: var(--esp-2);
+   border-radius: var(--radio-ventana);
+   display: flex;
+   flex-direction: column;
+   gap: 2px;
+   box-shadow: var(--sombra-menu);
+   animation: menu-entra var(--media) var(--curva) both
+}
+
+.menu.vidrio {
+   background: var(--fondo-menu)
+}
+
+@keyframes menu-entra {
+   from {
+      opacity: 0;
+      transform: scale(.92)
+   }
+
+   to {
+      opacity: 1;
+      transform: none
+   }
+}
+
+.menu-cab {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3);
+   padding: 6px 10px 12px;
+   margin-bottom: 6px;
+   border-bottom: 1px solid var(--claro-3)
+}
+
+.menu-quien {
+   display: grid;
+   min-width: 0
+}
+
+.menu-quien b {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 18px;
+   line-height: 1.1;
+   text-transform: uppercase;
+   overflow-wrap: anywhere
+}
+
+.menu-quien small {
+   font-size: 13px;
+   line-height: 18px;
+   color: var(--texto-3)
+}
+
+.menu .menu-op {
+   display: flex;
+   align-items: center;
+   justify-content: flex-start;
+   gap: var(--esp-3);
+   width: 100%;
+   min-height: 46px;
+   padding: 0 14px;
+   border: 0;
+   border-radius: var(--radio-pildora);
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto);
+   font-family: var(--letra-texto);
+   font-weight: 600;
+   font-size: 15px;
+   letter-spacing: 0;
+   text-transform: none;
+   text-align: left
+}
+
+.menu .menu-op:hover,
+.menu .menu-op:focus-visible {
+   background: var(--n600);
+   outline: 0
+}
+
+.menu .menu-op[data-peligro] {
+   color: var(--error-texto)
+}
+
+.menu .menu-op[aria-disabled=true] {
+   color: var(--texto-3);
+   cursor: default;
+   background: transparent
+}
+
+.menu-ic {
+   display: inline-flex;
+   flex: none
+}
+
+.menu-tx {
+   display: inline-flex;
+   align-items: center;
+   gap: 8px;
+   flex: 1
+}
+
+.etiqueta-pronto {
+   margin-left: auto;
+   padding: 2px 10px;
+   border-radius: var(--radio-pildora);
+   background: var(--n600);
+   color: var(--texto-3);
+   font-size: 12px;
+   line-height: 16px
+}
+
+.menu-version {
+   margin: 6px 0 2px;
+   text-align: center;
+   font-size: 12px;
+   line-height: 16px;
+   color: var(--texto-3);
+   font-variant-numeric: tabular-nums
+}
+
+/* logo de la academia: cuadrado redondeado con las iniciales (en la barra de la compu) */
+.logo {
+   width: 48px;
+   height: 48px;
+   flex: none;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   border-radius: var(--radio-dato);
+   background: var(--acento);
+   color: var(--sobre-acento);
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 22px;
+   line-height: 1;
+   text-transform: uppercase
+}
+
+/* ---- compu (900 px o más): barra al costado ---- */
+@media (min-width: 900px) {
+   .barra {
+      left: var(--margen-barra);
+      right: auto;
+      top: var(--margen-barra);
+      bottom: var(--margen-barra);
+      width: var(--ancho-barra);
+      height: auto;
+      padding: 18px 14px;
+      border-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      transition: width 420ms var(--curva), box-shadow var(--media) var(--curva)
+   }
+
+   .barra-fondo {
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: var(--sombra-barra-lado)
+   }
+
+   .bf-izq {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      box-shadow: none;
+      border-radius: 28px;
+      border-width: 1px;
+      background: var(--fondo-barra-lado);
+      backdrop-filter: blur(26px) saturate(1.2);
+      -webkit-backdrop-filter: blur(26px) saturate(1.2)
+   }
+
+   .bf-muesca,
+   .bf-der,
+   .bf-curva,
+   .hueco {
+      display: none !important
+   }
+
+   .barra-marca {
+      display: flex;
+      align-items: center;
+      gap: var(--esp-3);
+      position: relative;
+      z-index: 2;
+      padding: 0 2px 10px;
+      min-height: 58px
+   }
+
+   .barra-nombre {
+      display: grid;
+      min-width: 0
+   }
+
+   .barra-nombre b {
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 18px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden
+   }
+
+   .barra-nombre small {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--texto-3)
+   }
+
+   .barra-nueva {
+      position: relative;
+      left: auto;
+      top: auto;
+      width: 100%;
+      height: var(--alto-medio);
+      gap: var(--esp-2);
+      margin-bottom: var(--esp-2);
+      border-radius: var(--radio-pildora);
+      box-shadow: var(--relieve-principal);
+      font-family: var(--letra-titulo);
+      font-weight: 900;
+      font-size: 18px;
+      letter-spacing: .02em
+   }
+
+   .barra-nueva .nu-tx {
+      display: inline
+   }
+
+   .barra-nueva .ico svg {
+      width: 22px;
+      height: 22px
+   }
+
+   .barra-nueva:active:not(:disabled) {
+      box-shadow: var(--relieve-presionado)
+   }
+
+   .barra>a {
+      flex-direction: row;
+      align-items: center;
+      gap: 14px;
+      height: var(--alto-grande);
+      padding: 0 15px;
+      border-radius: var(--radio-pildora);
+      font-size: 16px;
+      white-space: nowrap;
+      transition: color var(--media) var(--curva), background var(--rapida) var(--curva)
+   }
+
+   .barra>a:hover {
+      background: var(--claro-2);
+      color: var(--texto)
+   }
+
+   .barra>a.on,
+   .barra>a.on:hover {
+      background: transparent;
+      color: var(--sobre-acento)
+   }
+
+   .barra .icw {
+      width: 24px;
+      height: 24px;
+      flex: none
+   }
+
+   .burbuja {
+      left: 14px;
+      right: 14px;
+      width: auto;
+      top: 0;
+      transition: top 300ms var(--curva-burbuja), height 300ms var(--curva-burbuja), opacity var(--media) var(--curva)
+   }
+
+   .barra-pie {
+      position: relative;
+      z-index: 2;
+      margin-top: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--esp-2)
+   }
+
+   .barra-perfil {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px;
+      border: 0;
+      border-radius: var(--radio-pildora);
+      background: var(--claro-1);
+      box-shadow: none;
+      color: var(--texto);
+      text-transform: none;
+      letter-spacing: 0;
+      text-align: left;
+      transition: background var(--rapida) var(--curva)
+   }
+
+   .barra-perfil:hover,
+   .barra-perfil[aria-expanded=true] {
+      background: var(--claro-3)
+   }
+
+   .barra-yo {
+      display: grid;
+      min-width: 0
+   }
+
+   .barra-yo b {
+      font-family: var(--letra-texto);
+      font-weight: 600;
+      font-size: 14px;
+      line-height: 18px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+   }
+
+   .barra-yo small {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--texto-3)
+   }
+
+   .barra-mas {
+      display: inline-flex
+   }
+
+   .barra-mas[hidden] {
+      display: none
+   }
+
+   .barra-agrandar {
+      flex-basis: 100%;
+      min-height: 36px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radio-pildora);
+      background: transparent;
+      box-shadow: none;
+      color: var(--texto-3);
+      display: flex;
+      align-items: center;
+      justify-content: center
+   }
+
+   .barra-agrandar:hover {
+      color: var(--texto);
+      background: var(--claro-2)
+   }
+
+   .barra-agrandar svg {
+      transition: transform var(--media) var(--curva)
+   }
+
+   .barra.abierta .barra-agrandar svg {
+      transform: scaleX(-1)
+   }
+
+   /* contenido: al lado de la barra, con 40 px de margen */
+   .lienzo {
+      margin-left: calc(var(--margen-barra) + var(--ancho-barra) + var(--margen-contenido));
+      margin-right: var(--margen-contenido)
+   }
+
+   main {
+      padding: 0 0 64px
+   }
+
+   .enc {
+      margin: 0 0 var(--esp-4);
+      padding: var(--esp-10) var(--esp-8) var(--esp-6)
+   }
+
+   .enc-botones,
+   .franja {
+      display: none
+   }
+
+   #toast {
+      bottom: 20px
+   }
+}
+
+/* compu angosta (900 a 1279 px): solo íconos; "Agrandar menú" la abre por encima del contenido */
+@media (min-width: 900px) and (max-width: 1279px) {
+
+   .barra:not(.abierta) .et,
+   .barra:not(.abierta) .barra-nombre,
+   .barra:not(.abierta) .barra-yo,
+   .barra:not(.abierta) .barra-nueva .nu-tx {
+      display: none
+   }
+
+   .barra:not(.abierta)>a {
+      justify-content: center;
+      padding: 0
+   }
+
+   .barra:not(.abierta) .barra-marca {
+      justify-content: center
+   }
+
+   .barra:not(.abierta) .barra-nueva {
+      width: var(--alto-medio);
+      align-self: center;
+      padding: 0
+   }
+
+   .barra:not(.abierta) .barra-pie {
+      flex-direction: column;
+      align-items: center
+   }
+
+   .barra:not(.abierta) .barra-perfil {
+      flex: none;
+      padding: 0;
+      background: transparent
+   }
+
+   .barra.abierta {
+      width: var(--ancho-barra-ancha);
+      z-index: 45
+   }
+
+   .barra.abierta .barra-fondo {
+      box-shadow: var(--sombra-menu)
+   }
+}
+
+/* compu ancha (1280 px o más): la barra siempre agrandada */
+@media (min-width: 1280px) {
+   .barra {
+      width: var(--ancho-barra-ancha)
+   }
+
+   .barra-agrandar {
+      display: none
+   }
+
+   .lienzo {
+      margin-left: calc(var(--margen-barra) + var(--ancho-barra-ancha) + var(--margen-contenido))
+   }
+}
+
+/* celular: los avisos flotantes quedan arriba de la barra */
+@media (max-width: 899px) {
+   #toast {
+      bottom: calc(var(--alto-barra) + var(--esp-4) + env(safe-area-inset-bottom))
+   }
 }

@@ -1,22 +1,37 @@
 /* Piezas compartidas por varias pantallas (etapas 5a y 5b).
    Qué hay: HOY (la fecha de hoy), el cartel (mostrarAviso), nombres de instructores y alumnos (nombreDeInstructor,
    nombreCompleto, nombreDeAlumno, idAlumnoActual, separarNombre, resolverAlumnos),
-   y trozos de HTML que se repiten (encabezadoPaginaHtml, avisosHtml, botonesDeSemanaHtml, textoSemana,
+   las iniciales y los datos del perfil (inicialesDe, perfilActual), la tarjeta de encabezado de cada sección
+   (encabezadoSeccionHtml, 2.0 C1) y trozos de HTML que se repiten (encabezadoPaginaHtml, avisosHtml,
+   botonesDeSemanaHtml, textoSemana,
    botonFaltaBloqueadoHtml, enlaceWhatsAppInstructor, enlaceWhatsAppAlumno, fichasDeFranjas, filtrosHtml).
-   Usa: js/estado.js (estado), js/util.js y js/reglas.js. No importa ninguna pantalla (así no hay imports en círculo).
+   Usa: js/estado.js (estado), js/util.js, js/reglas.js, js/version.js e js/iconos.js. No importa ninguna pantalla (así
+   no hay imports en círculo).
    Lo usan: index.html y js/vistas/*.js. */
 import {
   $,
   escaparHtml,
   formatearFecha,
   sumarDias,
+  diaDeSemana,
+  DIAS_LARGOS,
   fechaCorta,
   normalizarTexto,
   opcionHtml,
   crearId
 } from './util.js?v=1.5.0';
-import { estado } from './estado.js?v=1.5.0';
-import { listaSedes, sedePorId, textoHoraFranja, esIdDeAlumno, listaCategorias } from './reglas.js?v=1.5.0';
+import { estado, almacenLocal } from './estado.js?v=1.5.0';
+import {
+  listaSedes,
+  sedePorId,
+  textoHoraFranja,
+  esIdDeAlumno,
+  listaCategorias,
+  esStaff,
+  esEditorInstructor
+} from './reglas.js?v=1.5.0';
+import { APP_VERSION } from './version.js?v=1.5.0';
+import { icono } from './iconos.js?v=1.5.0';
 
 export const HOY = formatearFecha(new Date());
 /* nombre del instructor con ese id ('Instructor' si no se encuentra) */
@@ -93,14 +108,141 @@ export function botonesDeSemanaHtml() {
 }
 /* rango de la semana que se ve: '1 dic – 7 dic' */
 export const textoSemana = () => `${fechaCorta(estado.lunesSemana)} – ${fechaCorta(sumarDias(estado.lunesSemana, 6))}`;
-/* encabezado de cada pantalla: título, subtítulo opcional y botones opcionales */
-export const encabezadoPaginaHtml = (titulo, sub, acts) =>
-  `<div class="page-h"><div><h1>${titulo}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${
-    acts
-      ? `<div
-  class="acts">${acts}</div>`
+/* ---------- Encabezado de cada sección y datos del perfil (Navegación 2.0, C1) ---------- */
+/* clave de localStorage donde se guarda la última versión de Novedades que el equipo abrió */
+export const CLAVE_NOVEDADES_VISTAS = 'padelGen.novedadesVistas';
+/* los tres puntitos (⋯) del botón "Más opciones" */
+export const PUNTOS_SVG =
+  '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+  '<circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+const MESES_LARGOS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre'
+];
+/* 'Viernes 25 de diciembre' (la fecha de hoy, para el gris de arriba del título) */
+export const fechaDeHoyLarga = () => {
+  const hoy = new Date();
+  return `${DIAS_LARGOS[diaDeSemana(hoy)]} ${hoy.getDate()} de ${MESES_LARGOS[hoy.getMonth()]}`;
+};
+/* iniciales para el avatar y el logo: 'Pablo Ortiz' → 'PO', 'CM Centro de Entrenamiento' → 'CM', 'Pádel' → 'PÁ'.
+   Si la primera palabra es una sigla (2 o 3 mayúsculas) alcanza con ella; si no, la inicial de las dos primeras
+   palabras que empiezan con mayúscula; si hay una sola, sus dos primeras letras. Sin texto devuelve ''. */
+export function inicialesDe(texto) {
+  const palabras = String(texto || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!palabras.length) return '';
+  if (/^[A-ZÁÉÍÓÚÑ]{2,3}$/.test(palabras[0])) return palabras[0].slice(0, 2);
+  const conMayuscula = palabras.filter(x => /^[A-ZÁÉÍÓÚÑ]/.test(x));
+  const elegidas = conMayuscula.length ? conMayuscula : palabras;
+  const letras = elegidas.length >= 2 ? elegidas[0][0] + elegidas[1][0] : elegidas[0].slice(0, 2);
+  return letras.toUpperCase();
+}
+/* ¿hay Novedades que el equipo todavía no abrió? (puntito lima sobre el avatar) */
+export const hayNovedadesSinVer = () => esStaff() && almacenLocal.get(CLAVE_NOVEDADES_VISTAS) !== APP_VERSION;
+/* quién es la persona que usa la app, para el avatar y el menú del perfil.
+   Devuelve { tipo: 'equipo' | 'alumno' | 'visita', nombre, nombrePila, rol, telefono, iniciales, correo } */
+export function perfilActual() {
+  if (esStaff()) {
+    const agenda = estado.agendas[estado.miIdInstructor],
+      deCorreo = String(estado.correo || '').split('@')[0],
+      nombre = agenda?.nombre || estado.correo || 'Equipo';
+    return {
+      tipo: 'equipo',
+      nombre,
+      nombrePila: String(agenda?.nombre || deCorreo || 'equipo').split(/\s+/)[0],
+      rol: estado.rol === 'admin' ? 'Editor' : 'Instructor',
+      telefono: agenda?.telefono || '',
+      iniciales: inicialesDe(agenda?.nombre) || String(deCorreo).slice(0, 2).toUpperCase(),
+      correo: estado.correo || '',
+      dual: esEditorInstructor()
+    };
+  }
+  const id = idAlumnoActual();
+  if (id && estado.alumnosPublicos[id]) {
+    const nombre = nombreDeAlumno(id);
+    return {
+      tipo: 'alumno',
+      nombre,
+      nombrePila: nombre.split(' ')[0],
+      rol: '',
+      telefono: '',
+      iniciales: inicialesDe(nombre),
+      correo: estado.correo || ''
+    };
+  }
+  return {
+    tipo: 'visita',
+    nombre: '',
+    nombrePila: '',
+    rol: '',
+    telefono: '',
+    iniciales: '',
+    correo: estado.correo || ''
+  };
+}
+/* lo que va dentro del avatar: las iniciales o, si no hay (visita o alumno sin nombre), un ícono de persona */
+export const contenidoDeAvatar = (perfil, tam = 20) =>
+  perfil.iniciales ? escaparHtml(perfil.iniciales) : icono(perfil.tipo === 'visita' ? 'instructor' : 'alumnos', tam);
+/* los dos botones redondos de arriba a la derecha del encabezado (solo en el celular; en la compu van en la barra):
+   las iniciales abren el menú del perfil y los tres puntos el de "Más opciones" (solo el equipo). Los abre
+   js/navegacion.js */
+const botonesDeEncabezadoHtml = () => {
+  const perfil = perfilActual(),
+    contenido = contenidoDeAvatar(perfil),
+    punto = hayNovedadesSinVer() ? '<i class="dot" aria-label="Hay novedades"></i>' : '';
+  return `<div class="enc-botones"><button type="button" class="avatar enc-perfil" data-menu="perfil"
+  aria-haspopup="menu" aria-expanded="false" aria-label="Mi perfil">${contenido}${punto}</button>${
+    esStaff()
+      ? `<button type="button" class="redondo" data-menu="mas" aria-haspopup="menu" aria-expanded="false"
+  aria-label="Más opciones">${PUNTOS_SVG}</button>`
       : ''
   }</div>`;
+};
+/* las dos pestañas de Calendario para el equipo: Semana y Lugares libres (la barra marca Calendario en las dos) */
+const pestanasDeCalendarioHtml = () =>
+  esStaff() && (estado.pestana === 'semana' || estado.pestana === 'disponibles')
+    ? `<nav class="tabs calendario-tabs" aria-label="Calendario">${[
+        ['semana', 'Semana'],
+        ['disponibles', 'Lugares libres']
+      ]
+        .map(
+          ([clave, texto]) =>
+            `<a href="#${clave}" data-sub="${clave}"${
+              estado.pestana === clave ? ' class="on" aria-current="page"' : ''
+            }>${texto}</a>`
+        )
+        .join('')}</nav>`
+    : '';
+/* tarjeta de encabezado de cada sección (ficha 4.3): la fecha de hoy en gris, el título grande y, en el celular, los
+   botones de perfil y ⋯. Debajo, en el equipo, las pestañas Semana / Lugares libres. */
+export const encabezadoSeccionHtml = titulo =>
+  `<div class="enc"><div class="enc-fila"><div class="enc-textos"><p class="enc-fecha">${fechaDeHoyLarga()}</p><h1>${
+    titulo
+  }</h1></div>${botonesDeEncabezadoHtml()}</div></div>${pestanasDeCalendarioHtml()}`;
+/* encabezado de cada pantalla: la tarjeta de título (encabezadoSeccionHtml) y debajo, como siempre, el subtítulo y los
+   botones opcionales de esa pantalla */
+export const encabezadoPaginaHtml = (titulo, sub, acts) =>
+  encabezadoSeccionHtml(titulo) +
+  (sub || acts
+    ? `<div class="page-h"><div>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${
+        acts
+          ? `<div
+  class="acts">${acts}</div>`
+          : ''
+      }</div>`
+    : '');
 /* avisos de arriba de la pantalla: falta configurar Firebase o un error de datos */
 export function avisosHtml() {
   let html = '';

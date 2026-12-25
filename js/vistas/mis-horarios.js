@@ -84,7 +84,7 @@ export function dibujarMisHorarios() {
   if (!id || !estado.alumnosPublicos[id]) {
     $('#main').innerHTML =
       avisosHtml() +
-      encabezadoPaginaHtml('Mis horarios') +
+      encabezadoPaginaHtml('Mis clases') +
       `<p class="note">No encontramos tu nombre en la agenda. <button class="linkb"
       data-a="cambiar">Buscarlo de nuevo</button></p>`;
     return;
