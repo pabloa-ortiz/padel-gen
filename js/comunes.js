@@ -257,14 +257,44 @@ export const nombreDeSedeDeClase = clase => sedePorId(clase.sede)?.nombre || '';
 export const botonFaltaBloqueadoHtml = (cls, fechaTexto, hora, idInstructor) =>
   `<button type="button" class="${cls} off" data-a="porque" data-i="${escaparHtml(idInstructor)}" data-d="${fechaTexto}"
   data-h="${escaparHtml(hora)}" title="¿Por qué ya no puedo cancelar?">Avisar que falto</button>`;
+/* dirección wa.me al WhatsApp del instructor con un mensaje ya escrito ('' si no tiene teléfono) */
+export const urlWhatsAppInstructor = (idInstructor, msg) => {
+  const tel = String(estado.agendas[idInstructor]?.telefono || '').replace(/\D/g, '');
+  return tel.length >= 8 ? `https://wa.me/${tel}?text=${encodeURIComponent(msg)}` : '';
+};
 /* enlace de WhatsApp al instructor con un mensaje ya escrito ('' si no tiene teléfono) */
 export const enlaceWhatsAppInstructor = (idInstructor, msg, label) => {
-  const tel = String(estado.agendas[idInstructor]?.telefono || '').replace(/\D/g, '');
-  return tel.length >= 8
-    ? `<a class="wa" href="https://wa.me/${tel}?text=${escaparHtml(encodeURIComponent(msg))}" target="_blank"
+  const url = urlWhatsAppInstructor(idInstructor, msg);
+  return url
+    ? `<a class="wa" href="${escaparHtml(url)}" target="_blank"
     rel="noopener">${label}</a>`
     : '';
 };
+/* turnos fijos de un alumno vigentes en esa fecha, de todos los instructores: [{ dia, hora }] ordenados por día y
+   hora. Sirve para distinguir alumnos en la búsqueda de la bienvenida (la agenda pública trae los ids de los fijos). */
+export function turnosFijosDeAlumno(idAlumno, fecha = HOY) {
+  const turnos = [];
+  for (const agenda of Object.values(estado.agendas))
+    for (const clase of Object.values(agenda.clases || {})) {
+      if (clase.tipo === 'esp') continue;
+      const fijos = (agenda._pub ? clase.ids : clase.alumnos) || [];
+      if (!fijos.includes(idAlumno)) continue;
+      if ((clase.desde && clase.desde > fecha) || (clase.hasta && clase.hasta < fecha)) continue;
+      turnos.push({ dia: +clase.dia, hora: String(clase.hora || '') });
+    }
+  return turnos.sort((a, b) => a.dia - b.dia || a.hora.localeCompare(b.hora));
+}
+/* los días de una lista de turnos en palabras: 'Lunes, miércoles y sábado' (sin turnos: 'Sin turno fijo').
+   Con conHora, el primer día lleva la hora de su primer turno: 'Martes 18:00, jueves y sábado'. */
+export function textoDiasDeTurnos(turnos, conHora = false) {
+  const dias = [...new Set(turnos.map(t => t.dia))];
+  if (!dias.length) return 'Sin turno fijo';
+  const nombres = dias.map((d, i) => {
+    const nombre = i ? DIAS_LARGOS[d].toLowerCase() : DIAS_LARGOS[d];
+    return conHora && i === 0 ? `${nombre} ${turnos[0].hora}` : nombre;
+  });
+  return nombres.length === 1 ? nombres[0] : nombres.slice(0, -1).join(', ') + ' y ' + nombres[nombres.length - 1];
+}
 /* instructores como [id, datos], ordenados por nombre */
 export const listaInstructores = () =>
   Object.entries(estado.agendas).sort((a, b) => String(a[1].nombre || '').localeCompare(String(b[1].nombre || '')));

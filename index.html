@@ -82,7 +82,11 @@
 <dialog id="cdet" aria-labelledby="cdetT"><div class="wbox"><h2 id="cdetT">Clase</h2><ul id="cdetL"></ul><div
   class="acts"><button type="button" class="ghost" data-cdet="x">Cerrar</button></div></div></dialog>
 <dialog id="dlg"><form id="df" novalidate></form></dialog>
-<dialog id="wel" aria-labelledby="welT"><div class="wbox" id="wb"></div></dialog>
+<!-- bienvenida y acceso (js/vistas/bienvenida.js): pantalla completa con fondo, pelota y el paso actual (#wb) -->
+<dialog id="wel" aria-labelledby="welT"><div class="bv" id="bv"><div class="bv-fondo" id="bvFondo"
+  aria-hidden="true"></div><div class="bv-pos"><div class="bv-onda" aria-hidden="true"></div><div class="bv-lgw"><div
+  class="bv-bola" aria-hidden="true"><span class="bv-ini" id="bvIni"></span></div></div></div><div class="bv-cont"
+  id="wb"></div></div></dialog>
 <dialog id="pol" aria-labelledby="polT"><div class="wbox"><h2 id="polT">¿Por qué ya no puedo cancelar?</h2><p
   class="why" id="polW"></p><h3>Política de cancelaciones</h3><p class="rules" id="polX"></p><div class="acts"><a
   class="wa" id="polWa" data-pol="wa" target="_blank" rel="noopener">Avisar a mi instructor</a><button type="button"
@@ -140,7 +144,7 @@ import {
   listasDeCanchas,
   aplicarPago
 } from './js/reglas.js?v=1.5.0';
-import { estado, almacenLocal } from './js/estado.js?v=1.5.0';
+import { estado, almacenLocal, CLAVE_EQUIPO_ADENTRO } from './js/estado.js?v=1.5.0';
 import {
   nombreDeInstructor,
   textoFranja,
@@ -156,7 +160,8 @@ import {
   cerrarBienvenida,
   iniciarBienvenida,
   bienvenidaAbierta,
-  refrescarBusqueda
+  refrescarBusqueda,
+  terminarCarga
 } from './js/vistas/bienvenida.js?v=1.5.0';
 import { dibujarInicio } from './js/vistas/inicio.js?v=1.5.0';
 import { dibujarMisHorarios } from './js/vistas/mis-horarios.js?v=1.5.0';
@@ -437,7 +442,7 @@ const acciones = {
     })();
   },
   cambiar() {
-    abrirBienvenida(estado.conSesion ? 'rol' : 'buscar');
+    abrirBienvenida(estado.conSesion ? 'entrada' : 'buscar', { desdeApp: true });
   },
   porque(boton) {
     abrirPolitica(boton.dataset.d, boton.dataset.h, boton.dataset.i);
@@ -1041,6 +1046,8 @@ function dibujar() {
   else dibujarAjustes();
   /* la franja de arriba (celular) copia el título de la pantalla recién dibujada */
   actualizarFranja();
+  /* si falló la carga (cartel de error), la pelota se va para dejar ver el aviso */
+  if (estado.datosListos && estado.aviso) terminarCarga();
 }
 /* cuando llegan datos nuevos de Firebase, actualiza la pantalla sin pisar lo que se está escribiendo */
 function refrescar() {
@@ -1307,11 +1314,12 @@ matchMedia('(max-width:760px)').addEventListener('change', () => {
 /* ---------- data ---------- */
 const suscribirDatos = () =>
   suscribir({ refrescar, armarAgendas, revisarDobleRol, dibujarRol: dibujarNavegacion, dibujar, listo: alTenerDatos });
-/* primera vez que llegaron los datos: dibuja y, si no hay alumno ni sesión, abre la bienvenida */
+/* primera vez que llegaron los datos: dibuja y la bienvenida decide: sin alumno ni sesión muestra la entrada; si ya
+   había entrado, la pelota se va hacia la app (js/vistas/bienvenida.js, terminarCarga) */
 function alTenerDatos() {
   revisarDobleRol();
   dibujar();
-  if (!estado.conSesion && !estado.alumnoActual && !bienvenidaAbierta()) abrirBienvenida('rol');
+  terminarCarga();
 }
 /* arranque de la app: sin config.js muestra la guía; si no, conecta con Firebase, detecta el rol (Editor, instructor o
    alumno) al iniciar sesión y empieza a escuchar los datos */
@@ -1322,13 +1330,16 @@ function iniciar() {
     dibujar();
     return;
   }
+  abrirBienvenida('cargando'); /* la pelota cae mientras llegan la sesión y los datos */
   try {
     conectar();
   } catch (e) {
+    cerrarBienvenida();
     $('#main').innerHTML = errorHtml();
     return;
   }
   alCambiarSesion(async u => {
+    const habiaSesion = estado.conSesion;
     estado.correo = u?.email ? String(u.email).toLowerCase() : null;
     estado.conSesion = !!u;
     estado.rol = 'alumno';
@@ -1349,12 +1360,19 @@ function iniciar() {
             estado.rol = 'inst';
         }
       } catch (e) {}
-      if (estado.rol === 'alumno')
-        estado.aviso =
-          `Tu cuenta (${estado.correo}) no está asociada a ningún instructor. Pedile al administrador que ` +
-          `te ` +
-          `agregue con este correo.`;
-      if (bienvenidaAbierta()) cerrarBienvenida();
+      if (estado.rol === 'alumno') {
+        /* entró con Google pero su correo no es del equipo: pantalla "Este correo no está habilitado" */
+        almacenLocal.set(CLAVE_EQUIPO_ADENTRO, null);
+        abrirBienvenida('sin-permiso');
+      } else {
+        /* ya entró: la pelota espera los datos y se va hacia la app (terminarCarga) */
+        almacenLocal.set(CLAVE_EQUIPO_ADENTRO, '1');
+        if (bienvenidaAbierta()) abrirBienvenida('cargando');
+      }
+    } else if (habiaSesion) {
+      /* cerró la sesión: vuelve a la entrada */
+      almacenLocal.set(CLAVE_EQUIPO_ADENTRO, null);
+      abrirBienvenida('entrada');
     }
     estado.filtros.instructor = estado.rol === 'inst' && estado.miIdInstructor ? estado.miIdInstructor : '';
     estado.filtrosVisibles.clear();

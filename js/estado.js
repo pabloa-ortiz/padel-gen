@@ -26,6 +26,10 @@ export const almacenLocal = {
   }
 };
 export const CLAVE_ALUMNO_LOCAL = 'agendaPadel.alumno';
+/* Bienvenida 2.0 (C2): fecha (AAAA-MM-DD) de la última vez que la pelota cayó completa, y marca de "este navegador ya
+   entró como equipo" (para mostrar la pelota corta mientras Google confirma la sesión) */
+export const CLAVE_PELOTA_VISTA = 'padelGen.pelotaVista';
+export const CLAVE_EQUIPO_ADENTRO = 'padelGen.equipoAdentro';
 export const CONFIG_POR_DEFECTO = {
   academia: 'Academia de pádel',
   horaInicio: 7,

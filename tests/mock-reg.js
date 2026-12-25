@@ -36,17 +36,23 @@ const DB={
 };
 for(const [k,v] of Object.entries(ALU)){DB['alumnos/'+k]=v;DB['alumnosPub/'+k]={nombre:v.nombre+' '+v.apellido,obj:v.obj,nv:+v.cat+(v.genero==='dama'?1:0)}}
 for(const [k,v] of Object.entries(AG)){DB['agendas/'+k]=v;DB['publico/'+k]=toPublic(v)}
-const EMAIL=localStorage.getItem('mockEmail')||null;window.__DB=DB;if(localStorage.getItem('mockLink'))DB['staff/pablo@x.com']={instId:'i1'};
+let EMAIL=localStorage.getItem('mockEmail')||null;window.__DB=DB;if(localStorage.getItem('mockLink'))DB['staff/pablo@x.com']={instId:'i1'};
+// Bienvenida 2.0 (C2): para que las pruebas no esperen la caída completa de la pelota, se marca "hoy ya cayó" (la
+// prueba tests/bienvenida.js pone localStorage.mockPelotaCompleta='1' para ver la caída completa).
+try{if(!localStorage.getItem('mockPelotaCompleta')){const d=new Date(),n=x=>String(x).padStart(2,'0');localStorage.setItem('padelGen.pelotaVista',d.getFullYear()+'-'+n(d.getMonth()+1)+'-'+n(d.getDate()))}}catch(e){}
 const subs=[];
 const snapDoc=(p)=>({id:p.split('/')[1],exists:()=>p in DB,data:()=>DB[p]?JSON.parse(JSON.stringify(DB[p])):undefined});
 const snapCol=(c)=>{const ds=Object.keys(DB).filter(k=>k.split('/')[0]===c).map(snapDoc);return {forEach:f=>ds.forEach(f),docs:ds}};
 const fire=()=>subs.forEach(s=>s());window.__fire=fire;
 export function initializeApp(){return{}}
 export function getAuth(){return{}}
-export class GoogleAuthProvider{}
-export async function signInWithPopup(){}
-export async function signOut(){}
-export function onAuthStateChanged(a,cb){setTimeout(()=>cb(EMAIL?{email:EMAIL}:null),0);return()=>{}}
+export class GoogleAuthProvider{setCustomParameters(p){window.__ultimoProveedor=p}}
+// Sesión simulada (2.0 · C2): signInWithPopup entra con el correo de localStorage.mockProximo (si no hay, no pasa nada, como
+// cerrar la ventana de Google) y signOut avisa a quienes miran la sesión.
+const authCbs=[];
+export async function signInWithPopup(){window.__popups=(window.__popups||0)+1;const m=localStorage.getItem('mockProximo');if(m){EMAIL=m;authCbs.forEach(c=>c({email:m}))}}
+export async function signOut(){window.__salidas=(window.__salidas||0)+1;EMAIL=null;authCbs.forEach(c=>c(null))}
+export function onAuthStateChanged(a,cb){authCbs.push(cb);setTimeout(()=>cb(EMAIL?{email:EMAIL}:null),0);return()=>{}}
 export function initializeFirestore(){return{}}
 export function doc(db,c,id){return{t:'d',p:c+'/'+id}}
 export function collection(db,c){return{t:'c',c}}

@@ -14,6 +14,9 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 **2.0.0 · C1 (navegación)**
 - Navegación nueva: barra abajo en el celular y al costado en la compu, con menú de perfil, menú ⋯ y botón + (Nueva clase, Nuevo alumno). Código en `js/navegacion.js`; Semana pasa a llamarse Calendario y el Equipo tiene una pantalla Inicio provisoria.
 
+**2.0.0 · C2 (bienvenida y acceso)**
+- Bienvenida nueva: la pelota de la academia (con sus iniciales) cae y pica la primera vez del día, entrada para alumno y equipo, búsqueda con los días de tus clases, aviso claro si un correo no está habilitado y el ícono de la pestaña con las iniciales de la academia. Código en `js/vistas/bienvenida.js`; estilos en la sección "Bienvenida" de `css/estilos.css`.
+
 ### [1.5.0] — 2026-12-25
 
 **Cierre de la versión (C5)**

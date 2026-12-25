@@ -963,8 +963,6 @@ button:disabled:hover {
 
 /* botones que en realidad son tarjetas, filas o textos: conservan la letra normal (sin mayúsculas) */
 .linkb,
-.choice button,
-.res button,
 .ihead,
 .fmenu button,
 .chip,
@@ -2536,72 +2534,6 @@ input[type=radio] {
    padding: 24px;
    display: grid;
    gap: 16px
-}
-
-.choice {
-   display: grid;
-   gap: 12px
-}
-
-.choice button {
-   display: grid;
-   gap: 4px;
-   text-align: left;
-   padding: 20px;
-   min-height: 110px;
-   border: 1px solid var(--line);
-   background: var(--surface-2);
-   color: var(--ink);
-   border-radius: var(--r-lg);
-   align-content: end
-}
-
-.choice button b {
-   font: 800 28px/30px var(--fd);
-   letter-spacing: -.02em
-}
-
-.choice button span {
-   font-weight: 400;
-   color: var(--ink-2);
-   font-size: 14px;
-   line-height: 20px
-}
-
-.choice button:hover {
-   border-color: var(--gray);
-   transform: translateY(-2px)
-}
-
-.choice button[data-w=alumno] {
-   background: var(--acento);
-   border-color: var(--acento);
-   color: var(--on-lime);
-   min-height: 150px
-}
-
-.choice button[data-w=alumno] span {
-   color: var(--on-lime);
-   font-weight: 500
-}
-
-.res {
-   display: grid;
-   gap: 6px;
-   max-height: min(320px, 40vh);
-   overflow: auto
-}
-
-.res button {
-   text-align: left;
-   background: var(--surface-2);
-   color: var(--ink);
-   border: 1px solid var(--line);
-   font-weight: 500
-}
-
-.res button:hover {
-   border-color: var(--acento)
 }
 
 /* tablas y ajustes */
@@ -4835,4 +4767,852 @@ main.entra {
    #toast {
       bottom: calc(var(--alto-barra) + var(--esp-4) + env(safe-area-inset-bottom))
    }
+}
+
+/* ============================================================================
+   Bienvenida (2.0 · C2) — la pantalla de entrada y acceso (ficha 5.1 del lienzo)
+   La dibuja js/vistas/bienvenida.js dentro de <dialog id="wel"> (index.html). Todas las clases empiezan con bv-.
+   ¿Dónde cambio…?
+     los colores de la academia .... no acá: salen de las variables de js/tema.js (--acento, --panel, --degrade…)
+     el tamaño de la pelota ........ --bola (celular 112 px, compu 168 px) en ".bv" y en el @media de compu
+     la duración de la caída ....... "bv-lgw" dentro de ".bv.full" (1900 ms) y DURACION en js/vistas/bienvenida.js
+     el ancho del panel de compu ... ".bv-panel" (472 px) y los 504 px que se repiten en ".bv-pos" y ".bv-nombre"
+     un tamaño de letra ............ ".bv-big" (nombre), ".bv-titulo", ".bv-p"
+   Estados de ".bv" (los pone el JS): wait5 (todo invisible un instante), full (cae completa), quick (aparece de golpe),
+   still (solo entran los textos), sinmov (sin animaciones), bloq (sin toques mientras cae), respira (espera los
+   datos), saliendo (se va hacia la app).
+   ============================================================================ */
+#wel {
+   position: fixed;
+   inset: 0;
+   width: 100dvw;
+   height: 100dvh;
+   max-width: none;
+   max-height: none;
+   margin: 0;
+   padding: 0;
+   border: 0;
+   border-radius: 0;
+   background: var(--carbon);
+   box-shadow: none;
+   overflow: hidden
+}
+
+#wel[open] {
+   display: block;
+   animation: none
+}
+
+#wel::backdrop {
+   background: transparent
+}
+
+.bv {
+   --bola: 112px;
+   --seg-a: env(safe-area-inset-top, 0px);
+   --seg-b: env(safe-area-inset-bottom, 0px);
+   --bola-top: calc(var(--seg-a) + clamp(48px, 23.7dvh, 180px));
+   --caida: calc(var(--bola-top) + var(--bola) + 24px);
+   --cae-y: bvCaeMY;
+   --cae-s: bvCaeMS;
+   position: relative;
+   width: 100%;
+   height: 100%;
+   overflow: hidden;
+   color: var(--texto);
+   font-family: var(--letra-texto);
+   background: linear-gradient(180deg, var(--carbon) 0%, color-mix(in srgb, var(--panel) 12%, var(--carbon)) 45%, var(--carbon) 100%)
+}
+
+/* fondo: líneas en diagonal y grano */
+.bv-fondo {
+   position: absolute;
+   inset: 0
+}
+
+.bv-trk {
+   position: absolute;
+   inset: 0;
+   width: 100%;
+   height: 100%;
+   overflow: visible;
+   pointer-events: none
+}
+
+.bv-grano {
+   position: absolute;
+   inset: 0;
+   opacity: .08;
+   pointer-events: none
+}
+
+/* la pelota: bv-pos la ubica (y la sube en "Buscar"), bv-lgw cae, bv-bola se achata al picar */
+.bv-pos {
+   position: absolute;
+   z-index: 3;
+   left: 50%;
+   top: var(--bola-top);
+   width: var(--bola);
+   height: var(--bola);
+   margin-left: calc(var(--bola) / -2);
+   transition: translate var(--lenta) var(--curva)
+}
+
+.bv-lgw {
+   width: 100%;
+   height: 100%
+}
+
+.bv-bola {
+   position: relative;
+   z-index: 3;
+   width: 100%;
+   height: 100%;
+   border-radius: 50%;
+   background: var(--degrade);
+   color: var(--sobre-acento);
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: calc(var(--bola) * .41)
+}
+
+.bv-bola svg {
+   width: 50%;
+   height: 50%
+}
+
+.bv-onda {
+   position: absolute;
+   inset: 0;
+   margin: auto;
+   width: 86%;
+   height: 86%;
+   border-radius: 50%;
+   border: 3px solid var(--acento);
+   opacity: 0;
+   z-index: 2
+}
+
+.bv-ini {
+   opacity: 0
+}
+
+.bv-ini.listo {
+   opacity: 1
+}
+
+/* el contenido de cada paso */
+.bv-cont {
+   position: absolute;
+   inset: 0;
+   z-index: 3
+}
+
+.bv-nombre {
+   position: absolute;
+   left: 24px;
+   right: 24px;
+   top: calc(var(--bola-top) + var(--bola) + 28px);
+   text-align: center
+}
+
+.bv-big {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   text-transform: uppercase;
+   line-height: .95;
+   text-wrap: balance;
+   font-size: 36px
+}
+
+.bv-panel {
+   display: contents
+}
+
+.bv-pila {
+   position: absolute;
+   left: 24px;
+   right: 24px;
+   bottom: calc(70px + var(--seg-b));
+   display: flex;
+   flex-direction: column;
+   gap: 12px
+}
+
+.bv-cab {
+   text-align: center
+}
+
+.bv-titulo {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   text-transform: uppercase;
+   line-height: .95;
+   letter-spacing: 0;
+   font-size: 36px;
+   text-wrap: balance
+}
+
+.bv-p {
+   font-size: 15px;
+   line-height: 1.45;
+   color: var(--texto-3)
+}
+
+.bv-botones {
+   display: flex;
+   flex-direction: column;
+   gap: 12px
+}
+
+.bv-marca {
+   position: absolute;
+   left: 24px;
+   right: 24px;
+   bottom: calc(34px + var(--seg-b));
+   text-align: center;
+   font-size: 13px;
+   color: var(--n300)
+}
+
+.bv-marca b {
+   color: var(--n200);
+   font-weight: 600
+}
+
+/* botones: principal (degradé de la academia) y secundario (borde fino) */
+.bv-pri,
+.bv-sec {
+   position: relative;
+   overflow: hidden;
+   width: 100%;
+   border-radius: var(--radio-pildora);
+   cursor: pointer;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   text-decoration: none;
+   transition: transform var(--rebote-t) var(--curva-rebote), border-color var(--rapida) var(--curva), box-shadow var(--rapida) var(--curva)
+}
+
+.bv-pri {
+   height: 58px;
+   padding: 0;
+   border: 0;
+   background: var(--degrade);
+   color: var(--sobre-acento);
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 19px;
+   letter-spacing: .02em;
+   box-shadow: var(--relieve-principal)
+}
+
+.bv-pri:active:not(:disabled) {
+   box-shadow: var(--relieve-presionado)
+}
+
+.bv-sec {
+   height: 50px;
+   padding: 0;
+   border: 1.5px solid color-mix(in srgb, var(--texto) 20%, transparent);
+   background: var(--claro-2);
+   color: var(--texto);
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 16px;
+   letter-spacing: .05em;
+   text-transform: uppercase
+}
+
+.bv-sec:hover {
+   border-color: var(--acento)
+}
+
+.bv-sec:active {
+   transform: scale(.97)
+}
+
+.bv-pri:focus-visible,
+.bv-sec:focus-visible {
+   outline: 3px solid var(--texto);
+   outline-offset: 3px
+}
+
+/* "Entrar con Google": el círculo blanco con la G, y el relleno que sube mientras está la ventana de Google */
+.bv-llena {
+   position: absolute;
+   left: 0;
+   right: 0;
+   bottom: 0;
+   height: 0;
+   background: var(--texto)
+}
+
+.bv-pri.ld {
+   pointer-events: none;
+   color: var(--carbon)
+}
+
+.bv-pri.ld .bv-llena {
+   animation: bvLlena 1250ms cubic-bezier(.4, 0, .3, 1) both
+}
+
+.bv-gt {
+   position: relative;
+   z-index: 1
+}
+
+.bv-google .bv-gt {
+   padding-left: 44px
+}
+
+.bv-gc {
+   position: absolute;
+   z-index: 1;
+   left: 7px;
+   top: 7px;
+   width: 44px;
+   height: 44px;
+   border-radius: 50%;
+   background: #fff; /* dato: el blanco del botón de Google */
+   color: var(--carbon);
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   font-family: var(--letra-texto);
+   font-weight: 700;
+   font-size: 20px
+}
+
+/* buscar: el campo, los resultados y los avisos */
+.bv-cuerpo {
+   display: flex;
+   flex-direction: column;
+   gap: 10px;
+   min-height: 0
+}
+
+.bv-fld {
+   position: relative;
+   height: var(--alto-medio);
+   flex: none;
+   border-radius: var(--radio-pildora);
+   background: var(--grafito);
+   border: 1.5px solid var(--n600);
+   display: flex;
+   align-items: center;
+   padding: 0 6px 0 20px;
+   color: var(--texto);
+   transition: border-color var(--rapida) var(--curva), box-shadow var(--media) var(--curva)
+}
+
+.bv-fld:focus-within {
+   border-color: var(--acento);
+   background: var(--n850);
+   box-shadow: 0 0 0 3px var(--tenue)
+}
+
+.bv-fld input,
+.bv-fld input:hover,
+.bv-fld input:focus-visible {
+   flex: 1;
+   min-width: 0;
+   width: auto;
+   height: 100%;
+   min-height: 0;
+   padding: 0;
+   border: 0;
+   border-radius: 0;
+   outline: 0;
+   box-shadow: none;
+   background: none;
+   color: var(--texto);
+   font-family: var(--letra-texto);
+   font-size: 16px;
+   font-weight: 500
+}
+
+.bv-fld input::placeholder {
+   color: var(--n300)
+}
+
+.bv-fld svg {
+   order: 2;
+   flex: none;
+   margin: 0 14px 0 10px;
+   color: var(--texto-3)
+}
+
+.bv-nota {
+   padding-left: 20px;
+   font-size: 14px;
+   color: var(--texto-3)
+}
+
+.bv-nota:empty {
+   display: none
+}
+
+.bv-res {
+   display: flex;
+   flex-direction: column;
+   gap: 10px
+}
+
+.bv-res:empty {
+   display: none
+}
+
+.bv-res5 {
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   width: 100%;
+   min-height: 58px;
+   padding: 7px 16px 7px 8px;
+   border-radius: var(--radio-pildora);
+   border: 1px solid var(--claro-3);
+   background: linear-gradient(180deg, var(--n700), var(--n850));
+   color: var(--texto);
+   text-align: left;
+   font-family: var(--letra-texto);
+   font-size: 16px;
+   letter-spacing: 0;
+   text-transform: none;
+   cursor: pointer;
+   flex: none
+}
+
+.bv-res5:hover,
+.bv-res5:focus-visible {
+   border-color: var(--acento);
+   outline: 0
+}
+
+.bv-res5 b {
+   display: block;
+   font-size: 16px;
+   font-weight: 600;
+   line-height: 1.2
+}
+
+.bv-res5 small {
+   display: block;
+   margin-top: 2px;
+   font-size: 13px;
+   font-weight: 500;
+   color: var(--texto-3)
+}
+
+.bv-ini5 {
+   width: 42px;
+   height: 42px;
+   border-radius: 50%;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   flex: none;
+   background: var(--claro-3);
+   border: 1px solid var(--claro-4);
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 15px;
+   letter-spacing: 0
+}
+
+.bv-nada {
+   padding: 4px 8px 0;
+   font-size: 15px;
+   line-height: 1.45;
+   color: var(--texto-3)
+}
+
+.bv-nada b {
+   color: var(--texto)
+}
+
+.bv-enlace {
+   align-self: center;
+   min-height: var(--toque);
+   padding: 0 14px;
+   border: 0;
+   background: none;
+   color: var(--texto-3);
+   font-family: var(--letra-texto);
+   font-size: 14px;
+   font-weight: 600;
+   letter-spacing: 0;
+   text-transform: none;
+   text-decoration: underline;
+   text-underline-offset: 3px
+}
+
+.bv-enlace:hover {
+   color: var(--texto)
+}
+
+/* correo sin permiso */
+.bv-st {
+   position: absolute;
+   z-index: 3;
+   left: 50%;
+   top: var(--bola-top);
+   width: var(--bola);
+   height: var(--bola);
+   margin-left: calc(var(--bola) / -2);
+   border-radius: 50%;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   background: color-mix(in srgb, var(--aviso) 14%, var(--carbon));
+   border: 1.5px solid color-mix(in srgb, var(--aviso) 50%, transparent);
+   color: var(--aviso)
+}
+
+.bv-st svg {
+   width: 42%;
+   height: 42%
+}
+
+.bv-cab-s {
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 14px
+}
+
+.bv-titulo-s {
+   font-size: 34px
+}
+
+.bv-correo {
+   display: inline-flex;
+   align-items: center;
+   max-width: 100%;
+   height: 40px;
+   padding: 0 16px;
+   border-radius: var(--radio-pildora);
+   background: color-mix(in srgb, var(--carbon) 50%, transparent);
+   border: 1px solid var(--borde-ventana);
+   font-size: 15px;
+   font-weight: 600;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap
+}
+
+/* celular: qué se ve en cada paso */
+@media (max-width: 899px) {
+   .bv-solo-compu {
+      display: none
+   }
+
+   .bv[data-paso=equipo] .bv-pila {
+      bottom: calc(34px + var(--seg-b))
+   }
+
+   .bv:not([data-paso=entrada]) .bv-marca {
+      display: none
+   }
+
+   .bv[data-paso=buscar] .bv-nombre,
+   .bv[data-paso=sin-permiso] .bv-nombre,
+   .bv[data-paso=sin-permiso] .bv-pos {
+      display: none
+   }
+
+   /* buscar: la pelota sube para dejar lugar al campo y a los resultados */
+   .bv[data-paso=buscar] .bv-pos {
+      translate: 0 -128px
+   }
+
+   .bv[data-paso=buscar] .bv-pila {
+      top: calc(var(--bola-top) + 4px);
+      bottom: calc(34px + var(--seg-b))
+   }
+
+   .bv[data-paso=buscar] .bv-cab {
+      margin-bottom: 4px
+   }
+
+   .bv[data-paso=buscar] .bv-cuerpo {
+      flex: 1;
+      overflow-y: auto
+   }
+
+   .bv[data-paso=sin-permiso] .bv-pila {
+      top: calc(var(--bola-top) + var(--bola) + 28px);
+      bottom: calc(34px + var(--seg-b));
+      justify-content: space-between
+   }
+}
+
+/* compu: la pelota y el nombre a la izquierda, el panel a la derecha */
+@media (min-width: 900px) {
+   .bv {
+      --bola: 168px;
+      --cae-y: bvCaeDY;
+      --cae-s: bvCaeDS
+   }
+
+   .bv-pos {
+      left: calc((100% - 504px) / 2);
+      top: calc(50% - 134px)
+   }
+
+   .bv-nombre {
+      left: 24px;
+      right: 528px;
+      top: calc(50% + 66px)
+   }
+
+   .bv-big {
+      font-size: 64px
+   }
+
+   .bv-marca {
+      right: 504px;
+      bottom: 26px
+   }
+
+   .bv-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 26px;
+      position: absolute;
+      right: 16px;
+      top: 16px;
+      bottom: 16px;
+      width: 472px;
+      box-sizing: border-box;
+      padding: 44px;
+      border-radius: var(--radio-ventana);
+      background: linear-gradient(180deg, var(--n850) 0%, color-mix(in srgb, var(--panel) 30%, var(--grafito)) 100%);
+      border: 1px solid var(--borde-ventana);
+      box-shadow: var(--sombra-ventana);
+      z-index: 5
+   }
+
+   .bv-pila {
+      position: static;
+      min-height: 0;
+      max-height: 100%;
+      gap: 26px
+   }
+
+   .bv-cab {
+      text-align: left
+   }
+
+   .bv-titulo {
+      font-size: 52px
+   }
+
+   .bv-cab .bv-p {
+      margin-top: 12px
+   }
+
+   .bv-pri {
+      font-size: 21px
+   }
+
+   .bv-cuerpo {
+      flex: 0 1 auto;
+      overflow-y: auto
+   }
+
+   .bv-st {
+      position: static;
+      flex: none;
+      width: 72px;
+      height: 72px;
+      margin: 0
+   }
+
+   .bv-cab-s {
+      align-items: flex-start
+   }
+
+   .bv-titulo-s {
+      font-size: 34px
+   }
+}
+
+/* movimiento: la pelota cae y pica (celular y compu), aparece de golpe, respira y se va */
+.bv.wait5 .bv-lgw,
+.bv.wait5 .bv-onda,
+.bv.wait5 .fu,
+.bv.wait5 .bv-panel {
+   opacity: .002
+}
+
+.bv.wait5 .fu,
+.bv.bloq .bv-cont {
+   pointer-events: none
+}
+
+.bv.full .bv-lgw {
+   animation: var(--cae-y) 1900ms linear both
+}
+
+.bv.full .bv-bola {
+   animation: var(--cae-s) 1900ms linear both
+}
+
+.bv.full .bv-onda {
+   animation: bvOnda 1100ms var(--curva) 1420ms forwards
+}
+
+.bv.full .bv-ini.listo {
+   animation: bvLetras 300ms ease-out var(--ini-d, 1440ms) both
+}
+
+.bv.quick .bv-bola {
+   animation: bvPop 340ms var(--curva) both
+}
+
+.bv.quick .bv-ini.listo,
+.bv.still .bv-ini.listo {
+   animation: bvLetras 300ms ease-out var(--ini-d, 0ms) both
+}
+
+.bv.full .fu {
+   animation: bvEntra 460ms var(--curva) calc(var(--base, 1920ms) + var(--d, 0ms)) both
+}
+
+.bv.quick .fu {
+   animation: bvEntra 340ms var(--curva) calc(var(--base, 180ms) + var(--d, 0ms)) both
+}
+
+.bv.still .fu {
+   animation: bvEntra 340ms var(--curva) var(--d, 0ms) both
+}
+
+.bv.full .bv-panel {
+   animation: bvPanel 560ms var(--curva) var(--base, 1920ms) both
+}
+
+.bv.quick .bv-panel {
+   animation: bvPanel 380ms var(--curva) var(--base, 160ms) both
+}
+
+.bv.respira .bv-pos {
+   animation: bvRespira 1600ms ease-in-out infinite
+}
+
+.bv.saliendo {
+   opacity: 0;
+   transition: opacity 300ms var(--curva)
+}
+
+.bv.saliendo .bv-pos {
+   scale: .6;
+   transition: scale 300ms var(--curva)
+}
+
+.bv.sinmov *,
+.bv.sinmov *::before {
+   animation: none !important;
+   transition: none !important
+}
+
+@keyframes bvPop {
+   from { transform: scale(.55); opacity: 0 }
+   to { transform: none; opacity: 1 }
+}
+
+@keyframes bvOnda {
+   0% { transform: scale(1); opacity: .45 }
+   100% { transform: scale(5); opacity: 0 }
+}
+
+@keyframes bvLetras {
+   from { opacity: 0 }
+   to { opacity: 1 }
+}
+
+@keyframes bvEntra {
+   from { opacity: 0; transform: translateY(16px) }
+   to { opacity: 1; transform: none }
+}
+
+@keyframes bvPanel {
+   from { opacity: 0; transform: translateX(60px) }
+   to { opacity: 1; transform: none }
+}
+
+@keyframes bvLlena {
+   to { height: 100% }
+}
+
+@keyframes bvRespira {
+   0%, 100% { scale: 1 }
+   50% { scale: 1.04 }
+}
+
+/* la caída de la pelota (de la ficha 5.1): bvCaeXY = altura, bvCaeXS = achatado al picar; M celular, D compu */
+
+@keyframes bvCaeMY {
+   0% { transform: translateY(calc(var(--caida) * -1)); animation-timing-function: cubic-bezier(.55,0,1,.45) }
+   25% { transform: translateY(0px) }
+   27% { transform: translateY(0px); animation-timing-function: cubic-bezier(0,.55,.45,1) }
+   40% { transform: translateY(-150px); animation-timing-function: cubic-bezier(.55,0,1,.45) }
+   52% { transform: translateY(0px) }
+   54% { transform: translateY(0px); animation-timing-function: cubic-bezier(0,.55,.45,1) }
+   62% { transform: translateY(-52px); animation-timing-function: cubic-bezier(.55,0,1,.45) }
+   70% { transform: translateY(0px) }
+   100% { transform: translateY(0px) }
+}
+
+@keyframes bvCaeMS {
+   0% { transform: translateY(0.0px) scale(0.393,0.393) }
+   14% { transform: translateY(-0.0px) scale(0.377,0.413) }
+   25% { transform: translateY(-0.0px) scale(0.354,0.444) }
+   26% { transform: translateY(4.4px) scale(0.464,0.314) }
+   29% { transform: translateY(-0.0px) scale(0.369,0.420) }
+   40% { transform: translateY(0.0px) scale(0.393,0.393) }
+   52% { transform: translateY(-0.0px) scale(0.369,0.420) }
+   53% { transform: translateY(3.1px) scale(0.444,0.338) }
+   56% { transform: translateY(-0.0px) scale(0.381,0.409) }
+   62% { transform: translateY(0.0px) scale(0.393,0.393) }
+   70% { transform: translateY(-0.0px) scale(0.381,0.409) }
+   72% { transform: translateY(5.7px) scale(0.495,0.291) }
+   87% { transform: scale(1.09); animation-timing-function: ease-in-out }
+   94% { transform: scale(.98); animation-timing-function: ease-in-out }
+   100% { transform: none }
+}
+
+@keyframes bvCaeDY {
+   0% { transform: translateY(calc(var(--caida) * -1)); animation-timing-function: cubic-bezier(.55,0,1,.45) }
+   25% { transform: translateY(0px) }
+   27% { transform: translateY(0px); animation-timing-function: cubic-bezier(0,.55,.45,1) }
+   40% { transform: translateY(-150px); animation-timing-function: cubic-bezier(.55,0,1,.45) }
+   52% { transform: translateY(0px) }
+   54% { transform: translateY(0px); animation-timing-function: cubic-bezier(0,.55,.45,1) }
+   62% { transform: translateY(-52px); animation-timing-function: cubic-bezier(.55,0,1,.45) }
+   70% { transform: translateY(0px) }
+   100% { transform: translateY(0px) }
+}
+
+@keyframes bvCaeDS {
+   0% { transform: translateY(0.0px) scale(0.369,0.369) }
+   14% { transform: translateY(-0.0px) scale(0.354,0.388) }
+   25% { transform: translateY(-0.0px) scale(0.332,0.417) }
+   26% { transform: translateY(6.2px) scale(0.435,0.295) }
+   29% { transform: translateY(-0.0px) scale(0.347,0.395) }
+   40% { transform: translateY(0.0px) scale(0.369,0.369) }
+   52% { transform: translateY(-0.0px) scale(0.347,0.395) }
+   53% { transform: translateY(4.3px) scale(0.417,0.317) }
+   56% { transform: translateY(-0.0px) scale(0.358,0.384) }
+   62% { transform: translateY(0.0px) scale(0.369,0.369) }
+   70% { transform: translateY(-0.0px) scale(0.358,0.384) }
+   72% { transform: translateY(8.1px) scale(0.465,0.273) }
+   87% { transform: scale(1.09); animation-timing-function: ease-in-out }
+   94% { transform: scale(.98); animation-timing-function: ease-in-out }
+   100% { transform: none }
 }
