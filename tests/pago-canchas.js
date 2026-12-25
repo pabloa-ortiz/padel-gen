@@ -68,7 +68,7 @@ async function pantalla(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
   try {
     await preparar(p); await ir(p, 'cobros');
-    ok('Selector: aparece "Alumnos | Canchas | Ganancias" con Alumnos activo', (await p.locator('.cob-vista button').allInnerTexts()).join('|') === 'Alumnos|Canchas|Ganancias' && await p.getAttribute('[data-v=alumnos]', 'aria-pressed') === 'true');
+    ok('Selector: aparece "Alumnos | Cancha | Comisiones" con Alumnos activo', (await p.locator('.cob-vista button').allTextContents()).join('|') === 'Alumnos|Cancha|Comisiones' && await p.getAttribute('[data-v=alumnos]', 'aria-pressed') === 'true');
     ok('Selector: la vista Alumnos sigue como antes (tabla de cobros)', await p.locator('#cobBody').count() === 1 && await p.locator('#canBody').count() === 0);
     await p.click('[data-a=cobVista][data-v=canchas]'); await p.waitForTimeout(400);
     ok('Canchas: se ve la tabla de canchas y Canchas queda activo', await p.locator('#canBody').count() === 1 && await p.getAttribute('[data-v=canchas]', 'aria-pressed') === 'true');
@@ -242,7 +242,7 @@ async function sinCostos(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
   try {
     await irACanchas(p); await p.selectOption('select[data-ci]', 'i1'); await p.waitForTimeout(300);
-    ok('Sin costos: aviso "No hay costos de cancha cargados para este mes"', await p.locator('#canAviso').isVisible() && /No hay costos de cancha cargados para este mes \(Ajustes → Canchas y porcentajes\)/.test(await texto(p, '#canAviso')));
+    ok('Sin costos: aviso "No hay costos de cancha cargados para este mes"', await p.locator('#canAviso').isVisible() && /No hay costos de cancha cargados para este mes \(Ajustes, Comisiones\)/.test(await texto(p, '#canAviso')));
     ok('Sin costos: las filas existen, con "sin costo cargado" y total $0', /sin costo cargado/.test(await texto(p, '#canBody')) && await texto(p, '#canTot') === '$0');
     await p.click('[data-a=canVer][data-k="i1|2026-12-07|s1"]'); await p.waitForTimeout(200);
     ok('Sin costos: el detalle marca cada clase "sin costo cargado"', (await texto(p, '#canDet')).match(/sin costo cargado/g)?.length === 8);

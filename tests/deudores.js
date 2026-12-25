@@ -56,7 +56,14 @@ const filas = p => p.$$eval('#cobBody tr', r => r.map(x => [...x.cells].map(c =>
 const dinero = t => +String(t).replace(/[^\d]/g, '');
 
 const marca = (p, inst, mes) => p.evaluate(([i, m]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].cobros?.[m] ?? null)), [inst, mes]);
-const tarjetas = async p => (await p.locator('.bento .stat').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+/* 2.0 C6: las cuatro "tarjetas" de 1.5.0 (Total del mes, Hasta hoy, alumnos, Adeudan) ahora son #cobTot, #cobAlf, #cobAlu y la
+   tarjeta "Lo que deben" (#cobDeb y #cobDebN). Se arma el mismo texto de antes con esos datos: los números no cambian. */
+const tarjetas = async p => {
+  const txt = async id => (await p.locator(id).innerText()).replace(/\s+/g, ' ').trim(),
+    n = +((await txt('#cobDebN')).match(/^(\d+) alumno/) || [0, 0])[1],
+    cuantos = +((await txt('#cobAlu')).match(/^(\d+)/) || [0, 0])[1];
+  return [`${await txt('#cobTot')} Total del mes`, `${await txt('#cobAlf')} Hasta hoy`, `${cuantos} alumnos`, `${await txt('#cobDeb')} ${n} ${n === 1 ? 'alumno adeuda' : 'alumnos adeudan'}`];
+};
 const casilla = (p, texto) => p.locator('#cobBody tr', { hasText: texto }).locator('input[data-a=cobAde]');
 const filaDe = (p, texto) => p.locator('#cobBody tr', { hasText: texto });
 const detalle = async p => (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
@@ -78,7 +85,7 @@ async function editor(b) {
     await prepararDeudas(p);
     await ir(p, 'cobros');
     const cab = await p.$$eval('#cobHead th', t => t.map(x => x.innerText.replace(/[▲▼]/g, '').trim()));
-    ok('Editor 1 columnas: Alumno, Adeuda, Cuota, Clases sueltas, Faltas, Total, Hasta hoy, Deuda anterior', cab.join() === 'Alumno,Adeuda,Cuota,Clases sueltas,Faltas,Total,Hasta hoy,Deuda anterior', cab);
+    ok('Editor 1 columnas: Alumno, Adeuda, Cuota, Clases sueltas, Faltas, Total del mes, Debe hasta hoy, Deuda anterior', cab.join() === "Alumno,Adeuda,Cuota,Clases sueltas,Faltas,Total del mes,Debe hasta hoy,Deuda anterior", cab);
     const t0 = await tarjetas(p);
     ok('Editor 1 tarjeta Adeudan en cero y sin marcas "Adeuda"', /^\$0 0 alumnos adeudan$/.test(t0[3]) && await p.locator('.tag-deuda').count() === 0, t0);
     ok('Editor 1 todas las casillas habilitadas y sin tildar', await p.locator('#cobBody input[data-a=cobAde]:checked').count() === 0 && await p.locator('#cobBody input[data-a=cobAde]:disabled').count() === 0);
@@ -96,7 +103,7 @@ async function editor(b) {
     ok('Editor 1 tocar la casilla NO abre el detalle', await p.locator('#cobDet').count() === 0);
     await abrirDetalle(p, 'Ana Gómez');
     const d1 = await detalle(p);
-    ok('Editor 1 detalle: "Adeuda $548.000 de este mes" y sin "Pasó a por clase"', d1.includes('Adeuda $548.000 de este mes') && !/Pasó a por clase/.test(d1) && /Hasta hoy/.test(d1) && !/A la fecha/.test(d1), d1);
+    ok('Editor 1 detalle: "Adeuda $548.000 de este mes" y sin "Pasó a por clase"', d1.includes('Adeuda $548.000 de este mes') && !/Pasó a por clase/.test(d1) && /Debe hasta hoy/.test(d1) && !/A la fecha/.test(d1), d1);
     await p.locator('#cobDet button[data-a=cobCerrar]').click(); await p.waitForTimeout(200);
     // filtro solo deudores
     await p.click('button[data-a=cobSoloDeudores]'); await p.waitForTimeout(250);
@@ -328,7 +335,7 @@ async function celular(b) {
     await prepararDeudas(p);
     await ir(p, 'cobros');
     const vis = await p.evaluate(() => [...document.querySelectorAll('#cobBody tr:first-child td')].map(c => [c.dataset.l, getComputedStyle(c).display !== 'none']));
-    ok('Celular: se ven Alumno, Adeuda y Total', vis.filter(([, v]) => v).map(([l]) => l).join() === 'Alumno,Adeuda,Total', vis);
+    ok('Celular: se ven Alumno, Adeuda y Total del mes', vis.filter(([, v]) => v).map(([l]) => l).join() === 'Alumno,Adeuda,Total del mes', vis);
     await tocar(p, 'Ana Gómez');
     const caja = await casilla(p, 'Ana Gómez').boundingBox();
     ok('Celular: la casilla entra en la pantalla y es fácil de tocar (≥ 20 px)', caja && caja.x >= 0 && caja.x + caja.width <= 376 && caja.width >= 20 && caja.height >= 20, caja);

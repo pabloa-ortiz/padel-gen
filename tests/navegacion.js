@@ -136,7 +136,7 @@ const sinBarraHorizontal = pag => pag.evaluate(() => document.documentElement.sc
       const { contexto, pag } = await abrir(navegador, { rol, ancho });
       await abrirMenu(pag, 'nueva');
       const menu = await textoMenu(pag);
-      ok(`3 ${rol} (${ancho} px): el + ofrece Nueva clase y Nuevo alumno, y no Anotar deuda`, /Nueva clase/.test(menu) && /Nuevo alumno/.test(menu) && !/deuda/i.test(menu), menu);
+      ok(`3 ${rol} (${ancho} px): el + ofrece Nueva clase, Nuevo alumno y Anotar deuda (2.0 C6)`, /Nueva clase/.test(menu) && /Nuevo alumno/.test(menu) && /Anotar deuda/.test(menu), menu);
       await foto(pag, `${rol}-${ancho}-menu-nueva`);
       await pag.click('#menu [data-m=clase]');
       await pag.waitForTimeout(400);

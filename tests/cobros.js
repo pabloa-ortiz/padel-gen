@@ -75,7 +75,10 @@ async function editor(b) {
     ok('Editor 1 la tabla lista a Ana con la marca M', tab.some(f => /^Ana Gómez M/.test(f[0])), tab);
     const anaFila = tab.find(f => /^Ana Gómez/.test(f[0]));
     ok('Editor 1 el total de Ana = su cuota (los miembros pagan solo la cuota)', anaFila && anaFila[2] === anaFila[5] && dinero(anaFila[2]) > 0, anaFila);
-    const tarjetas = (await p.locator('.bento .stat').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+    /* 2.0 C6: las "tarjetas" de 1.5.0 ahora son #cobTot, #cobAlf, #cobAlu y "Lo que deben" (#cobDeb, #cobDebN) */
+    const txt = async id => (await p.locator(id).innerText()).replace(/\s+/g, ' ').trim(),
+      nDeben = +((await txt('#cobDebN')).match(/^(\d+) alumno/) || [0, 0])[1],
+      tarjetas = [`${await txt('#cobTot')} Total del mes`, `${await txt('#cobAlf')} Hasta hoy`, (await txt('#cobAlu')).replace(/^1 alumno$/, '1 alumnos'), `${await txt('#cobDeb')} ${nDeben} ${nDeben === 1 ? 'alumno adeuda' : 'alumnos adeudan'}`];
     ok('Editor 1 tarjetas: Total del mes, Hasta hoy, alumnos y Adeudan', /^\$[\d.]+ Total del mes$/.test(tarjetas[0]) && /^\$[\d.]+ Hasta hoy$/.test(tarjetas[1]) && /^\d+ alumnos$/.test(tarjetas[2]) && /^\$ ?0 0 alumnos adeudan$/.test(tarjetas[3]), tarjetas);
     ok('Editor 1 dice "Cuotas congeladas el 2/12"', (await p.locator('#cobEstado').innerText()).includes('Cuotas congeladas el 2/12'), await p.locator('#cobEstado').innerText());
 
@@ -289,7 +292,7 @@ async function vencida(b) {
     await p.click('button[data-a=cobVer][data-k="i1|a-1"]'); await p.waitForTimeout(250);
     const det = (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
     ok('Vencida el día 11: la membresía se muestra "vencida (vencía el 10)"', /vencida \(vencía el 10\)/.test(det), det.slice(0, 300));
-    ok('Vencida: el "Hasta hoy" incluye las clases sueltas hasta hoy', /Hasta hoy/.test(det));
+    ok('Vencida: el "Debe hasta hoy" incluye las clases sueltas hasta hoy', /Debe hasta hoy/.test(det));
     ok('Vencida: formas de pago con el resto del mes sin descuento', /Resto del mes sin descuento · \d+ clases/.test(det));
     ok('Vencida sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('vencida flujo', false, String(er.message).split('\n')[0]); }
@@ -323,7 +326,7 @@ async function celular(b) {
     await preparar(p);
     await ir(p, 'cobros');
     const vis = await p.evaluate(() => [...document.querySelectorAll('#cobBody tr:first-child td')].map(c => [c.dataset.l, getComputedStyle(c).display !== 'none']));
-    ok('celular la tabla se reduce a Alumno, Adeuda y Total', vis.filter(([, v]) => v).map(([l]) => l).join() === 'Alumno,Adeuda,Total', vis);
+    ok('celular la tabla se reduce a Alumno, Adeuda y Total del mes', vis.filter(([, v]) => v).map(([l]) => l).join() === 'Alumno,Adeuda,Total del mes', vis);
     ok('celular sin scroll horizontal en Cobros', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await p.selectOption('select[data-cs]', 'tot'); await p.waitForTimeout(250);
     ok('celular se puede ordenar con el selector', await p.locator('select[data-cs]').inputValue() === 'tot');

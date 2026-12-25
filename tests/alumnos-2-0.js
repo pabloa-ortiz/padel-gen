@@ -410,7 +410,7 @@ const EXTRA_ASISTENCIA = `(()=>{const ag=DB['agendas/i1'];
       ok('Pagos: el Editor la ve con "Al día" o "Debe" y el botón "Anotar deuda"', (await pag.locator('#aluVer .alu-deuda').count()) === 1 && (await pag.locator('#aluVer [data-a=aluDeuda]').count()) === 1);
       await pag.click('#aluVer [data-a=aluDeuda]');
       await esperar(pag, 600);
-      ok('Anotar deuda lleva a Cobros con el alumno abierto', (await pag.evaluate(() => location.hash)) === '#cobros' && (await pag.locator('#cobDet').count()) === 1);
+      ok('Anotar deuda abre la ventana de Cobros con el alumno elegido (2.0 C6)', (await pag.locator('#deuDlg[open]').count()) === 1 && /Ana/.test(await pag.locator('#deuDlg .deu-quien').textContent()));
       await contexto.close();
       const red = await abrir(nav);
       await red.pag.click('[data-a=aluNew]');

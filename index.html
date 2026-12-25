@@ -256,6 +256,16 @@ import {
 } from './js/vistas/cobros.js?v=1.5.0';
 import { verCancha, cerrarCancha, alternarPagoCancha } from './js/vistas/cobros-canchas.js?v=1.5.0';
 import {
+  abrirAnotarDeuda,
+  cerrarAnotarDeuda,
+  buscarDeuda,
+  elegirAlumnoDeuda,
+  cambiarAlumnoDeuda,
+  marcarLineaDeuda,
+  marcarMesDeDeuda,
+  refrescarAnotarDeuda
+} from './js/vistas/anotar-deuda.js?v=1.5.0';
+import {
   verAyudante,
   cerrarAyudante,
   alternarPagoAyudante,
@@ -395,6 +405,13 @@ const acciones = {
   cobPagoMes: boton => pagarElMes(boton.dataset.k),
   cobPagoMesNo: cancelarPagarElMes,
   cobVista: boton => irAVistaDeCobros(boton.dataset.v),
+  /* "Anotar deuda" (js/vistas/anotar-deuda.js): abrir, cerrar, elegir alumno, volver al buscador y marcar una clase */
+  deuAbrir: () => abrirAnotarDeuda(),
+  deuCerrar: cerrarAnotarDeuda,
+  deuElegir: boton => elegirAlumnoDeuda(boton.dataset.k),
+  deuOtro: cambiarAlumnoDeuda,
+  deuLinea: boton => marcarLineaDeuda(boton.dataset.k),
+  deuMes: boton => marcarMesDeDeuda(boton.dataset.k),
   canVer: boton => verCancha(boton.dataset.k),
   canCerrar: cerrarCancha,
   canPago: boton => alternarPagoCancha(boton.dataset.k),
@@ -908,15 +925,8 @@ const acciones = {
     if (!estado.calMas.delete(clave)) estado.calMas.add(clave);
     dibujar();
   },
-  /* "Anotar deuda" de la ficha: va a Cobros con el alumno abierto (hasta que C6 arme su propia ventana) */
-  aluDeuda(boton) {
-    estado.vistaDeCobros = 'alumnos';
-    estado.mesDeCobros = '';
-    estado.busquedaCobros = '';
-    estado.soloDeudoresCobros = false;
-    estado.cobroAbierto = boton.dataset.k;
-    location.hash = 'cobros';
-  }
+  /* "Anotar deuda" de la ficha: abre la ventana de js/vistas/anotar-deuda.js con ese alumno ya elegido */
+  aluDeuda: boton => abrirAnotarDeuda(boton.dataset.k)
 };
 
 /* ---------- dibujar y eventos ---------- */
@@ -1019,6 +1029,7 @@ function dibujar() {
 /* cuando llegan datos nuevos de Firebase, actualiza la pantalla sin pisar lo que se está escribiendo */
 function refrescar() {
   aplicarTemaGuardado();
+  refrescarAnotarDeuda();
   refrescarBusqueda();
   if (estado.pestana === 'ajustes' && estado.cambiosSinGuardar) return;
   if (estado.pestana === 'cobros' && ($('#cobBody') || $('#canBody'))) {
@@ -1243,6 +1254,10 @@ document.addEventListener('input', e => {
     rellenarTablaAlumnos();
     return;
   }
+  if (e.target.id === 'deuQ') {
+    buscarDeuda(e.target.value);
+    return;
+  }
   if (e.target.id === 'cq') {
     estado.busquedaCobros = e.target.value;
     rellenarTablaCobros();
@@ -1365,6 +1380,7 @@ iniciarNavegacion({
   /* + → Nueva clase: abre el diálogo de clase nueva con la fecha de hoy (la hora y la sede se eligen adentro) */
   nuevaClase: () => abrirClase({ fechaTexto: HOY }),
   /* + → Nuevo alumno: va a Alumnos y abre el formulario de alta (lo mismo que el botón "+ Nuevo alumno") */
+  anotarDeuda: () => abrirAnotarDeuda(),
   nuevoAlumno() {
     estado.pestana = 'alumnos';
     acciones.aluNew();

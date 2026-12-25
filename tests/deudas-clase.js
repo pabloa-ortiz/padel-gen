@@ -59,7 +59,14 @@ const filas = p => p.$$eval('#cobBody tr', r => r.map(x => [...x.cells].map(c =>
 const dinero = t => +String(t).replace(/[^\d]/g, '');
 
 const marca = (p, inst, mes) => p.evaluate(([i, m]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].cobros?.[m] ?? null)), [inst, mes]);
-const tarjetas = async p => (await p.locator('.bento .stat').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+/* 2.0 C6: las cuatro "tarjetas" de 1.5.0 (Total del mes, Hasta hoy, alumnos, Adeudan) ahora son #cobTot, #cobAlf, #cobAlu y la
+   tarjeta "Lo que deben" (#cobDeb y #cobDebN). Se arma el mismo texto de antes con esos datos: los números no cambian. */
+const tarjetas = async p => {
+  const txt = async id => (await p.locator(id).innerText()).replace(/\s+/g, ' ').trim(),
+    n = +((await txt('#cobDebN')).match(/^(\d+) alumno/) || [0, 0])[1],
+    cuantos = +((await txt('#cobAlu')).match(/^(\d+)/) || [0, 0])[1];
+  return [`${await txt('#cobTot')} Total del mes`, `${await txt('#cobAlf')} Hasta hoy`, `${cuantos} alumnos`, `${await txt('#cobDeb')} ${n} ${n === 1 ? 'alumno adeuda' : 'alumnos adeudan'}`];
+};
 const casilla = (p, texto) => p.locator('#cobBody tr', { hasText: texto }).locator('input[data-a=cobAde]');
 const filaDe = (p, texto) => p.locator('#cobBody tr', { hasText: texto });
 const detalle = async p => (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
