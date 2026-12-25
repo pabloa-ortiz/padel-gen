@@ -314,8 +314,8 @@ function accionDeMenu(accion) {
   else if (accion === 'vista') desdeIndex.cambiarVista();
   else if (accion === 'novedades') abrirNovedades();
   else if (accion === 'salir') salir();
-  else if (accion === 'alumno') abrirBienvenida('buscar');
-  else if (accion === 'equipo') abrirBienvenida('rol');
+  else if (accion === 'alumno') abrirBienvenida('buscar', { desdeApp: true });
+  else if (accion === 'equipo') abrirBienvenida('equipo', { desdeApp: true });
   else if (accion === 'clase') desdeIndex.nuevaClase();
   else if (accion === 'alumno-nuevo') desdeIndex.nuevoAlumno();
 }

@@ -283,7 +283,12 @@ async function modoInst(p,errs,tag,cel){
  await verComo();
 }
 async function alumno(p,errs,tag,cel){
- await p.click('[data-w=alumno]');await p.fill('#wb input','Ana');await p.waitForTimeout(300);await p.click('[data-w=pick]');await p.waitForTimeout(500);
+ await p.waitForSelector('[data-w=alumno]',{state:'visible'});await p.waitForTimeout(900);
+ const ent=await p.locator('#wb').innerText();
+ ok(`${tag} C2 bienvenida: "Soy alumno", "Soy del equipo" y "con Padel Gen", sin "secretaría"`,/Soy alumno/i.test(ent)&&/Soy del equipo/i.test(ent)&&/con\s+Padel Gen/i.test(ent)&&!/secretar/i.test(ent),ent);
+ await p.click('[data-w=alumno]');await p.fill('#wb input','Ana');await p.waitForTimeout(300);
+ ok(`${tag} C2 bienvenida: el resultado muestra los días de los turnos fijos de Ana`,/Miércoles y jueves/.test(await p.locator('[data-w=pick]').first().innerText()));
+ await p.click('[data-w=pick]');await p.waitForTimeout(500);
  const tabs=await p.evaluate(()=>[...document.querySelectorAll('[data-tab]')].filter(a=>!a.hidden).map(a=>a.dataset.tab));
  ok(`${tag} 1.0 alumno ve Mis horarios y no ve Alumnos/Ajustes`,tabs.includes('mis')&&!tabs.includes('alumnos')&&!tabs.includes('ajustes'),tabs);
  const mis=await p.locator('#main').innerText();ok(`${tag} 1.1 Mis horarios con clases y "Avisar que falto"`,/Avisar que falto|Falto/i.test(mis),mis.slice(0,100));

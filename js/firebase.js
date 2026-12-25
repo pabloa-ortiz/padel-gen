@@ -60,7 +60,12 @@ export function conectar() {
 export const referencia = (col, id) => doc(baseDatos, col, id);
 
 /* ---------- login ---------- */
-export const ingresar = () => signInWithPopup(autenticacion, new GoogleAuthProvider());
+/* abre la ventana de Google; con elegirCuenta pide elegir la cuenta aunque ya haya una ("Probar con otro correo") */
+export const ingresar = (elegirCuenta = false) => {
+  const proveedor = new GoogleAuthProvider();
+  if (elegirCuenta) proveedor.setCustomParameters({ prompt: 'select_account' });
+  return signInWithPopup(autenticacion, proveedor);
+};
 /* cierra la sesión de Google */
 export const salir = () => signOut(autenticacion);
 /* avisa (cb) cada vez que alguien entra o sale con Google */
