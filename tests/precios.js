@@ -35,6 +35,8 @@ const go = async (p, h) => { await p.evaluate(x => location.hash = x, h); await 
 /* vuelve a dibujar la pantalla entera pasando antes por otra pestaña */
 const ir = async (p, h) => { await go(p, '#semana'); await go(p, h); };
 const w = (p, ms = 350) => p.waitForTimeout(ms);
+/* 2.0 C3: Ajustes muestra un tema por vez; esta ayuda abre el pedido (en una versión anterior no hace nada) */
+const tema = async (p, id) => { if (await p.locator('[data-a=tema]').count()) { await p.click(`[data-a=tema][data-t=${id}]`); await p.waitForTimeout(250); } };
 const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
 const db = (p, k) => p.evaluate(x => JSON.parse(JSON.stringify(window.__DB[x] ?? null)), k);
 const escrituras = p => p.evaluate(() => window.__WRITES.length);
@@ -47,13 +49,14 @@ const LISTA_DIC = { desde: '2026-12', desc: [10, 15, 20], sedes: { s1: [{ desde:
 async function editorPrecios(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
   try {
-    await go(p, '#ajustes');
+    await go(p, '#ajustes'); await tema(p, 'precios');
     const mesTxt = await p.locator('#prM option:checked').innerText();
     ok('Editor: "Lista para" arranca en el mes actual (dic 2026 · este mes)', mesTxt === 'dic 2026 · este mes', mesTxt);
     ok('Editor: el selector ofrece el mes actual y 12 más (13 opciones)', await p.locator('#prM option').count() === 13);
     ok('Editor: sin listas, avisa que todavía no hay precios', /Todavía no hay precios cargados/.test(await p.locator('#prCard').innerText()));
     ok('Editor: un bloque por sede (2) y descuentos 10 / 15 / 20 por defecto', await p.locator('#prCard .prs').count() === 2 && (await p.locator('#prCard .pd').evaluateAll(e => e.map(x => x.value).join())) === '10,15,20');
-    ok('Editor: la tarjeta está debajo de Sedes', await p.evaluate(() => { const t = [...document.querySelectorAll('.set > section')].map(x => x.querySelector('h2')?.textContent); return t.indexOf('Precios') === t.indexOf('Sedes') + 1; }));
+    /* 2.0 C3: Precios es un tema de la lista de Ajustes, justo debajo de Sedes */
+    ok('Editor: el tema Precios está debajo de Sedes', await p.evaluate(() => { const t = [...document.querySelectorAll('.aj-tema b')].map(x => x.textContent); return t.indexOf('Precios') === t.indexOf('Sedes') + 1; }));
     // cargar un tramo en la primera sede
     await p.click('#prCard .prs[data-s=s1] [data-a=addTramo]'); await w(p, 150);
     const d = await p.evaluate(() => { const f = document.querySelector('#prCard .prs[data-s=s1] .tramo'); return [f.querySelector('.tr-desde').value, f.querySelector('.tr-hasta').value, f.querySelector('.tot').textContent]; });
@@ -111,12 +114,14 @@ async function editorPrecios(b) {
     cfg = await db(p, 'config/main');
     ok('Editor: con el segundo toque guarda (una sola lista, precio 29)', cfg.precios.length === 1 && cfg.precios[0].sedes.s1[0].p[0] === 29, cfg.precios);
     // Guardar sedes no borra precios
-    await go(p, '#ajustes'); await p.click('[data-a=saveSedes]'); await w(p, 400);
+    /* 2.0 C3: Guardar está apagado sin cambios; se "toca" el nombre de la primera sede sin cambiarlo */
+    await go(p, '#ajustes'); await tema(p, 'sedes'); await p.locator('#sR .sn').first().fill(await p.locator('#sR .sn').first().inputValue()); await p.click('[data-a=saveSedes]'); await w(p, 400);
     cfg = await db(p, 'config/main');
     ok('Editor: "Guardar sedes" no borra los precios', cfg.precios?.length === 1 && cfg.precios[0].sedes.s1[0].p[0] === 29, cfg.precios);
-    await go(p, '#ajustes'); await p.click('[data-a=saveAcad]'); await w(p, 400);
+    await go(p, '#ajustes'); await tema(p, 'academia'); await p.fill('#aN', await p.inputValue('#aN')); await p.click('[data-a=saveAcad]'); await w(p, 400);
     ok('Editor: "Guardar" de la academia tampoco', (await db(p, 'config/main')).precios?.length === 1);
     // mes futuro: muestra la lista que rige, crea una nueva sin confirmar
+    await tema(p, 'precios');
     await p.selectOption('#prM', '2027-01'); await w(p, 250);
     const nota = await p.locator('#prCard .note').innerText();
     ok('Editor: mes sin lista propia muestra la que rige y avisa qué pasa al guardar', nota === 'Rige la lista de dic 2026. Al guardar, se crea una nueva desde ene 2027.', nota);
@@ -229,7 +234,7 @@ async function editorMembresia(b) {
     await p.evaluate(async () => { const e = await import('/js/estado.js?v=1.5.0'); e.estado.confirmarImportacion = { name: 'x.json', data: { alumnos: {
       'a-7': { nombre: 'Dario', apellido: 'Molina', cat: '8', genero: 'caballero', obj: 'comp' },
       'a-10': { nombre: 'Pedro', apellido: 'Quiroga', cat: '5', genero: 'caballero', obj: 'comp', membresias: [{ desde: '2026-10-01', hasta: '2026-10-31' }] } } } }; });
-    await ir(p, '#ajustes'); await p.click('[data-a=importar]'); await w(p, 500);
+    await ir(p, '#ajustes'); await tema(p, 'respaldo'); await p.click('[data-a=importar]'); await w(p, 500);
     f7 = await db(p, 'alumnos/a-7'); f10 = await db(p, 'alumnos/a-10');
     ok('Importar un respaldo VIEJO (sin el campo) conserva la membresía que ya había (a-7)', JSON.stringify(f7.membresias) === JSON.stringify(mem), f7);
     ok('Importar un respaldo con membresías las restaura (a-10)', JSON.stringify(f10.membresias) === '[{"desde":"2026-10-01","hasta":"2026-10-31"}]', f10);
@@ -335,7 +340,7 @@ async function editorCelular(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com', { width: 375, height: 812 }, true);
   try {
     const cfg = await db(p, 'config/main'); cfg.precios = [LISTA_DIC]; await poner(p, 'config/main', cfg);
-    await go(p, '#ajustes');
+    await go(p, '#ajustes'); await tema(p, 'precios');
     ok('cel375 Editor: Ajustes con Precios sin scroll horizontal', await noScroll(p));
     const cab = await p.evaluate(() => { const f = document.querySelector('#prCard .row.pr'); const r = f.getBoundingClientRect(); return [...f.children].every(c => { const b = c.getBoundingClientRect(); return b.left >= r.left - 1 && b.right <= r.right + 1 && b.width > 40; }); });
     ok('cel375 Editor: cada casillero de la fila de precios entra en la pantalla y tiene ancho cómodo', cab);

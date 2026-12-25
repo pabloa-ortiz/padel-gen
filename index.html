@@ -169,6 +169,15 @@ import { dibujarPerfil } from './js/vistas/perfil.js?v=1.5.0';
 import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=1.5.0';
 import {
   dibujarAjustes,
+  iniciarAjustes,
+  abrirTema,
+  volverALista,
+  pasoDeCampo,
+  elegirCombinacion,
+  deshacerColores,
+  hayCambios,
+  leerColores,
+  aplicarTemaGuardado,
   filaSede,
   correoDeInstructor,
   guardarBorradorInstructor,
@@ -447,6 +456,11 @@ const acciones = {
   porque(boton) {
     abrirPolitica(boton.dataset.d, boton.dataset.h, boton.dataset.i);
   },
+  tema: boton => abrirTema(boton.dataset.t),
+  volver: volverALista,
+  paso: pasoDeCampo,
+  combo: elegirCombinacion,
+  deshacerColores,
   saveCanc() {
     const config = copiaProfunda(estado.config);
     config.cancel = $('#cH').value;
@@ -455,11 +469,11 @@ const acciones = {
   },
   rmRow(boton) {
     boton.closest('.row').remove();
-    estado.cambiosSinGuardar = true;
+    hayCambios();
   },
   addSede() {
     $('#sR').insertAdjacentHTML('beforeend', filaSede({}));
-    estado.cambiosSinGuardar = true;
+    hayCambios();
   },
   saveAcad() {
     const config = copiaProfunda(estado.config);
@@ -469,6 +483,16 @@ const acciones = {
     if (config.horaFin <= config.horaInicio) {
       mostrarAviso('El horario de fin tiene que ser posterior al de inicio');
       return;
+    }
+    /* colores de la academia (2.0 C3): solo se escriben si cambiaron; tienen que ser #RRGGBB */
+    const colores = leerColores();
+    if (!colores.valido) {
+      mostrarAviso('Revisá los colores: tienen que ser #RRGGBB');
+      return;
+    }
+    if (colores.cambio) {
+      config.acento = colores.acento;
+      config.secundario = colores.secundario;
     }
     /* academia vinculada a un instructor (1.5.0): "Ninguno" no escribe el campo */
     const idVinculado = $('#aV').value;
@@ -492,13 +516,13 @@ const acciones = {
   },
   addTramo(boton) {
     agregarTramo(boton);
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     estado.confirmarPrecios = false;
     actualizarBotonPrecios();
   },
   rmTramo(boton) {
     boton.closest('.tramo').remove();
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     estado.confirmarPrecios = false;
     actualizarBotonPrecios();
   },
@@ -526,13 +550,13 @@ const acciones = {
   },
   addTramoCancha(boton) {
     agregarTramoCancha(boton);
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     estado.confirmarCanchas = false;
     actualizarBotonCanchas();
   },
   rmTramoCancha(boton) {
     boton.closest('.tramo').remove();
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     estado.confirmarCanchas = false;
     actualizarBotonCanchas();
   },
@@ -630,7 +654,7 @@ const acciones = {
     if (edicion.i != null) estado.borradorInstructor.fr[edicion.i] = franja;
     else estado.borradorInstructor.fr.push(franja);
     estado.franjaEnEdicion = null;
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     redibujarFichaInstructor();
   },
   frDel() {
@@ -639,7 +663,7 @@ const acciones = {
     if (!edicion || edicion.i == null) return;
     estado.borradorInstructor.fr.splice(edicion.i, 1);
     estado.franjaEnEdicion = null;
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     redibujarFichaInstructor();
   },
   frCancel() {
@@ -667,7 +691,7 @@ const acciones = {
       .filter(z => !dias.includes(+z.dia))
       .concat(...dias.map(k => src.map(z => ({ ...z, dia: k }))));
     estado.franjaCopiando = null;
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     redibujarFichaInstructor();
     mostrarAviso(`Horarios copiados a ${pluralizar(dias.length, 'día', 'días')}`);
   },
@@ -1051,6 +1075,7 @@ function dibujar() {
 }
 /* cuando llegan datos nuevos de Firebase, actualiza la pantalla sin pisar lo que se está escribiendo */
 function refrescar() {
+  aplicarTemaGuardado();
   refrescarBusqueda();
   if (estado.pestana === 'ajustes' && estado.cambiosSinGuardar) return;
   if (estado.pestana === 'cobros' && ($('#cobBody') || $('#canBody'))) {
@@ -1276,7 +1301,7 @@ document.addEventListener('change', e => {
     dibujar();
     return;
   }
-  if (e.target.closest('.set')) estado.cambiosSinGuardar = true;
+  if (e.target.closest('.set')) hayCambios();
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'aq') {
@@ -1300,11 +1325,13 @@ document.addEventListener('input', e => {
     estado.confirmarCanchas = false;
     actualizarBotonCanchas();
   }
-  if (e.target.closest('.set')) estado.cambiosSinGuardar = true;
+  if (e.target.closest('.set')) hayCambios();
 });
 addEventListener('hashchange', () => {
   estado.pestana = location.hash.slice(1);
   estado.cambiosSinGuardar = false;
+  estado.ajustesAbierto = false;
+  aplicarTemaGuardado();
   dibujar();
 });
 matchMedia('(max-width:760px)').addEventListener('change', () => {
@@ -1381,9 +1408,11 @@ function iniciar() {
     dibujar();
   });
 }
-/* colores de la academia (por ahora los de CM; elegirlos en Ajustes llega en C3) y aviso de sin conexión */
+/* colores de la academia (los de CM hasta que llegue config/main; se eligen en Ajustes, 2.0 C3) y aviso de sin
+   conexión */
 aplicarTema(calcularTema(TEMA_CM.acento, TEMA_CM.secundario));
 iniciarAvisoConexion();
+iniciarAjustes();
 usarAvisos(mostrarAviso);
 iniciarEfectos({ cerrarCancelacionRapida: cerrarCancelacionRapida });
 iniciarSemana();

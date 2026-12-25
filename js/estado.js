@@ -68,6 +68,8 @@ export const estado = {
   carruseles: {},
   datosListos: false,
   cambiosSinGuardar: false,
+  temaAjustes: '',
+  ajustesAbierto: false,
   instructorEnEdicion: null,
   borradorInstructor: null,
   franjaEnEdicion: null,

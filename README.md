@@ -17,6 +17,9 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 **2.0.0 · C2 (bienvenida y acceso)**
 - Bienvenida nueva: la pelota de la academia (con sus iniciales) cae y pica la primera vez del día, entrada para alumno y equipo, búsqueda con los días de tus clases, aviso claro si un correo no está habilitado y el ícono de la pestaña con las iniciales de la academia. Código en `js/vistas/bienvenida.js`; estilos en la sección "Bienvenida" de `css/estilos.css`.
 
+**2.0.0 · C3 (Ajustes)**
+- Ajustes nuevo: una lista de ocho temas (Academia, Sedes, Precios, Cancelaciones, Comisiones, Categorías, Equipo y Respaldo) con su panel al lado (compu) o a pantalla completa con "Volver" (celular). Cada tema tiene su botón de guardar, apagado mientras no haya cambios, y al salir con cambios la app pregunta "¿Guardar los cambios?". Los colores de la academia (acento y secundario) se eligen en Academia con una vista previa y se guardan en `config/main`. Código en `js/vistas/ajustes.js`; estilos en la sección "Ajustes" de `css/estilos.css`.
+
 ### [1.5.0] — 2026-12-25
 
 **Cierre de la versión (C5)**

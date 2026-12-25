@@ -1,21 +1,42 @@
-/* Vista Ajustes (etapa 5c, solo Editor): academia, cancelaciones, sedes (con canchas), precios (1.4.0), colores de
-   categorías, instructores con sus franjas y respaldo (descargar / importar).
-   Qué exporta: dibujarAjustes (arma la pantalla en #main), filaSede (una fila de sede, la usa "+ Agregar sede"),
-   los de la tarjeta Precios (redibujarPrecios, agregarTramo, leerPrecios, actualizarTotalesTramo,
-   actualizarBotonPrecios), los de la tarjeta Canchas y porcentajes (redibujarCanchas, agregarTramoCancha, leerCanchas,
-   actualizarBotonCanchas; 1.5.0),
-   correoDeInstructor (correo de Google de un instructor),
-   guardarBorradorInstructor / abrirFichaInstructor / redibujarFichaInstructor (la ficha de instructor abierta: guardar
-   lo escrito, abrirla, redibujarla), exportar (descargar respaldo) e importar (restaurar respaldo, escribe en
-   Firebase).
-   Usa: js/estado.js (estado), js/util.js, js/reglas.js, js/firebase.js (guardarLote, referencia, escribirAlumno,
-   escribirAgenda) y js/comunes.js (HOY, mostrarAviso, avisosHtml, encabezadoPaginaHtml, fichasDeFranjas,
-   listaInstructores).
-   Lo llama: dibujar() en index.html cuando la pestaña es "ajustes"; los clics (guardarConfiguracion, saveSedes, frAdd,
-   savePerfil, importar…) siguen en index.html y usan estas funciones. */
+/* ============================================================================
+   js/vistas/ajustes.js — Ajustes de Padel Gen 2.0 (C3, ficha 5.6 del lienzo; solo Editor).
+
+   Qué hace: dibuja la pantalla Ajustes con ocho temas (Academia, Sedes, Precios, Cancelaciones, Comisiones,
+   Categorías, Equipo y Respaldo). En el celular se ve la lista de temas y, al tocar uno, su panel a pantalla completa
+   con "Volver". En la compu, la lista queda a la izquierda y el panel a la derecha. Cada tema tiene su botón de
+   guardar, apagado mientras no haya cambios (o no haya conexión), y si se sale con cambios la app pregunta
+   "¿Guardar los cambios?". Los colores de la academia (acento y secundario) se eligen en el tema Academia: mientras
+   se eligen, toda la app se previsualiza, y al guardar quedan en config/main (campos acento y secundario).
+   Qué exporta: dibujarAjustes (arma la pantalla en #main), iniciarAjustes (escuchas que se arman una sola vez),
+   abrirTema / volverALista / pasoDeCampo / elegirCombinacion / deshacerColores (las acciones de los temas),
+   hayCambios (marca que hay algo sin guardar y prende los botones), aplicarTemaGuardado (pone los colores guardados),
+   filaSede (una fila de sede, la usa "+ Agregar sede"), los de Precios (redibujarPrecios, agregarTramo, leerPrecios,
+   actualizarTotalesTramo, actualizarBotonPrecios), los de Comisiones (redibujarCanchas, agregarTramoCancha,
+   leerCanchas, actualizarBotonCanchas), correoDeInstructor, guardarBorradorInstructor / abrirFichaInstructor /
+   redibujarFichaInstructor (la ficha de instructor abierta), leerColores (los colores escritos, listos para guardar),
+   exportar (descargar respaldo) e importar (restaurar respaldo, escribe en Firebase).
+   Usa: js/estado.js, js/util.js, js/reglas.js, js/tema.js (cuenta de colores), js/iconos.js, js/estados.js,
+   js/firebase.js (guardarLote, referencia, escribirAlumno, escribirAgenda, esAdmin) y js/comunes.js.
+   Lo llama: dibujar() en index.html cuando la pestaña es "ajustes"; los clics de guardar (guardarConfiguracion,
+   saveSedes, frAdd, savePerfil, importar…) siguen en index.html y usan estas funciones. Los estilos están en
+   css/estilos.css, sección "Ajustes".
+
+   ¿Dónde cambio…? (ver también notas/ARQUITECTURA.md, "Ajustes (2.0)")
+     la lista de temas, su orden o su resumen ..... TEMAS (más abajo) y resumenDeTema()
+     lo que muestra cada tema ..................... panelDeTema() y las funciones panel… que llama
+     qué se pregunta al salir con cambios ......... preguntarCambios()
+     cuándo se apagan los botones de guardar ...... actualizarGuardar()
+     los colores de la academia ................... panelAcademia(), leerColores(), previsualizarColores()
+     la cuenta de los colores ..................... js/tema.js (calcularTema)
+     el diseño (medidas, colores) ................. la sección "Ajustes" de css/estilos.css (clases aj-)
+   ============================================================================ */
 import {
   $,
   escaparHtml,
+  fechaLarga,
+  formatearFecha,
+  parsearFecha,
+  sumarDias,
   DIAS_CORTOS,
   DIAS_LARGOS,
   conDosDigitos,
@@ -35,6 +56,7 @@ import {
   reglaCancelacion,
   textoReglaCancelacion,
   textoPolitica,
+  limiteCancelacion,
   minutosAHora,
   horaAMinutos,
   sedePorId,
@@ -46,9 +68,14 @@ import {
   listaDeCanchas,
   validarTramosCancha
 } from '../reglas.js?v=1.5.0';
-import { referencia, escribirAlumno, escribirAgenda, guardarLote } from '../firebase.js?v=1.5.0';
+import { referencia, escribirAlumno, escribirAgenda, guardarLote, esAdmin } from '../firebase.js?v=1.5.0';
+import { calcularTema, aplicarTema, contraste, TEMA_CM, TEMAS_DE_PRUEBA } from '../tema.js?v=1.5.0';
+import { icono } from '../iconos.js?v=1.5.0';
+import { cargandoHtml } from '../estados.js?v=1.5.0';
 import {
   HOY,
+  inicialesDe,
+  colorDeSede,
   mostrarAviso,
   avisosHtml,
   encabezadoPaginaHtml,
@@ -83,13 +110,24 @@ const opcionesMediaHora = (sel, from, hasta) => {
   for (let i = from * 2; i <= hasta * 2; i++) html += opcionHtml(i / 2, minutosAHora(i * 30), sel);
   return html;
 };
-/* fila de una sede en Ajustes: nombre, canchas y botón de quitar */
+/* campo con botones − y + a los costados: "control" es un <select> o un <input type=number>; el clic lo resuelve
+   pasoDeCampo (acción "paso" de index.html). Va en un <div class="campo">, no en un <label>: un botón adentro de un
+   label se confundiría con el campo. */
+const conPasos = (control, nombre) =>
+  `<span class="stp"><button type="button" class="ic" data-a="paso" data-d="-1"
+  aria-label="Menos ${nombre}">−</button>${control}<button type="button" class="ic" data-a="paso" data-d="1"
+  aria-label="Más ${nombre}">+</button></span>`;
+/* fila de una sede en Ajustes: color, nombre, canchas con − y + y botón de quitar */
 export const filaSede = sede =>
-  `<div class="row sede" data-id="${escaparHtml(sede.id || '')}"><input class="sn"
-  value="${escaparHtml(sede.nombre || '')}"
-  placeholder="Nombre de la sede" aria-label="Nombre de la sede"><input class="sc" type="number" min="0" max="50"
+  `<div class="row sede" data-id="${escaparHtml(sede.id || '')}"><span class="aj-punto"
+  style="--c:${sede.id ? colorDeSede(sede.id) : 'var(--n400)'}" title="Color de la sede"
+  aria-hidden="true"></span><input class="sn" value="${escaparHtml(sede.nombre || '')}"
+  placeholder="Nombre de la sede" aria-label="Nombre de la sede">${conPasos(
+    `<input class="sc" type="number" min="0" max="50"
   inputmode="numeric" value="${sede.id ? canchasDeSede(sede.id) || '' : ''}" placeholder="Canchas"
-  aria-label="Cantidad de canchas"><button type="button" class="ic" data-a="rmRow"
+  aria-label="Cantidad de canchas">`,
+    'canchas'
+  )}<button type="button" class="ic" data-a="rmRow"
   aria-label="Quitar">×</button></div>`;
 /* ---------- Precios (1.4.0) ---------- */
 /* mes ('AAAA-MM') para el que se está editando la lista de precios; por defecto, el mes actual */
@@ -124,12 +162,19 @@ const filaTramo = tramo => {
     ultimaDesde = minutosAHora(horaFin * 60 - 30),
     ultima = minutosAHora(horaFin * 60);
   return `<div class="tramo"><div class="row pr"><label><span class="sub">Desde</span><select class="tr-desde"
-  aria-label="Desde qué hora">${opcionesHoraTramo(tramo.desde, primera, ultimaDesde)}</select></label><label><span
-  class="sub">Hasta</span><select class="tr-hasta" aria-label="Hasta qué hora">${opcionesHoraTramo(
-    tramo.hasta,
-    minutosAHora(horaInicio * 60 + 30),
-    ultima
-  )}</select></label>${precios
+  aria-label="Desde qué hora">${opcionesHoraTramo(
+    tramo.desde,
+    primera,
+    ultimaDesde
+  )}</select></label><div
+  class="campo"><span class="sub">Termina a las</span>${conPasos(
+    `<select class="tr-hasta" aria-label="Hasta qué hora">${opcionesHoraTramo(
+      tramo.hasta,
+      minutosAHora(horaInicio * 60 + 30),
+      ultima
+    )}</select>`,
+    'hora de fin'
+  )}</div>${precios
     .map(
       (precio, i) => `<label class="pc"><span class="sub">${i + 1 === 1 ? '1 alumno' : i + 1 + ' alumnos'}</span><input
   class="pp" type="number" min="0" step="1" inputmode="numeric" value="${escaparHtml(precio)}"
@@ -169,11 +214,11 @@ function tarjetaPreciosHtml() {
         )
         .join('')
     : '<p class="muted">Primero cargá al menos una sede (arriba).</p>';
-  return `<h2>Precios</h2><p class="muted">El precio que cargás es POR PERSONA y depende de cuántos alumnos van a la
+  return `<p class="muted">El precio que cargás es POR PERSONA y depende de cuántos alumnos van a la
   clase: la app lo multiplica por la cantidad. La clase pertenece al tramo en el que EMPIEZA. Los precios son iguales
   para todos los instructores y cambian solo por mes.</p><div class="fg"><label class="w">Lista para<select
   id="prM" data-pm>${opcionesMes}</select></label></div>${aviso}<div
-  class="prl">${sedes}</div><div class="prd"><h3>Descuentos por membresía</h3><p class="muted">Según los turnos fijos
+  class="prl">${sedes}</div><div class="prd"><h3>Membresías</h3><p class="muted">Según los turnos fijos
   por semana que tenga el alumno, sumando todos los instructores.</p><div class="fg3">${[
     ['1 turno', 0],
     ['2 turnos', 1],
@@ -185,7 +230,7 @@ function tarjetaPreciosHtml() {
   aria-label="Descuento con ${titulo}"><b>%</b></span></label>`
     )
     .join('')}</div></div><p class="warn" id="prErr" role="alert" hidden></p><div class="acts"><button
-  type="button" class="pri" id="prSave" data-a="savePrecios">${textoBotonPrecios()}</button></div>${
+  type="button" class="pri aj-guardar" id="prSave" data-a="savePrecios">${textoBotonPrecios()}</button></div>${
     listas.length
       ? `<p class="sub">Listas: ${listas
           .map(lista => 'desde ' + nombreDeMes(lista.desde) + (lista.desde > hoyMes ? ' (programada)' : ''))
@@ -205,6 +250,7 @@ export function actualizarBotonPrecios() {
 export function redibujarPrecios() {
   const tarjeta = $('#prCard');
   if (tarjeta) tarjeta.innerHTML = tarjetaPreciosHtml();
+  actualizarGuardar();
 }
 /* agrega un tramo nuevo a una sede: arranca donde termina el último y llega hasta el cierre de la academia */
 export function agregarTramo(boton) {
@@ -259,12 +305,19 @@ const filaTramoCancha = tramo => {
     ultimaDesde = minutosAHora(horaFin * 60 - 30),
     ultima = minutosAHora(horaFin * 60);
   return `<div class="tramo tc"><div class="row pr"><label><span class="sub">Desde</span><select class="tr-desde"
-  aria-label="Desde qué hora">${opcionesHoraTramo(tramo.desde, primera, ultimaDesde)}</select></label><label><span
-  class="sub">Hasta</span><select class="tr-hasta" aria-label="Hasta qué hora">${opcionesHoraTramo(
-    tramo.hasta,
-    minutosAHora(horaInicio * 60 + 30),
-    ultima
-  )}</select></label><label class="pc"><span class="sub">Costo por hora</span><input class="cc" type="number" min="0"
+  aria-label="Desde qué hora">${opcionesHoraTramo(
+    tramo.desde,
+    primera,
+    ultimaDesde
+  )}</select></label><div
+  class="campo"><span class="sub">Termina a las</span>${conPasos(
+    `<select class="tr-hasta" aria-label="Hasta qué hora">${opcionesHoraTramo(
+      tramo.hasta,
+      minutosAHora(horaInicio * 60 + 30),
+      ultima
+    )}</select>`,
+    'hora de fin'
+  )}</div><label class="pc"><span class="sub">Costo por hora</span><input class="cc" type="number" min="0"
   step="1" inputmode="numeric" value="${escaparHtml(tramo.c ?? '')}"
   aria-label="Costo de la cancha por hora"></label><button type="button" class="ic" data-a="rmTramoCancha"
   aria-label="Quitar tramo">×</button></div></div>`;
@@ -309,15 +362,16 @@ function tarjetaCanchasHtml() {
         )
         .join('')
     : '<p class="muted">Primero cargá al menos una sede (arriba).</p>';
-  return `<h2>Canchas y porcentajes</h2><p class="muted">Cuánto cuesta la hora de cancha y qué comisión
-  de la academia hay en cada sede, y el % general del ayudante. Solo lo ves vos. La clase pertenece al tramo en el que
-  EMPIEZA y los valores cambian solo por mes.</p><div class="fg"><label class="w">Lista para<select id="caM"
-  data-cm>${opcionesMes}</select></label></div>${aviso}<div class="prl">${sedes}</div><div
-  class="prd"><h3>Ayudante</h3><label>Porcentaje general<span class="pct"><input class="ca-ay" type="number" min="0"
+  return `<p class="muted">Cuánto cuesta la hora de cancha y qué comisión de la academia hay en cada sede, y el %
+  general del ayudante. La cuenta es: lo facturado menos la cancha; sobre eso se calculan la comisión y el ayudante.
+  Solo lo ves vos. La clase pertenece al tramo en el que EMPIEZA y los valores cambian solo por mes.</p><div
+  class="fg"><label class="w">Lista para<select id="caM" data-cm>${opcionesMes}</select></label></div>${aviso}<div
+  class="prl">${sedes}</div><div class="prd"><h3>Ayudante</h3><label>Porcentaje general<span
+  class="pct"><input class="ca-ay" type="number" min="0"
   max="100" step="1" inputmode="numeric" value="${escaparHtml(base?.ayudante ?? '')}"
   aria-label="Ayudante"><b>%</b></span><span class="sub">del neto de la clase, después de la
   cancha</span></label></div><p class="warn" id="caErr" role="alert" hidden></p><div class="acts"><button
-  type="button" class="pri" id="caSave" data-a="saveCanchas"${
+  type="button" class="pri aj-guardar" id="caSave" data-a="saveCanchas"${
     sinRegla ? ' disabled' : ''
   }>${textoBotonCanchas()}</button></div>${
     listas.length
@@ -336,6 +390,7 @@ export function actualizarBotonCanchas() {
 export function redibujarCanchas() {
   const tarjeta = $('#caCard');
   if (tarjeta) tarjeta.innerHTML = tarjetaCanchasHtml();
+  actualizarGuardar();
 }
 /* agrega un tramo nuevo a una sede: arranca donde termina el último y llega hasta el cierre de la academia */
 export function agregarTramoCancha(boton) {
@@ -386,76 +441,438 @@ const filaCategoria = categoria =>
   }><span
   style="--c:${c}"></span></label>`
   ).join('')}</div></div>`;
-/* dibuja la pantalla Ajustes completa (academia, cancelaciones, sedes, categorías, instructores, respaldo) */
-export function dibujarAjustes() {
-  estado.cambiosSinGuardar = false;
+
+/* ---------- Los ocho temas ---------- */
+/* orden, nombre e ícono de cada tema (el ícono es de js/iconos.js) */
+const TEMAS = [
+  { id: 'academia', nombre: 'Academia', icono: 'pelota' },
+  { id: 'sedes', nombre: 'Sedes', icono: 'lugar' },
+  { id: 'precios', nombre: 'Precios', icono: 'pago' },
+  { id: 'cancelaciones', nombre: 'Cancelaciones', icono: 'aviso' },
+  { id: 'comisiones', nombre: 'Comisiones', icono: 'membresia' },
+  { id: 'categorias', nombre: 'Categorías', icono: 'paleta' },
+  { id: 'equipo', nombre: 'Equipo', icono: 'instructor' },
+  { id: 'respaldo', nombre: 'Respaldo', icono: 'copiar' }
+];
+/* ¿pantalla de compu (900 px o más)? */
+const esCompu = () => matchMedia('(min-width:900px)').matches;
+/* ¿el navegador está sin conexión? */
+const sinConexion = () => navigator.onLine === false;
+/* el tema que se está mirando (en la compu, Academia mientras no se haya elegido otro) */
+const temaVisible = () => (TEMAS.some(t => t.id === estado.temaAjustes) ? estado.temaAjustes : 'academia');
+/* el nombre de un tema a partir de su id ('' si no existe) */
+const nombreDeTema = id => TEMAS.find(t => t.id === id)?.nombre || '';
+/* el resumen corto en gris de cada tema, en la lista */
+function resumenDeTema(id) {
   const horaInicio = +estado.config.horaInicio || 7,
     horaFin = +estado.config.horaFin || 23;
-  let html = '';
-  html += `<section class="card"><h2>Academia</h2><div class="fg"><label class="w">Nombre<input id="aN"
-  value="${escaparHtml(estado.config.academia || '')}"></label><label>Primera clase<select
-  id="aI">${opcionesHora(horaInicio, 5, 14)}</select></label><label>Termina a las<select
-  id="aF">${opcionesHora(horaFin, 15, 24)}</select></label><label class="w">Academia vinculada a<select
-  id="aV">${opcionHtml('', 'Ninguno', estado.config.academiaInst || '')}${listaInstructores()
+  if (id === 'academia')
+    return `${estado.config.academia || 'Sin nombre'}, de ${conDosDigitos(horaInicio)}:00 a ${conDosDigitos(
+      horaFin
+    )}:00`;
+  if (id === 'sedes') {
+    const canchas = listaSedes().reduce((suma, sede) => suma + canchasDeSede(sede.id), 0);
+    return `${pluralizar(listaSedes().length, 'sede', 'sedes')}, ${pluralizar(canchas, 'cancha', 'canchas')}`;
+  }
+  if (id === 'precios') {
+    const lista = listaDePrecios(mesDe(HOY));
+    return lista ? 'Lista de ' + nombreDeMes(lista.desde) : 'Sin precios cargados';
+  }
+  if (id === 'cancelaciones') return textoReglaCancelacion(reglaCancelacion());
+  if (id === 'comisiones') {
+    if (estado.privadoError === 'reglas') return 'Falta publicar una regla de Firebase';
+    const lista = listaDeCanchas(mesDe(HOY));
+    return lista ? 'Lista de ' + nombreDeMes(lista.desde) : 'Sin cargar';
+  }
+  if (id === 'categorias') return '9 categorías con color';
+  if (id === 'equipo') return pluralizar(listaInstructores().length, 'instructor', 'instructores');
+  return 'Copia de todos los datos';
+}
+
+/* ---------- Colores de la academia ---------- */
+/* los colores que están guardados (los de CM si todavía no se eligieron) */
+const coloresGuardados = () => ({
+  acento: String(estado.config.acento || TEMA_CM.acento).toUpperCase(),
+  secundario: String(estado.config.secundario || TEMA_CM.secundario).toUpperCase()
+});
+/* ¿es un color escrito como #RRGGBB? */
+const esHex = texto => /^#[0-9a-f]{6}$/i.test(String(texto || '').trim());
+let coloresAplicados = '';
+/* escribe los colores en toda la app (y se acuerda de cuáles puso, para no repetir la cuenta) */
+function aplicarColores(acento, secundario) {
+  coloresAplicados = acento + '|' + secundario;
+  aplicarTema(calcularTema(acento, secundario));
+}
+/* pone en la app los colores guardados en config/main. Con forzar repite aunque ya estén; mientras se editan colores
+   en Ajustes no pisa la vista previa. */
+export function aplicarTemaGuardado(forzar = false) {
+  if (!forzar && estado.pestana === 'ajustes' && estado.cambiosSinGuardar) return;
+  const { acento, secundario } = coloresGuardados();
+  if (forzar || coloresAplicados !== acento + '|' + secundario) aplicarColores(acento, secundario);
+}
+/* lee los colores escritos en el tema Academia: { acento, secundario, valido, cambio }. cambio = distintos de los
+   guardados (solo entonces se escriben en config/main). Sin esos campos en pantalla, no hay nada que guardar. */
+export function leerColores() {
+  const campoAcento = $('#aAcH'),
+    campoSecundario = $('#aSeH'),
+    guardados = coloresGuardados();
+  if (!campoAcento || !campoSecundario) return { ...guardados, valido: true, cambio: false };
+  const acento = campoAcento.value.trim().toUpperCase(),
+    secundario = campoSecundario.value.trim().toUpperCase(),
+    valido = esHex(acento) && esHex(secundario);
+  return {
+    acento,
+    secundario,
+    valido,
+    cambio: valido && (acento !== guardados.acento || secundario !== guardados.secundario)
+  };
+}
+/* avisos si algún color se lee mal ('' si están bien) */
+function avisoDeColores(acento, secundario) {
+  const tema = calcularTema(acento, secundario),
+    avisos = [];
+  if (contraste(acento, '#1A1C18') < 3)
+    avisos.push('Ese acento casi no se distingue del fondo oscuro. Probá uno más claro.');
+  if (contraste(tema['--acento-texto'], '#0E0F0C') < 4.5)
+    avisos.push('Escrito sobre el fondo oscuro, ese acento se lee mal. Probá uno más claro.');
+  if (contraste(secundario, '#FFFFFF') < 2)
+    avisos.push('Ese secundario es muy claro: los paneles se van a ver con poco contraste.');
+  return avisos.join(' ');
+}
+/* mientras se escribe un color: marca los campos mal escritos, avisa si se lee mal y previsualiza toda la app */
+function previsualizarColores() {
+  const { acento, secundario, valido } = leerColores(),
+    aviso = $('#ajColAviso');
+  for (const [campo, valor] of [
+    ['#aAcH', acento],
+    ['#aSeH', secundario]
+  ])
+    $(campo)?.closest('.campo')?.classList.toggle('campo-error', !esHex(valor));
+  let texto = valido ? avisoDeColores(acento, secundario) : 'Escribí cada color como #RRGGBB (por ejemplo #C1F802).';
+  if (aviso) {
+    aviso.textContent = texto;
+    aviso.hidden = !texto;
+  }
+  if (valido) aplicarColores(acento, secundario);
+}
+/* escribe un par de colores en los cuatro campos y previsualiza */
+function ponerColores(acento, secundario) {
+  for (const [selector, valor] of [
+    ['#aAc', acento],
+    ['#aAcH', acento],
+    ['#aSe', secundario],
+    ['#aSeH', secundario]
+  ]) {
+    const campo = $(selector);
+    if (campo) campo.value = valor;
+  }
+  previsualizarColores();
+}
+/* "Combinaciones listas": elige una de las 4 academias de ejemplo */
+export function elegirCombinacion(boton) {
+  const combinacion = TEMAS_DE_PRUEBA[+boton.dataset.i];
+  if (!combinacion) return;
+  ponerColores(combinacion.acento, combinacion.secundario);
+  hayCambios();
+}
+/* "Deshacer los colores": vuelve a los guardados */
+export function deshacerColores() {
+  const { acento, secundario } = coloresGuardados();
+  ponerColores(acento, secundario);
+}
+
+/* ---------- Los paneles de cada tema ---------- */
+/* tema Academia: nombre, horario, instructor vinculado y logo y colores con su vista previa */
+function panelAcademia() {
+  const horaInicio = +estado.config.horaInicio || 7,
+    horaFin = +estado.config.horaFin || 23,
+    { acento, secundario } = coloresGuardados(),
+    iniciales = inicialesDe(estado.config.academia || '');
+  const combinaciones = TEMAS_DE_PRUEBA.map(
+    (tema, i) => `<button type="button" class="aj-combo" data-a="combo" data-i="${i}"><span class="aj-par"><i
+  style="--c:${tema.acento}"></i><i style="--c:${tema.secundario}"></i></span>${escaparHtml(tema.nombre)}</button>`
+  ).join('');
+  const campoColor = (id, etiqueta, valor) =>
+    `<div class="campo"><span class="et">${etiqueta}</span><span class="aj-color"><input type="color" id="${id}"
+  value="${valor.toLowerCase()}" aria-label="${etiqueta}, elegir color"><input id="${id}H" class="aj-hex"
+  value="${valor}" maxlength="7" spellcheck="false" autocomplete="off"
+  aria-label="${etiqueta}, código del color"></span></div>`;
+  return `<div class="fg"><label class="w">Nombre<input id="aN"
+  value="${escaparHtml(estado.config.academia || '')}"></label><div class="campo"><span class="et">Primera
+  clase</span>${conPasos(
+    `<select id="aI" aria-label="Primera clase">${opcionesHora(horaInicio, 5, 14)}</select>`,
+    'hora de inicio'
+  )}</div><div class="campo"><span class="et">La última termina</span>${conPasos(
+    `<select id="aF" aria-label="La última termina">${opcionesHora(horaFin, 15, 24)}</select>`,
+    'hora de cierre'
+  )}</div><label class="w">Academia vinculada a<select id="aV">${opcionHtml(
+    '',
+    'Ninguno',
+    estado.config.academiaInst || ''
+  )}${listaInstructores()
     .map(([id, a]) => opcionHtml(id, a.nombre || 'Instructor', estado.config.academiaInst || ''))
-    .join('')}</select></label><p class="w hint" style="margin:0">Solo las clases de este instructor pueden tener
-  ayudante.</p></div><div class="acts"><button class="pri" data-a="saveAcad">Guardar</button></div></section>`;
+    .join('')}</select></label><p class="w ayuda">Solo las clases de este instructor pueden tener
+  ayudante.</p></div><div class="aj-colores"><h3>Logo y colores</h3><div class="aj-logo"><span class="aj-bola"
+  id="ajBola">${iniciales ? escaparHtml(iniciales) : icono('pelota', 28)}</span><p class="ayuda">Las letras del círculo
+  salen solas del nombre de la academia.</p></div><p class="et">Combinaciones listas</p><div
+  class="aj-combos">${combinaciones}</div><div class="fg">${campoColor('aAc', 'Acento', acento)}${campoColor(
+    'aSe',
+    'Secundario',
+    secundario
+  )}</div><p class="aj-aviso" id="ajColAviso" role="status" hidden></p><div class="acts"><button type="button"
+  class="ghost sm" data-a="deshacerColores">Deshacer los colores</button></div></div><div class="aj-muestra hueso"
+  id="ajMuestra" aria-label="Así va a quedar"><p class="et">Así va a quedar</p><div class="aj-mini"><span
+  class="aj-bola chica">${iniciales ? escaparHtml(iniciales) : icono('pelota', 20)}</span><b
+  class="aj-mini-nombre">${escaparHtml(estado.config.academia || 'Tu academia')}</b></div><div
+  class="aj-mini-fila"><span class="aj-mini-boton">Nueva clase</span><span class="aj-mini-pildora">Con lugar</span><span
+  class="aj-mini-pildora fuerte">Hoy 3 clases</span></div></div><div class="acts"><button class="pri aj-guardar"
+  data-a="saveAcad">Guardar</button></div>`;
+}
+/* tema Sedes: nombre, canchas y color de cada sede */
+const panelSedes = () =>
+  `<p class="muted">La cantidad de canchas limita cuántos turnos pueden coincidir a la misma hora en esa sede,
+  sumando todos los instructores. Vacío: sin límite.</p><div class="rows"
+  id="sR">${listaSedes().map(filaSede).join('')}</div><div class="acts"><button type="button" class="ghost"
+  data-a="addSede">+ Agregar sede</button><button class="pri aj-guardar"
+  data-a="saveSedes">Guardar sedes</button></div>`;
+/* "Así lo ve el alumno": con la regla guardada, hasta cuándo puede avisar de una clase dentro de 3 días a las 18:00 */
+function ejemploCancelacion() {
+  const fecha = formatearFecha(sumarDias(parsearFecha(HOY), 3)),
+    limite = new Date(limiteCancelacion(fecha, '18:00'));
+  return `<div class="aj-ejemplo"><p class="et">Así lo ve el alumno</p><p>Para una clase del ${fechaLarga(fecha)} a las
+  18:00, puede avisar que falta hasta el ${fechaLarga(formatearFecha(limite))} a las ${conDosDigitos(
+    limite.getHours()
+  )}:${conDosDigitos(limite.getMinutes())}. Después, el botón "Avisar que falto" queda tachado y, al tocarlo, explica
+  por qué y muestra la política.</p></div>`;
+}
+/* tema Cancelaciones: el plazo para avisar y el texto de la política */
+function panelCancelaciones() {
   const regla = reglaCancelacion(),
-    cOpts = [
+    opciones = [
       ...[12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].map(x => 'd' + x),
       ...[2, 3, 4, 6, 8, 12, 24, 48].map(x => 'h' + x),
       '0'
     ];
-  if (!cOpts.includes(regla)) cOpts.push(regla);
-  html +=
-    `<section class="card"><h2>Cancelaciones</h2><p class="muted">En "Mis horarios", el alumno puede tocar ` +
-    `"Avisar ` +
-    `que falto" hasta este plazo. Después el botón queda tachado y, al tocarlo, explica por qué y muestra la ` +
-    `política. ` +
-    `Vos y los instructores pueden marcar la falta siempre.</p><div class="fg"><label class="w">Plazo para avisar<select
-  id="cH">${cOpts.map(v => opcionHtml(v, textoReglaCancelacion(v), regla)).join('')}</select></label><label
-  class="w">Política de cancelaciones<textarea id="cP"
-  rows="5">${escaparHtml(textoPolitica())}</textarea></label></div><p class="muted">Si borrás todo el texto, vuelve ` +
-    `el ` +
-    `de ejemplo.</p><div class="acts"><button class="pri" data-a="saveCanc">Guardar</button></div></section>`;
-  html +=
-    `<section class="card"><h2>Sedes</h2><p class="muted">La cantidad de canchas limita cuántos turnos pueden ` +
-    `coincidir a la misma hora en esa sede, sumando todos los instructores. Vacío: sin límite.</p><div class="rows"
-  id="sR">${listaSedes().map(filaSede).join('')}</div><div class="acts"><button type="button" class="ghost"
-  data-a="addSede">+ Agregar sede</button><button class="pri"
-  data-a="saveSedes">Guardar sedes</button></div></section>`;
-  html += `<section class="card" id="prCard">${tarjetaPreciosHtml()}</section>`;
-  html += `<section class="card" id="caCard">${tarjetaCanchasHtml()}</section>`;
-  html +=
-    `<section class="card"><h2>Categorías</h2><p class="muted">Son fijas, de Inicial a 1ra. Las damas cuentan una ` +
-    `categoría más para el nivel del turno (dama 6ta = 7ma cab). Elegí el color de cada una.</p><div class="rows"
-  id="kR">${listaCategorias().map(filaCategoria).join('')}</div><div class="acts"><button class="pri"
-  data-a="saveCats">Guardar colores</button></div></section>`;
-  html += `<section class="card inst-card" id="instCard">${fichaInstructorHtml()}</section>`;
-  html +=
-    `<section class="card"><h2>Respaldo</h2><p class="muted">Descargá una copia de todo (con nombres de alumnos) ` +
-    `o ` +
-    `restaurá una copia guardada. Importar reemplaza los datos con el mismo nombre.</p>
-  <div class="acts"><button class="ghost" data-a="exportar">Descargar respaldo</button><label
-  class="file">${
+  if (!opciones.includes(regla)) opciones.push(regla);
+  return `<p class="muted">En "Mis horarios", el alumno puede tocar "Avisar que falto" hasta este plazo. Después el
+  botón queda tachado y, al tocarlo, explica por qué y muestra la política. Vos y los instructores pueden marcar la
+  falta siempre.</p><div class="fg"><label class="w">Plazo para avisar<select id="cH">${opciones
+    .map(v => opcionHtml(v, textoReglaCancelacion(v), regla))
+    .join('')}</select></label><label class="w">Política de cancelaciones<textarea id="cP"
+  rows="5">${escaparHtml(textoPolitica())}</textarea></label></div><p class="muted">Si borrás todo el texto, vuelve el
+  de ejemplo.</p>${ejemploCancelacion()}<div class="acts"><button class="pri aj-guardar"
+  data-a="saveCanc">Guardar</button></div>`;
+}
+/* tema Categorías: el color de cada una y cómo cuentan las damas */
+const panelCategorias = () =>
+  `<p class="muted">Son fijas, de Inicial a 1ra. Para el nivel del turno, las damas cuentan una categoría más abajo:
+  una 5.ª como 6.ª, con tope en Inicial. Elegí el color de cada una.</p><div class="rows"
+  id="kR">${listaCategorias().map(filaCategoria).join('')}</div><div class="acts"><button class="pri aj-guardar"
+  data-a="saveCats">Guardar colores</button></div>`;
+/* tema Respaldo: descargar una copia o importar una guardada */
+const panelRespaldo = () =>
+  `<p class="muted">Descargá una copia de todo (con nombres de alumnos) o restaurá una copia guardada. Importar
+  reemplaza los datos con el mismo nombre.</p><div class="acts"><button class="ghost"
+  data-a="exportar">Descargar una copia</button><label class="file">${
     estado.confirmarImportacion
       ? 'Elegido: ' + escaparHtml(estado.confirmarImportacion.name)
       : 'Elegir archivo para importar'
-  }<input type="file" id="impF"
-  accept=".json,application/json"></label>${
-    estado.confirmarImportacion ? '<button class="dang" data-a="importar">Importar y ' + 'reemplazar</button>' : ''
-  }</div></section>`;
-  html +=
-    `<section class="card"><h2>Roles</h2><p><b>Editor (vos):</b> sedes, categorías, horarios, instructores con ` +
-    `sus ` +
-    `franjas y la agenda de todos.</p><p><b>Instructor:</b> ingresa con el correo de Google que le asignes, maneja ` +
-    `sus ` +
-    `propias clases y la lista de alumnos.</p><p><b>Alumno:</b> no necesita cuenta. Busca su nombre para ver sus ` +
-    `horarios, o mira los lugares disponibles.</p></section>`;
+  }<input type="file" id="impF" accept=".json,application/json"></label>${
+    estado.confirmarImportacion ? '<button class="dang" data-a="importar">Importar y reemplazar</button>' : ''
+  }</div>`;
+/* el contenido del tema abierto (los de Precios, Comisiones y Equipo llevan el id que usan sus acciones) */
+function panelDeTema(id) {
+  if (id === 'academia') return panelAcademia();
+  if (id === 'sedes') return panelSedes();
+  if (id === 'precios') return `<div id="prCard">${tarjetaPreciosHtml()}</div>`;
+  if (id === 'cancelaciones') return panelCancelaciones();
+  if (id === 'comisiones') return `<div id="caCard">${tarjetaCanchasHtml()}</div>`;
+  if (id === 'categorias') return panelCategorias();
+  if (id === 'equipo') return `<div id="instCard">${fichaInstructorHtml()}</div>`;
+  return panelRespaldo();
+}
+
+/* ---------- Guardar, cambios sin guardar y avisos ---------- */
+/* apaga los botones de guardar si no hay cambios o no hay conexión, y dice por qué */
+export function actualizarGuardar() {
+  const sinRed = sinConexion();
+  document.querySelectorAll('#main .aj-guardar').forEach(boton => {
+    const sinRegla = boton.id === 'caSave' && estado.privadoError === 'reglas';
+    boton.disabled = !estado.cambiosSinGuardar || sinRed || sinRegla;
+  });
+  const aviso = $('#ajHint');
+  if (aviso)
+    aviso.textContent = sinRed
+      ? 'Sin conexión: para guardar, conectate.'
+      : estado.cambiosSinGuardar
+        ? 'Hay cambios sin guardar.'
+        : '';
+}
+/* marca que hay algo sin guardar y prende los botones de guardar */
+export function hayCambios() {
+  estado.cambiosSinGuardar = true;
+  actualizarGuardar();
+}
+/* tira lo que se escribió sin guardar y vuelve a los colores guardados */
+function descartarCambios() {
+  estado.cambiosSinGuardar = false;
+  estado.instructorEnEdicion = null;
+  estado.borradorInstructor = null;
+  estado.franjaEnEdicion = null;
+  estado.franjaCopiando = null;
+  estado.instructorPorBorrar = null;
+  estado.confirmarPrecios = false;
+  estado.confirmarCanchas = false;
+  aplicarTemaGuardado(true);
+}
+/* aprieta el botón de guardar del tema abierto y espera a que termine; true si se guardó */
+async function guardarAhora() {
+  const boton = document.querySelector('#main .aj-guardar:not([disabled])');
+  if (!boton) return false;
+  boton.click();
+  for (let i = 0; i < 25; i++) {
+    if (estado.confirmarPrecios || estado.confirmarCanchas) return false;
+    if (!estado.cambiosSinGuardar) return true;
+    await new Promise(seguir => setTimeout(seguir, 100));
+  }
+  return !estado.cambiosSinGuardar;
+}
+/* "¿Guardar los cambios?": Guardar, Descartar o Seguir editando; si se guarda o descarta, sigue con "continuar" */
+function preguntarCambios(continuar) {
+  let ventana = $('#ajPregunta');
+  if (!ventana) {
+    ventana = document.createElement('dialog');
+    ventana.id = 'ajPregunta';
+    document.body.appendChild(ventana);
+  }
+  ventana.innerHTML = `<h2>¿Guardar los cambios?</h2><p>Cambiaste algo en ${escaparHtml(
+    nombreDeTema(temaVisible())
+  )} y todavía no se guardó.</p><div class="acts"><button type="button" class="pri"
+  data-q="guardar">Guardar</button><button type="button" class="dang"
+  data-q="descartar">Descartar</button><button type="button" class="ghost"
+  data-q="seguir">Seguir editando</button></div>`;
+  ventana.onclick = async e => {
+    const respuesta = e.target.closest('[data-q]')?.dataset.q;
+    if (!respuesta) return;
+    ventana.close();
+    if (respuesta === 'descartar') {
+      descartarCambios();
+      continuar();
+    } else if (respuesta === 'guardar' && (await guardarAhora())) continuar();
+  };
+  ventana.showModal();
+}
+/* abre un tema (si hay cambios sin guardar, primero pregunta) */
+export function abrirTema(id) {
+  if (!TEMAS.some(t => t.id === id)) return;
+  if (estado.cambiosSinGuardar) {
+    preguntarCambios(() => abrirTema(id));
+    return;
+  }
+  estado.temaAjustes = id;
+  estado.ajustesAbierto = true;
+  descartarCambios();
+  dibujarAjustes();
+  if (!esCompu()) scrollTo(0, 0);
+}
+/* "Volver" a la lista de temas (celular) */
+export function volverALista() {
+  if (estado.cambiosSinGuardar) {
+    preguntarCambios(volverALista);
+    return;
+  }
+  estado.ajustesAbierto = false;
+  descartarCambios();
+  dibujarAjustes();
+  scrollTo(0, 0);
+}
+/* los botones − y + de un campo: mueve el <select> a la opción de al lado o suma/resta 1 al número */
+export function pasoDeCampo(boton) {
+  const control = boton.closest('.stp')?.querySelector('select, input'),
+    paso = +boton.dataset.d;
+  if (!control) return;
+  if (control.tagName === 'SELECT') {
+    const posicion = Math.max(0, Math.min(control.options.length - 1, control.selectedIndex + paso));
+    if (posicion === control.selectedIndex) return;
+    control.selectedIndex = posicion;
+  } else {
+    const minimo = control.min === '' ? -Infinity : +control.min,
+      maximo = control.max === '' ? Infinity : +control.max,
+      valor = Math.max(minimo, Math.min(maximo, (+control.value || 0) + paso));
+    control.value = String(valor);
+  }
+  control.dispatchEvent(new Event('input', { bubbles: true }));
+  control.dispatchEvent(new Event('change', { bubbles: true }));
+}
+/* escuchas que se arman una sola vez: vista previa de colores, sin conexión y salir de Ajustes con cambios */
+export function iniciarAjustes() {
+  document.addEventListener('input', e => {
+    const id = e.target.id;
+    if (id === 'aAc' || id === 'aSe') {
+      $('#' + id + 'H').value = e.target.value.toUpperCase();
+      previsualizarColores();
+    } else if (id === 'aAcH' || id === 'aSeH') {
+      const valor = e.target.value.trim();
+      if (esHex(valor)) $('#' + id.slice(0, -1)).value = valor.toLowerCase();
+      previsualizarColores();
+    } else if (id === 'aN') {
+      const iniciales = inicialesDe(e.target.value);
+      document.querySelectorAll('#ajBola, #ajMuestra .aj-bola').forEach(bola => {
+        bola.innerHTML = iniciales ? escaparHtml(iniciales) : icono('pelota', 28);
+      });
+      const nombre = $('#ajMuestra .aj-mini-nombre');
+      if (nombre) nombre.textContent = e.target.value.trim() || 'Tu academia';
+    }
+  });
+  addEventListener('online', actualizarGuardar);
+  addEventListener('offline', actualizarGuardar);
+  matchMedia('(min-width:900px)').addEventListener('change', () => {
+    if (estado.pestana === 'ajustes' && !estado.cambiosSinGuardar) dibujarAjustes();
+  });
+  /* salir de Ajustes con cambios sin guardar (barra, menús): primero se pregunta */
+  document.addEventListener(
+    'click',
+    e => {
+      if (estado.pestana !== 'ajustes' || !estado.cambiosSinGuardar) return;
+      const destino = e.target.closest('a[href^="#"], #menu [data-m], [data-tab]');
+      if (!destino || destino.closest('#main') || destino.closest('dialog')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      preguntarCambios(() => destino.click());
+    },
+    true
+  );
+}
+/* dibuja la pantalla Ajustes: la lista de temas y el panel del tema abierto */
+export function dibujarAjustes() {
+  estado.cambiosSinGuardar = false;
+  const titulo = encabezadoPaginaHtml('Ajustes', 'Configuración general, sedes, precios, categorías y equipo.');
+  if (!estado.datosListos) {
+    $('#main').innerHTML = avisosHtml() + titulo + cargandoHtml('lista');
+    return;
+  }
+  aplicarTemaGuardado(true);
+  const abierto = temaVisible();
+  const lista = TEMAS.map(
+    tema => `<button type="button" class="aj-tema${tema.id === abierto ? ' on' : ''}" data-a="tema"
+  data-t="${tema.id}"${tema.id === abierto ? ' aria-current="true"' : ''}><span class="aj-ic">${icono(
+    tema.icono,
+    22
+  )}</span><span class="aj-tx"><b>${tema.nombre}</b><span class="sub">${escaparHtml(
+    resumenDeTema(tema.id)
+  )}</span></span><span class="aj-ir">${icono('siguiente', 18)}</span></button>`
+  ).join('');
+  const panel = `<section class="aj-panel card" aria-labelledby="ajTitulo"><header class="aj-cab"><button type="button"
+  class="ghost sm aj-volver" data-a="volver">${icono('siguiente', 18)}Volver</button><h2
+  id="ajTitulo">${nombreDeTema(abierto)}</h2></header><div class="aj-cuerpo">${panelDeTema(
+    abierto
+  )}</div><p class="ayuda aj-hint" id="ajHint" role="status"></p></section>`;
   $('#main').innerHTML =
     avisosHtml() +
-    encabezadoPaginaHtml('Ajustes', 'Configuración general, sedes, precios, canchas, categorías e instructores.') +
-    `<div class="set">${html}</div>`;
+    titulo +
+    `<div class="set aj${estado.ajustesAbierto ? ' con-panel' : ''}"><nav class="aj-lista"
+  aria-label="Temas de Ajustes">${lista}</nav>${panel}</div>`;
+  actualizarGuardar();
 }
 /* guarda en estado.pf lo escrito en la ficha de instructor abierta (todavía no va a Firestore) */
 export function guardarBorradorInstructor() {
@@ -486,6 +903,7 @@ export function redibujarFichaInstructor() {
   guardarBorradorInstructor();
   const tarjeta = $('#instCard');
   if (tarjeta) tarjeta.innerHTML = fichaInstructorHtml();
+  actualizarGuardar();
 }
 /* HTML del acordeón de instructores: cada uno con su ficha abierta o cerrada */
 function fichaInstructorHtml() {
@@ -494,20 +912,24 @@ function fichaInstructorHtml() {
       const open = estado.instructorEnEdicion === id && estado.borradorInstructor,
         correo = correoDeInstructor(id);
       return `<li class="irow${open ? ' open' : ''}"><button type="button" class="ihead" data-a="toggleInst"
-      data-id="${escaparHtml(id)}" aria-expanded="${!!open}"><span
+      data-id="${escaparHtml(id)}" aria-expanded="${!!open}"><span class="avatar">${escaparHtml(
+        inicialesDe(a.nombre) || '?'
+      )}</span><span
       class="in"><b>${escaparHtml(a.nombre || 'Instructor')}</b><span class="sub">${pluralizar(
         Object.keys(a.clases || {}).length,
         'clase',
         'clases'
-      )} · ${pluralizar((a.franjas || []).length, 'franja', 'franjas')} · ${
+      )}, ${pluralizar((a.franjas || []).length, 'franja', 'franjas')}, ${
         correo ? escaparHtml(correo) : 'sin cuenta asociada'
-      }</span></span><span class="chev"
+      }</span></span><span class="aj-rol">${
+        correo && esAdmin(correo) ? 'Editor' : 'Instructor'
+      }</span><span class="chev"
       aria-hidden="true">${open ? '−' : '+'}</span></button>${open ? cuerpoFichaInstructor(id) : ''}</li>`;
     })
     .join('');
   return (
-    `<h2>Instructores</h2><p class="muted">Tocá un instructor para editar sus datos y sus horarios. Cada franja ` +
-    `dice en qué sede puede dar clase; el color identifica la sede.</p>${
+    `<p class="muted">Tocá a alguien para editar sus datos y sus horarios. Para sumar a alguien, agregalo acá con su ` +
+    `correo de Google. Cada horario dice en qué sede puede dar clase; el color identifica la sede.</p>${
       estado.rol === 'admin' && estado.correo && !estado.staff[estado.correo]
         ? `<p class="note">Si también das clases, poné tu correo ` +
           `(${escaparHtml(estado.correo)}) en tu ficha de instructor. Así vas a poder ver la app como la ve un ` +
@@ -575,13 +997,13 @@ function cuerpoFichaInstructor(id) {
     placeholder="54 9 343 123 4567"></label>
   <label class="w">Correo de Google con el que ingresa<input id="pE" type="email" value="${escaparHtml(borrador.em)}"
   placeholder="nombre@gmail.com" autocomplete="off"></label></div>
-  <h3>Horarios</h3><div class="frw">${days}</div>
+  <h3>Cuándo da clases</h3><div class="frw">${days}</div>
   ${estado.cambiosSinGuardar ? '<p class="sub">Hay cambios sin guardar.</p>' : ''}
   <div class="acts"><button type="button" class="dang" data-a="delInst" data-id="${escaparHtml(id)}">${
-    estado.instructorPorBorrar === id ? '¿Seguro? Borra sus clases' : 'Eliminar instructor'
+    estado.instructorPorBorrar === id ? '¿Seguro? Borra sus clases' : 'Quitar del equipo'
   }</button><span class="sp"></span><button type="button"
-  class="ghost" data-a="toggleInst" data-id="${escaparHtml(id)}">Cerrar</button><button type="button" class="pri"
-  data-a="savePerfil">Guardar cambios</button></div></div>`
+  class="ghost" data-a="toggleInst" data-id="${escaparHtml(id)}">Cerrar</button><button type="button"
+  class="pri aj-guardar" data-a="savePerfil">Guardar cambios</button></div></div>`
   );
 }
 /* descarga un respaldo en JSON con configuración, instructores, agendas y alumnos */
