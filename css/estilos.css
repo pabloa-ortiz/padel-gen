@@ -1,36 +1,142 @@
 /* ============================================================================
-   css/estilos.css — Todos los estilos (colores, tamaños, grilla, tarjetas) de Padel Gen.
-   Diseño "Bento Performance": solo modo oscuro, tarjetas con radio 16, sin sombras.
+   css/estilos.css — Todos los estilos (colores, letras, medidas, botones, grilla, tarjetas) de Padel Gen.
+   Diseño 2.0: solo modo oscuro; carbón y grafito de fondo, píldoras en botones y campos, relieve solo en botones.
 
-   Qué usa:  nada (CSS puro). Las fuentes Inter e Inter Tight se cargan desde
+   Qué usa:  nada (CSS puro). Las fuentes Big Shoulders Display, Barlow Condensed y Barlow se cargan desde
              Google Fonts con un <link> en index.html.
    Quién lo usa: index.html lo carga con <link rel="stylesheet" href="css/estilos.css?v=…">.
-   Dónde cambiar los colores: arriba de todo, en :root{ --bg, --lime, --danger … }.
+   Dónde cambiar las cosas: TODO lo que se repite está en variables, arriba de todo, en :root. Grupos:
+     1. Colores fijos (carbón, grafito, grises n…, textos, error / aviso / éxito / info, dorado): iguales en todas las academias.
+     2. Colores de la academia (--acento, --secundario, --panel, --degrade, --hueso…): los escribe js/tema.js al arrancar
+        a partir de dos colores. Acá van los de CM como valor inicial.
+     3. Letras (--letra-titulo, --letra-etiqueta, --letra-texto).
+     4. Medidas: espacios (--esp-N), esquinas (--radio-…), alturas (--alto-…), toque mínimo (--toque).
+     5. Movimiento (--rapida, --media, --lenta, --rebote-t y las curvas).
+     6. Relieve y capas (sombras de botones y ventanas, velos y vidrio).
+     7. Apodos viejos (--bg, --surface, --ink, --lime…): son las variables de antes de la 2.0. Apuntan a las nuevas para que
+        el resto del archivo siga andando. Se borran en la etapa C9 (ver la tabla en notas/ARQUITECTURA.md, "Diseño (2.0)").
+   Regla: afuera de :root no hay colores sueltos (#… ni rgb()). Los colores de datos (si aparecieran) llevarían un comentario que diga «dato».
    Si cambiás este archivo y el navegador sigue mostrando lo viejo, subí el número
    de ?v=… en el <link> de index.html (así GitHub Pages no mezcla versiones por la caché).
    ============================================================================ */
-/* Padel Gen — Bento Performance (ver guía de diseño "Padel Gen") */
+/* Padel Gen 2.0 — variables de diseño (ver la guía "Padel Gen") */
 :root {
    color-scheme: dark;
-   --bg: #181818;
-   --surface: #222222;
-   --surface-2: #2a2a2a;
-   --line: #333333;
-   --gray: #777777;
-   --ink: #f4f4f4;
-   --ink-2: #8e8e8e;
-   --lime: #bdf500;
-   --on-lime: #181818;
-   --green: #139603;
-   --ga: #0f7a02;
-   --ga-h: #0c6602;
-   --red: #ff6b5e;
-   --red-bg: #3a1f1c;
-   --fd: "Inter Tight", Inter, system-ui, sans-serif;
-   --fs: Inter, system-ui, sans-serif;
-   --r-sm: 10px;
-   --r-lg: 16px;
-   --ease: cubic-bezier(.2, .7, .2, 1)
+
+   /* 1 · Colores fijos (iguales en todas las academias) */
+   --carbon: #0E0F0C;
+   --grafito: #1A1C18;
+   --n850: #141612;
+   --n700: #24271F;
+   --n600: #2A2D27;
+   --n500: #3A3D36;
+   --n400: #6B7066;
+   --n300: #9A9F94;
+   --n200: #C9CDC4;
+   --texto: #F5F7F2;
+   --texto-2: #C9CDC2;
+   --texto-3: #A9AEA2;
+   --error: #FF5A4E;
+   --aviso: #FFB020;
+   --exito: #3FBF63;
+   --info: #4C8DFF;
+   --error-texto: #FF9A90;
+   --aviso-texto: #FFC45C;
+   --exito-texto: #7FD698;
+   --error-hueso: #A63424;
+   --aviso-hueso: #855300;
+   --exito-hueso: #1F6B38;
+   --dorado: linear-gradient(135deg, #F3E3BC, #C9A55C);
+   --error-suave: rgba(255, 90, 78, .16);
+   --error-barrido: rgba(255, 90, 78, .14);
+   --error-borde: rgba(255, 90, 78, .4);
+   --aviso-suave: rgba(255, 176, 32, .14);
+   --aviso-borde: rgba(255, 176, 32, .35);
+   --exito-suave: rgba(63, 191, 99, .16);
+   --info-suave: rgba(76, 141, 255, .16);
+
+   /* 2 · Colores de la academia (los escribe js/tema.js; estos son los de CM) */
+   --acento: #C1F802;
+   --secundario: #076653;
+   --panel: #244740;
+   --degrade: linear-gradient(135deg, #C1F802 0%, #89CC1A 100%);
+   --sobre-acento: #0E0F0C;
+   --acento-texto: #C1F802;
+   --acento-suave: rgba(193, 248, 2, .14);
+   --halo: rgba(193, 248, 2, .18);
+   --brillo: rgba(193, 248, 2, .14);
+   --tenue: rgba(193, 248, 2, .07);
+   --hueso: linear-gradient(120deg, #FFFDEE 0%, #F3FCDE 55%, #E3FBD0 100%);
+
+   /* 3 · Letras */
+   --letra-titulo: "Big Shoulders Display", sans-serif;
+   --letra-etiqueta: "Barlow Condensed", sans-serif;
+   --letra-texto: Barlow, system-ui, sans-serif;
+
+   /* 4 · Medidas */
+   --esp-1: 4px;
+   --esp-2: 8px;
+   --esp-3: 12px;
+   --esp-4: 16px;
+   --esp-5: 20px;
+   --esp-6: 24px;
+   --esp-8: 32px;
+   --esp-10: 40px;
+   --radio-dato: 10px;
+   --radio-fila: 18px;
+   --radio-tarjeta: 22px;
+   --radio-ventana: 28px;
+   --radio-encabezado: 30px;
+   --radio-pildora: 999px;
+   --alto-grande: 52px;
+   --alto-medio: 48px;
+   --alto-chico: 44px;
+   --toque: 44px;
+
+   /* 5 · Movimiento */
+   --rapida: 120ms;
+   --media: 220ms;
+   --lenta: 360ms;
+   --rebote-t: 420ms;
+   --curva: cubic-bezier(.2, .8, .2, 1);
+   --curva-rebote: cubic-bezier(.34, 1.56, .64, 1);
+
+   /* 6 · Relieve y capas (el relieve es solo de los botones) */
+   --relieve-principal: inset 0 1.5px 0 rgba(255, 255, 255, .55), inset 0 -4px 0 rgba(0, 0, 0, .24), 0 8px 18px rgba(0, 0, 0, .4);
+   --relieve-secundario: inset 0 1.5px 0 rgba(255, 255, 255, .14), inset 0 -4px 0 rgba(0, 0, 0, .5), 0 8px 18px rgba(0, 0, 0, .4);
+   --relieve-circulo: inset 0 1.5px 0 rgba(255, 255, 255, .14), inset 0 -3px 0 rgba(0, 0, 0, .5), 0 6px 14px rgba(0, 0, 0, .4);
+   --relieve-presionado: inset 0 3px 8px rgba(0, 0, 0, .4);
+   --sombra-ventana: 0 24px 50px rgba(0, 0, 0, .5);
+   --borde-ventana: rgba(245, 247, 242, .14);
+   --velo: rgba(14, 15, 12, .72);
+   --velo-oscuro: rgba(14, 15, 12, .1);
+   --vidrio-fondo: rgba(26, 28, 24, .45);
+   --claro-1: rgba(245, 247, 242, .035);
+   --claro-2: rgba(245, 247, 242, .05);
+   --claro-3: rgba(245, 247, 242, .12);
+   --claro-4: rgba(245, 247, 242, .25);
+   --sombra-brillo: rgba(255, 255, 255, .35);
+
+   /* 7 · Apodos viejos: se borran en C9 */
+   --bg: var(--carbon); /* apodo viejo: se borra en C9 */
+   --surface: var(--grafito); /* apodo viejo: se borra en C9 */
+   --surface-2: var(--n700); /* apodo viejo: se borra en C9 */
+   --line: var(--n500); /* apodo viejo: se borra en C9 */
+   --gray: var(--n400); /* apodo viejo: se borra en C9 */
+   --ink: var(--texto); /* apodo viejo: se borra en C9 */
+   --ink-2: var(--texto-2); /* apodo viejo: se borra en C9 */
+   --lime: var(--acento-texto); /* apodo viejo: se borra en C9 */
+   --on-lime: var(--sobre-acento); /* apodo viejo: se borra en C9 */
+   --green: var(--exito); /* apodo viejo: se borra en C9 */
+   --ga: var(--acento); /* apodo viejo: se borra en C9 */
+   --ga-h: var(--acento); /* apodo viejo: se borra en C9 */
+   --red: var(--error-texto); /* apodo viejo: se borra en C9 */
+   --red-bg: var(--error-suave); /* apodo viejo: se borra en C9 */
+   --fd: var(--letra-titulo); /* apodo viejo: se borra en C9 */
+   --fs: var(--letra-texto); /* apodo viejo: se borra en C9 */
+   --r-sm: var(--radio-dato); /* apodo viejo: se borra en C9 */
+   --r-lg: var(--radio-tarjeta); /* apodo viejo: se borra en C9 */
+   --ease: var(--curva) /* apodo viejo: se borra en C9 */
 }
 
 * {
@@ -44,40 +150,46 @@ html {
 
 body {
    margin: 0;
-   background: var(--bg);
-   color: var(--ink);
-   font: 15px/22px var(--fs);
+   background: var(--carbon);
+   color: var(--texto);
+   font: 16px/1.5 var(--letra-texto);
    overflow-x: clip;
    -webkit-font-smoothing: antialiased
 }
 
-h1,
-h2,
-h3 {
-   font-family: var(--fd);
+h1, h2, h3 {
    margin: 0;
    text-wrap: balance
 }
 
 h1 {
-   font-size: clamp(36px, 5vw, 56px);
+   font-family: var(--letra-titulo);
+   font-size: 34px;
    line-height: 1;
-   font-weight: 800;
-   letter-spacing: -.03em
+   font-weight: 900;
+   text-transform: uppercase
+}
+
+@media(min-width:901px) {
+   h1 {
+      font-size: 48px;
+      line-height: .95
+   }
 }
 
 h2 {
-   font-size: 20px;
-   line-height: 24px;
-   font-weight: 700;
-   letter-spacing: -.01em
+   font-family: var(--letra-titulo);
+   font-size: 24px;
+   line-height: 1;
+   font-weight: 900;
+   text-transform: uppercase
 }
 
 h3 {
+   font-family: var(--letra-etiqueta);
    font-size: 18px;
-   line-height: 22px;
-   font-weight: 700;
-   letter-spacing: -.01em
+   line-height: 1.2;
+   font-weight: 700
 }
 
 a {
@@ -88,8 +200,9 @@ p {
    margin: 0
 }
 
+/* foco con teclado: aro del color de la academia */
 :focus-visible {
-   outline: 2px solid var(--lime);
+   outline: 2px solid var(--acento);
    outline-offset: 2px
 }
 
@@ -141,7 +254,7 @@ header.top {
 }
 
 .bl {
-   font-size: 11px;
+   font-size: 12px;
    line-height: 14px;
    font-weight: 600;
    letter-spacing: .14em;
@@ -161,36 +274,41 @@ header.top {
 }
 
 .pill {
-   font-size: 13px;
+   font-family: var(--letra-etiqueta);
+   font-weight: 600;
+   font-size: 14px;
    line-height: 18px;
-   color: var(--ink-2);
-   padding: 6px 12px;
-   border-radius: 999px;
-   background: var(--surface);
-   border: 1px solid var(--line);
+   letter-spacing: .03em;
+   color: var(--texto-3);
+   padding: 6px 14px;
+   border-radius: var(--radio-pildora);
+   background: var(--n700);
+   border: 0;
    white-space: nowrap
 }
 
 .pill b {
-   color: var(--lime);
-   font-weight: 600
+   color: var(--acento-texto);
+   font-weight: 700
 }
 
 button.pillb {
    min-height: 0;
-   padding: 6px 12px;
-   font-weight: 400;
+   padding: 6px 14px;
+   text-transform: none;
+   font-weight: 600;
    max-width: min(60vw, 320px);
    display: flex;
    align-items: center;
    gap: 5px;
-   color: var(--ink-2);
-   transition: border-color .15s var(--ease), color .15s var(--ease)
+   color: var(--texto-3);
+   box-shadow: none;
+   transition: background var(--rapida) var(--curva), color var(--rapida) var(--curva)
 }
 
 button.pillb:hover {
-   color: var(--ink);
-   border-color: var(--gray)
+   color: var(--texto);
+   background: var(--n600)
 }
 
 button.pillb b {
@@ -209,9 +327,9 @@ button.pillb i {
 .tabs {
    display: flex;
    gap: 4px;
-   background: var(--surface);
-   border: 1px solid var(--line);
-   border-radius: 999px;
+   background: var(--grafito);
+   border: 1.5px solid var(--n700);
+   border-radius: var(--radio-pildora);
    padding: 4px;
    width: max-content;
    max-width: 100%;
@@ -221,14 +339,18 @@ button.pillb i {
 }
 
 .tabs a {
-   color: var(--ink-2);
+   color: var(--texto-3);
    text-decoration: none;
-   padding: 11px 16px;
-   border-radius: 999px;
-   font-weight: 600;
+   padding: 11px 18px;
+   border-radius: var(--radio-pildora);
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 15px;
+   letter-spacing: .05em;
+   text-transform: uppercase;
    white-space: nowrap;
    flex: none;
-   transition: color .15s var(--ease), background .15s var(--ease)
+   transition: color var(--rapida) var(--curva), background var(--media) var(--curva)
 }
 
 .tabs a:hover {
@@ -236,8 +358,8 @@ button.pillb i {
 }
 
 .tabs a.on {
-   background: var(--lime);
-   color: var(--on-lime)
+   background: var(--acento-suave);
+   color: var(--acento-texto)
 }
 
 .tabs a[hidden] {
@@ -255,7 +377,7 @@ main {
    margin: -32px auto 0;
    padding: 0 16px 24px;
    text-align: center;
-   font-size: 11px;
+   font-size: 12px;
    line-height: 16px;
    color: var(--ink-2);
    font-variant-numeric: tabular-nums
@@ -286,7 +408,7 @@ main {
    width: 7px;
    height: 7px;
    border-radius: 50%;
-   background: var(--lime);
+   background: var(--acento);
    margin-left: 5px;
    vertical-align: 1px
 }
@@ -305,7 +427,7 @@ main {
 }
 
 #nov h3 {
-   font: 700 16px/1.2 var(--fd)
+   font: 700 16px/1.2 var(--letra-etiqueta)
 }
 
 #nov h3 small {
@@ -373,7 +495,7 @@ main {
 }
 
 .fchip.on {
-   border-color: var(--lime)
+   border-color: var(--acento)
 }
 
 .fchip label {
@@ -467,9 +589,9 @@ main {
 }
 
 .card {
-   background: var(--surface);
-   border: 1px solid var(--line);
-   border-radius: var(--r-lg);
+   background: var(--grafito);
+   border: 0;
+   border-radius: var(--radio-tarjeta);
    padding: 24px;
    display: grid;
    gap: 12px;
@@ -553,9 +675,9 @@ main {
 }
 
 .hero {
-   background: var(--lime);
+   background: var(--acento);
    color: var(--on-lime);
-   border-color: var(--lime);
+   border-color: var(--acento);
    gap: 10px
 }
 
@@ -612,7 +734,7 @@ main {
 }
 
 .wa-d:hover {
-   background: rgba(24, 24, 24, .1)
+   background: var(--velo-oscuro)
 }
 
 /* cancelación cerrada (menos de X horas para la clase) */
@@ -659,7 +781,7 @@ main {
 }
 
 #pol h3 {
-   font: 700 16px/1.2 var(--fd);
+   font: 700 16px/1.2 var(--letra-etiqueta);
    margin-top: 4px
 }
 
@@ -673,46 +795,80 @@ main {
    padding: 12px 14px
 }
 
-/* controles */
+/* controles: etiqueta, campos, botones (ver fichas 2.1 y 2.2 del diseño) */
 label {
    display: grid;
    gap: 6px;
-   font-size: 13px;
+   font-size: 14px;
    line-height: 18px;
-   color: var(--ink-2);
+   color: var(--texto-3);
    font-weight: 500
+}
+
+/* la etiqueta que envuelve un campo: arriba, chica, en mayúsculas (solo con CSS) */
+label:has(> input:not([type=checkbox], [type=radio]), > select, > textarea) {
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 12px;
+   letter-spacing: .05em;
+   text-transform: uppercase
 }
 
 select,
 input,
 textarea {
    font: inherit;
+   font-family: var(--letra-texto);
    font-size: 16px;
-   color: var(--ink);
-   background: var(--surface-2);
-   border: 1px solid var(--gray);
-   border-radius: var(--r-sm);
-   padding: 9px 12px;
-   min-height: 44px;
+   font-weight: 500;
+   letter-spacing: 0;
+   text-transform: none;
+   color: var(--texto);
+   background: var(--n700);
+   border: 1.5px solid var(--n500);
+   border-radius: var(--radio-pildora);
+   padding: 0 20px;
+   min-height: var(--alto-medio);
    width: 100%;
-   transition: border-color .15s var(--ease)
+   transition: border-color var(--rapida) var(--curva), box-shadow var(--media) var(--curva), background-size var(--media) var(--curva)
+}
+
+/* el borde de abajo que engrosa hacia el centro cuando el campo tiene el foco */
+select,
+textarea,
+input:not([type=checkbox], [type=radio], [type=color], [type=range]) {
+   background: linear-gradient(90deg, transparent 0%, var(--acento) 35%, var(--acento) 65%, transparent 100%) no-repeat 50% 100% / 0 3px, var(--n700)
+}
+
+select:hover,
+input:hover,
+textarea:hover {
+   border-color: var(--n400)
 }
 
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-   outline: 2px solid var(--lime);
-   outline-offset: 1px;
-   border-color: var(--lime)
+   outline: none;
+   border-color: var(--acento);
+   box-shadow: 0 0 0 3px var(--halo)
+}
+
+select:focus-visible,
+textarea:focus-visible,
+input:not([type=checkbox], [type=radio], [type=color], [type=range]):focus-visible {
+   background-size: 72% 3px, auto
 }
 
 select:disabled,
 input:disabled {
-   opacity: .5
+   opacity: .4
 }
 
 textarea {
-   resize: vertical
+   resize: vertical;
+   border-radius: var(--radio-fila);
+   padding: 12px 20px
 }
 
 input[type=color] {
@@ -720,83 +876,249 @@ input[type=color] {
    width: 100%
 }
 
+/* botón base (secundario sin clase): píldora, Barlow Condensed en mayúsculas (solo con CSS) */
 button {
-   font: inherit;
-   font-weight: 600;
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 15px;
+   line-height: 1.2;
+   letter-spacing: .05em;
+   text-transform: uppercase;
+   text-align: center;
    cursor: pointer;
-   border-radius: var(--r-sm);
-   min-height: 44px;
-   padding: 0 18px;
-   border: 1px solid transparent;
-   transition: background .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), transform .15s var(--ease)
+   border-radius: var(--radio-pildora);
+   min-height: var(--alto-medio);
+   padding: 0 22px;
+   border: 1.5px solid transparent;
+   background: var(--n700);
+   color: var(--texto);
+   transition: transform var(--rebote-t) var(--curva-rebote), background var(--rapida) var(--curva), border-color var(--rapida) var(--curva), color var(--rapida) var(--curva), box-shadow var(--media) var(--curva)
 }
 
+button svg {
+   vertical-align: -.2em
+}
+
+button svg:first-child {
+   margin-right: 10px
+}
+
+button:active:not(:disabled) {
+   transform: translateY(3px);
+   transition-duration: var(--rapida)
+}
+
+button:focus-visible {
+   outline: 4px solid var(--halo);
+   outline-offset: 0
+}
+
+/* principal */
 .pri {
-   background: var(--ga);
-   color: var(--ink)
+   background: var(--degrade);
+   color: var(--sobre-acento);
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 20px;
+   letter-spacing: .02em;
+   box-shadow: var(--relieve-principal)
 }
 
 .pri:hover {
-   background: var(--ga-h);
-   transform: translateY(-1px)
+   box-shadow: var(--relieve-principal), 0 4px 12px var(--brillo)
+}
+
+.pri:active:not(:disabled) {
+   box-shadow: var(--relieve-presionado)
 }
 
 button:disabled,
 button:disabled:hover {
    opacity: .4;
    cursor: not-allowed;
+   box-shadow: none;
    transform: none
 }
 
 .pri:disabled:hover {
-   background: var(--ga)
+   background: var(--degrade)
+}
+
+/* secundario y peligro: el color barre desde la izquierda al pasar el mouse */
+.ghost,
+.dang {
+   position: relative;
+   overflow: hidden;
+   isolation: isolate;
+   background: var(--n700);
+   box-shadow: var(--relieve-secundario)
+}
+
+.ghost::before,
+.dang::before {
+   content: "";
+   position: absolute;
+   left: 0;
+   top: 0;
+   bottom: 0;
+   width: 0;
+   border-radius: var(--radio-pildora);
+   z-index: -1;
+   transition: width var(--lenta) var(--curva)
+}
+
+.ghost:hover::before,
+.dang:hover::before {
+   width: 100%
+}
+
+.ghost:active:not(:disabled),
+.dang:active:not(:disabled) {
+   box-shadow: var(--relieve-presionado)
 }
 
 .ghost {
-   background: transparent;
-   border-color: var(--gray);
-   color: var(--ink)
+   color: var(--texto)
+}
+
+.ghost::before {
+   background: var(--acento-suave)
 }
 
 .ghost:hover {
-   border-color: var(--ink)
-}
-
-.sm {
-   min-height: 40px;
-   padding: 0 14px
+   border-color: var(--n400)
 }
 
 .dang {
-   background: transparent;
-   border-color: var(--red);
-   color: var(--red)
+   color: var(--error-texto)
+}
+
+.dang::before {
+   background: var(--error-barrido)
 }
 
 .dang:hover {
-   background: var(--red-bg)
+   background: var(--n700)
 }
 
+/* tamaños: chico 44, mediano 48 (el de siempre), grande 52 */
+.sm {
+   min-height: var(--alto-chico);
+   padding: 0 16px;
+   font-size: 14px
+}
+
+.lg {
+   min-height: var(--alto-grande);
+   padding: 0 28px;
+   font-size: 17px
+}
+
+.pri.sm {
+   font-size: 18px
+}
+
+.pri.lg {
+   font-size: 22px
+}
+
+/* solo ícono: círculo de 44 (chico), 48 y 52 */
 .ic {
-   background: transparent;
-   border: 1px solid var(--gray);
-   color: var(--ink);
-   width: 44px;
+   background: var(--n700);
+   border: 1.5px solid var(--n500);
+   color: var(--texto);
+   width: var(--alto-chico);
+   height: var(--alto-chico);
+   min-height: 0;
+   border-radius: 50%;
    padding: 0;
    font-size: 20px;
-   line-height: 1
+   line-height: 1;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   box-shadow: var(--relieve-circulo)
+}
+
+/* en un botón solo de ícono no hay texto: el svg va centrado, sin margen */
+.ic svg:first-child {
+   margin: 0;
+   vertical-align: middle
 }
 
 .ic:hover {
-   border-color: var(--ink)
+   border-color: var(--acento);
+   color: var(--acento-texto)
+}
+
+.ic.on {
+   background: var(--texto);
+   border-color: var(--texto);
+   color: var(--carbon)
+}
+
+.ic.md {
+   width: var(--alto-medio);
+   height: var(--alto-medio)
+}
+
+.ic.lg {
+   width: var(--alto-grande);
+   height: var(--alto-grande);
+   padding: 0
+}
+
+/* texto: sin fondo, subrayado que crece al pasar el mouse */
+.txt {
+   position: relative;
+   background: transparent;
+   color: var(--acento-texto);
+   padding: 0 12px;
+   box-shadow: none
+}
+
+.txt::after {
+   content: "";
+   position: absolute;
+   left: 12px;
+   right: 12px;
+   bottom: 8px;
+   height: 1.5px;
+   background: currentColor;
+   transform: scaleX(0);
+   transform-origin: 0 50%;
+   transition: transform var(--lenta) var(--curva)
+}
+
+.txt:hover::after {
+   transform: scaleX(1)
+}
+
+/* botones que en realidad son tarjetas, filas o textos: conservan la letra normal (sin mayúsculas) */
+.linkb,
+.choice button,
+.res button,
+.ihead,
+.fmenu button,
+.chip,
+.dcp,
+.cv,
+.fchip .fx,
+.tbl .thb {
+   font-family: var(--letra-texto);
+   text-transform: none;
+   letter-spacing: 0
 }
 
 .linkb {
    background: none;
    border: 0;
-   color: var(--ink);
+   color: var(--texto);
    padding: 0 4px;
    min-height: 0;
+   font-size: inherit;
+   box-shadow: none;
+   border-radius: 0;
    text-decoration: underline;
    text-underline-offset: 3px;
    font-weight: 600
@@ -816,7 +1138,7 @@ button:disabled:hover {
    width: 8px;
    height: 8px;
    border-radius: 50%;
-   background: var(--lime);
+   background: var(--acento);
    margin-right: 10px;
    vertical-align: 1px
 }
@@ -900,7 +1222,7 @@ button:disabled:hover {
    position: absolute;
    right: 8px;
    top: calc(50% - 7px);
-   font-size: 10px;
+   font-size: 12px;
    line-height: 14px;
    color: var(--ink-2);
    opacity: .55
@@ -912,7 +1234,7 @@ button:disabled:hover {
    right: -8px;
    top: 7px;
    width: 5px;
-   border-top: 1px solid rgba(244, 244, 244, .12)
+   border-top: 1px solid var(--claro-3)
 }
 
 /* cada día es una columna medida en el tiempo: --hh px por hora; cada tarjeta dura 1 h y se ubica en su hora exacta */
@@ -947,7 +1269,7 @@ button:disabled:hover {
 }
 
 .half.b {
-   border-top: 1px solid rgba(244, 244, 244, .035)
+   border-top: 1px solid var(--claro-1)
 }
 
 .hb.off .half.b {
@@ -959,7 +1281,7 @@ button:disabled:hover {
 }
 
 .half.can:hover {
-   background: rgba(244, 244, 244, .03)
+   background: var(--claro-1)
 }
 
 .ev {
@@ -1092,7 +1414,7 @@ button:disabled:hover {
    display: flex;
    align-items: center;
    z-index: 2;
-   font: 600 11px/1 var(--fs);
+   font: 600 12px/1 var(--fs);
    color: var(--ink-2);
    font-variant-numeric: tabular-nums
 }
@@ -1172,7 +1494,7 @@ button:disabled:hover {
       width: 38px;
       font-size: 24px;
       border-radius: var(--r-sm);
-      background: rgba(244, 244, 244, .05);
+      background: var(--claro-2);
       border-color: transparent;
       color: var(--ink-2)
    }
@@ -1218,7 +1540,7 @@ button:disabled:hover {
       margin-left: auto;
       padding-left: 6px;
       color: var(--ink-2);
-      font-size: 11px;
+      font-size: 12px;
       font-variant-numeric: tabular-nums;
       flex: none
    }
@@ -1321,8 +1643,8 @@ button:disabled:hover {
 
 .ct {
    color: var(--lime);
-   font-family: 'Inter Tight', Inter, sans-serif;
-   font-weight: 800;
+   font-family: var(--letra-titulo);
+   font-weight: 900;
    font-variant-numeric: tabular-nums;
    margin-right: 6px
 }
@@ -1413,31 +1735,31 @@ button.chip:hover {
 }
 
 .dots i.on {
-   background: var(--lime);
-   border-color: var(--lime)
+   background: var(--acento);
+   border-color: var(--acento)
 }
 
 .dots i.es {
-   background: var(--green);
-   border-color: var(--green)
+   background: var(--exito);
+   border-color: var(--exito)
 }
 
 .dots em {
    font-style: normal;
-   font-size: 11px;
+   font-size: 12px;
    margin-left: auto;
    color: var(--red);
    font-weight: 600
 }
 
 .dots .more {
-   font-size: 11px;
+   font-size: 12px;
    color: var(--ink-2)
 }
 
 .tg {
    margin-left: auto;
-   font-size: 11px;
+   font-size: 12px;
    color: var(--ink-2);
    white-space: nowrap
 }
@@ -1582,19 +1904,22 @@ button.chip:hover {
 }
 
 .wa {
-   color: var(--ink);
-   background: var(--ga);
+   color: var(--carbon);
+   background: var(--exito);
    text-decoration: none;
-   font-size: 14px;
-   font-weight: 600;
-   border-radius: var(--r-sm);
-   padding: 10px 14px;
+   font-family: var(--letra-etiqueta);
+   font-size: 15px;
+   font-weight: 700;
+   letter-spacing: .05em;
+   text-transform: uppercase;
+   border-radius: var(--radio-pildora);
+   padding: 12px 18px;
    white-space: nowrap;
-   transition: background .15s var(--ease)
+   transition: filter var(--rapida) var(--curva)
 }
 
 .wa:hover {
-   background: var(--ga-h)
+   filter: brightness(1.1)
 }
 
 .st {
@@ -1608,12 +1933,12 @@ button.chip:hover {
 }
 
 .st.ok {
-   background: var(--green);
+   background: var(--exito);
    color: var(--on-lime)
 }
 
 .st.rc {
-   background: var(--lime);
+   background: var(--acento);
    color: var(--on-lime)
 }
 
@@ -1648,7 +1973,7 @@ button.chip:hover {
 .dw {
    color: var(--red);
    font-weight: 700;
-   font-size: 11px;
+   font-size: 12px;
    line-height: 1
 }
 
@@ -1734,8 +2059,8 @@ button.chip:hover {
 
 .comp .cnw .pen[aria-expanded=true] {
    color: var(--on-lime);
-   background: var(--lime);
-   border-color: var(--lime)
+   background: var(--acento);
+   border-color: var(--acento)
 }
 
 .comp .cnm[hidden] {
@@ -1752,7 +2077,7 @@ button.chip:hover {
 .prog span {
    display: block;
    height: 100%;
-   background: var(--lime);
+   background: var(--acento);
    transition: width .2s var(--ease)
 }
 
@@ -1773,7 +2098,7 @@ button.chip:hover {
    width: 48px;
    height: 48px;
    border-radius: 50%;
-   background: var(--lime);
+   background: var(--acento);
    color: var(--on-lime);
    display: grid;
    place-items: center;
@@ -1804,13 +2129,13 @@ button.chip:hover {
 }
 
 .miss:hover {
-   border-color: var(--lime);
+   border-color: var(--acento);
    color: var(--ink)
 }
 
 .half.off,
 .hb.off {
-   background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(244, 244, 244, .045) 7px 14px)
+   background: repeating-linear-gradient(135deg, transparent 0 7px, var(--claro-2) 7px 14px)
 }
 
 .sw-off {
@@ -1821,7 +2146,7 @@ button.chip:hover {
    border: 1px solid var(--line);
    margin-right: 6px;
    vertical-align: -2px;
-   background: repeating-linear-gradient(135deg, transparent 0 3px, rgba(244, 244, 244, .25) 3px 5px)
+   background: repeating-linear-gradient(135deg, transparent 0 3px, var(--claro-4) 3px 5px)
 }
 
 .inst-card {
@@ -1852,7 +2177,7 @@ button.chip:hover {
 }
 
 .ihead:hover {
-   background: rgba(244, 244, 244, .03)
+   background: var(--claro-1)
 }
 
 .ihead .in {
@@ -1878,8 +2203,8 @@ button.chip:hover {
 }
 
 .irow.open .chev {
-   background: var(--lime);
-   border-color: var(--lime);
+   background: var(--acento);
+   border-color: var(--acento);
    color: var(--on-lime)
 }
 
@@ -1930,7 +2255,7 @@ button.chip:hover {
    padding: 0 12px;
    border-radius: 999px;
    background: var(--c);
-   color: #181818;
+   color: var(--carbon);
    font-size: 13px;
    font-weight: 600;
    border: 0;
@@ -1969,11 +2294,11 @@ button.frc:hover {
 }
 
 .ob.comp {
-   background: var(--lime)
+   background: var(--acento)
 }
 
 .ob.recr {
-   background: var(--green)
+   background: var(--exito)
 }
 
 .fixed {
@@ -1998,17 +2323,18 @@ button.frc:hover {
 
 /* diálogos */
 dialog {
-   border: 1px solid var(--line);
-   border-radius: var(--r-lg);
+   border: 1px solid var(--borde-ventana);
+   border-radius: var(--radio-ventana);
    padding: 0;
    width: min(640px, calc(100vw - 24px));
    max-height: calc(100dvh - 24px);
-   background: var(--surface);
-   color: var(--ink)
+   background: var(--grafito);
+   color: var(--texto);
+   box-shadow: var(--sombra-ventana)
 }
 
 dialog::backdrop {
-   background: rgba(10, 10, 10, .72)
+   background: var(--velo)
 }
 
 dialog[open] {
@@ -2086,18 +2412,24 @@ legend {
    display: flex;
    gap: 8px;
    align-items: center;
-   border: 1px solid var(--gray);
-   border-radius: var(--r-sm);
-   padding: 0 14px;
-   min-height: 44px;
-   color: var(--ink);
+   border: 1.5px solid var(--n500);
+   border-radius: var(--radio-pildora);
+   padding: 0 18px;
+   min-height: var(--toque);
+   color: var(--texto-2);
+   font-family: var(--letra-etiqueta);
    font-size: 15px;
-   cursor: pointer
+   font-weight: 700;
+   letter-spacing: .05em;
+   text-transform: uppercase;
+   cursor: pointer;
+   transition: border-color var(--media) var(--curva), background var(--media) var(--curva), color var(--media) var(--curva)
 }
 
 .seg label:has(input:checked) {
-   border-color: var(--lime);
-   background: rgba(189, 245, 0, .1)
+   border-color: var(--acento);
+   background: var(--acento-suave);
+   color: var(--acento-texto)
 }
 
 .al {
@@ -2169,7 +2501,7 @@ legend {
 }
 
 .slot .rep input {
-   border-color: var(--lime)
+   border-color: var(--acento)
 }
 
 .slot .tag-falta {
@@ -2212,8 +2544,8 @@ legend {
 }
 
 .slot .tf.on {
-   background: var(--lime);
-   border-color: var(--lime);
+   background: var(--acento);
+   border-color: var(--acento);
    color: var(--on-lime)
 }
 
@@ -2262,8 +2594,8 @@ legend {
 }
 
 .slot .star.on {
-   background: var(--lime);
-   border-color: var(--lime);
+   background: var(--acento);
+   border-color: var(--acento);
    color: var(--on-lime)
 }
 
@@ -2310,7 +2642,7 @@ input[type=radio] {
    min-height: 0;
    width: 20px;
    height: 20px;
-   accent-color: var(--lime);
+   accent-color: var(--acento);
    flex: none;
    padding: 0
 }
@@ -2375,8 +2707,8 @@ input[type=radio] {
 }
 
 .choice button[data-w=alumno] {
-   background: var(--lime);
-   border-color: var(--lime);
+   background: var(--acento);
+   border-color: var(--acento);
    color: var(--on-lime);
    min-height: 150px
 }
@@ -2402,7 +2734,7 @@ input[type=radio] {
 }
 
 .res button:hover {
-   border-color: var(--lime)
+   border-color: var(--acento)
 }
 
 /* tablas y ajustes */
@@ -2481,7 +2813,7 @@ input[type=radio] {
 }
 
 .inv[aria-pressed=true] {
-   border-color: var(--lime);
+   border-color: var(--acento);
    color: var(--lime)
 }
 
@@ -2495,7 +2827,7 @@ input[type=radio] {
 }
 
 .tbl .cnt:hover {
-   border-color: var(--lime);
+   border-color: var(--acento);
    color: var(--lime)
 }
 
@@ -2514,7 +2846,7 @@ input[type=radio] {
 
 .wa-i:hover {
    color: var(--lime);
-   border-color: var(--lime)
+   border-color: var(--acento)
 }
 
 .av-h {
@@ -2539,7 +2871,7 @@ input[type=radio] {
 }
 
 .av-g h3 {
-   font: 800 16px/1.2 var(--fd);
+   font: 800 16px/1.2 var(--letra-etiqueta);
    margin: 0 0 4px
 }
 
@@ -2656,7 +2988,7 @@ input[type=radio] {
    height: 20px;
    padding: 0 5px;
    border-radius: 6px;
-   background: var(--lime);
+   background: var(--acento);
    color: var(--on-lime);
    font: 800 12px/1 var(--fd);
    margin-left: 6px;
@@ -2822,7 +3154,7 @@ input[type=radio] {
 }
 
 #toast .tb:hover {
-   border-color: var(--lime)
+   border-color: var(--acento)
 }
 
 .chw {
@@ -3085,7 +3417,7 @@ input[type=radio] {
    padding: 1px 6px;
    border: 1px solid var(--gray);
    border-radius: 6px;
-   font-size: 11px;
+   font-size: 12px;
    font-weight: 600;
    color: var(--ink-2)
 }
@@ -3110,7 +3442,7 @@ input[type=radio] {
    padding: 1px 6px;
    border: 1px solid var(--red);
    border-radius: 6px;
-   font-size: 11px;
+   font-size: 12px;
    font-weight: 700;
    color: var(--red)
 }
@@ -3190,7 +3522,7 @@ input[type=radio] {
 
 .cob-ncl {
    display: block;
-   font-size: 11px
+   font-size: 12px
 }
 
 .cob-paso {
@@ -3270,6 +3602,7 @@ details.ayuda summary {
    }
 
    button:hover,
+   button:active,
    .chip:hover {
       transform: none !important
    }
@@ -3335,7 +3668,7 @@ details.ayuda summary {
    border-radius: 10px;
    border: 1px solid var(--lime);
    color: var(--lime);
-   font: 700 10px/1.4 Inter, sans-serif;
+   font: 700 12px/1.4 var(--letra-etiqueta);
    text-transform: uppercase;
    letter-spacing: .04em;
    vertical-align: middle
@@ -3366,7 +3699,7 @@ details.ayuda summary {
 }
 
 .cob-vista .ghost[aria-pressed=true] {
-   border-color: var(--lime);
+   border-color: var(--acento);
    color: var(--lime)
 }
 
@@ -3375,11 +3708,439 @@ details.ayuda summary {
 }
 
 .can-pago .ghost[aria-pressed=true] {
-   border-color: var(--green);
+   border-color: var(--exito);
    color: var(--lime)
 }
 
 .can-pago .ghost:disabled {
    cursor: not-allowed;
    opacity: .5
+}
+
+/* ============================================================================
+   Diseño 2.0 · C0 · piezas nuevas (se usan en las pantallas a partir de C1; se ven en tests/muestrario.html)
+   ============================================================================ */
+
+/* cifras de ancho fijo en tablas, horas, montos y contadores */
+td,
+th,
+time,
+.num,
+.contador {
+   font-variant-numeric: tabular-nums
+}
+
+/* texto solo para lectores de pantalla (y para las pruebas) */
+.solo-lectores {
+   position: absolute;
+   width: 1px;
+   height: 1px;
+   margin: -1px;
+   padding: 0;
+   overflow: hidden;
+   clip-path: inset(50%);
+   white-space: nowrap;
+   border: 0
+}
+
+/* ayuda y error debajo de un campo */
+.ayuda {
+   font-size: 12px;
+   line-height: 1.4;
+   color: var(--texto-3);
+   padding-left: 20px
+}
+
+.campo-error input,
+.campo-error select,
+.campo-error textarea {
+   border-color: var(--error)
+}
+
+/* con foco, el campo con error sigue en rojo: borde, halo y subrayado */
+.campo-error select:focus-visible,
+.campo-error input:focus-visible,
+.campo-error textarea:focus-visible {
+   border-color: var(--error);
+   box-shadow: 0 0 0 3px var(--error-suave);
+   background-image: linear-gradient(90deg, transparent 0%, var(--error) 35%, var(--error) 65%, transparent 100%)
+}
+
+.campo-error .ayuda {
+   color: var(--error-texto)
+}
+
+/* selección (ficha 2.3): casilla redonda, opción redonda, sí/no y chip de opción */
+.casilla {
+   width: 30px;
+   height: 30px;
+   border-radius: 50%;
+   border: 1.5px solid var(--n400);
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   flex: none;
+   color: var(--sobre-acento);
+   transition: background var(--media) var(--curva), border-color var(--media) var(--curva), transform var(--rebote-t) var(--curva-rebote)
+}
+
+.casilla svg path {
+   stroke-dasharray: 24;
+   stroke-dashoffset: 24;
+   transition: stroke-dashoffset var(--media) var(--curva) 80ms
+}
+
+.casilla.on {
+   background: var(--acento);
+   border-color: var(--acento);
+   transform: scale(1.08)
+}
+
+.casilla.on svg path {
+   stroke-dashoffset: 0
+}
+
+.opcion {
+   display: inline-flex;
+   align-items: center;
+   gap: 14px;
+   min-height: 60px;
+   padding: 0 20px 0 14px;
+   border-radius: var(--radio-pildora);
+   border: 1.5px solid var(--n600);
+   background: var(--grafito);
+   color: var(--texto);
+   font-family: var(--letra-texto);
+   text-transform: none;
+   letter-spacing: 0;
+   font-size: 16px;
+   font-weight: 500
+}
+
+.opcion .anillo {
+   width: 24px;
+   height: 24px;
+   border-radius: 50%;
+   border: 1.5px solid var(--n400);
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   transition: border-color var(--media) var(--curva)
+}
+
+.opcion .punto {
+   width: 12px;
+   height: 12px;
+   border-radius: 50%;
+   background: var(--acento);
+   transform: scale(0);
+   transition: transform var(--rebote-t) var(--curva-rebote)
+}
+
+.opcion.on {
+   border-color: var(--acento);
+   background: var(--tenue)
+}
+
+.opcion.on .anillo {
+   border-color: var(--acento)
+}
+
+.opcion.on .punto {
+   transform: scale(1)
+}
+
+.sino {
+   display: inline-flex;
+   background: var(--grafito);
+   border: 1.5px solid var(--n600);
+   border-radius: var(--radio-pildora);
+   padding: 4px
+}
+
+.sino button {
+   min-height: 38px;
+   padding: 0 18px;
+   background: transparent;
+   color: var(--texto-3);
+   box-shadow: none
+}
+
+.sino button.on {
+   background: var(--degrade);
+   color: var(--sobre-acento)
+}
+
+.chip-opcion {
+   position: relative;
+   overflow: hidden;
+   isolation: isolate;
+   min-height: var(--alto-chico);
+   padding: 0 18px;
+   background: transparent;
+   border: 1.5px solid var(--n500);
+   color: var(--texto-3);
+   font-size: 15px
+}
+
+.chip-opcion::before {
+   content: "";
+   position: absolute;
+   inset: 0;
+   border-radius: var(--radio-pildora);
+   background: var(--acento-suave);
+   transform: scaleX(0);
+   transform-origin: 0 50%;
+   transition: transform var(--lenta) var(--curva);
+   z-index: -1
+}
+
+.chip-opcion.on {
+   color: var(--acento-texto);
+   border-color: var(--acento)
+}
+
+.chip-opcion.on::before {
+   transform: scaleX(1)
+}
+
+/* etiquetas y avatares (ficha 2.4) */
+.estado {
+   display: inline-flex;
+   align-items: center;
+   gap: 7px;
+   height: 34px;
+   padding: 0 14px 0 10px;
+   border-radius: var(--radio-pildora);
+   font-family: var(--letra-texto);
+   font-weight: 600;
+   font-size: 14px;
+   white-space: nowrap
+}
+
+.estado.ok {
+   background: var(--exito-suave);
+   color: var(--exito-texto)
+}
+
+.estado.aviso {
+   background: var(--aviso-suave);
+   color: var(--aviso-texto)
+}
+
+.estado.error {
+   background: var(--error-suave);
+   color: var(--error-texto)
+}
+
+.estado.info {
+   background: var(--info-suave);
+   color: var(--texto)
+}
+
+.fijo {
+   display: inline-flex;
+   align-items: center;
+   height: 34px;
+   padding: 0 14px;
+   border-radius: var(--radio-pildora);
+   background: var(--dorado);
+   color: var(--carbon);
+   font-family: var(--letra-texto);
+   font-weight: 600;
+   font-size: 14px
+}
+
+.avatar {
+   width: 40px;
+   height: 40px;
+   border-radius: 50%;
+   background: var(--grafito);
+   border: 1.5px solid var(--acento);
+   color: var(--texto);
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 16px;
+   flex: none;
+   text-transform: uppercase
+}
+
+.avatar.chico {
+   width: 28px;
+   height: 28px;
+   font-size: 12px
+}
+
+.avatar.grande {
+   width: 56px;
+   height: 56px;
+   font-size: 22px
+}
+
+.contador {
+   display: inline-block;
+   font-family: var(--letra-titulo);
+   font-weight: 900
+}
+
+.contador.salta {
+   animation: salto var(--rebote-t) var(--curva-rebote)
+}
+
+@keyframes salto {
+   0% {
+      transform: translateY(0)
+   }
+
+   40% {
+      transform: translateY(-6px)
+   }
+
+   100% {
+      transform: none
+   }
+}
+
+/* capas (ficha 1.4): vidrio para menús y barra lateral, hueso para "la tarjeta clara" de la pantalla */
+.vidrio {
+   background: var(--vidrio-fondo);
+   backdrop-filter: blur(22px) saturate(140%);
+   -webkit-backdrop-filter: blur(22px) saturate(140%);
+   border: 1px solid var(--borde-ventana)
+}
+
+.hueso {
+   background: var(--hueso);
+   color: var(--carbon);
+   border-radius: var(--radio-tarjeta);
+   padding: 24px
+}
+
+/* estados generales (ficha 4.5): cargando, vacío, error y sin conexión (HTML en js/estados.js) */
+.esq {
+   display: grid;
+   gap: var(--esp-3)
+}
+
+.esq-lista,
+.esq-tarjetas,
+.esq-grilla {
+   display: grid;
+   gap: var(--esp-2);
+   animation: respira 1600ms ease-in-out infinite
+}
+
+.esq-fila {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3);
+   height: 58px;
+   padding: 0 var(--esp-4);
+   border-radius: var(--radio-tarjeta);
+   background: var(--grafito)
+}
+
+.esq-textos {
+   display: grid;
+   gap: 8px
+}
+
+.esq-barra {
+   display: block;
+   height: 10px;
+   border-radius: var(--radio-pildora);
+   background: var(--claro-3)
+}
+
+.esq-tarjetas {
+   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+   gap: var(--esp-3)
+}
+
+.esq-tarjeta {
+   display: grid;
+   gap: 10px;
+   padding: var(--esp-5);
+   border-radius: var(--radio-tarjeta);
+   background: var(--grafito)
+}
+
+.esq-grilla {
+   grid-template-columns: repeat(7, minmax(0, 1fr))
+}
+
+.esq-grilla i {
+   display: block;
+   height: 64px;
+   border-radius: var(--radio-fila);
+   background: var(--grafito)
+}
+
+@keyframes respira {
+
+   0%,
+   100% {
+      opacity: .4
+   }
+
+   50% {
+      opacity: .8
+   }
+}
+
+.vacio {
+   display: grid;
+   justify-items: center;
+   gap: var(--esp-3);
+   padding: var(--esp-10) var(--esp-4);
+   text-align: center
+}
+
+.vacio-ic {
+   width: 88px;
+   height: 88px;
+   border-radius: 50%;
+   display: grid;
+   place-items: center;
+   background: var(--claro-1);
+   border: 1.5px solid var(--borde-ventana);
+   color: var(--texto)
+}
+
+.vacio h2 {
+   font-size: 28px
+}
+
+.vacio p {
+   color: var(--texto-3);
+   font-size: 14px;
+   line-height: 1.45;
+   max-width: 270px
+}
+
+.error-pantalla .vacio-ic {
+   background: var(--error-suave);
+   border-color: var(--error-borde);
+   color: var(--error-texto)
+}
+
+.aviso-conexion {
+   position: sticky;
+   top: 0;
+   z-index: 50;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   gap: 10px;
+   padding: 12px var(--esp-4);
+   background: linear-gradient(var(--aviso-suave), var(--aviso-suave)), var(--grafito);
+   border-bottom: 1px solid var(--aviso-borde);
+   color: var(--aviso-texto);
+   font-size: 14px;
+   font-weight: 600;
+   line-height: 1.35;
+   text-align: center
 }

@@ -48,8 +48,11 @@ async function staff(p,errs,tag,cel,rol){
  if(rol==='Editor'){await go(p,'#ajustes');ok(`${tag} C2 Ajustes tiene la tarjeta Canchas y porcentajes y la huella no escribe en privado/`,!!(await p.$('#caCard'))&&!huella.some(x=>x.ruta.startsWith('privado/')));await go(p,'#semana')}
  await go(p,'#semana');
  // E1 estilos: hay reglas CSS aplicadas (inline o en css/estilos.css) y las variables de color de la marca llegaron
- const est=await p.evaluate(()=>{const cs=getComputedStyle(document.body),rs=[...document.styleSheets].reduce((n,h)=>{try{return n+h.cssRules.length}catch{return n}},0),l=document.querySelector('link[href*="css/estilos.css"]');return{bg:cs.backgroundColor,lime:getComputedStyle(document.documentElement).getPropertyValue('--lime').trim(),reglas:rs,enlace:l?!!l.sheet:null}});
- ok(`${tag} E1 estilos aplicados (fondo, --lime, reglas)`,est.bg==='rgb(24, 24, 24)'&&est.lime==='#bdf500'&&est.reglas>300,est);
+ const est=await p.evaluate(()=>{const cs=getComputedStyle(document.body),rs=[...document.styleSheets].reduce((n,h)=>{try{return n+h.cssRules.length}catch{return n}},0),l=document.querySelector('link[href*="css/estilos.css"]');return{bg:cs.backgroundColor,acento:getComputedStyle(document.documentElement).getPropertyValue('--acento').trim(),reglas:rs,enlace:l?!!l.sheet:null}});
+ ok(`${tag} E1 estilos aplicados (fondo, --acento, reglas)`,est.bg==='rgb(14, 15, 12)'&&est.acento.toLowerCase()==='#c1f802'&&est.reglas>300,est);
+ // 2.0.0 C0: el botón principal usa el degradé de la academia, los campos son píldoras de 48 px y el texto va en Barlow
+ const c0=await p.evaluate(()=>{const pri=document.querySelector('button.pri'),cs=pri?getComputedStyle(pri):null,campo=[...document.querySelectorAll('select, input:not([type=checkbox]):not([type=radio]):not([type=hidden])')].find(x=>!x.closest('.fchip')),cc=campo?getComputedStyle(campo):null;return{degrade:cs?cs.backgroundImage.includes('linear-gradient'):null,alto:campo?Math.round(campo.getBoundingClientRect().height):null,radio:cc?cc.borderTopLeftRadius:null,letra:getComputedStyle(document.body).fontFamily}});
+ ok(`${tag} C0 diseño 2.0: letra Barlow en el cuerpo y campos en píldora de 48 px (si hay)`,/Barlow/.test(c0.letra)&&(c0.alto===null||(c0.alto===48&&parseFloat(c0.radio)>=24))&&(c0.degrade!==false),c0);
  ok(`${tag} E1 si index.html enlaza css/estilos.css, la hoja cargó`,est.enlace!==false,est);
  // E2 util.js y version.js: si index.html los importa, cargan bien y hacen lo mismo que antes
  const e2=await p.evaluate(async()=>{const imp=[...document.querySelectorAll('script[type=module]')].some(x=>/js\/util\.js/.test(x.textContent)&&/js\/version\.js/.test(x.textContent));if(!imp)return{usa:false};
@@ -210,7 +213,7 @@ async function staff(p,errs,tag,cel,rol){
 
  ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
  // 1.2 C1 barra de navegación
- const gb=await p.locator('.gbar').innerText();ok(`${tag} C1 barra ‹ › Hoy + Nueva clase`,/‹/.test(gb)&&/›/.test(gb)&&/Hoy/.test(gb)&&/Nueva clase/.test(gb),gb);
+ const gb=await p.locator('.gbar').innerText();ok(`${tag} C1 barra ‹ › Hoy + Nueva clase`,/‹/.test(gb)&&/›/.test(gb)&&/hoy/i.test(gb)&&/nueva clase/i.test(gb),gb);
  const wl=()=>p.locator('.gbar .wl').innerText();const w0=await wl();await p.click('.gbar [data-a=next]');await p.waitForTimeout(200);const w1=await wl();await p.click('.gbar [data-a=hoy]');await p.waitForTimeout(200);
  ok(`${tag} C1 semana siguiente y Hoy`,w0!==w1&&(await wl())===w0,[w0,w1]);
  await p.click('.gbar [data-a=nueva]');await p.waitForTimeout(300);ok(`${tag} C1 + Nueva clase abre diálogo`,await p.locator('#df').isVisible());await close(p);
@@ -227,7 +230,7 @@ async function staff(p,errs,tag,cel,rol){
  if(rol==='Editor')ok(`${tag} C4 ⚠ de dispersión visible al staff`,(await p.locator('.dw').count())>0);
  // C5 📋
  const dcp=p.locator('.dcp').first();ok(`${tag} C5 botón 📋 por día`,(await dcp.count())>0);
- if(await dcp.count()){await dcp.click();await p.waitForTimeout(300);const t=await p.evaluate(()=>(document.querySelector('#cpd')?.innerText||''));ok(`${tag} C5 diálogo con texto WhatsApp y Copiar`,/🟢|🟡|🆕/.test(t)&&/Copiar/.test(t),t.slice(0,120));await close(p)}
+ if(await dcp.count()){await dcp.click();await p.waitForTimeout(300);const t=await p.evaluate(()=>(document.querySelector('#cpd')?.innerText||''));ok(`${tag} C5 diálogo con texto WhatsApp y Copiar`,/🟢|🟡|🆕/.test(t)&&/copiar/i.test(t),t.slice(0,120));await close(p)}
  // abrir clase (click en tarjeta) y ver ⚠ / nivel
  const ev1=p.locator('.ev:not(.car)').first();await ev1.scrollIntoViewIfNeeded();await ev1.click({position:{x:20,y:10}});await p.waitForTimeout(350);
  ok(`${tag} 1.1 diálogo de clase abre`,await p.locator('#df h2').count()>0&&await p.locator('#df').isVisible(),await p.locator('#df h2').count());
@@ -355,10 +358,10 @@ const hDiff=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
  {const arch=['index.html'];const rec=d=>{for(const x of fs.readdirSync(path.join(W,d),{withFileTypes:true})){const r=d+'/'+x.name;x.isDirectory()?rec(r):/\.js$/.test(x.name)&&arch.push(r)}};try{rec('js')}catch{}
   const largas=[],sinCom=[],sinCab=[];
   for(const a of arch){const ls=leer(a).split('\n');
-   ls.forEach((l,i)=>{if([...l].length>120&&!l.includes('data:image/svg+xml'))largas.push(a+':'+(i+1)+' ('+[...l].length+')')});
+   ls.forEach((l,i)=>{if([...l].length>120&&!l.includes('data:image/svg+xml')&&a!=='js/iconos.js')largas.push(a+':'+(i+1)+' ('+[...l].length+')')});
    if(a!=='index.html'&&!/^(\/\/|\/\*)/.test(ls[0]))sinCab.push(a);
    ls.forEach((l,i)=>{if(/^(export\s+)?(async\s+)?function\s+\w+|^(export\s+)?const\s+\w+\s*=\s*(async\s*)?(\([^)]*\)|\w+)\s*=>/.test(l)){const prev=(ls[i-1]||'').trim();if(!(/\*\/$/.test(prev)||/^\/\//.test(prev)))sinCom.push(a+':'+(i+1)+' '+l.slice(0,40))}})}
-  ok('E6d ninguna línea de js/ ni de index.html pasa de 120 caracteres (salvo el ícono embebido)',arch.length>1&&largas.length===0,largas.slice(0,10));
+  ok('E6d ninguna línea de js/ ni de index.html pasa de 120 caracteres (salvo el ícono embebido y js/iconos.js)',arch.length>1&&largas.length===0,largas.slice(0,10));
   ok('E6d cada archivo de js/ abre con un comentario',arch.length>1&&sinCab.length===0,sinCab);
   ok('E6d cada función de nivel superior tiene una línea de comentario arriba',arch.length>1&&sinCom.length===0,sinCom.slice(0,10))}
  // E6d (paso 2): ninguna variable local (const o let) se llama con una letra suelta ni ds, iid, cid o sid (i, j, e, x, y y _ quedan para bucles y lambdas cortas)
