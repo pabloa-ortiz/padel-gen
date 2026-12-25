@@ -3,13 +3,11 @@
    Celular (menos de 900 px): un día por vez, con la semana arriba (tira de 7 días) y los turnos de la misma hora
    apilados. Compu: la semana entera, con los turnos de cada hora apilados en su casillero (sin carrusel). Si en un
    casillero hay más de 3, aparece "+N más".
-   Qué exporta: dibujarSemana (arma la pantalla en #main), tarjetaProximasClasesHtml (la tarjeta "Tus próximas clases de
-   hoy": ya no está en el Calendario, la usa el Inicio), estadisticasHtml / estadisticasDeLaSemana (las cuatro
-   cuentas de
-   la semana: ahora las muestra el Inicio provisorio hasta C7), cambiarDiaDelCalendario (deslizar el día en el celular),
-   abrirCancelacionRapida / cerrarCancelacionRapida / confirmarCancelacionRapida (la cancelación rápida de un turno
-   vacío: cartelito y escritura), abrirDetalleClase (detalle de solo lectura para el alumno), abrirFichaAyudante e
-   iniciarSemana (deja andando el cuadro de detalle).
+   Qué exporta: dibujarSemana (arma la pantalla en #main), puntosDeCupoHtml (los puntitos del cupo, también los usa el
+   Inicio), cambiarDiaDelCalendario (deslizar el día en el celular), abrirCancelacionRapida / cerrarCancelacionRapida /
+   confirmarCancelacionRapida (la cancelación rápida de un turno vacío: cartelito y escritura), abrirDetalleClase
+   (detalle de solo lectura para el alumno), abrirFichaAyudante e iniciarSemana (deja andando el cuadro de detalle).
+   Las estadísticas y "Tus próximas clases" pasaron al Inicio (2.0, C7): js/estadisticas.js y js/vistas/inicio.js.
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (clasesDelDia, pasaFiltros, nivel, canchas, permisos),
    js/firebase.js (guardarAgenda), js/comunes.js (HOY, filtrosHtml, estadoDelTurno…), js/iconos.js,
    js/estados.js y textoDelDia de js/vistas/disponibles.js.
@@ -18,7 +16,7 @@
    Cancha (1.5.0, C3): la cancelación rápida guarda exc.cancha con lo sugerido por el plazo (canchaPorDefecto);
    "Deshacer" lo saca junto con la cancelación.
    Ayudante (1.5.0, C1): con el filtro de instructor en X, la grilla también muestra las clases donde X es el ayudante
-   (pasaFiltrosSemana), con la marca "Ayudante"; no suman a las estadísticas. Tocar esa tarjeta abre
+   (pasaFiltrosSemana), con la marca "Ayudante". Tocar esa tarjeta abre
    abrirFichaAyudante (ficha de solo lectura).
    ¿Dónde cambio…?
      la tarjeta de un turno ............... tarjetaDeClaseHtml, acá abajo (y .cal-card en css/estilos.css)
@@ -84,7 +82,7 @@ import { cargandoHtml } from '../estados.js?v=1.5.0';
 import { textoDelDia } from './disponibles.js?v=1.5.0';
 
 /* puntitos del cupo de un turno: fijos, esporádicos y lugares libres (+N si hay de más) */
-function puntosDeCupoHtml(ocurrencia) {
+export function puntosDeCupoHtml(ocurrencia) {
   const cantidad = ocurrencia.cantidad,
     cupo = cupoDeClase(ocurrencia.clase);
   return (
@@ -258,57 +256,6 @@ export function confirmarCancelacionRapida() {
     )
     .catch(() => {});
 }
-/* tarjeta "Tus próximas clases de hoy" (o "Próximas clases de hoy"): la cuenta regresiva y hasta 4 clases de hoy
-   según los filtros. La usan la Semana (acá abajo) y el Inicio (js/vistas/inicio.js). */
-export function tarjetaProximasClasesHtml() {
-  const now = new Date(),
-    nowM = now.getHours() * 60 + now.getMinutes();
-  const clasesDeHoy = clasesDelDia(HOY)
-    .filter(o => pasaFiltrosSemana(o) && !o.cancelada && o.cantidad > 0 && horaAMinutos(o.hora) + DURACION_MIN > nowM)
-    .sort((a, b) => a.hora.localeCompare(b.hora))
-    .slice(0, 4);
-  let cuentaRegresiva = '';
-  if (clasesDeHoy.length) {
-    const diff = horaAMinutos(clasesDeHoy[0].hora) - nowM;
-    cuentaRegresiva =
-      diff <= 0
-        ? 'Hay una clase en curso'
-        : diff < 60
-          ? `La próxima empieza en ${diff} min`
-          : `La próxima empieza en ${Math.floor(diff / 60)} h ${diff % 60} min`;
-  }
-  return `<section class="card next span2 row2"><div class="ch"><h2>${
-    estado.miIdInstructor && estado.filtros.instructor === estado.miIdInstructor
-      ? 'Tus próximas clases de hoy'
-      : 'Próximas clases de hoy'
-  }</h2><span
-  class="sub">${DIAS_LARGOS[diaDeSemana(now)]} ${fechaCorta(now)}</span></div>${
-    clasesDeHoy.length
-      ? `<p class="sub">${cuentaRegresiva}</p>` +
-        clasesDeHoy
-          .map((o, i) => {
-            const categoria = nivelComoCategoria(o.nivel),
-              dispersion = dispersionDeClase(o);
-            return `<div class="nx"><span class="nt${i ? '' : ' first'}">${o.hora}</span><div
-            class="ni"><b>${escaparHtml(
-              nombreDeSedeDeClase(o.clase) || 'Clase'
-            )}</b><span>${escaparHtml(nombreDeInstructor(o.idInstructor))}${
-              esAyudanteDelFiltro(o) ? ' · Ayudante' : ''
-            }${
-              dispersion
-                ? ` · <span class="dw" role="img"
-            aria-label="${escaparHtml(textoDispersion(dispersion))}"
-            title="${escaparHtml('⚠ ' + textoDispersion(dispersion))}">⚠</span>`
-                : ''
-            }${
-              categoria ? (dispersion ? '&nbsp;' : ' · ') + escaparHtml(categoria.nombre) : ''
-            }${OBJETIVOS[o.objetivo] ? ' · ' + OBJETIVOS[o.objetivo] : ''}</span></div><span
-            class="dots">${puntosDeCupoHtml(o)}</span></div>`;
-          })
-          .join('')
-      : '<p class="empty">No quedan clases para hoy.</p>'
-  }</section>`;
-}
 /* cuántas tarjetas se ven por casillero antes del "+N más" */
 const MAX_APILADAS = 3;
 /* orden de las clases de un casillero: por hora, sede e instructor */
@@ -318,35 +265,6 @@ const ordenDeClases = (ocurrenciaA, ocurrenciaB) =>
     String(sedePorId(ocurrenciaB.clase.sede)?.nombre || '')
   ) ||
   nombreDeInstructor(ocurrenciaA.idInstructor).localeCompare(nombreDeInstructor(ocurrenciaB.idInstructor));
-/* estadísticas de la semana según los filtros (las clases donde solo es ayudante no suman). Las usa el Inicio. */
-export function estadisticasDeLaSemana() {
-  const total = { clases: 0, alumnos: 0, libres: 0, cupos: 0 };
-  for (let i = 0; i < 7; i++) {
-    for (const ocurrencia of clasesDelDia(formatearFecha(sumarDias(estado.lunesSemana, i)))) {
-      if (!pasaFiltrosSemana(ocurrencia) || ocurrencia.cancelada || esAyudanteDelFiltro(ocurrencia)) continue;
-      total.libres += Math.max(0, cupoDeClase(ocurrencia.clase) - ocurrencia.cantidad);
-      if (ocurrencia.cantidad > 0) {
-        total.clases++;
-        total.alumnos += ocurrencia.cantidad;
-        total.cupos += cupoDeClase(ocurrencia.clase);
-      }
-    }
-  }
-  return total;
-}
-/* las cuatro tarjetas de estadísticas (clases, alumnos, lugares libres y ocupación) de la semana */
-export function estadisticasHtml() {
-  const total = estadisticasDeLaSemana();
-  const stat = (valor, etiqueta, acento) =>
-    `<section class="card stat st-sem"><span class="k${acento ? ' lime' : ''}">${valor}</span><span
-    class="sub">${etiqueta}</span></section>`;
-  return (
-    stat(total.clases, total.clases === 1 ? 'clase esta semana' : 'clases esta semana') +
-    stat(total.alumnos, total.alumnos === 1 ? 'alumno anotado' : 'alumnos anotados') +
-    stat(total.libres, total.libres === 1 ? 'lugar libre' : 'lugares libres', true) +
-    stat(total.cupos ? Math.round((total.alumnos / total.cupos) * 100) + '%' : '—', 'ocupación de cupos')
-  );
-}
 /* cambia el día elegido del celular (+1 o -1); en el borde de la semana pasa a la anterior o a la siguiente */
 export function cambiarDiaDelCalendario(salto) {
   let dia = estado.diaSeleccionado + salto;

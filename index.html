@@ -162,7 +162,13 @@ import {
   refrescarBusqueda,
   terminarCarga
 } from './js/vistas/bienvenida.js?v=1.5.0';
-import { dibujarInicio } from './js/vistas/inicio.js?v=1.5.0';
+import {
+  dibujarInicio,
+  irDesdeAviso,
+  abrirClaseDeInicio,
+  cambiarPaginaInicio,
+  cambiarVerInicio
+} from './js/vistas/inicio.js?v=1.5.0';
 import { dibujarMisHorarios } from './js/vistas/mis-horarios.js?v=1.5.0';
 import { dibujarPerfil } from './js/vistas/perfil.js?v=1.5.0';
 import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=1.5.0';
@@ -390,6 +396,11 @@ const acciones = {
       )
     });
   },
+  /* Inicio (2.0, C7): un aviso lleva a su lugar, tocar una clase abre su detalle, pestañas y Mis clases / Academia */
+  inicioIr: boton => irDesdeAviso(boton.dataset.ir),
+  inicioClase: boton => abrirClaseDeInicio(boton),
+  inicioPagina: boton => cambiarPaginaInicio(boton.dataset.p),
+  inicioVer: boton => cambiarVerInicio(boton.dataset.v),
   cobMes: boton => irAlMesDeCobros(+boton.dataset.p),
   cobVer: boton => verCobro(boton.dataset.k),
   cobCerrar: cerrarCobro,

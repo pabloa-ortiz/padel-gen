@@ -59,6 +59,8 @@ export const estado = {
   diaSeleccionado: diaDeSemana(new Date()),
   filtros: { sede: '', instructor: '', categoria: '', juegaEn: '', objetivo: '' },
   filtrosVisibles: new Set(),
+  verInicio: '',
+  paginaInicio: 'hoy',
   busquedaAlumnos: '',
   filtrosAlumnos: { cat: '', gen: '', obj: '', pago: '', falt: '' },
   ambitoAlumnos: '',
