@@ -36,6 +36,8 @@ const go = async (p, h) => { await p.evaluate(x => location.hash = x, h); await 
 /* vuelve a dibujar la pantalla entera pasando antes por otra pestaña */
 const ir = async (p, h) => { await go(p, '#semana'); await go(p, h); };
 const w = (p, ms = 350) => p.waitForTimeout(ms);
+/* 2.0 C3: Ajustes muestra un tema por vez; esta ayuda abre el pedido (en una versión anterior no hace nada) */
+const tema = async (p, id) => { if (await p.locator('[data-a=tema]').count()) { await p.click(`[data-a=tema][data-t=${id}]`); await p.waitForTimeout(250); } };
 const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
 const db = (p, k) => p.evaluate(x => JSON.parse(JSON.stringify(window.__DB[x] ?? null)), k);
 const escrituras = p => p.evaluate(() => window.__WRITES.length);
@@ -56,8 +58,9 @@ const NUEVE = { desde: '2026-12', ayudante: 30, comisiones: { s1: 10, s2: 0 }, s
 async function editorCanchas(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
   try {
-    await go(p, '#ajustes');
-    ok('Editor: la tarjeta "Canchas y porcentajes" está justo debajo de Precios', await p.evaluate(() => { const t = [...document.querySelectorAll('.set > section')].map(x => x.querySelector('h2')?.textContent); return t.indexOf('Canchas y porcentajes') === t.indexOf('Precios') + 1; }));
+    await go(p, '#ajustes'); await tema(p, 'comisiones');
+    /* 2.0 C3: "Canchas y porcentajes" pasó a ser el tema Comisiones, después de Precios y Cancelaciones */
+    ok('Editor: el tema Comisiones está después de Precios', await p.evaluate(() => { const t = [...document.querySelectorAll('.aj-tema b')].map(x => x.textContent); return t.indexOf('Comisiones') === t.indexOf('Precios') + 2; }));
     ok('Editor: "Lista para" arranca en el mes actual y ofrece 13 meses', (await p.locator('#caM option:checked').innerText()) === 'dic 2026 · este mes' && await p.locator('#caM option').count() === 13);
     ok('Editor: sin datos avisa que todavía no hay costos ni porcentajes', /Todavía no hay costos ni porcentajes cargados/.test(await card(p)));
     ok('Editor: un bloque por sede (2) y los dos porcentajes con su ayuda', await p.locator('#caCard .prs').count() === 2 && await p.locator('#caCard .ca-ay').count() === 1 && /del neto de la clase, después de la cancha/.test(await card(p)) && /la pagan los instructores no vinculados, sobre lo facturado menos la cancha/.test(await card(p)));
@@ -130,17 +133,17 @@ async function editorCanchas(b) {
 async function respaldo(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
   try {
-    await go(p, '#ajustes'); await capturarRespaldo(p);
+    await go(p, '#ajustes'); await tema(p, 'respaldo'); await capturarRespaldo(p);
     await p.click('[data-a=exportar]'); await w(p, 300);
     ok('Respaldo sin datos privados: no trae el campo "privado"', !('privado' in JSON.parse(await p.evaluate(() => window.__blob))));
     await poner(p, 'privado/main', { canchas: [NUEVE], otro: 1 });
-    await ir(p, '#ajustes'); await capturarRespaldo(p);
+    await ir(p, '#ajustes'); await tema(p, 'respaldo'); await capturarRespaldo(p);
     await p.click('[data-a=exportar]'); await w(p, 300);
     const r = JSON.parse(await p.evaluate(() => window.__blob));
     ok('Respaldo con datos privados: trae privado.main completo', JSON.stringify(r.privado) === JSON.stringify({ main: { canchas: [NUEVE], otro: 1 } }), r.privado);
     // importar un respaldo VIEJO (sin privado): no toca privado/main
     const n0 = (await escribirPrivado(p)).length;
-    const imp = async data => { await p.evaluate(async d => { const e = await import('/js/estado.js?v=1.5.0'); e.estado.confirmarImportacion = { name: 'x.json', data: d }; }, data); await ir(p, '#ajustes'); await p.click('[data-a=importar]'); await w(p, 500); };
+    const imp = async data => { await p.evaluate(async d => { const e = await import('/js/estado.js?v=1.5.0'); e.estado.confirmarImportacion = { name: 'x.json', data: d }; }, data); await ir(p, '#ajustes'); await tema(p, 'respaldo'); await p.click('[data-a=importar]'); await w(p, 500); };
     await imp({ config: { main: { academia: 'CM', horaInicio: 7, horaFin: 23, sedes: [{ id: 's1', nombre: 'Paraná Soccer Club Norte', n: 6 }, { id: 's2', nombre: 'Club', n: 2 }] } } });
     ok('Importar un respaldo VIEJO (sin privado) no toca privado/main', (await escribirPrivado(p)).length === n0 && JSON.stringify((await db(p, 'privado/main')).canchas) === JSON.stringify([NUEVE]));
     // importar uno con privado: lo escribe
@@ -198,9 +201,10 @@ async function sinRegla(b) {
     try {
       ok(`${quien} (sin la regla): la app carga igual y no muestra el aviso general de permisos`, !/No hay permiso para leer|No se pudieron/.test(await p.locator('body').innerText()) && await p.locator('[data-tab]:visible').count() > 2);
       if (quien === 'Editor') {
-        await go(p, '#ajustes');
+        await go(p, '#ajustes'); await tema(p, 'comisiones');
         const t = await card(p);
         ok('Editor (sin la regla): la tarjeta avisa "Falta publicar la regla de Firebase…" y Guardar está deshabilitado', /Falta publicar la regla de Firebase para estos datos \(ver LEEME\.md\)\./.test(t) && await p.locator('#caSave').isDisabled(), t.slice(0, 160));
+        await tema(p, 'precios');
         ok('Editor (sin la regla): el resto de Ajustes sigue andando (Precios)', await p.locator('#prCard .prs').count() === 2);
         await shot(p, 'canchas-sin-regla');
       }
@@ -215,7 +219,7 @@ async function celular(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com', { width: 375, height: 800 }, true);
   try {
     await poner(p, 'privado/main', { canchas: [NUEVE] });
-    await go(p, '#ajustes');
+    await go(p, '#ajustes'); await tema(p, 'comisiones');
     ok('cel375 Editor: Ajustes con la tarjeta de canchas sin scroll horizontal', await noScroll(p));
     const cab = await p.evaluate(() => { const f = document.querySelector('#caCard .row.pr'); const r = f.getBoundingClientRect(); return [...f.children].every(c => { const x = c.getBoundingClientRect(); return x.left >= r.left - 1 && x.right <= r.right + 1 && x.width >= 30; }); });
     ok('cel375 Editor: cada casillero de la fila entra en la pantalla', cab);

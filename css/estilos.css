@@ -5616,3 +5616,432 @@ main.entra {
    94% { transform: scale(.98); animation-timing-function: ease-in-out }
    100% { transform: none }
 }
+
+/* ============================================================================
+   Ajustes (2.0 · C3) — la lista de temas y el panel del tema abierto (ficha 5.6 del lienzo)
+   Los dibuja js/vistas/ajustes.js. Las clases nuevas empiezan con aj-; los formularios de adentro (filas de sede,
+   precios, categorías, franjas) siguen siendo los de siempre (.row, .fg, .prs, .tramo, .pal, .irow…).
+   ¿Dónde cambio…?
+     el ancho de la lista y del panel en la compu ... .set.aj en la media query de 900 px, más abajo
+     una fila de la lista de temas .................. .aj-tema
+     el círculo de la academia y la vista previa .... .aj-bola, .aj-muestra
+     los botones − y + de los campos ................ .stp
+   Celular (menos de 900 px): se ve la lista o el panel (clase con-panel). Compu: las dos cosas juntas.
+   ============================================================================ */
+.set.aj {
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--esp-3)
+}
+
+.aj-lista {
+   display: grid;
+   gap: var(--esp-2);
+   align-content: start
+}
+
+.aj-tema {
+   display: flex;
+   align-items: center;
+   justify-content: flex-start;
+   gap: var(--esp-3);
+   width: 100%;
+   height: auto;
+   min-height: 64px;
+   padding: 10px 16px;
+   border-radius: var(--radio-fila);
+   background: var(--grafito);
+   border: 1.5px solid transparent;
+   box-shadow: none;
+   color: var(--texto);
+   font-family: var(--letra-texto);
+   font-size: 16px;
+   font-weight: 600;
+   letter-spacing: 0;
+   text-align: left;
+   text-transform: none;
+   transition: border-color var(--media) var(--curva), background var(--media) var(--curva)
+}
+
+.aj-tema:hover {
+   border-color: var(--n400)
+}
+
+.aj-tema.on {
+   background: var(--acento-suave);
+   border-color: var(--acento)
+}
+
+.aj-ic {
+   width: 40px;
+   height: 40px;
+   border-radius: 50%;
+   background: var(--n700);
+   color: var(--acento-texto);
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   flex: none
+}
+
+.aj-tx {
+   display: grid;
+   gap: 2px;
+   min-width: 0;
+   flex: 1
+}
+
+.aj-tx b {
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 18px;
+   line-height: 1.2
+}
+
+.aj-tx .sub {
+   font-size: 14px;
+   font-weight: 400;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap
+}
+
+.aj-ir {
+   color: var(--texto-3);
+   display: inline-flex
+}
+
+.aj-panel {
+   min-width: 0
+}
+
+.aj-cab {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3)
+}
+
+.aj-cab h2 {
+   margin: 0
+}
+
+.aj-volver svg {
+   transform: rotate(180deg)
+}
+
+.aj-cuerpo {
+   display: grid;
+   gap: var(--esp-4);
+   min-width: 0
+}
+
+.aj-cuerpo > div[id] {
+   display: grid;
+   gap: var(--esp-4)
+}
+
+.aj-hint {
+   margin: 0;
+   min-height: 18px;
+   padding-left: 0
+}
+
+.et {
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 12px;
+   letter-spacing: .05em;
+   text-transform: uppercase;
+   color: var(--texto-3);
+   margin: 0
+}
+
+.campo {
+   display: grid;
+   gap: 6px
+}
+
+.stp {
+   display: inline-flex;
+   align-items: center;
+   gap: var(--esp-2)
+}
+
+.stp select,
+.stp input {
+   flex: 1;
+   min-width: 0;
+   text-align: center;
+   text-align-last: center;
+   font-variant-numeric: tabular-nums
+}
+
+.stp input.sc {
+   width: 72px;
+   flex: none
+}
+
+.row.pr .stp .ic,
+.stp .ic {
+   width: var(--alto-chico);
+   grid-column: auto
+}
+
+.row.sede {
+   grid-template-columns: auto minmax(0, 1fr) auto 44px;
+   align-items: center
+}
+
+.aj-punto {
+   width: 14px;
+   height: 14px;
+   border-radius: 50%;
+   background: var(--c);
+   flex: none
+}
+
+.aj-colores {
+   display: grid;
+   gap: var(--esp-3);
+   padding-top: var(--esp-2);
+   border-top: 1.5px solid var(--n700)
+}
+
+.aj-logo {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3)
+}
+
+.aj-logo .ayuda {
+   padding-left: 0;
+   margin: 0
+}
+
+.aj-bola {
+   width: 56px;
+   height: 56px;
+   border-radius: 50%;
+   background: var(--degrade);
+   color: var(--sobre-acento);
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 22px;
+   flex: none;
+   text-transform: uppercase
+}
+
+.aj-bola.chica {
+   width: 40px;
+   height: 40px;
+   font-size: 16px
+}
+
+.aj-combos {
+   display: flex;
+   flex-wrap: wrap;
+   gap: var(--esp-2)
+}
+
+.aj-combo {
+   background: var(--n700);
+   color: var(--texto);
+   height: var(--alto-chico);
+   padding: 0 16px 0 10px;
+   gap: 8px
+}
+
+.aj-par {
+   display: inline-flex
+}
+
+.aj-par i {
+   width: 22px;
+   height: 22px;
+   border-radius: 50%;
+   background: var(--c);
+   border: 2px solid var(--n700)
+}
+
+.aj-par i + i {
+   margin-left: -8px
+}
+
+.aj-color {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-2)
+}
+
+.aj-color input[type=color] {
+   width: var(--alto-medio);
+   height: var(--alto-medio);
+   padding: 4px;
+   flex: none
+}
+
+.aj-hex {
+   flex: 1;
+   min-width: 0;
+   font-variant-numeric: tabular-nums;
+   text-transform: uppercase
+}
+
+.aj-aviso {
+   margin: 0;
+   color: var(--aviso-texto);
+   font-size: 14px
+}
+
+.aj-muestra {
+   display: grid;
+   gap: var(--esp-3)
+}
+
+.aj-muestra .et {
+   color: var(--carbon)
+}
+
+.aj-mini,
+.aj-mini-fila {
+   display: flex;
+   align-items: center;
+   flex-wrap: wrap;
+   gap: var(--esp-3)
+}
+
+.aj-mini-nombre {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 24px;
+   text-transform: uppercase
+}
+
+.aj-mini-boton {
+   display: inline-flex;
+   align-items: center;
+   height: var(--alto-chico);
+   padding: 0 20px;
+   border-radius: var(--radio-pildora);
+   background: var(--degrade);
+   color: var(--sobre-acento);
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   text-transform: uppercase
+}
+
+.aj-mini-pildora {
+   display: inline-flex;
+   align-items: center;
+   height: 32px;
+   padding: 0 14px;
+   border-radius: var(--radio-pildora);
+   background: var(--panel);
+   color: var(--texto);
+   font-family: var(--letra-etiqueta);
+   font-weight: 600;
+   font-size: 14px
+}
+
+.aj-mini-pildora.fuerte {
+   background: var(--carbon);
+   color: var(--acento-texto)
+}
+
+.aj-ejemplo {
+   display: grid;
+   gap: var(--esp-2);
+   padding: var(--esp-4);
+   border-radius: var(--radio-fila);
+   background: var(--n700)
+}
+
+.aj-ejemplo p {
+   margin: 0
+}
+
+.aj-rol {
+   display: inline-flex;
+   align-items: center;
+   height: 28px;
+   padding: 0 12px;
+   border-radius: var(--radio-pildora);
+   background: var(--n700);
+   font-family: var(--letra-etiqueta);
+   font-weight: 600;
+   font-size: 14px;
+   flex: none
+}
+
+.ihead .avatar {
+   flex: none
+}
+
+#ajPregunta {
+   max-width: 420px;
+   width: calc(100% - 32px);
+   padding: var(--esp-6)
+}
+
+#ajPregunta p {
+   margin: var(--esp-2) 0 var(--esp-4)
+}
+
+/* celular: la lista o el panel */
+@media (max-width: 899px) {
+   .set.aj .aj-panel {
+      display: none
+   }
+
+   .set.aj.con-panel .aj-panel {
+      display: grid
+   }
+
+   .set.aj.con-panel .aj-lista {
+      display: none
+   }
+}
+
+@media (max-width: 600px) {
+   .row.sede {
+      grid-template-columns: auto minmax(0, 1fr) 44px
+   }
+
+   .row.sede .stp {
+      grid-column: 2/-1;
+      grid-row: 2
+   }
+
+   .row.sede > .ic {
+      grid-column: 3;
+      grid-row: 1
+   }
+}
+
+/* compu: la lista a la izquierda y el panel a la derecha */
+@media (min-width: 900px) {
+   .set.aj {
+      grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+      gap: var(--esp-4)
+   }
+
+   .aj-volver {
+      display: none
+   }
+
+   .row.pr {
+      grid-template-columns: minmax(0, 1fr) minmax(190px, 1.4fr) repeat(4, minmax(0, .9fr)) 44px
+   }
+
+   .tc .row.pr {
+      grid-template-columns: minmax(0, 1fr) minmax(190px, 1.4fr) minmax(0, 1.2fr) 44px
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .aj-tema {
+      transition-duration: 1ms
+   }
+}

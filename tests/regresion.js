@@ -33,6 +33,8 @@ async function mk(b,vp,cel,email,link,rm){
  return {ctx,p,errs};
 }
 const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await p.waitForTimeout(350)};
+// 2.0 C3: Ajustes tiene ocho temas y muestra uno por vez; esta ayuda abre el tema pedido (en una versión anterior no hace nada)
+const tema=async(p,id)=>{if(await p.$('[data-a=tema]')){await p.evaluate(i=>document.querySelector('[data-a=tema][data-t='+i+']').click(),id);await p.waitForTimeout(250)}};
 const noScroll=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
 const shot=async(p,n)=>{if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await p.screenshot({path:path.join(SHOTS,n+'.png')})}};
 const close=async p=>{await p.keyboard.press('Escape');await p.waitForTimeout(200)};
@@ -51,7 +53,7 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} C4 Cobros abre (tabla, tarjetas y mes)`,cob.tabla&&cob.tarjetas>=3&&/\d{4}/.test(cob.mes),cob);
  ok(`${tag} C4 Cobros sin scroll horizontal`,await noScroll(p));
  // 1.5.0 C2: el Editor tiene la tarjeta de canchas y %, y la app nunca escribe en privado/ por su cuenta
- if(rol==='Editor'){await go(p,'#ajustes');ok(`${tag} C2 Ajustes tiene la tarjeta Canchas y porcentajes y la huella no escribe en privado/`,!!(await p.$('#caCard'))&&!huella.some(x=>x.ruta.startsWith('privado/')));await go(p,'#semana')}
+ if(rol==='Editor'){await go(p,'#ajustes');await tema(p,'comisiones');ok(`${tag} C2 Ajustes tiene la tarjeta Canchas y porcentajes y la huella no escribe en privado/`,!!(await p.$('#caCard'))&&!huella.some(x=>x.ruta.startsWith('privado/')));await go(p,'#semana')}
  await go(p,'#semana');
  // E1 estilos: hay reglas CSS aplicadas (inline o en css/estilos.css) y las variables de color de la marca llegaron
  const est=await p.evaluate(()=>{const cs=getComputedStyle(document.body),rs=[...document.styleSheets].reduce((n,h)=>{try{return n+h.cssRules.length}catch{return n}},0),l=document.querySelector('link[href*="css/estilos.css"]');return{bg:cs.backgroundColor,acento:getComputedStyle(document.documentElement).getPropertyValue('--acento').trim(),reglas:rs,enlace:l?!!l.sheet:null}});
@@ -197,7 +199,7 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} E6b los módulos base exportan los nombres nuevos; cancha() y sortK ya no existen; el estado es "estado" (no "S")`,!e6b.err&&e6b.falta.length===0&&e6b.sobra.length===0&&e6b.estado==='object'&&e6b.filas>=3,e6b);
  // E6e: estado, lo que devuelve clasesDelDia y los filtros tienen los campos con nombre claro
  const e6e=await p.evaluate(async()=>{try{const V='?v=1.5.0',E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V);
-  const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','privado','privadoError','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','mesDePrecios','confirmarPrecios','mesDeCanchas','confirmarCanchas','mesDeCobros','instructorDeCobros','busquedaCobros','ordenCobros','cobroAbierto','vistaDeCobros','canchaAbierta','gananciaAbierta','recalcularCuota','volverAMembresia','pagarMes','soloDeudoresCobros','aviso','faltaConfigurar'];
+  const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','privado','privadoError','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','temaAjustes','ajustesAbierto','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','mesDePrecios','confirmarPrecios','mesDeCanchas','confirmarCanchas','mesDeCobros','instructorDeCobros','busquedaCobros','ordenCobros','cobroAbierto','vistaDeCobros','canchaAbierta','gananciaAbierta','recalcularCuota','volverAMembresia','pagarMes','soloDeudoresCobros','aviso','faltaConfigurar'];
   const claves=Object.keys(E.estado),filt=Object.keys(E.estado.filtros),o=R.clasesDelDia('2026-12-03')[0]||{},co=Object.keys(o);
   const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos','aviso','faltaExtra','ausentesExtra','ayudante'];
   return{usa:true,faltan:nuevos.filter(x=>!claves.includes(x)),sobran:claves.filter(x=>!nuevos.includes(x)&&x!=='cancelacionRapida'&&x!=='completar'),filt:filt.join(),occFaltan:occ.filter(x=>!co.includes(x)),occSobran:co.filter(x=>!occ.includes(x))}}catch(er){return{usa:true,err:String(er)}}});
@@ -259,7 +261,7 @@ async function staff(p,errs,tag,cel,rol){
  // Editor: Ajustes y cancelaciones; C6 cambiar modo
  if(rol==='Editor'){
   await go(p,'#ajustes');const aj=await p.locator('#main').innerText();ok(`${tag} Ajustes: sedes, instructores y cancelaciones`,/Sede/i.test(aj)&&/Instructor/i.test(aj)&&/Cancelaci/i.test(aj),aj.slice(0,80));
-  ok(`${tag} C2 Ajustes: tarjeta Precios (mes, tramos por sede y descuentos)`,await p.locator('#prCard #prM').count()===1&&await p.locator('#prCard .prs').count()>=1&&await p.locator('#prCard .pd').count()===3,aj.slice(0,40));
+  await tema(p,'precios');ok(`${tag} C2 Ajustes: tarjeta Precios (mes, tramos por sede y descuentos)`,await p.locator('#prCard #prM').count()===1&&await p.locator('#prCard .prs').count()>=1&&await p.locator('#prCard .pd').count()===3,aj.slice(0,40));
  }
  ok(`${tag} sin scroll horizontal`,await noScroll(p));
  ok(`${tag} sin errores de JS`,errs.length===0,errs);
@@ -311,11 +313,11 @@ async function escrituras(p,errs,tag){
  await go(p,'#alumnos');await p.click('[data-a=aluNew]');await w(400);await p.fill('#uN','Prueba');await w(150);await p.fill('#uA','Huella');await w(150);await p.click('[data-a=aluSave]');await w(400);
  ok(`${tag} escribe: alumno nuevo`,n()>n0,n()-n0);n0=n();
  // 2) Ajustes: cancelaciones, academia, colores y alta de instructor
- await go(p,'#ajustes');await p.fill('#cP','Política de prueba');await p.click('[data-a=saveCanc]');await w(400);
+ await go(p,'#ajustes');await tema(p,'cancelaciones');await p.fill('#cP','Política de prueba');await p.click('[data-a=saveCanc]');await w(400);
  ok(`${tag} escribe: política de cancelación`,n()>n0,n()-n0);n0=n();
- await p.click('[data-a=saveAcad]');await w(400);ok(`${tag} escribe: datos de la academia`,n()>n0,n()-n0);n0=n();
- await p.click('[data-a=saveCats]');await w(400);ok(`${tag} escribe: colores de categorías`,n()>n0,n()-n0);n0=n();
- await p.click('[data-a=newInst]');await w(400);ok(`${tag} escribe: instructor nuevo`,n()>n0,n()-n0);n0=n();
+ await tema(p,'academia');await p.fill('#aN','CM');await p.click('[data-a=saveAcad]');await w(400);ok(`${tag} escribe: datos de la academia`,n()>n0,n()-n0);n0=n();
+ await tema(p,'categorias');await p.evaluate(()=>document.querySelector('#kR input:checked').dispatchEvent(new Event('change',{bubbles:true})));await p.click('[data-a=saveCats]');await w(400);ok(`${tag} escribe: colores de categorías`,n()>n0,n()-n0);n0=n();
+ await tema(p,'equipo');await p.click('[data-a=newInst]');await w(400);ok(`${tag} escribe: instructor nuevo`,n()>n0,n()-n0);n0=n();
  // 3) Semana: guardar una clase existente (diálogo) y cancelar una clase suelta del jueves
  await go(p,'#semana');const ev=p.locator('.ev:not(.car)').first();await ev.scrollIntoViewIfNeeded();await ev.click({position:{x:20,y:10}});await w(350);
  for(let i=0;i<3&&n()===n0;i++){await p.evaluate(()=>document.querySelector('#df').requestSubmit());await w(400)}

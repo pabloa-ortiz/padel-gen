@@ -80,6 +80,8 @@ async function ajustes(b) {
     await p.selectOption('#aV', ''); await p.click('[data-a=saveAcad]'); await p.waitForTimeout(500);
     ok('Ajustes: "Ninguno" no escribe el campo', !('academiaInst' in (await db(p, 'config/main'))), await db(p, 'config/main'));
     await p.selectOption('#aV', 'i3'); await p.click('[data-a=saveAcad]'); await p.waitForTimeout(500);
+    /* 2.0 C3: los instructores están en el tema Equipo */
+    if (await p.locator('[data-a=tema]').count()) { await p.click('[data-a=tema][data-t=equipo]'); await p.waitForTimeout(300); }
     await p.click('.ihead[data-id=i3]'); await p.waitForTimeout(300);
     await p.click('button[data-a=delInst]'); await p.waitForTimeout(300);
     await p.click('button[data-a=delInst]'); await p.waitForTimeout(500);
