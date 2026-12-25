@@ -29,6 +29,8 @@ async function abrir(b, email, ancho = 1280, hoy = '2026-12-20T10:00:00-03:00') 
     }
     return q.abort();
   });
+  /* 2.0.0 C0: el CSS nuevo pone botones y títulos en mayúsculas (text-transform) y innerText devuelve el texto ya en mayúsculas; acá se apaga solo en la prueba para comparar el texto real */
+  await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const e = document.createElement('style'); e.textContent = '*{text-transform:none!important}'; document.head.append(e); }));
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.clock.setFixedTime(new Date(hoy));
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(700);

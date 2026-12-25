@@ -6,6 +6,11 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
 ## Notas de versión
 
+### Sin publicar
+
+**2.0.0 · C0 (base visual)**
+- Base visual nueva: colores, letras, botones y campos del diseño 2.0 (variables en `css/estilos.css`, colores por academia en `js/tema.js`, íconos en `js/iconos.js`, estados de carga/vacío/error y aviso sin conexión en `js/estados.js`). Las pantallas son las mismas; se ven con el estilo nuevo. Muestrario en `tests/muestrario.html` y pruebas en `tests/base-visual.js`.
+
 ### [1.5.0] — 2026-12-25
 
 **Cierre de la versión (C5)**

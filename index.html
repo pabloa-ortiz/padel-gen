@@ -7,9 +7,12 @@
 <meta name="description" content="Horarios de clases de pádel: turnos, sedes, canchas y lugares disponibles.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%20width%3D%2296%22%20height%3D%2296%22%20role%3D%22img%22%20aria-label%3D%22Padel%20Gen%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2222%22%20fill%3D%22%23BDF500%22/%3E%3Cg%20transform%3D%22translate%2826.5%2020%29%22%3E%3Cpath%20d%3D%22M38%205H15L5%2015V51H38V28H22%22%20fill%3D%22none%22%20stroke%3D%22%23181818%22%20stroke-width%3D%2211%22%20stroke-linejoin%3D%22miter%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link
-  href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600&display=swap"
-  rel="stylesheet">
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&display=swap">
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/estilos.css?v=1.5.0">
 </head>
 <body>
@@ -40,7 +43,13 @@
     <a href="#ajustes" data-tab="ajustes" hidden>Ajustes</a>
   </nav>
 </header>
-<main id="main"><p class="muted">Cargando agenda…</p></main>
+<main id="main"><div class="esq" role="status" aria-busy="true">
+<span class="solo-lectores">Cargando agenda…</span><div class="esq-grilla">
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+</div></div></main>
 <p class="appv" id="appv">Padel Gen</p>
 <dialog id="nov" aria-labelledby="novT"><div class="wbox"><h2 id="novT">Novedades</h2><div class="vers"
   id="novL"></div><div class="acts"><button type="button" class="ghost"
@@ -160,6 +169,8 @@ import {
   abrirFichaAyudante,
   iniciarSemana
 } from './js/vistas/semana.js?v=1.5.0';
+import { aplicarTema, calcularTema, TEMA_CM } from './js/tema.js?v=1.5.0';
+import { errorHtml, iniciarAvisoConexion } from './js/estados.js?v=1.5.0';
 import { moverCarrusel, deslizamientoConsumido, CONSULTA_SIN_HOVER, iniciarEfectos } from './js/efectos.js?v=1.5.0';
 import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=1.5.0';
 import {
@@ -1359,7 +1370,12 @@ function iniciar() {
     dibujar();
     return;
   }
-  conectar();
+  try {
+    conectar();
+  } catch (e) {
+    $('#main').innerHTML = errorHtml();
+    return;
+  }
   alCambiarSesion(async u => {
     estado.correo = u?.email ? String(u.email).toLowerCase() : null;
     estado.conSesion = !!u;
@@ -1395,6 +1411,9 @@ function iniciar() {
     dibujar();
   });
 }
+/* colores de la academia (por ahora los de CM; elegirlos en Ajustes llega en C3) y aviso de sin conexión */
+aplicarTema(calcularTema(TEMA_CM.acento, TEMA_CM.secundario));
+iniciarAvisoConexion();
 usarAvisos(mostrarAviso);
 iniciarEfectos({ cerrarCancelacionRapida: cerrarCancelacionRapida });
 iniciarSemana();

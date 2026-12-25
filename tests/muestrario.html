@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muestrario · Padel Gen 2.0</title>
+<!--
+  tests/muestrario.html — Muestrario del diseño 2.0 de Padel Gen.
+  Qué es: una página suelta (sin Firebase) que muestra cada pieza visual con las clases reales de la app.
+  Cómo se abre: desde la carpeta del proyecto, `npm run dev` y entrar a http://localhost:5500/tests/muestrario.html
+                (o abrir el archivo en el navegador: los módulos pueden pedir un servidor).
+  Qué carga: css/estilos.css (los estilos), js/tema.js (colores por academia), js/iconos.js y js/estados.js.
+  Arriba hay un selector de 4 academias de prueba: cambia el acento y el secundario con aplicarTema().
+  Cada sección tiene un comentario que dice en qué archivo y con qué clase se cambia esa pieza.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&display=swap">
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../css/estilos.css?v=1.5.0">
+<style>
+  /* solo para ordenar el muestrario (no es parte de la app) */
+  .m-wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 80px; display: grid; gap: 16px; }
+  .m-fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .m-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .m-muestra { height: 64px; border-radius: var(--radio-dato); border: 1px solid var(--borde-ventana); }
+  .m-nombre { font-size: 12px; color: var(--texto-3); margin-top: 4px; word-break: break-all; }
+  .m-icono { display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--texto-3); }
+  .m-nota { font-size: 12px; color: var(--texto-3); }
+  .m-letra { display: grid; gap: 8px; }
+  .m-campos { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .m-selector { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body data-sin-reintento>
+<div class="m-wrap" id="muestrario">
+
+  <header class="m-fila" style="justify-content: space-between">
+    <div>
+      <p class="m-nota">Padel Gen · diseño 2.0 · etapa C0</p>
+      <h1>Muestrario</h1>
+    </div>
+    <!-- Cambia: js/tema.js (TEMAS_DE_PRUEBA). Cada botón llama a aplicarTema(calcularTema(acento, secundario)). -->
+    <div class="m-selector" id="selTema" role="group" aria-label="Academia de prueba"></div>
+  </header>
+
+  <!-- COLORES. Se cambian en css/estilos.css, bloque :root (colores fijos) o en js/tema.js (colores de la academia). -->
+  <section class="card" id="sec-colores">
+    <h2>Colores</h2>
+    <p class="m-nota">Fijos (iguales en todas las academias)</p>
+    <div class="m-rejilla" id="colFijos"></div>
+    <p class="m-nota">De la academia (los calcula js/tema.js)</p>
+    <div class="m-rejilla" id="colAcademia"></div>
+  </section>
+
+  <!-- LETRAS. Se cambian en css/estilos.css: --letra-titulo, --letra-etiqueta y --letra-texto (y las fuentes en el <link> de index.html). -->
+  <section class="card" id="sec-letras">
+    <h2>Letras</h2>
+    <div class="m-letra">
+      <h1>Título de pantalla</h1>
+      <h2>Título de tarjeta</h2>
+      <h3>Subtítulo de grupo</h3>
+      <p>Cuerpo de texto: turno, categoría y objetivo, en Barlow de 16 px. Cifras de ancho fijo: <span class="num">10:00 · 11:30 · $ 24.500</span></p>
+      <p class="sub">Texto chico para ayudas y fechas, de 14 px.</p>
+      <p class="m-nota">Leyenda de 12 px: nada es más chico que esto.</p>
+    </div>
+  </section>
+
+  <!-- BOTONES. Se cambian en css/estilos.css: button (base), .pri (principal), .ghost (secundario), .dang (peligro),
+       .txt (texto), .ic (solo ícono), .sm / .lg (tamaños). La altura sale de --alto-chico, --alto-medio y --alto-grande. -->
+  <section class="card" id="sec-botones">
+    <h2>Botones</h2>
+    <div class="m-fila"><button class="pri sm">Principal chico</button><button class="pri">Principal</button><button class="pri lg">Principal grande</button></div>
+    <div class="m-fila"><button class="ghost sm">Secundario chico</button><button class="ghost">Secundario</button><button class="ghost lg">Secundario grande</button></div>
+    <div class="m-fila"><button class="dang sm">Peligro chico</button><button class="dang">Peligro</button><button class="dang lg">Peligro grande</button></div>
+    <div class="m-fila"><button class="txt sm">Texto chico</button><button class="txt">Texto</button><button class="txt lg">Texto grande</button></div>
+    <div class="m-fila" id="btnIconos"></div>
+    <p class="m-nota">Estados: deshabilitado, con ícono y "Guardando… / Guardado"</p>
+    <div class="m-fila">
+      <button class="pri" disabled>Principal apagado</button>
+      <button class="ghost" disabled>Secundario apagado</button>
+      <button class="dang" disabled>Peligro apagado</button>
+      <button class="ghost" id="btnConIcono"></button>
+      <button class="pri lg" id="btnGuardar" type="button"><span id="btnGuardarTxt">Guardar clase</span></button>
+    </div>
+  </section>
+
+  <!-- CAMPOS. Se cambian en css/estilos.css: label, input, select, textarea, .ayuda y .campo-error (contenedor). -->
+  <section class="card" id="sec-campos">
+    <h2>Campos</h2>
+    <div class="m-campos">
+      <label>Normal<input placeholder="Buscar alumno"></label>
+      <label>Con foco (tocá el campo)<input value="Melina"></label>
+      <label>Completo<input value="Melina Ortiz"></label>
+      <div class="campo-error"><label>Con error<input value=""></label><p class="ayuda">Falta el nombre del alumno.</p></div>
+      <label>Deshabilitado<input value="No se puede editar" disabled></label>
+      <label>Lista<select><option>Competitivo</option><option>Recreativo</option></select></label>
+      <label>Notas<textarea rows="3" placeholder="Anotá algo del turno"></textarea></label>
+      <div><label>Con ayuda<input placeholder="WhatsApp"></label><p class="ayuda">Con código de área, sin 0 ni 15.</p></div>
+    </div>
+  </section>
+
+  <!-- SELECCIÓN. Se cambia en css/estilos.css: .seg (opciones con radio), .chip-opcion, .tabs, .casilla, .opcion, .sino. -->
+  <section class="card" id="sec-seleccion">
+    <h2>Selección</h2>
+    <fieldset class="seg"><legend>Objetivo (.seg)</legend>
+      <label><input type="radio" name="obj" checked>Competitivo</label>
+      <label><input type="radio" name="obj">Recreativo</label>
+    </fieldset>
+    <div class="m-fila" id="chips"><span class="m-nota">Chips (.chip-opcion):</span></div>
+    <nav class="tabs" aria-label="Pestañas de ejemplo" id="tabsDemo" style="margin-top:0">
+      <a href="#sec-seleccion" class="on">Semana</a><a href="#sec-seleccion">Horarios disponibles</a><a href="#sec-seleccion">Alumnos</a>
+    </nav>
+    <div class="m-fila" id="selNuevas"></div>
+  </section>
+
+  <!-- ETIQUETAS Y AVATARES. Se cambian en css/estilos.css: .pill, .estado (.ok .aviso .error .info), .fijo, .avatar (.chico .grande), .contador. -->
+  <section class="card" id="sec-etiquetas">
+    <h2>Etiquetas y avatares</h2>
+    <div class="m-fila" id="etiquetas"></div>
+    <div class="m-fila" id="avatares"></div>
+  </section>
+
+  <!-- TARJETAS Y CAPAS. Se cambian en css/estilos.css: .card, dialog (ventana), .hueso (la tarjeta clara) y .vidrio (menús). -->
+  <section id="sec-tarjetas" class="m-fila" style="align-items: stretch">
+    <div class="card" style="flex: 1 1 240px"><h3>Tarjeta</h3><p class="sub">Fondo grafito, esquinas de 22, sin sombra.</p></div>
+    <div class="hueso" style="flex: 1 1 240px"><h3>Tarjeta hueso</h3><p>Una sola por pantalla.</p></div>
+    <div class="vidrio" style="flex: 1 1 240px; padding: 24px; border-radius: var(--radio-tarjeta)"><h3>Vidrio</h3><p class="sub">Para menús y la barra lateral.</p></div>
+    <div style="flex: 1 1 280px; padding: 24px; border-radius: var(--radio-ventana); background: var(--grafito); border: 1px solid var(--borde-ventana); box-shadow: var(--sombra-ventana)">
+      <h3>Ventana</h3><p class="sub">Esquinas de 28 y sombra de ventana.</p>
+    </div>
+  </section>
+
+  <!-- ESTADOS. HTML en js/estados.js (cargandoHtml, vacioHtml, errorHtml, iniciarAvisoConexion); estilos en css/estilos.css (.esq, .vacio, .aviso-conexion). -->
+  <section class="card" id="sec-estados">
+    <h2>Estados</h2>
+    <p class="m-nota">Cargando (lista, tarjetas y grilla)</p>
+    <div id="estCargando" style="display:grid; gap:16px; background: var(--carbon); padding: 16px; border-radius: var(--radio-tarjeta)"></div>
+    <p class="m-nota">Vacío</p>
+    <div id="estVacio"></div>
+    <p class="m-nota">Error</p>
+    <div id="estError"></div>
+    <p class="m-nota">Sin conexión</p>
+    <div class="aviso-conexion" id="estSinConexion" style="position: static"></div>
+  </section>
+
+  <!-- ÍCONOS. Están en js/iconos.js (objeto ICONOS); icono('nombre', 24) devuelve el SVG. -->
+  <section class="card" id="sec-iconos">
+    <h2>Íconos</h2>
+    <div class="m-rejilla" id="iconos"></div>
+  </section>
+
+</div>
+<script type="module">
+import { calcularTema, aplicarTema, TEMAS_DE_PRUEBA, TEMA_CM } from '../js/tema.js?v=1.5.0';
+import { ICONOS, icono } from '../js/iconos.js?v=1.5.0';
+import { cargandoHtml, vacioHtml, errorHtml } from '../js/estados.js?v=1.5.0';
+
+const $ = selector => document.querySelector(selector);
+
+/* ---- colores ---- */
+const FIJOS = ['carbon', 'grafito', 'n850', 'n700', 'n600', 'n500', 'n400', 'n300', 'n200', 'texto', 'texto-2', 'texto-3',
+  'error', 'aviso', 'exito', 'info', 'error-texto', 'aviso-texto', 'exito-texto', 'error-hueso', 'aviso-hueso', 'exito-hueso', 'dorado'];
+const DE_ACADEMIA = ['acento', 'secundario', 'panel', 'degrade', 'sobre-acento', 'acento-texto', 'acento-suave', 'halo', 'brillo', 'tenue', 'hueso'];
+const muestra = nombre => `<div><div class="m-muestra" style="background: var(--${nombre})"></div><div class="m-nombre">--${nombre}</div></div>`;
+$('#colFijos').innerHTML = FIJOS.map(muestra).join('');
+$('#colAcademia').innerHTML = DE_ACADEMIA.map(muestra).join('');
+
+/* ---- botones con ícono ---- */
+$('#btnIconos').innerHTML = ['agregar', 'editar', 'eliminar', 'cerrar'].map(nombre =>
+  `<button class="ic" aria-label="${nombre}">${icono(nombre, 20)}</button>`).join('') +
+  `<button class="ic md on" aria-label="elegido">${icono('listo', 20)}</button><button class="ic lg" aria-label="grande">${icono('ajustes', 22)}</button>`;
+$('#btnConIcono').innerHTML = `${icono('copiar', 20)}Copiar lista`;
+$('#btnGuardar').addEventListener('click', () => {
+  const texto = $('#btnGuardarTxt');
+  texto.textContent = 'Guardando…';
+  setTimeout(() => { texto.textContent = 'Guardado'; }, 900);
+  setTimeout(() => { texto.textContent = 'Guardar clase'; }, 2200);
+});
+
+/* ---- selección ---- */
+const CHIPS = [['1ra', false], ['2da', true], ['3ra', false], ['4ta', true]];
+$('#chips').insertAdjacentHTML('beforeend', CHIPS.map(([texto, on]) =>
+  `<button class="chip-opcion${on ? ' on' : ''}" type="button" aria-pressed="${on}">${texto}</button>`).join(''));
+$('#chips').addEventListener('click', e => {
+  const chip = e.target.closest('.chip-opcion');
+  if (chip) chip.classList.toggle('on');
+});
+const TILDE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+$('#selNuevas').innerHTML =
+  `<span class="casilla on" id="casilla">${TILDE}</span><span class="casilla">${TILDE}</span>` +
+  `<button class="opcion on" type="button"><span class="anillo"><span class="punto"></span></span>Mañana</button>` +
+  `<button class="opcion" type="button"><span class="anillo"><span class="punto"></span></span>Tarde</button>` +
+  `<div class="sino"><button class="on" type="button">Sí</button><button type="button">No</button></div>`;
+$('#selNuevas').addEventListener('click', e => {
+  const casilla = e.target.closest('.casilla');
+  if (casilla) casilla.classList.toggle('on');
+  const opcion = e.target.closest('.opcion');
+  if (opcion) { document.querySelectorAll('.opcion').forEach(x => x.classList.toggle('on', x === opcion)); }
+  const sino = e.target.closest('.sino button');
+  if (sino) sino.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === sino));
+});
+
+/* ---- etiquetas y avatares ---- */
+$('#etiquetas').innerHTML =
+  `<span class="pill">Instructor <b>Pablo</b></span>` +
+  `<span class="estado ok">${icono('listo', 18)}Confirmada</span>` +
+  `<span class="estado aviso">${icono('aviso', 18)}Con lugar</span>` +
+  `<span class="estado error">${icono('alerta', 18)}Llena</span>` +
+  `<span class="estado info">${icono('info', 18)}Reemplazo</span>` +
+  `<span class="fijo">★ Fijo</span>` +
+  `<span class="contador" id="contador">3</span><button class="ghost sm" id="sumar" type="button">Sumar uno</button>`;
+$('#avatares').innerHTML =
+  `<span class="avatar chico">ME</span><span class="avatar">MO</span><span class="avatar grande">JP</span>`;
+$('#sumar').addEventListener('click', () => {
+  const contador = $('#contador');
+  contador.textContent = String(Number(contador.textContent) + 1);
+  contador.classList.remove('salta');
+  void contador.offsetWidth;
+  contador.classList.add('salta');
+});
+
+/* ---- estados ---- */
+$('#estCargando').innerHTML = ['lista', 'tarjetas', 'grilla'].map(cargandoHtml).join('');
+$('#estVacio').innerHTML = vacioHtml({
+  icono: 'alumnos', titulo: 'Todavía no hay alumnos', texto: 'Cuando cargues el primero, lo vas a ver acá.',
+  boton: { texto: 'Nuevo alumno', accion: 'aluNew' }
+});
+$('#estError').innerHTML = errorHtml();
+$('#estSinConexion').innerHTML = `${icono('aviso', 20)}<span>Sin conexión. Mostramos lo último que se cargó; para hacer cambios, conectate.</span>`;
+
+/* ---- íconos ---- */
+$('#iconos').innerHTML = Object.keys(ICONOS).map(nombre =>
+  `<div class="m-icono">${icono(nombre, 32)}<span>${nombre}</span></div>`).join('');
+
+/* ---- selector de academia ---- */
+function elegir(indice) {
+  const academia = TEMAS_DE_PRUEBA[indice];
+  aplicarTema(calcularTema(academia.acento, academia.secundario));
+  document.querySelectorAll('#selTema button').forEach((boton, i) => boton.classList.toggle('on', i === indice));
+}
+$('#selTema').innerHTML = TEMAS_DE_PRUEBA.map(academia =>
+  `<button class="chip-opcion" type="button" data-nombre="${academia.nombre}">${academia.nombre}</button>`).join('');
+$('#selTema').addEventListener('click', e => {
+  const boton = e.target.closest('button');
+  if (boton) elegir([...$('#selTema').children].indexOf(boton));
+});
+aplicarTema(calcularTema(TEMA_CM.acento, TEMA_CM.secundario));
+elegir(0);
+</script>
+</body>
+</html>
