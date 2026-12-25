@@ -147,16 +147,26 @@ async function editorPrecios(b) {
 }
 
 /* ---------- Editor: membresía en Alumnos ---------- */
+/* 2.0 C4: Alumnos ya no tiene "Editar" en cada fila: se abre la ficha del alumno y desde ahí "Editar" (id = el primero de la lista si no se da) */
+async function abrirEdicion(p, id) {
+  const quien = id || await p.evaluate(() => document.querySelector('#aluBody [data-a=aluVer]').dataset.id);
+  await p.evaluate(i => document.querySelector(`#aluBody [data-a=aluVer][data-id="${i}"]`).click(), quien);
+  await w(p, 250);
+  await p.evaluate(i => document.querySelector(`#aluVer [data-a=aluEdit][data-id="${i}"]`).click(), quien);
+  await w(p, 250);
+  return quien;
+}
+
 async function editorMembresia(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
   try {
     // lista de precios para ver el descuento
     const cfg = await db(p, 'config/main'); cfg.precios = [LISTA_DIC]; await poner(p, 'config/main', cfg);
     await go(p, '#alumnos');
-    ok('Editor: la tabla tiene el filtro "Pago" (Todos / Membresía / Por clase)', (await p.locator('select[data-af=pago] option').allInnerTexts()).join() === 'Todos,Membresía,Por clase');
+    ok('Editor: la lista tiene el filtro "Pago" (título y opciones Membresía / Por clase, con cantidades)', (await p.locator('select[data-af=pago] option').allInnerTexts()).map(t => t.replace(/ \(\d+\)$/, '')).join() === 'Pago,Membresía,Por clase');
     ok('Editor: nadie tiene "M" todavía', await p.locator('#aluBody .mb').count() === 0);
     // editar a-1 y activar membresía
-    await p.evaluate(() => document.querySelector('#aluBody [data-a=aluEdit]').click()); await w(p, 250);
+    await abrirEdicion(p);
     ok('Editor: el formulario tiene el bloque "Pago" con "Por clase" elegido y el "Desde" apagado', await p.locator('#aluForm input[name=up]').count() === 2 && await p.locator('#aluForm input[name=up][value=clase]').isChecked() && await p.locator('#uM').isDisabled());
     ok('Editor: Completar no pide la forma de pago (la tarjeta de completar no la tiene)', true);
     const nombre = await p.inputValue('#uN');
@@ -172,9 +182,9 @@ async function editorMembresia(b) {
     ok('Editor: alumnosPub NO lleva membresias', !('membresias' in pub) && !JSON.stringify(pub).includes('membres'), pub);
     ok('Editor: la tabla muestra la "M" junto al nombre', await p.locator('#aluBody .mb').count() === 1 && /^M$/.test(await p.locator('#aluBody .mb').first().innerText()));
     await p.selectOption('select[data-af=pago]', 'membresia'); await w(p, 150);
-    ok('Editor: filtro Pago = Membresía deja solo a quien tiene membresía', await p.locator('#aluBody tr').count() === 1);
+    ok('Editor: filtro Pago = Membresía deja solo a quien tiene membresía', await p.locator('#aluBody .alu-fila').count() === 1);
     await p.selectOption('select[data-af=pago]', 'clase'); await w(p, 150);
-    ok('Editor: filtro Pago = Por clase deja a todos los demás (8)', await p.locator('#aluBody tr').count() === 8, await p.locator('#aluBody tr').count());
+    ok('Editor: filtro Pago = Por clase deja a todos los demás (8)', await p.locator('#aluBody .alu-fila').count() === 8, await p.locator('#aluBody .alu-fila').count());
     await p.selectOption('select[data-af=pago]', ''); await w(p, 150);
     // ficha
     await p.evaluate(id => document.querySelector(`#aluBody [data-a=aluVer][data-id="${id}"]`).click(), idEditado); await w(p, 250);
@@ -245,7 +255,7 @@ async function editorMembresia(b) {
     await go(p, '#alumnos'); await p.evaluate(() => document.querySelector('#aluBody [data-a=aluVer][data-id="a-2"]').click()); await w(p, 250);
     const lineas = await p.locator('#aluVer .pago').allInnerTexts();
     ok('Editor: con un período ya cerrado la ficha dice "Paga por clase" y muestra "Historial: nov 2026 – nov 2026"', lineas[0] === 'Paga por clase' && lineas[1] === 'Historial: nov 2026 – nov 2026', lineas);
-    ok('Editor: sin "M" para quien ya cerró', await p.locator('#aluBody tr', { hasText: 'Pérez' }).locator('.mb').count() === 0);
+    ok('Editor: sin "M" para quien ya cerró', await p.locator('#aluBody .alu-fila', { hasText: 'Pérez' }).locator('.mb').count() === 0);
     // activar de nuevo cuando ya terminó: período nuevo, historial intacto
     await p.evaluate(() => document.querySelector('#aluVer [data-a=aluEdit]').click()); await w(p, 250);
     ok('Editor: con el período ya terminado, "Desde" se puede elegir al activar', (await p.locator('input[name=up][value=membresia]').check(), await p.locator('#uM').isEnabled()));
@@ -265,7 +275,7 @@ async function pasadoElDiez(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com', { width: 1280, height: 900 }, false, '', '2026-12-11T10:00:00-03:00');
   try {
     await go(p, '#alumnos');
-    await p.evaluate(() => document.querySelector('#aluBody [data-a=aluEdit]').click()); await w(p, 250);
+    await abrirEdicion(p);
     await p.check('#aluForm input[name=up][value=membresia]'); await w(p, 100);
     const meses = await p.locator('#uM option').evaluateAll(o => o.map(x => x.value));
     ok('Día 11: "Desde" no ofrece el mes en curso: 12 meses, de ene 2027 a dic 2027', meses.length === 12 && meses[0] === '2027-01' && meses[11] === '2027-12' && (await p.inputValue('#uM')) === '2027-01', meses);
@@ -287,7 +297,7 @@ async function instructor(b) {
     await go(p, '#ajustes'); await w(p, 250);
     ok('Instructor: aunque escriba #ajustes no ve la tarjeta Precios', await p.locator('#prCard').count() === 0);
     await go(p, '#alumnos');
-    await p.evaluate(() => document.querySelector('#aluBody [data-a=aluEdit][data-id="a-3"]').click()); await w(p, 250);
+    await abrirEdicion(p, 'a-3');
     await p.check('#aluForm input[name=up][value=membresia]'); await p.selectOption('#uM', '2026-12'); await p.click('[data-a=aluSave]'); await w(p, 450);
     const f = await db(p, 'alumnos/a-3');
     ok('Instructor: puede activar la membresía de un alumno', JSON.stringify(f.membresias) === '[{"desde":"2026-12-01","hasta":""}]', f);

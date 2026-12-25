@@ -168,7 +168,8 @@ async function flujo(b, rol, email) {
     await p.evaluate(() => { location.hash = '#alumnos'; }); await p.waitForTimeout(300);
     await p.click('button[data-a=aluVer][data-id="a-4"]'); await p.waitForTimeout(300);
     const fichaZ = (await p.locator('#aluVer').innerText()).replace(/\s+/g, ' ');
-    ok(`${rol} 9 la ficha de Zoe lo muestra: "⚠ Clase del 3/12 sin falta que la respalde: se cobra aparte"`, fichaZ.includes('⚠ Clase del 3/12 sin falta que la respalde: se cobra aparte'), fichaZ.slice(-200));
+    // 2.0 C4: el ⚠ de la ficha ahora es un ícono (js/iconos.js), así que el texto empieza en "Clase del 3/12"
+    ok(`${rol} 9 la ficha de Zoe lo muestra: "Clase del 3/12 sin falta que la respalde: se cobra aparte" (con ícono de alerta)`, fichaZ.includes('Clase del 3/12 sin falta que la respalde: se cobra aparte') && await p.locator('#aluVer .rc-aviso svg').count() === 1, fichaZ.slice(-200));
     // ---- 10. sin respaldo pero con otra disponible: la ficha la ofrece
     await p.evaluate(() => { window.__DB['agendas/i1'].exc['c9|2026-12-02'] = { ausentes: ['a-4'], recup: ['a-4'] }; window.__fire(); });
     await abrirClase(p, 'i1', 'c1', '2026-12-03');

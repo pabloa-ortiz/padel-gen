@@ -199,7 +199,7 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} E6b los módulos base exportan los nombres nuevos; cancha() y sortK ya no existen; el estado es "estado" (no "S")`,!e6b.err&&e6b.falta.length===0&&e6b.sobra.length===0&&e6b.estado==='object'&&e6b.filas>=3,e6b);
  // E6e: estado, lo que devuelve clasesDelDia y los filtros tienen los campos con nombre claro
  const e6e=await p.evaluate(async()=>{try{const V='?v=1.5.0',E=await import('/js/estado.js'+V),R=await import('/js/reglas.js'+V);
-  const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','privado','privadoError','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','temaAjustes','ajustesAbierto','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','mesDePrecios','confirmarPrecios','mesDeCanchas','confirmarCanchas','mesDeCobros','instructorDeCobros','busquedaCobros','ordenCobros','cobroAbierto','vistaDeCobros','canchaAbierta','gananciaAbierta','recalcularCuota','volverAMembresia','pagarMes','soloDeudoresCobros','aviso','faltaConfigurar'];
+  const nuevos=['config','instructores','agendasCrudas','staff','agendas','alumnos','alumnosPublicos','privado','privadoError','vistaPublica','rol','correo','miIdInstructor','correoEsEditor','conSesion','alumnoActual','pestana','lunesSemana','diaSeleccionado','filtros','filtrosVisibles','busquedaAlumnos','filtrosAlumnos','ordenAlumnos','alumnoEnEdicion','alumnoPorBorrar','alumnoSucio','ambitoAlumnos','alumnoAbierto','carruseles','datosListos','cambiosSinGuardar','temaAjustes','ajustesAbierto','instructorEnEdicion','borradorInstructor','franjaEnEdicion','franjaCopiando','instructorPorBorrar','confirmarImportacion','mesDePrecios','confirmarPrecios','mesDeCanchas','confirmarCanchas','mesDeCobros','instructorDeCobros','busquedaCobros','ordenCobros','cobroAbierto','vistaDeCobros','canchaAbierta','gananciaAbierta','recalcularCuota','volverAMembresia','pagarMes','soloDeudoresCobros','aviso','faltaConfigurar'];
   const claves=Object.keys(E.estado),filt=Object.keys(E.estado.filtros),o=R.clasesDelDia('2026-12-03')[0]||{},co=Object.keys(o);
   const occ=['idInstructor','idClase','clase','fechaTexto','hora','cancelada','alumnosQueVan','fijos','ausentes','esporadicos','reemplazos','cantidad','cantidadFijos','cantidadEsporadicos','excepcion','objetivo','nivel','generos','totalFijos','aviso','faltaExtra','ausentesExtra','ayudante'];
   return{usa:true,faltan:nuevos.filter(x=>!claves.includes(x)),sobran:claves.filter(x=>!nuevos.includes(x)&&x!=='cancelacionRapida'&&x!=='completar'),filt:filt.join(),occFaltan:occ.filter(x=>!co.includes(x)),occSobran:co.filter(x=>!occ.includes(x))}}catch(er){return{usa:true,err:String(er)}}});
@@ -251,11 +251,13 @@ async function staff(p,errs,tag,cel,rol){
  await go(p,'#disponibles');ok(`${tag} 1.0 Disponibles carga`,(await p.locator('#main h1').first().innerText()).length>0&&(await p.locator('#main').innerText()).length>50);
  await shot(p,tag.replace(/\s+/g,'-')+'-disp');
  // C7 Alumnos ordenar
- await go(p,'#alumnos');const rows=await p.locator('#aluBody tr').count();ok(`${tag} 1.1 Alumnos lista`,rows>=8,rows);
- const first=()=>p.$$eval('#aluBody tr',r=>r.map(x=>x.cells[1].innerText.trim()));
- if(cel){await p.selectOption('select[data-as]','cat')}else{await p.click('#aluHead [data-c=cat]')}await p.waitForTimeout(200);
- let c=await first();ok(`${tag} C7 ordenar categoría (1ra primero, sin cargar al final)`,c[0]==='1ra'&&/cargar|—/i.test(c[c.length-1]),c);
- if(cel){await p.click('.inv')}else{await p.click('#aluHead [data-c=cat]')}await p.waitForTimeout(200);
+ // 2.0 C4: la lista de Alumnos son filas (.alu-fila); el instructor arranca en "Mis alumnos", así que se pasa a "Academia"
+ await go(p,'#alumnos');if(await p.$('[data-a=aluAmbito][data-v=academia]')){await p.click('[data-a=aluAmbito][data-v=academia]');await p.waitForTimeout(150)}
+ const rows=await p.locator('#aluBody .alu-fila').count();ok(`${tag} 1.1 Alumnos lista`,rows>=8,rows);
+ const first=()=>p.$$eval('#aluBody .alu-fila',r=>r.map(x=>x.querySelector('.alu-cat')?.innerText.trim()||'Sin categoría'));
+ await p.selectOption('select[data-as]','cat');await p.waitForTimeout(200);
+ let c=await first();ok(`${tag} C7 ordenar categoría (1ra primero, sin cargar al final)`,c[0]==='1ra'&&/Sin categor/i.test(c[c.length-1]),c);
+ await p.click('.inv');await p.waitForTimeout(200);
  c=await first();ok(`${tag} C7 invertir orden`,/Inicial/.test(c[0]),c);
  // 1.1 panel de clases del alumno
  // Editor: Ajustes y cancelaciones; C6 cambiar modo

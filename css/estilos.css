@@ -6045,3 +6045,566 @@ main.entra {
       transition-duration: 1ms
    }
 }
+
+/* ============================================================================
+   Alumnos (2.0 · C4) — la lista, los filtros, la ficha y la ventana de alta (ficha 5.4 del lienzo)
+   Las dibujan js/vistas/alumnos.js y js/vistas/ficha-alumno.js. Las clases nuevas empiezan con alu-.
+   ¿Dónde cambio…?
+     el ancho de la lista y de la ficha en la compu ... ".alu" en la media query de 900 px, más abajo
+     una fila de la lista ............................... .alu-fila, .alu-main
+     las píldoras de filtro y "Mis alumnos" ............. .alu-sel, .alu-pill, .alu-ambito
+     la tarjeta "Próxima clase" ......................... .alu-prox (usa la pieza .hueso)
+     la ventana de alta (hoja en el celular) ............ .alu-ventana
+   Celular (menos de 900 px): se ve la lista o la ficha (clase con-ficha). Compu: las dos cosas juntas.
+   ============================================================================ */
+.alu {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--esp-3)
+}
+
+.alu.con-ficha .alu-lista {
+   display: none
+}
+
+.alu-lista {
+   min-width: 0;
+   gap: var(--esp-3)
+}
+
+.pill {
+   display: inline-flex;
+   align-items: center;
+   height: 28px;
+   padding: 0 12px;
+   border-radius: var(--radio-pildora);
+   background: var(--n700);
+   color: var(--texto);
+   font-family: var(--letra-etiqueta);
+   font-weight: 600;
+   font-size: 14px;
+   white-space: nowrap
+}
+
+/* buscador */
+.alu-busca {
+   position: relative
+}
+
+.alu-busca input {
+   padding-left: 48px
+}
+
+.alu-lupa {
+   position: absolute;
+   left: 16px;
+   top: 50%;
+   transform: translateY(-50%);
+   color: var(--texto-3);
+   display: inline-flex;
+   pointer-events: none
+}
+
+/* Mis alumnos / Academia */
+.alu-ambito {
+   display: inline-flex;
+   justify-self: start;
+   gap: 4px;
+   padding: 4px;
+   border-radius: var(--radio-pildora);
+   background: var(--n850);
+   border: 1.5px solid var(--n600)
+}
+
+.alu-ambito button {
+   min-height: var(--alto-chico);
+   padding: 0 18px;
+   background: transparent;
+   color: var(--texto-3);
+   box-shadow: none
+}
+
+.alu-ambito button[aria-pressed=true] {
+   background: var(--acento-suave);
+   border-color: var(--acento);
+   color: var(--acento-texto)
+}
+
+/* filtros en píldora */
+.alu-filtros {
+   display: flex;
+   flex-wrap: wrap;
+   gap: var(--esp-2);
+   align-items: center
+}
+
+.alu-sel {
+   width: auto;
+   flex: 0 1 auto;
+   margin: 0
+}
+
+.alu-sel select {
+   min-height: var(--alto-chico);
+   width: auto;
+   max-width: 100%;
+   padding: 0 36px 0 16px;
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 14px;
+   letter-spacing: .04em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.alu-sel.on select {
+   border-color: var(--acento);
+   background-color: var(--acento-suave);
+   color: var(--acento-texto)
+}
+
+.alu-pill {
+   min-height: var(--alto-chico);
+   padding: 0 16px;
+   box-shadow: none;
+   border-color: var(--n500);
+   background: transparent;
+   color: var(--texto-3)
+}
+
+.alu-pill.on {
+   border-color: var(--acento);
+   background: var(--acento-suave);
+   color: var(--acento-texto)
+}
+
+.alu-pill .contador {
+   margin-left: 4px;
+   color: var(--aviso-texto)
+}
+
+.alu-orden {
+   display: flex;
+   align-items: end;
+   gap: var(--esp-2)
+}
+
+.alu-orden .osel {
+   flex: 1;
+   max-width: 320px
+}
+
+.alu-falt {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3);
+   flex-wrap: wrap;
+   padding: 10px 16px;
+   border-radius: var(--radio-fila);
+   background: var(--aviso-suave);
+   color: var(--aviso-texto)
+}
+
+.alu-falt.ok {
+   background: var(--exito-suave);
+   color: var(--exito-texto)
+}
+
+.alu-falt .contador {
+   font-size: 20px
+}
+
+.alu-falt .txt {
+   margin-left: auto;
+   min-height: var(--toque)
+}
+
+/* filas */
+.alu-filas {
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.alu-fila {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-2);
+   border-radius: var(--radio-fila);
+   background: var(--n850);
+   border: 1.5px solid transparent;
+   transition: border-color var(--media) var(--curva), background var(--media) var(--curva)
+}
+
+.alu-fila:hover {
+   border-color: var(--n400)
+}
+
+.alu-fila.on {
+   border-color: var(--acento);
+   background: var(--acento-suave)
+}
+
+.alu-main {
+   flex: 1;
+   min-width: 0;
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3);
+   justify-content: flex-start;
+   min-height: 64px;
+   height: auto;
+   padding: 8px 14px;
+   border: 0;
+   border-radius: var(--radio-fila);
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto);
+   font-family: var(--letra-texto);
+   font-size: 16px;
+   font-weight: 600;
+   letter-spacing: 0;
+   text-align: left;
+   text-transform: none
+}
+
+.alu-tx {
+   display: grid;
+   gap: 2px;
+   min-width: 0;
+   flex: 1
+}
+
+.alu-nom {
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 18px;
+   line-height: 1.2;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap
+}
+
+.alu-meta {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 4px var(--esp-3);
+   font-size: 14px;
+   font-weight: 400
+}
+
+.alu-meta .fijo {
+   height: 24px;
+   padding: 0 10px;
+   font-size: 12px
+}
+
+.alu-cat {
+   display: inline-flex;
+   align-items: center;
+   gap: 6px;
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 14px;
+   color: var(--texto)
+}
+
+.alu-cat i {
+   width: 9px;
+   height: 9px;
+   border-radius: 50%;
+   background: var(--c);
+   flex: none
+}
+
+.alu-fila .miss {
+   margin-right: 12px;
+   min-height: var(--toque);
+   padding: 0 12px;
+   flex: none
+}
+
+/* ficha */
+.alu-ficha {
+   min-width: 0;
+   gap: var(--esp-4)
+}
+
+.alu-fcab {
+   display: flex;
+   justify-content: space-between
+}
+
+.alu-volver svg {
+   transform: rotate(180deg)
+}
+
+.alu-cerrar {
+   display: none
+}
+
+.alu-id {
+   display: flex;
+   gap: var(--esp-4);
+   align-items: flex-start
+}
+
+.alu-idtx {
+   display: grid;
+   gap: var(--esp-2);
+   min-width: 0
+}
+
+.alu-idtx h2 {
+   overflow-wrap: anywhere
+}
+
+.alu-marcas {
+   display: flex;
+   flex-wrap: wrap;
+   gap: var(--esp-2);
+   align-items: center
+}
+
+.alu-tel {
+   display: flex;
+   flex-wrap: wrap;
+   gap: var(--esp-2);
+   align-items: center;
+   margin: 0
+}
+
+.alu-tel .wa {
+   min-height: var(--toque);
+   padding: 0 14px
+}
+
+.alu-prox {
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.alu-prox .et {
+   color: var(--n400)
+}
+
+.alu-prox-h {
+   margin: 0;
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 28px;
+   line-height: 1;
+   text-transform: uppercase
+}
+
+.alu-prox-s {
+   margin: 0;
+   font-size: 16px
+}
+
+.alu-sec {
+   display: grid;
+   gap: var(--esp-2);
+   padding-top: var(--esp-3);
+   border-top: 1px solid var(--n600)
+}
+
+.alu-turnos {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.alu-turnos li {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3)
+}
+
+.alu-turnos .fijo {
+   height: 24px;
+   padding: 0 10px;
+   font-size: 12px
+}
+
+.alu-asis {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3)
+}
+
+.alu-pct {
+   font-size: 40px;
+   line-height: 1
+}
+
+.alu-deuda {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-2);
+   margin: 0;
+   font-weight: 600
+}
+
+.alu-deuda.debe {
+   color: var(--aviso-texto)
+}
+
+.alu-deuda.aldia {
+   color: var(--exito-texto)
+}
+
+.alu-cat-fila {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-3)
+}
+
+.alu-det summary {
+   cursor: pointer;
+   min-height: var(--toque);
+   display: flex;
+   align-items: center;
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 16px
+}
+
+.alu-pie {
+   padding-top: var(--esp-3);
+   border-top: 1px solid var(--n600)
+}
+
+/* ventana de alta y edición: hoja que sube en el celular, ventana en la compu */
+.alu-ventana {
+   width: 100%;
+   max-width: none;
+   margin: auto 0 0;
+   border-radius: var(--radio-ventana) var(--radio-ventana) 0 0;
+   max-height: 92dvh;
+   overflow-y: auto
+}
+
+.alu-ventana[open] {
+   animation: aluSube var(--media) var(--curva)
+}
+
+@keyframes aluSube {
+   from {
+      transform: translateY(100%)
+   }
+
+   to {
+      transform: none
+   }
+}
+
+.alu-form {
+   padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+   display: grid;
+   gap: var(--esp-4)
+}
+
+.alu-fh {
+   display: flex;
+   align-items: center;
+   justify-content: space-between
+}
+
+.aviso-dup {
+   display: flex;
+   align-items: center;
+   flex-wrap: wrap;
+   gap: var(--esp-2);
+   margin: 0;
+   padding: 8px 14px;
+   border-radius: var(--radio-fila);
+   background: var(--aviso-suave);
+   color: var(--aviso-texto)
+}
+
+.alu-pregunta[hidden] {
+   display: none
+}
+
+.alu-pregunta {
+   display: grid;
+   gap: var(--esp-2);
+   padding: var(--esp-3);
+   border-radius: var(--radio-fila);
+   background: var(--n700)
+}
+
+.alu-form .fg {
+   grid-template-columns: minmax(0, 1fr)
+}
+
+@media (min-width: 900px) {
+   .alu {
+      grid-template-columns: minmax(0, 1fr)
+   }
+
+   .alu.con-ficha {
+      grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+      gap: var(--esp-4);
+      align-items: start
+   }
+
+   .alu.con-ficha .alu-lista {
+      display: grid
+   }
+
+   .alu-volver {
+      display: none
+   }
+
+   .alu-cerrar {
+      display: inline-flex
+   }
+
+   .alu-ventana {
+      width: min(560px, calc(100vw - 48px));
+      margin: auto;
+      border-radius: var(--radio-ventana)
+   }
+
+   .alu-ventana[open] {
+      animation: pop .18s var(--ease)
+   }
+
+   .alu-form {
+      padding: 24px
+   }
+
+   .alu-form .fg {
+      grid-template-columns: repeat(2, minmax(0, 1fr))
+   }
+
+   .alu-form .fg .w {
+      grid-column: 1/-1
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .alu-fila,
+   .alu-ventana[open] {
+      transition-duration: 1ms;
+      animation-duration: 1ms
+   }
+}
+
+/* "Ordenar por" de Alumnos: se ve en el celular y en la compu (en Cobros sigue solo en el celular) */
+.alu-orden .osel {
+   display: grid
+}
+
+.alu-orden .inv {
+   display: inline-grid;
+   place-items: center;
+   min-height: var(--alto-chico);
+   min-width: var(--alto-chico);
+   padding: 0
+}
