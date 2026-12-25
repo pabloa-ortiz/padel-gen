@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "node dev.js",
     "test:reglas": "node --no-warnings tests/reglas.test.mjs",
-    "test:cobros": "node --no-warnings tests/cobros.test.mjs"
+    "test:cobros": "node --no-warnings tests/cobros.test.mjs",
+    "test:ganancias": "node --no-warnings tests/ganancias.test.mjs"
   },
   "devDependencies": {
     "live-server": "1.2.2"

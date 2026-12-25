@@ -62,7 +62,7 @@ async function pantalla(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
   try {
     await preparar(p); await ir(p, 'cobros');
-    ok('Selector: aparece "Alumnos | Canchas" con Alumnos activo', (await p.locator('.cob-vista button').allInnerTexts()).join('|') === 'Alumnos|Canchas' && await p.getAttribute('[data-v=alumnos]', 'aria-pressed') === 'true');
+    ok('Selector: aparece "Alumnos | Canchas | Ganancias" con Alumnos activo', (await p.locator('.cob-vista button').allInnerTexts()).join('|') === 'Alumnos|Canchas|Ganancias' && await p.getAttribute('[data-v=alumnos]', 'aria-pressed') === 'true');
     ok('Selector: la vista Alumnos sigue como antes (tabla de cobros)', await p.locator('#cobBody').count() === 1 && await p.locator('#canBody').count() === 0);
     await p.click('[data-a=cobVista][data-v=canchas]'); await p.waitForTimeout(400);
     ok('Canchas: se ve la tabla de canchas y Canchas queda activo', await p.locator('#canBody').count() === 1 && await p.getAttribute('[data-v=canchas]', 'aria-pressed') === 'true');

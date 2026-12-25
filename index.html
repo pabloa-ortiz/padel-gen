@@ -196,6 +196,12 @@ import {
   irAVistaDeCobros
 } from './js/vistas/cobros.js?v=1.4.1';
 import { verCancha, cerrarCancha, alternarPagoCancha } from './js/vistas/cobros-canchas.js?v=1.4.1';
+import {
+  verAyudante,
+  cerrarAyudante,
+  alternarPagoAyudante,
+  alternarPagoComision
+} from './js/vistas/cobros-ganancias.js?v=1.4.1';
 
 /* ---------- helpers ---------- */
 const CLAVE_MODO_LOCAL = 'padelGen.modo';
@@ -211,6 +217,8 @@ function armarAgendas() {
       exc: datosAgenda.exc || {},
       cobros: datosAgenda.cobros || {},
       pagoCanchas: datosAgenda.pagoCanchas || {},
+      pagoAyudante: datosAgenda.pagoAyudante || {},
+      pagoComision: datosAgenda.pagoComision || {},
       _pub: estado.vistaPublica
     };
   }
@@ -326,6 +334,15 @@ const acciones = {
   canVer: boton => verCancha(boton.dataset.k),
   canCerrar: cerrarCancha,
   canPago: boton => alternarPagoCancha(boton.dataset.k),
+  ganVer: boton => verAyudante(boton.dataset.k),
+  ganCerrar: cerrarAyudante,
+  ganPagoAyu: boton => alternarPagoAyudante(boton.dataset.k),
+  ganPagoCom: boton => alternarPagoComision(boton.dataset.k),
+  ganInst: boton => {
+    estado.instructorDeCobros = boton.dataset.k;
+    estado.gananciaAbierta = '';
+    dibujarCobros();
+  },
   copiar: copiarDisponibles,
   exportar,
   importar,

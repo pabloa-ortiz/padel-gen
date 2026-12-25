@@ -5,8 +5,9 @@
    alternarAdeuda (la casilla "Adeuda" del mes), alternarAdeudaClase (la casilla "Adeuda" de una clase puntual, en el
    detalle), pagarElMes (el botón "Pagó el mes", doble toque: saca la marca del mes y todas las clases marcadas),
    alternarSoloDeudores (el filtro) y volverAMembresia (doble toque).
-   Canchas (1.5.0, C3): arriba va el selector "Alumnos | Canchas" (irAVistaDeCobros, estado.vistaDeCobros); "Canchas" la
-   dibuja js/vistas/cobros-canchas.js con el mismo mes y el mismo instructor.
+   Canchas y Ganancias (1.5.0, C3 y C4): arriba va el selector "Alumnos | Canchas | Ganancias" (irAVistaDeCobros,
+   estado.vistaDeCobros); "Canchas" la dibuja js/vistas/cobros-canchas.js y "Ganancias" js/vistas/cobros-ganancias.js,
+   con el mismo mes y el mismo instructor.
    Qué hace al abrirse: congela las cuotas que falten (cuotasPendientesDeCongelar de js/cobros.js) en las agendas que el
    usuario puede escribir y anota en porClase a los miembros que adeudan pasado el día 10; las demás se muestran
    "estimadas" o calculadas. No toca nada más.
@@ -40,6 +41,7 @@ import {
 import { cobrosDelMes, congelarCuota, cuotasPendientesDeCongelar } from '../cobros.js?v=1.4.1';
 import { guardarLote, escribirAgenda } from '../firebase.js?v=1.4.1';
 import { dibujarCanchas, rellenarCanchas } from './cobros-canchas.js?v=1.4.1';
+import { dibujarGanancias, rellenarGanancias } from './cobros-ganancias.js?v=1.4.1';
 import {
   HOY,
   avisosHtml,
@@ -318,11 +320,12 @@ export function irAlMesDeCobros(paso) {
   estado.volverAMembresia = '';
   estado.pagarMes = '';
   estado.canchaAbierta = '';
+  estado.gananciaAbierta = '';
   dibujarCobros();
 }
-/* cambia entre "Alumnos" y "Canchas" (1.5.0, C3) */
+/* cambia entre "Alumnos", "Canchas" (1.5.0, C3) y "Ganancias" (1.5.0, C4) */
 export function irAVistaDeCobros(vista) {
-  estado.vistaDeCobros = vista === 'canchas' ? 'canchas' : 'alumnos';
+  estado.vistaDeCobros = vista === 'canchas' || vista === 'ganancias' ? vista : 'alumnos';
   dibujarCobros();
 }
 /* abre (o cierra, si ya estaba abierto) el detalle de una fila */
@@ -546,6 +549,7 @@ const encabezadoTablaCobros = () =>
 /* llena las tarjetas, la tabla y el detalle sin redibujar toda la pantalla (así el buscador no pierde el foco) */
 export function rellenarTablaCobros() {
   if (estado.vistaDeCobros === 'canchas') return rellenarCanchas();
+  if (estado.vistaDeCobros === 'ganancias') return rellenarGanancias();
   const body = $('#cobBody');
   if (!body) return;
   const mes = mesVisible(),
@@ -646,11 +650,12 @@ export function rellenarTablaCobros() {
   if (abierta) $('#cobLista').insertAdjacentHTML('beforebegin', detalleHtml(abierta));
   else estado.cobroAbierto = '';
 }
-/* el selector "Alumnos | Canchas" de arriba de Cobros */
+/* el selector "Alumnos | Canchas | Ganancias" de arriba de Cobros */
 const selectorDeCobrosHtml = () =>
   `<div class="cob-vista" role="group" aria-label="Qué ver">${[
     ['alumnos', 'Alumnos'],
-    ['canchas', 'Canchas']
+    ['canchas', 'Canchas'],
+    ['ganancias', 'Ganancias']
   ]
     .map(
       ([vista, texto]) =>
@@ -668,6 +673,10 @@ export function dibujarCobros() {
       aria-label="Mes siguiente"${mes >= sumarMeses(mesDe(HOY), 1) ? ' disabled' : ''}>›</button>`;
   if (estado.vistaDeCobros === 'canchas') {
     dibujarCanchas(selectorDeCobrosHtml(), accionesMes);
+    return;
+  }
+  if (estado.vistaDeCobros === 'ganancias') {
+    dibujarGanancias(selectorDeCobrosHtml(), accionesMes);
     return;
   }
   estado.cambiosSinGuardar = false;
