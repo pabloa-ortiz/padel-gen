@@ -76,6 +76,7 @@ async function abrir(navegador, { rol = 'editor', ancho = 1440, alto = 900, extr
   await pag.clock.setFixedTime(new Date('2026-12-03T10:00:00-03:00'));
   await pag.goto('http://app.test/index.html' + (hash ? '#' + hash : ''));
   await pag.waitForTimeout(900);
+  await pag.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
   return { contexto, pag, errores };
 }
 const foto = async (pag, nombre) => {

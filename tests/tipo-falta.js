@@ -24,6 +24,7 @@ async function abrir(b, email, hora) {
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.clock.setFixedTime(new Date(hora));
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(700);
+  await p.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
   return { ctx, p, errs };
 }
 const abrirClase = async (p, idClase) => {

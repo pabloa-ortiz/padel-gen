@@ -770,6 +770,12 @@ button svg:first-child {
    margin-right: 10px
 }
 
+/* botones que son solo un ícono: sin margen, para que el dibujo quede centrado */
+button.dcp svg,
+button.cx svg {
+   margin: 0
+}
+
 button:active:not(:disabled) {
    transform: translateY(3px);
    transition-duration: var(--rapida)
@@ -2734,17 +2740,6 @@ input[type=radio] {
    text-align: center
 }
 
-.cobros td.ade input {
-   width: 20px;
-   height: 20px;
-   accent-color: var(--error-texto);
-   cursor: pointer
-}
-
-.cobros td.ade input:disabled {
-   cursor: not-allowed;
-   opacity: .4
-}
 
 .cob-deuda {
    margin: 0 0 8px
@@ -2782,13 +2777,66 @@ input[type=radio] {
    flex: 0 0 auto
 }
 
+/* la casilla "Adeuda" (ficha 5.5, .ck): círculo de 26 px con borde de 1,5 px; al marcarse se llena con el acento y muestra
+   la tilde. La zona de toque es de 44 px (el ::before). Sigue siendo un <input type="checkbox"> común. */
+.cobros td.ade input,
 .cob-adeuda input {
-   width: 20px;
-   height: 20px;
-   accent-color: var(--error-texto);
-   cursor: pointer
+   appearance: none;
+   -webkit-appearance: none;
+   position: relative;
+   flex: none;
+   width: 26px;
+   height: 26px;
+   margin: 0;
+   border-radius: 50%;
+   border: 1.5px solid var(--n500);
+   background: transparent;
+   cursor: pointer;
+   vertical-align: middle;
+   transition: background var(--media) var(--curva), border-color var(--media) var(--curva)
 }
 
+.cobros td.ade input::before,
+.cob-adeuda input::before {
+   content: "";
+   position: absolute;
+   inset: -9px
+}
+
+.cobros td.ade input::after,
+.cob-adeuda input::after {
+   content: "";
+   position: absolute;
+   left: 8px;
+   top: 3px;
+   width: 6px;
+   height: 12px;
+   border: solid var(--sobre-acento);
+   border-width: 0 2px 2px 0;
+   transform: rotate(45deg) scale(.5);
+   opacity: 0;
+   transition: opacity 160ms var(--curva), transform 320ms var(--curva-rebote)
+}
+
+.cobros td.ade input:checked,
+.cob-adeuda input:checked {
+   background: var(--acento);
+   border-color: var(--acento)
+}
+
+.cobros td.ade input:checked::after,
+.cob-adeuda input:checked::after {
+   opacity: 1;
+   transform: rotate(45deg)
+}
+
+.cobros td.ade input:focus-visible,
+.cob-adeuda input:focus-visible {
+   outline: 2px solid var(--acento-texto);
+   outline-offset: 3px
+}
+
+.cobros td.ade input:disabled,
 .cob-adeuda input:disabled {
    cursor: not-allowed;
    opacity: .4
@@ -3568,6 +3616,46 @@ button.avatar[aria-expanded=true] {
    display: none
 }
 
+/* vidrio del celular: UNA sola pieza con la forma entera (lados + muesca), para que el desenfoque no se corte debajo del +.
+   Los tres pedazos (.bf-izq, .bf-muesca, .bf-der) quedan sin vidrio propio y solo guardan la sombra. */
+@media (max-width: 899px) {
+   .barra-fondo::before {
+      content: "";
+      position: absolute;
+      inset: 18px 0 0;
+      border-radius: 24px 24px 0 0;
+      border: 1px solid var(--borde-ventana);
+      border-bottom: 0;
+      background: var(--vidrio-fondo);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      --muesca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='108' height='600'%3E%3Cpath d='M0 0 C20 0 20 44 54 44 C88 44 88 0 108 0 V600 H0 Z'/%3E%3C/svg%3E");
+      -webkit-mask: linear-gradient(var(--carbon), var(--carbon)) left top / calc(50% - 54px) 100% no-repeat,
+         linear-gradient(var(--carbon), var(--carbon)) right top / calc(50% - 54px) 100% no-repeat,
+         var(--muesca) center top / 108px 100% no-repeat;
+      mask: linear-gradient(var(--carbon), var(--carbon)) left top / calc(50% - 54px) 100% no-repeat,
+         linear-gradient(var(--carbon), var(--carbon)) right top / calc(50% - 54px) 100% no-repeat,
+         var(--muesca) center top / 108px 100% no-repeat
+   }
+
+   .barra.sin-mas .barra-fondo::before {
+      -webkit-mask: none;
+      mask: none
+   }
+
+   .bf-lado.vidrio,
+   .bf-muesca.vidrio {
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: 0
+   }
+
+   .bf-curva {
+      top: 0
+   }
+}
+
 .barra>a {
    position: relative;
    z-index: 2;
@@ -4307,7 +4395,14 @@ main.entra {
    height: 100%;
    overflow: hidden;
    color: var(--texto);
-   font-family: var(--letra-texto);
+   font-family: var(--letra-texto)
+}
+
+/* el degradé de fondo va en su propia capa para poder desvanecerlo al salir sin desvanecer la pelota */
+.bv::before {
+   content: "";
+   position: absolute;
+   inset: 0;
    background: linear-gradient(180deg, var(--carbon) 0%, color-mix(in srgb, var(--panel) 12%, var(--carbon)) 45%, var(--carbon) 100%)
 }
 
@@ -4992,14 +5087,35 @@ main.entra {
    animation: bvRespira 1600ms ease-in-out infinite
 }
 
-.bv.saliendo {
-   opacity: 0;
-   transition: opacity 300ms var(--curva)
+/* salida: la pelota vuela (lo anima js/vistas/bienvenida.js, volarPelota); acá se va todo lo demás */
+#wel:has(.bv.saliendo) {
+   background: transparent;
+   transition: background 480ms var(--curva)
 }
 
-.bv.saliendo .bv-pos {
-   scale: .6;
-   transition: scale 300ms var(--curva)
+.bv.saliendo {
+   pointer-events: none
+}
+
+.bv.saliendo::before,
+.bv.saliendo .bv-fondo {
+   opacity: 0;
+   transition: opacity 480ms var(--curva)
+}
+
+.bv.saliendo .bv-onda {
+   animation: none;
+   opacity: 0
+}
+
+.bv.saliendo .fu {
+   animation: bvSale 260ms ease-out both;
+   pointer-events: none
+}
+
+.bv.saliendo .bv-panel {
+   animation: bvPanelSale 480ms cubic-bezier(.5, 0, .75, 0) both;
+   pointer-events: none
 }
 
 .bv.sinmov *,
@@ -5031,6 +5147,14 @@ main.entra {
 @keyframes bvPanel {
    from { opacity: 0; transform: translateX(60px) }
    to { opacity: 1; transform: none }
+}
+
+@keyframes bvSale {
+   to { opacity: 0; transform: translateY(-10px) }
+}
+
+@keyframes bvPanelSale {
+   to { opacity: 0; transform: translateX(120px) }
 }
 
 @keyframes bvLlena {
@@ -6049,7 +6173,9 @@ main.entra {
    }
 
    .alu-cerrar {
-      display: inline-flex
+      display: inline-flex;
+      align-items: center;
+      justify-content: center
    }
 
    .alu-ventana {
@@ -6094,6 +6220,11 @@ main.entra {
    min-height: var(--alto-chico);
    min-width: var(--alto-chico);
    padding: 0
+}
+
+/* el ícono solo no lleva el margen de "ícono + texto": va centrado */
+.alu-orden .inv svg {
+   margin: 0
 }
 
 

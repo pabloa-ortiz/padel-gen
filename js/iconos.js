@@ -1,5 +1,5 @@
 /* ============================================================================
-   js/iconos.js — Los 31 íconos de Padel Gen 2.0 (grosor 1,75, en un cuadro de 24 px).
+   js/iconos.js — Los 31 íconos (más tres signos sueltos: mas, menos, quitar) de Padel Gen 2.0 (grosor 1,75, en un cuadro de 24 px).
 
    Qué hace: guarda cada ícono como el interior de un SVG y arma el SVG completo con icono().
    Qué exporta: ICONOS (objeto nombre → dibujo) e icono(nombre, tam = 24).
@@ -30,6 +30,10 @@ export const ICONOS = {
    cerrar: '<path d="M20.5 12 A8.5 8.5 0 1 1 3.5 12 A8.5 8.5 0 1 1 20.5 12 Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.2 9.2 L14.8 14.8 M14.8 9.2 L9.2 14.8" fill="none" stroke="var(--acento)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
    siguiente: '<path d="M5 12 H18.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 6.5 L18.5 12 L13 17.5" fill="none" stroke="var(--acento)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
    desplegar: '<path d="M20.5 12 A8.5 8.5 0 1 1 3.5 12 A8.5 8.5 0 1 1 20.5 12 Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 10.5 L12 14 L15.5 10.5" fill="none" stroke="var(--acento)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
+   /* Solo el signo, para los botones redondos (más, menos, quitar): centrados en el cuadro de 24 px */
+   mas: '<path d="M12 6 V18 M6 12 H18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+   menos: '<path d="M6 12 H18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+   quitar: '<path d="M7 7 L17 17 M17 7 L7 17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
    /* Estados */
    listo: '<path d="M20.5 12 A8.5 8.5 0 1 1 3.5 12 A8.5 8.5 0 1 1 20.5 12 Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.3 12.4 L10.9 15 L15.9 9.6" fill="none" stroke="var(--acento)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
    alerta: '<path d="M10.2 4.9 A2.1 2.1 0 0 1 13.8 4.9 L20.6 16.9 A2.1 2.1 0 0 1 18.8 20 H5.2 A2.1 2.1 0 0 1 3.4 16.9 Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9.5 V13.4" fill="none" stroke="var(--acento)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="16.6" r="1.01" fill="var(--acento)"/>',

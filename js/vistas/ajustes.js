@@ -115,8 +115,8 @@ const opcionesMediaHora = (sel, from, hasta) => {
    label se confundiría con el campo. */
 const conPasos = (control, nombre) =>
   `<span class="stp"><button type="button" class="ic" data-a="paso" data-d="-1"
-  aria-label="Menos ${nombre}">−</button>${control}<button type="button" class="ic" data-a="paso" data-d="1"
-  aria-label="Más ${nombre}">+</button></span>`;
+  aria-label="Menos ${nombre}">${icono('menos', 20)}</button>${control}<button type="button" class="ic"
+  data-a="paso" data-d="1" aria-label="Más ${nombre}">${icono('mas', 20)}</button></span>`;
 /* fila de una sede en Ajustes: color, nombre, canchas con − y + y botón de quitar */
 export const filaSede = sede =>
   `<div class="row sede" data-id="${escaparHtml(sede.id || '')}"><span class="aj-punto"
@@ -128,7 +128,7 @@ export const filaSede = sede =>
   aria-label="Cantidad de canchas">`,
     'canchas'
   )}<button type="button" class="ic" data-a="rmRow"
-  aria-label="Quitar">×</button></div>`;
+  aria-label="Quitar">${icono('quitar', 20)}</button></div>`;
 /* ---------- Precios (1.4.0) ---------- */
 /* mes ('AAAA-MM') para el que se está editando la lista de precios; por defecto, el mes actual */
 const mesDeLaLista = () => estado.mesDePrecios || mesDe(HOY);
@@ -180,7 +180,8 @@ const filaTramo = tramo => {
   class="pp" type="number" min="0" step="1" inputmode="numeric" value="${escaparHtml(precio)}"
   aria-label="Precio por persona con ${i + 1 === 1 ? '1 alumno' : i + 1 + ' alumnos'}"></label>`
     )
-    .join('')}<button type="button" class="ic" data-a="rmTramo" aria-label="Quitar tramo">×</button></div><p
+    .join('')}<button type="button" class="ic" data-a="rmTramo"
+  aria-label="Quitar tramo">${icono('quitar', 20)}</button></div><p
   class="sub tot">${textoTotalesTramo(precios)}</p></div>`;
 };
 /* HTML de adentro de la tarjeta Precios: mes, tramos por sede, descuentos y botón de guardar */
@@ -320,7 +321,7 @@ const filaTramoCancha = tramo => {
   )}</div><label class="pc"><span class="sub">Costo por hora</span><input class="cc" type="number" min="0"
   step="1" inputmode="numeric" value="${escaparHtml(tramo.c ?? '')}"
   aria-label="Costo de la cancha por hora"></label><button type="button" class="ic" data-a="rmTramoCancha"
-  aria-label="Quitar tramo">×</button></div></div>`;
+  aria-label="Quitar tramo">${icono('quitar', 20)}</button></div></div>`;
 };
 /* texto del botón de guardar: pide un segundo toque si se cambia la lista del mes que ya está en curso */
 const textoBotonCanchas = () =>
@@ -924,7 +925,9 @@ function fichaInstructorHtml() {
       }</span></span><span class="aj-rol">${
         correo && esAdmin(correo) ? 'Editor' : 'Instructor'
       }</span><span class="chev"
-      aria-hidden="true">${open ? '−' : '+'}</span></button>${open ? cuerpoFichaInstructor(id) : ''}</li>`;
+      aria-hidden="true">${icono(open ? 'menos' : 'mas', 18)}</span></button>${
+        open ? cuerpoFichaInstructor(id) : ''
+      }</li>`;
     })
     .join('');
   return (
@@ -950,7 +953,7 @@ function cuerpoFichaInstructor(id) {
     let html = `<div class="frd"><b>${DIAS_CORTOS[d]}</b><div class="frl">${
       fichasDeFranjas(borrador.fr, d, true) || '<span class="sub">Sin horario</span>'
     }</div><div class="fra"><button type="button" class="ic" data-a="frAdd"
-    data-d="${d}" aria-label="Agregar franja el ${n.toLowerCase()}">+</button>${
+    data-d="${d}" aria-label="Agregar franja el ${n.toLowerCase()}">${icono('mas', 20)}</button>${
       has
         ? `<button type="button"
     class="linkb" data-a="frCopy" data-d="${d}">Copiar a…</button>`

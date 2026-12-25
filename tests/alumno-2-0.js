@@ -69,6 +69,7 @@ async function abrir(navegador, { ancho = 1440, alumno = 'a-1', datos = DATOS, h
   await pag.clock.setFixedTime(new Date('2026-12-03T11:00:00-03:00'));
   await pag.goto('http://app.test/index.html');
   await pag.waitForTimeout(800);
+  await pag.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
   if (datos) await pag.evaluate(new Function(datos));
   await pag.evaluate(h => { location.hash = h; }, hash);
   await pag.waitForTimeout(700);
