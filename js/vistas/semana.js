@@ -1,6 +1,7 @@
 /* Vista Semana (etapa 5d): la tarjeta "Próximas clases de hoy", las estadísticas y la grilla semanal (tarjetas de
    clase, carrusel de clases superpuestas, 📋 por día).
-   Qué exporta: dibujarSemana (arma la pantalla en #main), abrirCancelacionRapida / cerrarCancelacionRapida /
+   Qué exporta: dibujarSemana (arma la pantalla en #main), tarjetaProximasClasesHtml (la tarjeta de próximas clases de
+   hoy; también la usa el Inicio provisorio de 2.0), abrirCancelacionRapida / cerrarCancelacionRapida /
    confirmarCancelacionRapida (la cancelación rápida de un turno vacío: cartelito y escritura),
    abrirDetalleClase (detalle de una tarjeta para el alumno en celular) e iniciarSemana (deja andando el cuadro de
    detalle).
@@ -14,6 +15,7 @@
    Ayudante (1.5.0, C1): con el filtro de instructor en X, la grilla y "Tus próximas clases de hoy" también muestran las
    clases donde X es el ayudante (pasaFiltrosSemana), con la marca "Ayudante"; no suman a las estadísticas. Tocar esa
    tarjeta abre abrirFichaAyudante (ficha de solo lectura).
+   2.0 (C1): en la barra la sección se llama "Calendario"; el título del encabezado también.
    Lo llama: dibujar() en index.html cuando la pestaña es "semana". */
 import {
   $,
@@ -247,6 +249,57 @@ export function confirmarCancelacionRapida() {
     )
     .catch(() => {});
 }
+/* tarjeta "Tus próximas clases de hoy" (o "Próximas clases de hoy"): la cuenta regresiva y hasta 4 clases de hoy
+   según los filtros. La usan la Semana (acá abajo) y el Inicio (js/vistas/inicio.js). */
+export function tarjetaProximasClasesHtml() {
+  const now = new Date(),
+    nowM = now.getHours() * 60 + now.getMinutes();
+  const clasesDeHoy = clasesDelDia(HOY)
+    .filter(o => pasaFiltrosSemana(o) && !o.cancelada && o.cantidad > 0 && horaAMinutos(o.hora) + DURACION_MIN > nowM)
+    .sort((a, b) => a.hora.localeCompare(b.hora))
+    .slice(0, 4);
+  let cuentaRegresiva = '';
+  if (clasesDeHoy.length) {
+    const diff = horaAMinutos(clasesDeHoy[0].hora) - nowM;
+    cuentaRegresiva =
+      diff <= 0
+        ? 'Hay una clase en curso'
+        : diff < 60
+          ? `La próxima empieza en ${diff} min`
+          : `La próxima empieza en ${Math.floor(diff / 60)} h ${diff % 60} min`;
+  }
+  return `<section class="card next span2 row2"><div class="ch"><h2>${
+    estado.miIdInstructor && estado.filtros.instructor === estado.miIdInstructor
+      ? 'Tus próximas clases de hoy'
+      : 'Próximas clases de hoy'
+  }</h2><span
+  class="sub">${DIAS_LARGOS[diaDeSemana(now)]} ${fechaCorta(now)}</span></div>${
+    clasesDeHoy.length
+      ? `<p class="sub">${cuentaRegresiva}</p>` +
+        clasesDeHoy
+          .map((o, i) => {
+            const categoria = nivelComoCategoria(o.nivel),
+              dispersion = dispersionDeClase(o);
+            return `<div class="nx"><span class="nt${i ? '' : ' first'}">${o.hora}</span><div
+            class="ni"><b>${escaparHtml(
+              nombreDeSedeDeClase(o.clase) || 'Clase'
+            )}</b><span>${escaparHtml(nombreDeInstructor(o.idInstructor))}${
+              esAyudanteDelFiltro(o) ? ' · Ayudante' : ''
+            }${
+              dispersion
+                ? ` · <span class="dw" role="img"
+            aria-label="${escaparHtml(textoDispersion(dispersion))}"
+            title="${escaparHtml('⚠ ' + textoDispersion(dispersion))}">⚠</span>`
+                : ''
+            }${
+              categoria ? (dispersion ? '&nbsp;' : ' · ') + escaparHtml(categoria.nombre) : ''
+            }${OBJETIVOS[o.objetivo] ? ' · ' + OBJETIVOS[o.objetivo] : ''}</span></div><span
+            class="dots">${puntosDeCupoHtml(o)}</span></div>`;
+          })
+          .join('')
+      : '<p class="empty">No quedan clases para hoy.</p>'
+  }</section>`;
+}
 /* dibuja la pantalla Semana: clases de hoy, estadísticas y grilla con filtros */
 export function dibujarSemana() {
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => sumarDias(estado.lunesSemana, i));
@@ -389,53 +442,7 @@ export function dibujarSemana() {
     }
     grilla += `<div class="dcol" data-ds="${fechaTexto}">${fondo}${tarjetas}</div>`;
   }
-  const now = new Date(),
-    nowM = now.getHours() * 60 + now.getMinutes();
-  const clasesDeHoy = clasesDelDia(HOY)
-    .filter(o => pasaFiltrosSemana(o) && !o.cancelada && o.cantidad > 0 && horaAMinutos(o.hora) + DURACION_MIN > nowM)
-    .sort((a, b) => a.hora.localeCompare(b.hora))
-    .slice(0, 4);
-  let cuentaRegresiva = '';
-  if (clasesDeHoy.length) {
-    const diff = horaAMinutos(clasesDeHoy[0].hora) - nowM;
-    cuentaRegresiva =
-      diff <= 0
-        ? 'Hay una clase en curso'
-        : diff < 60
-          ? `La próxima empieza en ${diff} min`
-          : `La próxima empieza en ${Math.floor(diff / 60)} h ${diff % 60} min`;
-  }
-  const nextCard = `<section class="card next span2 row2"><div class="ch"><h2>${
-    estado.miIdInstructor && estado.filtros.instructor === estado.miIdInstructor
-      ? 'Tus próximas clases de hoy'
-      : 'Próximas clases de hoy'
-  }</h2><span
-  class="sub">${DIAS_LARGOS[diaDeSemana(now)]} ${fechaCorta(now)}</span></div>${
-    clasesDeHoy.length
-      ? `<p class="sub">${cuentaRegresiva}</p>` +
-        clasesDeHoy
-          .map((o, i) => {
-            const categoria = nivelComoCategoria(o.nivel),
-              dispersion = dispersionDeClase(o);
-            return `<div class="nx"><span class="nt${i ? '' : ' first'}">${o.hora}</span><div
-            class="ni"><b>${escaparHtml(
-              nombreDeSedeDeClase(o.clase) || 'Clase'
-            )}</b><span>${escaparHtml(nombreDeInstructor(o.idInstructor))}${
-              esAyudanteDelFiltro(o) ? ' · Ayudante' : ''
-            }${
-              dispersion
-                ? ` · <span class="dw" role="img"
-            aria-label="${escaparHtml(textoDispersion(dispersion))}"
-            title="${escaparHtml('⚠ ' + textoDispersion(dispersion))}">⚠</span>`
-                : ''
-            }${
-              categoria ? (dispersion ? '&nbsp;' : ' · ') + escaparHtml(categoria.nombre) : ''
-            }${OBJETIVOS[o.objetivo] ? ' · ' + OBJETIVOS[o.objetivo] : ''}</span></div><span
-            class="dots">${puntosDeCupoHtml(o)}</span></div>`;
-          })
-          .join('')
-      : '<p class="empty">No quedan clases para hoy.</p>'
-  }</section>`;
+  const nextCard = tarjetaProximasClasesHtml();
   const stat = (valor, etiqueta, lime) =>
     `<section class="card stat st-sem"><span class="k${lime ? ' lime' : ''}">${valor}</span><span
     class="sub">${etiqueta}</span></section>`;
@@ -457,7 +464,7 @@ export function dibujarSemana() {
     avisosHtml() +
     empty +
     encabezadoPaginaHtml(
-      'Semana',
+      'Calendario',
       `${textoSemana()} · ${
         estado.filtros.sede ? escaparHtml(sedePorId(estado.filtros.sede)?.nombre || '') : 'todas las sedes'
       }`

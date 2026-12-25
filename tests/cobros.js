@@ -59,7 +59,8 @@ async function editor(b) {
     await preparar(p);
     // ---- 1. abrir Cobros congela las cuotas (solo en la agenda privada)
     const tabs = await p.evaluate(() => [...document.querySelectorAll('[data-tab]')].filter(a => !a.hidden).map(a => a.dataset.tab));
-    ok('Editor 1 la pestaña Cobros está después de Alumnos', tabs.join() === 'semana,disponibles,alumnos,cobros,ajustes', tabs);
+    // 2.0 C1: la barra trae Inicio, Calendario, Alumnos y Cobros; Ajustes se abre desde el menú ⋯
+    ok('Editor 1 la pestaña Cobros está después de Alumnos', tabs.join() === 'inicio,semana,alumnos,cobros', tabs);
     await ir(p, 'cobros');
     let cuotaAna = await cuotaDe(p, 'i1', '2026-12', 'a-1');
     ok('Editor 1 abrir Cobros congela la cuota de Ana en agendas/i1.cobros["2026-12"]', cuotaAna && cuotaAna.desde === '2026-12-01' && cuotaAna.desc === 20 && cuotaAna.creada === '2026-12-02' && Object.keys(cuotaAna.clases).length === 8, cuotaAna);
@@ -248,7 +249,8 @@ async function instructor(b) {
   try {
     await preparar(p);
     const tabs = await p.evaluate(() => [...document.querySelectorAll('[data-tab]')].filter(a => !a.hidden).map(a => a.dataset.tab));
-    ok('Instructor la pestaña Cobros está entre Alumnos y Mi perfil', tabs.join() === 'semana,disponibles,alumnos,cobros,perfil', tabs);
+    // 2.0 C1: Mi perfil se abre desde el menú del perfil ("Mis datos"), ya no está en la barra
+    ok('Instructor la pestaña Cobros está después de Alumnos', tabs.join() === 'inicio,semana,alumnos,cobros', tabs);
     await ir(p, 'cobros');
     ok('Instructor sin filtro de instructor (ve solo lo suyo)', await p.locator('select[data-ci]').count() === 0);
     const tab = await filas(p);

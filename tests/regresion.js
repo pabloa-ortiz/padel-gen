@@ -36,10 +36,16 @@ const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await p.waitForTime
 const noScroll=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
 const shot=async(p,n)=>{if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await p.screenshot({path:path.join(SHOTS,n+'.png')})}};
 const close=async p=>{await p.keyboard.press('Escape');await p.waitForTimeout(200)};
+// 2.0 C1: los menús del perfil, ⋯ y + (js/navegacion.js). Hay un botón en la barra de la compu y otro en el encabezado del celular: se toca el que se ve.
+const verMenu=async(p,tipo)=>{await p.evaluate(t=>{[...document.querySelectorAll('[data-menu="'+t+'"]')].find(b=>b.offsetParent&&!b.hidden)?.click()},tipo);await p.waitForTimeout(300)};
+const textoMenu=p=>p.locator('#menu').innerText();
 async function staff(p,errs,tag,cel,rol){
  const tabs=await p.evaluate(()=>[...document.querySelectorAll('[data-tab]')].filter(a=>!a.hidden).map(a=>a.dataset.tab));
- const want=rol==='Editor'?['semana','disponibles','alumnos','cobros','ajustes']:['semana','disponibles','alumnos','cobros','perfil'];
- ok(`${tag} pestañas`,want.every(t=>tabs.includes(t))&&(rol==='Editor'?!tabs.includes('perfil'):!tabs.includes('ajustes')),tabs);
+ // 2.0 C1: la barra del equipo trae Inicio, Calendario, Alumnos y Cobros; Ajustes y Mi perfil se abren desde los menús ⋯ y del perfil
+ const want=['inicio','semana','alumnos','cobros'];
+ ok(`${tag} secciones de la barra (Inicio, Calendario, Alumnos, Cobros; sin Ajustes ni Mi perfil ni Lugares)`,want.every(t=>tabs.includes(t))&&!tabs.includes('ajustes')&&!tabs.includes('perfil')&&!tabs.includes('disponibles'),tabs);
+ await verMenu(p,'mas');const mas=await textoMenu(p);await close(p);
+ ok(`${tag} 2.0 C1 el menú ⋯ ${rol==='Editor'?'tiene Ajustes y Torneos (Pronto)':'tiene solo Torneos (Pronto), sin Ajustes'}`,/Torneos americanos/.test(mas)&&/Pronto/.test(mas)&&(rol==='Editor')===/Ajustes/.test(mas),mas);
  // C4 Cobros: la pestaña abre sin errores, con tabla, tarjetas y sin scroll horizontal
  await go(p,'#cobros');const cob=await p.evaluate(()=>({tabla:!!document.querySelector('#cobBody'),tarjetas:document.querySelectorAll('.bento .stat').length,mes:document.querySelector('.mes-actual')?.textContent||''}));
  ok(`${tag} C4 Cobros abre (tabla, tarjetas y mes)`,cob.tabla&&cob.tarjetas>=3&&/\d{4}/.test(cob.mes),cob);
@@ -211,7 +217,9 @@ async function staff(p,errs,tag,cel,rol){
    return{usa:true,falta,sobra,unica:[G.idAlumnoPorNombre('ana gómez'),G.idAlumnoPorNombre('Nadie Nuevo'),G.idAlumnoPorNombre('')]}}catch(er){return{usa:true,err:String(er)}}});
  ok(`${tag} E6c las vistas y el diálogo exportan los nombres nuevos y ya no los viejos; idAlumnoPorNombre es la única búsqueda de alumno por nombre`,!e6c.err&&e6c.falta.length===0&&e6c.sobra.length===0&&e6c.unica[0]==='a-1'&&!e6c.unica[1]&&!e6c.unica[2],e6c);
 
- ok(`${tag} 1.1 pie con versión`,APPV&&(await p.locator('#appv').innerText()).includes('v'+APPV),await p.locator('#appv').innerText());
+ // 2.0 C1: el pie con la versión pasó al menú del perfil
+ await verMenu(p,'perfil');const mp=await textoMenu(p);await close(p);
+ ok(`${tag} 1.1 la versión está en el menú del perfil`,APPV&&mp.includes('v'+APPV),mp);
  // 1.2 C1 barra de navegación
  const gb=await p.locator('.gbar').innerText();ok(`${tag} C1 barra ‹ › Hoy + Nueva clase`,/‹/.test(gb)&&/›/.test(gb)&&/hoy/i.test(gb)&&/nueva clase/i.test(gb),gb);
  const wl=()=>p.locator('.gbar .wl').innerText();const w0=await wl();await p.click('.gbar [data-a=next]');await p.waitForTimeout(200);const w1=await wl();await p.click('.gbar [data-a=hoy]');await p.waitForTimeout(200);
@@ -236,7 +244,7 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} 1.1 diálogo de clase abre`,await p.locator('#df h2').count()>0&&await p.locator('#df').isVisible(),await p.locator('#df h2').count());
  await shot(p,tag.replace(/\s+/g,'-')+'-clase');await close(p);
  // Novedades
- await p.click('[data-nov=open]');await p.waitForTimeout(250);const nvs=await p.locator('#novL h3').allInnerTexts(),nv=nvs.find(t=>!/sin publicar/.test(t))||'';ok(`${tag} 1.1 Novedades abre, 1er bloque publicado = ${APPV}`,nv.includes(APPV),nvs);await close(p);
+ await verMenu(p,'perfil');await p.click('#menu [data-nov=open]');await p.waitForTimeout(250);const nvs=await p.locator('#novL h3').allInnerTexts(),nv=nvs.find(t=>!/sin publicar/.test(t))||'';ok(`${tag} 1.1 Novedades abre, 1er bloque publicado = ${APPV}`,nv.includes(APPV),nvs);await close(p);
  // Disponibles
  await go(p,'#disponibles');ok(`${tag} 1.0 Disponibles carga`,(await p.locator('#main h1').first().innerText()).length>0&&(await p.locator('#main').innerText()).length>50);
  await shot(p,tag.replace(/\s+/g,'-')+'-disp');
@@ -257,15 +265,22 @@ async function staff(p,errs,tag,cel,rol){
  ok(`${tag} sin errores de JS`,errs.length===0,errs);
 }
 async function modoInst(p,errs,tag,cel){
- const r=p.locator('#role');ok(`${tag} C6 el rol es un botón ⇄`,(await r.evaluate(e=>e.tagName))==='BUTTON',await r.innerText());
- await r.click();await p.waitForTimeout(500);
- const t=await r.innerText(),tabs=await p.evaluate(()=>[...document.querySelectorAll('[data-tab]')].filter(a=>!a.hidden).map(a=>a.dataset.tab));
- ok(`${tag} C6 pasa a Instructor (sin Ajustes, con Mi perfil)`,/Instructor/.test(t)&&!tabs.includes('ajustes')&&tabs.includes('perfil'),[t,tabs]);
+ // 2.0 C1: el ⇄ es la opción "Ver como Instructor / Editor" del menú del perfil (antes, el botón del rol)
+ const quien=async()=>{await verMenu(p,'perfil');const t=await textoMenu(p);return t};
+ const verComo=async()=>{await verMenu(p,'perfil');await p.click('#menu [data-m=vista]');await p.waitForTimeout(500)};
+ const t0=await quien();await close(p);
+ ok(`${tag} C6 el ⇄ es la opción "Ver como Instructor" del menú del perfil`,/Ver como Instructor/.test(t0)&&/Editor/.test(t0),t0);
+ await verComo();
+ const t=await quien(),tabs=await p.evaluate(()=>[...document.querySelectorAll('[data-tab]')].filter(a=>!a.hidden).map(a=>a.dataset.tab));await close(p);
+ await verMenu(p,'mas');const mas=await textoMenu(p);await close(p);
+ ok(`${tag} C6 pasa a Instructor (sin Ajustes, con Mis datos)`,/Instructor/.test(t)&&/Ver como Editor/.test(t)&&/Mis datos/.test(t)&&!tabs.includes('ajustes')&&!/Ajustes/.test(mas),[t,tabs,mas]);
  await go(p,'#semana');ok(`${tag} C6 filtro Instructor propio`,/Pablo/.test(await p.locator('#main').innerText()));
- await r.click();await p.waitForTimeout(500);ok(`${tag} C6 vuelve a Editor`,/Editor/.test(await r.innerText())&&(await p.evaluate(()=>[...document.querySelectorAll('[data-tab]')].filter(a=>!a.hidden).map(a=>a.dataset.tab))).includes('ajustes'));
- await r.click();await p.waitForTimeout(500);await p.reload();await p.waitForTimeout(800);
- ok(`${tag} C6 recuerda el modo tras recargar`,/Instructor/.test(await p.locator('#role').innerText()),await p.locator('#role').innerText());
- await p.locator('#role').click();await p.waitForTimeout(300);
+ await verComo();const t2=await quien();await close(p);await verMenu(p,'mas');const mas2=await textoMenu(p);await close(p);
+ ok(`${tag} C6 vuelve a Editor`,/Ver como Instructor/.test(t2)&&/Ajustes/.test(mas2),[t2,mas2]);
+ await verComo();await p.reload();await p.waitForTimeout(800);
+ const t3=await quien();await close(p);
+ ok(`${tag} C6 recuerda el modo tras recargar`,/Ver como Editor/.test(t3),t3);
+ await verComo();
 }
 async function alumno(p,errs,tag,cel){
  await p.click('[data-w=alumno]');await p.fill('#wb input','Ana');await p.waitForTimeout(300);await p.click('[data-w=pick]');await p.waitForTimeout(500);
@@ -273,7 +288,8 @@ async function alumno(p,errs,tag,cel){
  ok(`${tag} 1.0 alumno ve Mis horarios y no ve Alumnos/Ajustes`,tabs.includes('mis')&&!tabs.includes('alumnos')&&!tabs.includes('ajustes'),tabs);
  const mis=await p.locator('#main').innerText();ok(`${tag} 1.1 Mis horarios con clases y "Avisar que falto"`,/Avisar que falto|Falto/i.test(mis),mis.slice(0,100));
  await shot(p,tag.replace(/\s+/g,'-')+'-mis');
- ok(`${tag} 1.1 pie con versión`,(await p.locator('#appv').innerText()).includes('v'+APPV)&&!(await p.locator('[data-nov=open]').count()));
+ await verMenu(p,'perfil');const mpa=await textoMenu(p);const hayNov=await p.locator('#menu [data-nov=open]').count();await close(p);
+ ok(`${tag} 1.1 versión en el menú del perfil, sin Novedades`,mpa.includes('v'+APPV)&&!hayNov&&/Cambiar de alumno/.test(mpa),mpa);
  await go(p,'#semana');ok(`${tag} alumno ve la grilla sin 📋 ni ⚠ ni lista de nombres`,(await p.locator('.dcp').count())===0&&(await p.locator('.dw').count())===0);
  // C3 tocar tarjeta en celular
  if(cel&&await p.locator('.ev').count()){const c=p.locator('.ev.car').first();if(await c.count()){await c.scrollIntoViewIfNeeded();await c.click({position:{x:30,y:20}});await p.waitForTimeout(300);ok(`${tag} C3 alumno toca tarjeta → detalle`,await p.locator('#cdet').isVisible())}}
