@@ -51,7 +51,8 @@ const dialogoBienvenida = $('#wel');
 const DURACION = {
   completa: { bola: 2200, intro: 2700, contenido: 1920 }, // cae, pica, aparecen las iniciales y entran los botones
   corta: { bola: 400, intro: 700, contenido: 180 }, // la pelota aparece de golpe y entran los botones
-  salida: 300 // la pelota se achica y la pantalla se va
+  salida: 780, // la pelota vuela hasta el ícono de la academia (compu) o del perfil (celular)
+  salidaCorta: 480 // lo mismo, pero más rápido cuando la pelota no hizo la caída completa (× 0,62)
 };
 const PASOS = ['cargando', 'entrada', 'equipo', 'buscar', 'sin-permiso'];
 const NOMBRES_VIEJOS = { rol: 'entrada' };
@@ -152,18 +153,61 @@ export function abrirBienvenida(pedido, opciones = {}) {
     dibujarBienvenida();
   }
 }
-/* cierra la bienvenida. Con salida: la pelota se achica y la pantalla se va (≈300 ms) antes de cerrar. */
+/* cierra la bienvenida. Con salida: la pelota vuela hasta el ícono de la academia (compu) o del perfil (celular)
+   mientras la pantalla se desvanece, y recién después se cierra la ventana. */
 export function cerrarBienvenida({ salida = false } = {}) {
   if (!dialogoBienvenida.open) return;
   if (salida && intro.modo !== 'sinmov') {
+    const ms = intro.modo === 'completa' ? DURACION.salida : DURACION.salidaCorta;
     marco().classList.add('saliendo');
     marco().classList.remove('respira');
-    demora(cerrarYa, DURACION.salida);
+    volarPelota(ms);
+    demora(cerrarYa, ms);
   } else cerrarYa();
+}
+/* el ícono al que llega la pelota: el logo de la barra (compu) o el avatar del perfil (celular); null si no se ve */
+function destinoDeLaPelota() {
+  const esCompu = matchMedia('(min-width: 900px)').matches;
+  const elemento = document.querySelector(esCompu ? '#barra .barra-marca .logo' : '.enc-perfil');
+  return elemento && elemento.getClientRects().length ? { elemento, esCompu } : null;
+}
+let vuelos = []; // animaciones de la salida en curso (para cancelarlas si se vuelve a abrir)
+/* anima la pelota hasta el ícono de destino: X y Y con curvas distintas, baja 8 px y crece a 1,05 antes de achicarse.
+   Si no hay destino a la vista, solo se achica y se desvanece. */
+function volarPelota(ms) {
+  const bola = $('.bv-bola'),
+    lugar = $('.bv-pos'),
+    ancho = $('.bv-lgw');
+  const destino = destinoDeLaPelota();
+  const rectBola = bola.getBoundingClientRect();
+  const ida = destino ? destino.elemento.getBoundingClientRect() : null;
+  const dx = ida ? ida.left + ida.width / 2 - (rectBola.left + rectBola.width / 2) : 0;
+  const dy = ida ? ida.top + ida.height / 2 - (rectBola.top + rectBola.height / 2) : 0;
+  const fin = ida ? Math.min(ida.width, ida.height) / bola.offsetWidth : 0.6;
+  const dura = { duration: ms, fill: 'forwards' };
+  const desvanece = !destino || !destino.esCompu; // en compu se funde con el ícono; en celular se desvanece al final
+  vuelos = [
+    ancho.animate([{ translate: '0 0' }, { translate: `${dx}px 0` }], { ...dura, easing: 'cubic-bezier(.5,0,.2,1)' }),
+    lugar.animate(
+      [{ translate: '0 0' }, { translate: '0 8px', offset: 0.18 }, { translate: `0 ${dy}px` }],
+      { ...dura, easing: 'cubic-bezier(.65,0,.25,1)' }
+    ),
+    bola.animate(
+      [
+        { scale: 1, opacity: 1 },
+        { scale: 1.05, opacity: 1, offset: 0.18 },
+        { scale: fin, opacity: 1, offset: 0.78 },
+        { scale: fin, opacity: desvanece ? 0 : 1 }
+      ],
+      { ...dura, easing: 'cubic-bezier(.65,0,.25,1)' }
+    )
+  ];
 }
 /* cierra la ventana ahora mismo y limpia el estado */
 function cerrarYa() {
   limpiarTemporizadores();
+  vuelos.forEach(animacion => animacion.cancel());
+  vuelos = [];
   try {
     dialogoBienvenida.close();
   } catch (e) {
@@ -174,6 +218,8 @@ function cerrarYa() {
 /* si se pidió volver a abrir mientras se estaba yendo, cancela la salida */
 function cancelarSalida() {
   limpiarTemporizadores();
+  vuelos.forEach(animacion => animacion.cancel());
+  vuelos = [];
   marco().classList.remove('saliendo');
 }
 /* deja todo en blanco cuando la ventana ya se cerró */
@@ -384,17 +430,41 @@ export function refrescarBusqueda() {
 }
 
 /* ---------- Entrar con Google ---------- */
-/* abre la ventana de Google. El botón se llena de abajo hacia arriba y dice "Entrando…" mientras está abierta; si falla
-   o se cierra, vuelve a su estado y (salvo que haya cerrado la ventana a propósito) avisa qué pasó. */
+const ESPERA_CANCELADO = 1000; // ms entre volver a la app y dar el ingreso por cancelado
+let intentoGoogle = 0; // número del último intento: una respuesta vieja no pisa al intento nuevo
+/* abre la ventana de Google. El botón se llena de abajo hacia arriba y dice "Entrando…" mientras está abierta. Si
+   falla, vuelve a su estado y avisa qué pasó. Si se cierra la ventana a propósito, Firebase tarda unos segundos en
+   avisar: por eso, cuando la app recupera el foco y pasa ~1 s sin que cambie el correo, se da por cancelado y el
+   botón vuelve ya. */
 function entrarConGoogle(boton, elegirCuenta) {
   if (entrando) return;
   entrando = true;
+  const mio = ++intentoGoogle,
+    correoAntes = estado.correo || '';
   boton.classList.add('ld');
   const texto = boton.querySelector('.bv-gt'),
     textoAntes = texto.textContent;
   texto.textContent = 'Entrando…';
+  /* deja el botón como estaba, solo si este intento sigue siendo el último */
+  const soltar = () => {
+    if (mio !== intentoGoogle) return;
+    window.removeEventListener('focus', alVolver);
+    entrando = false;
+    if (boton.isConnected) {
+      boton.classList.remove('ld');
+      texto.textContent = textoAntes;
+    }
+  };
+  /* la app recuperó el foco: si en ~1 s no hubo ingreso, se cerró la ventana de Google */
+  function alVolver() {
+    demora(() => {
+      if (mio === intentoGoogle && (estado.correo || '') === correoAntes) soltar();
+    }, ESPERA_CANCELADO);
+  }
+  window.addEventListener('focus', alVolver);
   ingresar(elegirCuenta)
     .catch(e => {
+      if (mio !== intentoGoogle) return;
       if (e?.code !== 'auth/popup-closed-by-user' && e?.code !== 'auth/cancelled-popup-request')
         mostrarAviso(
           e?.code === 'auth/unauthorized-domain'
@@ -402,13 +472,7 @@ function entrarConGoogle(boton, elegirCuenta) {
             : 'No se pudo ingresar. Si el navegador bloqueó la ventana, permitila y probá de nuevo.'
         );
     })
-    .finally(() => {
-      entrando = false;
-      if (boton.isConnected) {
-        boton.classList.remove('ld');
-        texto.textContent = textoAntes;
-      }
-    });
+    .finally(soltar);
 }
 
 /* ---------- Clics y teclado ---------- */

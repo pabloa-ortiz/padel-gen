@@ -30,6 +30,7 @@ async function mk(b,vp,cel,email,link,rm){
  const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|Failed to load resource/.test(m.text()))errs.push(m.text())});
  await p.clock.setFixedTime(new Date('2026-12-02T10:00:00-03:00')); // miércoles; el jueves 3 tiene los casos de prueba
  await p.goto('http://app.test/index.html');await p.waitForTimeout(700);
+ await p.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
  return {ctx,p,errs};
 }
 const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await p.waitForTimeout(350)};

@@ -34,6 +34,7 @@ async function abrir(b, email, ancho = 1280, hoy = '2026-12-20T10:00:00-03:00') 
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.clock.setFixedTime(new Date(hoy));
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(700);
+  await p.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
   return { ctx, p, errs };
 }
 /* datos de las pruebas: Sofía (i3) sin clases, academia vinculada a Pablo, y Martín con una franja que cubre las 18:00 */

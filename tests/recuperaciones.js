@@ -27,6 +27,7 @@ async function abrir(b, email, ancho = 1280) {
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.clock.setFixedTime(new Date('2026-12-02T10:00:00-03:00'));
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(700);
+  await p.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
   return { ctx, p, errs };
 }
 /* membresía vigente para Ana, Luis y Zoe (el mock no trae membresías) */

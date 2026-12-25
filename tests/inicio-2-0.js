@@ -71,6 +71,7 @@ async function abrir(navegador, { rol = 'editor', ancho = 1440, alto = 900, vinc
   await pag.clock.setFixedTime(new Date('2026-12-03T10:00:00-03:00'));
   await pag.goto('http://app.test/index.html');
   await pag.waitForTimeout(800);
+  await pag.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
   if (datos) await pag.evaluate(new Function(datos));
   await pag.evaluate(() => { location.hash = 'inicio'; });
   await pag.waitForTimeout(700);

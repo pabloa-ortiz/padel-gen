@@ -35,6 +35,7 @@ async function abrir(b, email, ancho = 1280, hoy = '2026-12-10T10:00:00-03:00') 
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.clock.setFixedTime(new Date(hoy));
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(700);
+  await p.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
   return { ctx, p, errs };
 }
 /* costos de cancha en privado/main (s1 = 10.000 y s2 = 5.000 desde noviembre; s1 = 20.000 desde enero) */
@@ -55,7 +56,10 @@ const abrirClase = async (p, inst, idClase, fecha, hora) => {
 const cancelarFecha = (p, on) => p.evaluate(on => { const e = document.querySelector('#df [name=cancD]'); e.checked = on; e.dispatchEvent(new Event('change', { bubbles: true })); }, on);
 const elegirCancha = (p, v) => p.evaluate(v => { const e = document.querySelector(`#df [name=pagaCancha][value=${v}]`); e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } await p.waitForTimeout(250); };
-const cerrarDlg = p => p.evaluate(() => document.querySelector('#df [data-x=close]')?.click());
+const cerrarDlg = async p => {
+  await p.evaluate(() => document.querySelector('#df [data-x=close]')?.click());
+  await p.waitForFunction(() => !document.querySelector('#dlg')?.open, null, { timeout: 3000 }).catch(() => {}); // espera a que se cierre de verdad
+};
 const db = (p, ruta) => p.evaluate(r => JSON.parse(JSON.stringify(window.__DB[r] ?? null)), ruta);
 const exc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].exc[c] ?? null)), [inst, clave]);
 const texto = (p, sel) => p.locator(sel).innerText();
