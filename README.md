@@ -26,6 +26,9 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 **2.0.0 · C5 (Calendario)**
 - Calendario nuevo: en el celular se ve un día por vez con la tira de la semana y las clases de la misma hora apiladas (sin carrusel); en la compu, la semana entera. Cada clase muestra su estado (Con lugar, Confirmada, Llena). La ventana de la clase tiene dos partes: el detalle y "Editar" (el guardado es el de siempre). "Lugares libres" estrena textos y las estadísticas pasan a Inicio. "Sumar a una clase" de la ficha del alumno abre Nueva clase con el alumno ya cargado. Código en `js/vistas/semana.js` y `js/dialogo-clase.js`; estado en `estadoDelTurno()` de `js/comunes.js`.
 
+**2.0.0 · C6 (Cobros)**
+- Cobros nuevo con tres pestañas (Alumnos, Cancha y Comisiones) y el selector "Ver" para el Editor. Alumnos arranca con "Lo que deben" (quién debe, desde cuándo y cuánto, el más viejo primero), "Cobrado" y "Membresías del mes", y abajo sigue "Todos los alumnos" con la tabla de siempre. Nueva ventana "Anotar deuda" (desde el +, desde Cobros y desde la ficha del alumno) que marca lo mismo que la casilla "Adeuda". Sin conexión se apagan las marcas. Las cuentas de plata no cambiaron. Código en `js/vistas/cobros.js`, `js/vistas/anotar-deuda.js`, `cobros-canchas.js` y `cobros-ganancias.js`; estilos en la sección "Cobros" de `css/estilos.css`.
+
 ### [1.5.0] — 2026-12-25
 
 **Cierre de la versión (C5)**

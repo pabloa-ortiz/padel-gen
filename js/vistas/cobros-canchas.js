@@ -18,23 +18,17 @@ import {
   fechaConDia,
   formatearPrecio,
   nombreDeMes,
-  opcionHtml,
   formatearFecha,
   parsearFecha,
   pluralizar,
   sumarDias
 } from '../util.js?v=1.5.0';
 import { estado } from '../estado.js?v=1.5.0';
+import { icono } from '../iconos.js?v=1.5.0';
 import { listaDeCanchas, mesDe, puedeEditar } from '../reglas.js?v=1.5.0';
 import { canchasDelMes, clavePagoCancha, resumenDeCanchas } from '../canchas.js?v=1.5.0';
 import { guardarLote, escribirAgenda } from '../firebase.js?v=1.5.0';
-import {
-  HOY,
-  avisosHtml,
-  encabezadoPaginaHtml,
-  listaInstructores,
-  nombreDeInstructor
-} from '../comunes.js?v=1.5.0';
+import { HOY, avisosHtml, encabezadoPaginaHtml, listaInstructores, nombreDeInstructor } from '../comunes.js?v=1.5.0';
 
 const TEXTO_SIN_COSTO = 'Hay clases sin costo cargado';
 /* mes que se está viendo ('AAAA-MM') */
@@ -102,7 +96,7 @@ function detalleHtml(fila) {
         `<li class="${clase.paga ? '' : 'no-paga'}"><span>${escaparHtml(fechaConDia(clase.fecha))} · ${escaparHtml(
           clase.hora
         )} · ${escaparHtml(clase.motivo)}${
-          clase.sinCosto ? ' · <span class="sin-precio">⚠ sin costo cargado</span>' : ''
+          clase.sinCosto ? ` · <span class="sin-precio">${icono('alerta', 16)} sin costo cargado</span>` : ''
         }</span><b>${clase.paga ? formatearPrecio(clase.costo) : 'No paga'}</b></li>`
     )
     .join('')}</ul></section>`;
@@ -114,6 +108,9 @@ export function rellenarCanchas() {
   const mes = mesVisible(),
     filas = filasDelMes(),
     resumen = resumenDeCanchas(filas),
+    sinPagar = filas.filter(
+      fila => !fila.pagado && fila.cantidad > 0 && formatearFecha(sumarDias(parsearFecha(fila.lunes), 6)) < HOY
+    ).length,
     ponerTexto = (id, valor) => {
       const elemento = $('#' + id);
       if (elemento) elemento.innerHTML = valor;
@@ -124,13 +121,20 @@ export function rellenarCanchas() {
   ponerTexto('canTot', formatearPrecio(resumen.total));
   ponerTexto('canPag', formatearPrecio(resumen.pagado));
   ponerTexto('canFal', formatearPrecio(resumen.falta));
+  ponerTexto(
+    'canFalN',
+    sinPagar
+      ? pluralizar(sinPagar, 'semana terminada', 'semanas terminadas') + ' sin pagar.'
+      : 'Todas las semanas terminadas están pagas.'
+  );
   const aviso = $('#canAviso');
   aviso.hidden = !(filas.length && (!listaDeCanchas(mes) || (pagan && sinCosto === pagan)));
   body.innerHTML = filas.length
     ? filas
         .map(fila => {
           const clave = claveDeFila(fila),
-            sePuede = puedeEditar(fila.idInstructor) && (fila.cantidad > 0 || fila.pagado);
+            sePuede =
+              puedeEditar(fila.idInstructor) && (fila.cantidad > 0 || fila.pagado) && navigator.onLine !== false;
           return `<tr${clave === estado.canchaAbierta ? ' class="abierta"' : ''}><td data-l="Semana"><button
           class="linkb" data-a="canVer" data-k="${escaparHtml(clave)}" aria-label="Ver las clases de la ${escaparHtml(
             textoDeSemana(fila.lunes).toLowerCase()
@@ -145,7 +149,9 @@ export function rellenarCanchas() {
               ? `<span class="sub"> · ${fila.clases.length - fila.cantidad} no paga</span>`
               : ''
           }</td><td class="num" data-l="Total"><b>${formatearPrecio(fila.total)}</b>${
-            fila.sinCosto ? ` <span class="sin-precio" title="${TEXTO_SIN_COSTO}">⚠ sin costo cargado</span>` : ''
+            fila.sinCosto
+              ? ` <span class="sin-precio" title="${TEXTO_SIN_COSTO}">${icono('alerta', 16)} sin costo cargado</span>`
+              : ''
           }${
             fila.cambio
               ? `<span class="sub cob-ncl">Antes ${formatearPrecio(fila.montoPagado)}, ahora ${formatearPrecio(
@@ -169,36 +175,26 @@ export function rellenarCanchas() {
 /* dibuja la pantalla de canchas. 'selector' es el "Alumnos | Canchas" y 'accionesMes' los botones ‹ › del mes (los arma
    js/vistas/cobros.js, así los dos se ven igual en las dos vistas). */
 export function dibujarCanchas(selector, accionesMes) {
-  const esEditor = estado.rol === 'admin',
-    stat = (id, etiqueta, lime) =>
-      `<section class="card stat din"><span class="k${lime ? ' lime' : ''}" id="${id}">$ 0</span><span
+  const stat = (id, etiqueta, lime) =>
+    `<section class="card stat din"><span class="k${lime ? ' lime' : ''}" id="${id}">$ 0</span><span
       class="sub">${etiqueta}</span></section>`;
   estado.cambiosSinGuardar = false;
   $('#main').innerHTML =
     avisosHtml() +
     encabezadoPaginaHtml('Cobros', 'Lo que se paga de cancha por semana y por sede.', accionesMes) +
     selector +
-    `<div class="bento">${stat('canTot', 'Total del mes', true)}${stat('canPag', 'Pagado')}${stat(
-      'canFal',
-      'Falta pagar'
-    )}<section class="card span4" id="canLista">${
-      esEditor
-        ? `<div class="fl" style="margin:0"><label>Instructor<select data-ci>${opcionHtml(
-            '',
-            'Todos',
-            estado.instructorDeCobros
-          )}${listaInstructores()
-            .map(([id, agenda]) => opcionHtml(id, agenda.nombre || 'Instructor', estado.instructorDeCobros))
-            .join('')}</select></label></div>`
-        : ''
-    }<p class="note" id="canAviso" hidden>No hay costos de cancha cargados para este mes (Ajustes → Canchas y
-    porcentajes).</p>
+    `<div class="cob-arriba"><section class="card hueso cob-deben"><span class="k">${
+      estado.rol === 'admin' && !estado.instructorDeCobros ? 'Falta pagar de cancha' : 'Te falta pagar'
+    }</span><span class="cob-gran" id="canFal">$0</span><span class="cob-sub" id="canFalN"></span></section><div
+    class="cob-lados">${stat('canTot', 'Total del mes', true)}${stat('canPag', 'Pagado')}</div></div><section
+    class="card span4" id="canLista"><p class="note" id="canAviso" hidden>No hay costos de cancha cargados para este mes
+    (Ajustes, Comisiones).</p>
     <div class="scroll"><table class="tbl stack cobros"><thead><tr><th>Semana</th><th>Sede</th><th>Clases</th><th
     class="num">Total</th><th>Pagado</th></tr></thead><tbody id="canBody"></tbody></table></div>
     <details class="ayuda"><summary>¿Cómo se calcula?</summary><p>Cada clase usa el costo de cancha de su sede y su
     horario, del mes de su fecha. Paga la clase dada, el turno vacío (sirve para reservar) y la clase cancelada sobre
     la hora. No paga la clase cancelada con tiempo ni la que se queda sin nadie porque todos avisaron a tiempo. Una
     semana que cruza de mes se cuenta entera en el mes de su lunes. Al tocar "Pagado" queda anotado el total de ese
-    momento: si después cambia, la fila avisa cuánto era antes.</p></details></section></div>`;
+    momento: si después cambia, la fila avisa cuánto era antes.</p></details></section>`;
   rellenarCanchas();
 }

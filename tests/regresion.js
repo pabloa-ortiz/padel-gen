@@ -49,7 +49,7 @@ async function staff(p,errs,tag,cel,rol){
  await verMenu(p,'mas');const mas=await textoMenu(p);await close(p);
  ok(`${tag} 2.0 C1 el menú ⋯ ${rol==='Editor'?'tiene Ajustes y Torneos (Pronto)':'tiene solo Torneos (Pronto), sin Ajustes'}`,/Torneos americanos/.test(mas)&&/Pronto/.test(mas)&&(rol==='Editor')===/Ajustes/.test(mas),mas);
  // C4 Cobros: la pestaña abre sin errores, con tabla, tarjetas y sin scroll horizontal
- await go(p,'#cobros');const cob=await p.evaluate(()=>({tabla:!!document.querySelector('#cobBody'),tarjetas:document.querySelectorAll('.bento .stat').length,mes:document.querySelector('.mes-actual')?.textContent||''}));
+ await go(p,'#cobros');const cob=await p.evaluate(()=>({tabla:!!document.querySelector('#cobBody'),tarjetas:document.querySelectorAll('.cob-arriba .card').length,mes:document.querySelector('.mes-actual')?.textContent||''}));
  ok(`${tag} C4 Cobros abre (tabla, tarjetas y mes)`,cob.tabla&&cob.tarjetas>=3&&/\d{4}/.test(cob.mes),cob);
  ok(`${tag} C4 Cobros sin scroll horizontal`,await noScroll(p));
  // 1.5.0 C2: el Editor tiene la tarjeta de canchas y %, y la app nunca escribe en privado/ por su cuenta

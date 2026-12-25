@@ -38,7 +38,7 @@ import {
 } from './comunes.js?v=1.5.0';
 
 /* lo que index.html nos entrega al arrancar (iniciarNavegacion) */
-let desdeIndex = { permitidas: () => [], cambiarVista() {}, nuevaClase() {}, nuevoAlumno() {} };
+let desdeIndex = { permitidas: () => [], cambiarVista() {}, nuevaClase() {}, nuevoAlumno() {}, anotarDeuda() {} };
 /* sección que se estaba viendo la última vez (para animar solo cuando cambia) */
 let pestanaAnterior = null;
 /* última posición de la burbuja (para estirarla desde la vieja hasta la nueva) */
@@ -249,7 +249,9 @@ function menuMas() {
 }
 /* + Nueva… (equipo) */
 const menuNueva = () =>
-  itemMenu('clase', 'semana', 'Nueva clase') + itemMenu('alumno-nuevo', 'alumnos', 'Nuevo alumno');
+  itemMenu('clase', 'semana', 'Nueva clase') +
+  itemMenu('alumno-nuevo', 'alumnos', 'Nuevo alumno') +
+  itemMenu('deuda', 'pago', 'Anotar deuda');
 
 /* abre el menú de ese tipo junto al botón que se tocó (si ya estaba abierto ese mismo, lo cierra) */
 function abrirMenu(tipo, ancla) {
@@ -318,6 +320,7 @@ function accionDeMenu(accion) {
   else if (accion === 'equipo') abrirBienvenida('equipo', { desdeApp: true });
   else if (accion === 'clase') desdeIndex.nuevaClase();
   else if (accion === 'alumno-nuevo') desdeIndex.nuevoAlumno();
+  else if (accion === 'deuda') desdeIndex.anotarDeuda();
 }
 
 /* ---------- Compu angosta: "Agrandar menú" ---------- */

@@ -2655,7 +2655,7 @@ input[type=radio] {
       float: inline-start;
       width: 6.5em;
       margin-inline-start: -6.5em;
-      color: var(--ink-2);
+      color: var(--texto-2);
       font-size: 13px
    }
 
@@ -2676,37 +2676,37 @@ input[type=radio] {
 .mes-actual {
    min-width: 84px;
    text-align: center;
-   font: 800 16px/1 var(--fd);
+   font: 800 16px/1 var(--letra-titulo);
    text-transform: capitalize
 }
 
 .cobros tr.abierta td {
-   background: var(--surface-2)
+   background: var(--n700)
 }
 
 .cobros .linkb {
    font-weight: 700;
-   color: var(--ink);
+   color: var(--texto);
    text-align: left
 }
 
 .tag-estim {
    display: inline-block;
    padding: 1px 6px;
-   border: 1px solid var(--gray);
+   border: 1px solid var(--n400);
    border-radius: 6px;
    font-size: 12px;
    font-weight: 600;
-   color: var(--ink-2)
+   color: var(--texto-2)
 }
 
 .sin-precio {
-   color: var(--red);
+   color: var(--error-texto);
    font-weight: 600
 }
 
 .vencida {
-   color: var(--red);
+   color: var(--error-texto);
    font-weight: 600
 }
 
@@ -2718,16 +2718,16 @@ input[type=radio] {
 .tag-deuda {
    display: inline-block;
    padding: 1px 6px;
-   border: 1px solid var(--red);
+   border: 1px solid var(--error-texto);
    border-radius: 6px;
    font-size: 12px;
    font-weight: 700;
-   color: var(--red)
+   color: var(--error-texto)
 }
 
 .tag-paso {
    font-size: 13px;
-   color: var(--ink-2)
+   color: var(--texto-2)
 }
 
 .cobros td.ade {
@@ -2737,7 +2737,7 @@ input[type=radio] {
 .cobros td.ade input {
    width: 20px;
    height: 20px;
-   accent-color: var(--red);
+   accent-color: var(--error-texto);
    cursor: pointer
 }
 
@@ -2752,7 +2752,7 @@ input[type=radio] {
 
 .cob-deuda p {
    margin: 2px 0;
-   color: var(--red);
+   color: var(--error-texto);
    font-variant-numeric: tabular-nums
 }
 
@@ -2777,7 +2777,7 @@ input[type=radio] {
    min-width: 32px;
    min-height: 32px;
    font-size: 13px;
-   color: var(--ink-2);
+   color: var(--texto-2);
    cursor: pointer;
    flex: 0 0 auto
 }
@@ -2785,7 +2785,7 @@ input[type=radio] {
 .cob-adeuda input {
    width: 20px;
    height: 20px;
-   accent-color: var(--red);
+   accent-color: var(--error-texto);
    cursor: pointer
 }
 
@@ -2795,7 +2795,7 @@ input[type=radio] {
 }
 
 .cob-lineas li.marcada b {
-   color: var(--red)
+   color: var(--error-texto)
 }
 
 .cob-ncl {
@@ -2805,18 +2805,18 @@ input[type=radio] {
 
 .cob-paso {
    margin: 8px 0 0;
-   color: var(--ink-2)
+   color: var(--texto-2)
 }
 
 button[data-a=cobSoloDeudores][aria-pressed=true] {
-   border-color: var(--red);
-   color: var(--red)
+   border-color: var(--error-texto);
+   color: var(--error-texto)
 }
 
 #cobDet h3 {
    margin: 16px 0 6px;
    font-size: 14px;
-   color: var(--ink-2)
+   color: var(--texto-2)
 }
 
 .cob-lineas,
@@ -2833,12 +2833,12 @@ button[data-a=cobSoloDeudores][aria-pressed=true] {
    justify-content: space-between;
    gap: 12px;
    padding: 8px 0;
-   border-top: 1px solid var(--line);
+   border-top: 1px solid var(--n500);
    font-variant-numeric: tabular-nums
 }
 
 .cob-lineas li.a-venir {
-   color: var(--ink-2)
+   color: var(--texto-2)
 }
 
 .cob-turnos li {
@@ -2861,13 +2861,13 @@ button[data-a=cobSoloDeudores][aria-pressed=true] {
 
 details.ayuda {
    margin-top: 16px;
-   color: var(--ink-2);
+   color: var(--texto-2);
    font-size: 14px
 }
 
 details.ayuda summary {
    cursor: pointer;
-   color: var(--ink-2)
+   color: var(--texto-2)
 }
 
 @media(prefers-reduced-motion:reduce) {
@@ -2906,15 +2906,15 @@ details.ayuda summary {
 
 .slot .rc-aviso {
    font-size: 13px;
-   color: var(--red)
+   color: var(--error-texto)
 }
 
 .slot .tf.rc {
-   color: var(--ink)
+   color: var(--texto)
 }
 
 .slot .tf.rc.on {
-   color: var(--on-lime)
+   color: var(--sobre-acento)
 }
 
 .rec-lista {
@@ -2927,7 +2927,7 @@ details.ayuda summary {
 }
 
 .rec-lista .rc-aviso {
-   color: var(--red)
+   color: var(--error-texto)
 }
 
 #recuperaciones p {
@@ -2944,8 +2944,8 @@ details.ayuda summary {
    display: inline-block;
    padding: 1px 6px;
    border-radius: 10px;
-   border: 1px solid var(--lime);
-   color: var(--lime);
+   border: 1px solid var(--acento-texto);
+   color: var(--acento-texto);
    font: 700 12px/1.4 var(--letra-etiqueta);
    text-transform: uppercase;
    letter-spacing: .04em;
@@ -2978,16 +2978,16 @@ details.ayuda summary {
 
 .cob-vista .ghost[aria-pressed=true] {
    border-color: var(--acento);
-   color: var(--lime)
+   color: var(--acento-texto)
 }
 
 .can-lineas li.no-paga {
-   color: var(--ink-2)
+   color: var(--texto-2)
 }
 
 .can-pago .ghost[aria-pressed=true] {
    border-color: var(--exito);
-   color: var(--lime)
+   color: var(--acento-texto)
 }
 
 .can-pago .ghost:disabled {
@@ -6809,4 +6809,413 @@ span.det-btn {
    width: 40px;
    height: 40px;
    opacity: 1
+}
+
+/* ============================================================================
+   Cobros (2.0 · C6) — Alumnos, Cancha y Comisiones, y la ventana "Anotar deuda" (ficha 5.5 del lienzo)
+   Las dibujan js/vistas/cobros.js (Alumnos), cobros-canchas.js, cobros-ganancias.js y anotar-deuda.js.
+   ¿Dónde cambio…?
+     las tres pestañas y el selector "Ver" ............. .cob-vista, .cob-ver
+     la tarjeta hueso de arriba (Lo que deben, Falta pagar, Tu ganancia) .. .cob-deben, .cob-gran, .cob-sub
+     quién debe (cada fila de la lista) ................ .cob-deudor
+     Cobrado y Membresías (tarjetas de al lado) ........ .cob-lados, .cob-fila, .cob-cifra, .cob-barra
+     la línea de totales de "Todos los alumnos" ........ .cob-resumen
+     la ventana "Anotar deuda" ......................... .deu-ventana, .deu-linea, .deu-alumno, .deu-pie
+   Celular (menos de 900 px): todo en una columna. Compu: la tarjeta hueso y las dos de al lado, una junto a la otra.
+   ============================================================================ */
+.cob-vista {
+   flex-wrap: wrap;
+   align-items: center
+}
+
+.cob-ver {
+   display: inline-flex;
+   align-items: center;
+   gap: var(--esp-2);
+   margin: 0 0 var(--esp-4)
+}
+
+.cob-ver select {
+   min-width: 180px
+}
+
+button[data-a=cobMes][data-p="-1"] svg {
+   transform: rotate(180deg)
+}
+
+.cob-arriba {
+   display: grid;
+   gap: var(--esp-3);
+   grid-template-columns: minmax(0, 1fr);
+   margin-bottom: var(--esp-3)
+}
+
+.cob-deben {
+   display: flex;
+   flex-direction: column;
+   gap: var(--esp-2);
+   min-width: 0
+}
+
+.cob-deben .k {
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 12px;
+   letter-spacing: .05em;
+   text-transform: uppercase;
+   color: var(--carbon);
+   opacity: .7
+}
+
+.cob-gran {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 56px;
+   line-height: 1;
+   color: var(--carbon);
+   font-variant-numeric: tabular-nums;
+   white-space: nowrap
+}
+
+.cob-sub {
+   font-size: 14px;
+   line-height: 1.4;
+   color: var(--carbon);
+   opacity: .8
+}
+
+.cob-deudores {
+   display: grid;
+   gap: var(--esp-2);
+   margin: var(--esp-2) 0 0;
+   padding: 0;
+   list-style: none
+}
+
+.cob-deudor {
+   width: 100%;
+   min-height: var(--toque);
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-3);
+   padding: var(--esp-2) var(--esp-4);
+   border-radius: var(--radio-fila);
+   background: rgba(14, 15, 12, .07); /* dato */
+   color: var(--carbon);
+   text-align: left;
+   text-transform: none;
+   box-shadow: none;
+   font-family: var(--letra-texto);
+   font-weight: 500;
+   letter-spacing: 0
+}
+
+.cob-deudor:hover {
+   background: rgba(14, 15, 12, .13) /* dato */
+}
+
+.cob-deudor-n {
+   display: grid;
+   min-width: 0
+}
+
+.cob-deudor-n b {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 20px;
+   line-height: 1.1;
+   text-transform: uppercase;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap
+}
+
+.cob-deudor-n small {
+   font-size: 13px;
+   opacity: .75
+}
+
+.cob-deudor-m {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 22px;
+   color: var(--error-hueso);
+   white-space: nowrap;
+   font-variant-numeric: tabular-nums
+}
+
+.cob-mas {
+   align-self: flex-start;
+   color: var(--carbon)
+}
+
+.cob-nadie {
+   display: grid;
+   justify-items: center;
+   gap: var(--esp-1);
+   padding: var(--esp-5) var(--esp-3);
+   border-radius: var(--radio-fila);
+   background: rgba(31, 107, 56, .14); /* dato */
+   color: var(--exito-hueso);
+   text-align: center
+}
+
+.cob-nadie[hidden] {
+   display: none
+}
+
+.cob-nadie b {
+   font-size: 17px
+}
+
+.cob-nadie span:last-child {
+   font-size: 14px;
+   color: var(--carbon)
+}
+
+.cob-deben > .pri {
+   align-self: flex-start;
+   margin-top: var(--esp-2)
+}
+
+.cob-lados {
+   display: grid;
+   gap: var(--esp-3);
+   align-content: start;
+   min-width: 0
+}
+
+.cob-cobrado,
+.cob-memb {
+   display: flex;
+   flex-direction: column;
+   gap: var(--esp-2);
+   min-width: 0
+}
+
+.cob-fila {
+   display: flex;
+   align-items: baseline;
+   justify-content: space-between;
+   gap: var(--esp-3)
+}
+
+.cob-fila .k {
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 12px;
+   letter-spacing: .05em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.cob-cifra {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 30px;
+   line-height: 1;
+   white-space: nowrap;
+   font-variant-numeric: tabular-nums
+}
+
+.cob-barra {
+   height: 8px;
+   border-radius: var(--radio-pildora);
+   background: var(--n600);
+   overflow: hidden
+}
+
+.cob-barra span {
+   display: block;
+   height: 100%;
+   border-radius: inherit;
+   background: var(--degrade);
+   transform-origin: left;
+   transition: transform var(--media) var(--curva)
+}
+
+.cob-linea {
+   margin: 0;
+   font-size: 14px;
+   line-height: 1.4;
+   color: var(--texto-2)
+}
+
+.cob-memb .sub {
+   display: block
+}
+
+.cob-todos .ch {
+   margin-bottom: var(--esp-2)
+}
+
+.cob-resumen {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: var(--esp-2) var(--esp-5);
+   margin: 0 0 var(--esp-3);
+   font-size: 14px;
+   color: var(--texto-3)
+}
+
+.cob-resumen b {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 22px;
+   color: var(--texto);
+   font-variant-numeric: tabular-nums
+}
+
+.cob-sinprecio {
+   display: inline-flex;
+   align-items: center;
+   gap: var(--esp-1);
+   color: var(--error-texto)
+}
+
+.cob-sinprecio[hidden] {
+   display: none
+}
+
+#cobDetSlot:empty {
+   display: none
+}
+
+#cobDetSlot {
+   margin-bottom: var(--esp-3)
+}
+
+/* la ventana "Anotar deuda" (usa la hoja .alu-ventana de Alumnos) */
+.deu-form h3 {
+   margin: var(--esp-2) 0 0
+}
+
+.deu-pregunta {
+   margin: 0;
+   color: var(--texto-2)
+}
+
+.deu-buscar {
+   display: grid;
+   gap: var(--esp-1)
+}
+
+.deu-lista,
+.deu-lineas {
+   display: grid;
+   gap: var(--esp-2);
+   margin: 0;
+   padding: 0;
+   list-style: none
+}
+
+.deu-alumno {
+   width: 100%;
+   min-height: var(--toque);
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-3);
+   border-radius: var(--radio-fila);
+   text-align: left;
+   text-transform: none;
+   font-family: var(--letra-texto);
+   font-weight: 600;
+   letter-spacing: 0
+}
+
+.deu-alumno small,
+.deu-quien small {
+   display: block;
+   font-size: 13px;
+   font-weight: 400;
+   color: var(--texto-3)
+}
+
+.deu-vacio {
+   margin: 0;
+   padding: var(--esp-3);
+   color: var(--texto-3);
+   font-size: 14px
+}
+
+.deu-quien {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3)
+}
+
+.deu-quien > span:nth-child(2) {
+   flex: 1;
+   min-width: 0
+}
+
+.deu-linea {
+   width: 100%;
+   min-height: 56px;
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3);
+   padding: var(--esp-2) var(--esp-4);
+   border-radius: var(--radio-fila);
+   text-align: left;
+   text-transform: none;
+   font-family: var(--letra-texto);
+   font-weight: 500;
+   letter-spacing: 0
+}
+
+.deu-linea.on {
+   box-shadow: inset 0 0 0 1.5px var(--error)
+}
+
+.deu-linea .casilla {
+   flex: none
+}
+
+.deu-linea.on .casilla {
+   background: var(--error);
+   border-color: var(--error);
+   color: var(--texto)
+}
+
+.deu-linea-t {
+   flex: 1;
+   min-width: 0;
+   display: grid
+}
+
+.deu-linea-t small {
+   font-size: 13px;
+   color: var(--texto-3)
+}
+
+.deu-linea-m {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 20px;
+   white-space: nowrap;
+   font-variant-numeric: tabular-nums
+}
+
+.deu-pie {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-3);
+   padding-top: var(--esp-3);
+   border-top: 1px solid var(--n600)
+}
+
+@media (min-width: 900px) {
+   .cob-arriba {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      align-items: start
+   }
+
+   .cob-gran {
+      font-size: 72px
+   }
 }

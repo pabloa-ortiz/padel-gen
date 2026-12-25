@@ -11,23 +11,11 @@
    Lo llama: js/vistas/cobros.js (dibujarCobros y rellenarTablaCobros). Los clics (ganVer, ganCerrar, ganPagoAyu,
    ganPagoCom y ganInst son claves de la tabla "acciones") siguen en index.html. Usa el mismo mes y el mismo
    instructor que las otras vistas de Cobros (estado.mesDeCobros, estado.instructorDeCobros). */
-import {
-  $,
-  escaparHtml,
-  copiaProfunda,
-  fechaConDia,
-  formatearPrecio,
-  opcionHtml,
-  pluralizar
-} from '../util.js?v=1.5.0';
+import { $, escaparHtml, copiaProfunda, fechaConDia, formatearPrecio, pluralizar } from '../util.js?v=1.5.0';
 import { estado } from '../estado.js?v=1.5.0';
+import { icono } from '../iconos.js?v=1.5.0';
 import { mesDe, puedeEditar } from '../reglas.js?v=1.5.0';
-import {
-  academiaDelMes,
-  ayudantesDelLider,
-  comisionDelMes,
-  gananciasDelMes
-} from '../ganancias.js?v=1.5.0';
+import { academiaDelMes, ayudantesDelLider, comisionDelMes, gananciasDelMes } from '../ganancias.js?v=1.5.0';
 import { guardarLote, escribirAgenda } from '../firebase.js?v=1.5.0';
 import { HOY, avisosHtml, encabezadoPaginaHtml, listaInstructores, nombreDeInstructor } from '../comunes.js?v=1.5.0';
 
@@ -56,9 +44,7 @@ const tabla = (columnas, filas) =>
     .join('')}</tr></thead><tbody>${filas}</tbody></table></div>`;
 /* "Antes $X, ahora $Y" si cambió el monto después de marcar */
 const avisoDeCambio = (pago, total) =>
-  pago.cambio
-    ? `<span class="sub cob-ncl">Antes ${precio(pago.montoPagado)}, ahora ${precio(total)}</span>`
-    : '';
+  pago.cambio ? `<span class="sub cob-ncl">Antes ${precio(pago.montoPagado)}, ahora ${precio(total)}</span>` : '';
 
 /* ---------- acciones ---------- */
 /* abre (o cierra, si ya estaba abierto) el detalle de un ayudante (clave 'idLider|idAyudante') */
@@ -117,7 +103,7 @@ export function alternarPagoComision(idInstructor) {
 /* botón "Pagado" (o la marca sola, sin botón, para quien solo mira) */
 function botonDePago(accion, clave, pago, texto, sePuede) {
   return `<button class="ghost" data-a="${accion}" data-k="${escaparHtml(clave)}" aria-pressed="${pago.pagado}"${
-    sePuede ? '' : ' disabled'
+    sePuede && navigator.onLine !== false ? '' : ' disabled'
   }>${pago.pagado ? '✓ ' + texto : texto}</button>`;
 }
 /* detalle de un ayudante: cada clase con valor, cancha, neto y monto; las de $0, en gris con su motivo */
@@ -139,7 +125,14 @@ function detalleHtml(idLider, ayudante) {
 /* la tabla de sedes de un instructor: facturado, cancha y neto (y % y comisión si paga comisión) */
 function tablaDeSedes(datos) {
   const paga = !!datos.comision,
-    columnas = [['Sede'], ['Facturado', 1], ['Cancha', 1], ['Neto', 1]].concat(paga ? [['%', 1], ['Comisión', 1]] : []),
+    columnas = [['Sede'], ['Facturado', 1], ['Cancha', 1], ['Neto', 1]].concat(
+      paga
+        ? [
+            ['%', 1],
+            ['Comisión', 1]
+          ]
+        : []
+    ),
     filas = datos.porSede
       .map(
         fila =>
@@ -275,7 +268,11 @@ function cuerpoDeTodos(lista, academia) {
         ) +
         celda('Facturado', precio(datos.facturado), 'num') +
         celda('Cancha', precio(datos.cancha), 'num') +
-celda('Comisión', datos.comision ? precio(datos.comision.total) : '+' + precio(datos.comisionesRecibidas), 'num') +
+        celda(
+          'Comisión',
+          datos.comision ? precio(datos.comision.total) : '+' + precio(datos.comisionesRecibidas),
+          'num'
+        ) +
         celda('Ayudantes', precio(datos.totalAyudantes), 'num') +
         celda('Le queda', `<b>${precio(datos.queda)}</b>`, 'num') +
         '</tr>'
@@ -313,7 +310,7 @@ export function rellenarGanancias() {
     estimado = datos.estimado;
     ponerTexto('ganFac', precio(datos.facturado));
     ponerTexto('ganCan', precio(datos.cancha));
-    ponerTexto('ganComEt', datos.comision ? 'Comisión' : 'Comisiones que cobrás');
+    ponerTexto('ganComEt', datos.comision ? 'Lo que pagás' : 'Lo que recibís');
     ponerTexto('ganCom', precio(datos.comision ? datos.comision.total : datos.comisionesRecibidas));
     mostrar('ganAyuCard', datos.ayudantes.length > 0 || datos.comoAyudante.length > 0);
     ponerTexto('ganAyuEt', datos.ayudantes.length ? 'Ayudantes' : 'Como ayudante');
@@ -332,9 +329,12 @@ export function rellenarGanancias() {
     estimado = lista.some(datos => datos.estimado);
     ponerTexto('ganFac', precio(suma('facturado')));
     ponerTexto('ganCan', precio(suma('cancha')));
-    ponerTexto('ganComEt', 'Comisiones');
+    ponerTexto('ganComEt', 'Comisiones de la academia');
     ponerTexto('ganCom', precio(academia.total));
-    mostrar('ganAyuCard', lista.some(datos => datos.ayudantes.length > 0));
+    mostrar(
+      'ganAyuCard',
+      lista.some(datos => datos.ayudantes.length > 0)
+    );
     ponerTexto('ganAyuEt', 'Ayudantes');
     ponerTexto('ganAyu', precio(suma('totalAyudantes')));
     ponerTexto('ganQue', precio(suma('queda')));
@@ -347,50 +347,41 @@ export function rellenarGanancias() {
       avisos.map(texto => `<p class="note">${escaparHtml(texto)}</p>`).join('') + cuerpoDeTodos(lista, academia);
     estado.gananciaAbierta = '';
   }
-  ponerTexto('ganQueEt', estimado ? 'Te queda · estimado' : 'Te queda');
+  ponerTexto('ganQueEt', estimado ? 'Tu ganancia, estimada' : 'Tu ganancia');
 }
 /* dibuja la pantalla de ganancias. 'selector' es el "Alumnos | Canchas | Ganancias" y 'accionesMes' los botones ‹ › del
    mes (los arma js/vistas/cobros.js, así se ven igual en todas las vistas). */
 export function dibujarGanancias(selector, accionesMes) {
-  const esEditor = estado.rol === 'admin',
-    stat = (id, etiqueta, lime, idEtiqueta) =>
-      `<section class="card stat din${id === 'ganQue' ? ' span2' : ''}"${
-        id === 'ganAyu' ? ' id="ganAyuCard" hidden' : ''
-      }><span class="k${
-        lime ? ' lime' : ''
-      }" id="${id}">$ 0</span><span class="sub" id="${idEtiqueta}">${etiqueta}</span></section>`;
+  const stat = (id, etiqueta, idEtiqueta, clases = '') =>
+    `<section class="card stat din${clases}"${
+      id === 'ganAyu' ? ' id="ganAyuCard" hidden' : ''
+    }><span class="k" id="${id}">$
+    0</span><span class="sub" id="${idEtiqueta}">${etiqueta}</span></section>`;
   estado.cambiosSinGuardar = false;
   $('#main').innerHTML =
     avisosHtml() +
-    encabezadoPaginaHtml('Cobros', 'Lo que facturás, la cancha, la comisión y lo que te queda.', accionesMes) +
+    encabezadoPaginaHtml(
+      'Cobros',
+      'Lo que facturás, la cancha, las comisiones y lo que te queda. ' +
+        'Cada comisión la marca quien la paga, o el Editor.',
+      accionesMes
+    ) +
     selector +
-    `<div class="bento">${stat('ganFac', 'Facturado', false, 'ganFacEt')}${stat(
+    `<div class="cob-arriba"><section class="card hueso cob-deben"><span class="k" id="ganQueEt">Tu ganancia</span><span
+    class="cob-gran" id="ganQue">$0</span></section><div
+    class="cob-lados">${stat('ganFac', 'Facturado', 'ganFacEt')}${stat(
       'ganCan',
       'Cancha',
-      false,
       'ganCanEt'
-    )}${stat('ganCom', 'Comisión', false, 'ganComEt')}${stat('ganAyu', 'Ayudantes', false, 'ganAyuEt')}${stat(
-      'ganQue',
-      'Te queda',
-      true,
-      'ganQueEt'
-    )}<section class="card span4" id="ganLista">${
-      esEditor
-        ? `<div class="fl" style="margin:0"><label>Instructor<select data-ci>${opcionHtml(
-            '',
-            'Todos',
-            estado.instructorDeCobros
-          )}${listaInstructores()
-            .map(([id, agenda]) => opcionHtml(id, agenda.nombre || 'Instructor', estado.instructorDeCobros))
-            .join('')}</select></label></div>`
-        : ''
-    }<div id="ganCont"></div>
+    )}${stat('ganCom', 'Comisión', 'ganComEt')}${stat('ganAyu', 'Ayudantes', 'ganAyuEt')}</div></div><section
+    class="card span4" id="ganLista"><div id="ganCont"></div>
     <details class="ayuda"><summary>¿Cómo se calcula?</summary><p>Facturado es lo mismo que ves en Alumnos (cuota y
-    clases sueltas del mes, sin la deuda anterior), se haya cobrado o no. Cancha es lo mismo que ves en Canchas. Si una
-    clase tiene ayudante, a lo que factura la clase se le resta su cancha y el ayudante cobra su porcentaje de lo que
-    queda (si la cancha cubre todo, cobra $0). Los autónomos pagan a la academia un porcentaje (por sede) de lo
-facturado menos la cancha; el instructor vinculado a la academia no paga, y cobra esas comisiones. Mientras el mes no
-    termina, los números son estimados porque cuentan todas las clases agendadas. Al tocar "Pagado" queda anotado el
-    monto de ese momento: si después cambia, la fila avisa cuánto era antes.</p></details></section></div>`;
+    clases sueltas del mes, sin la deuda anterior), se haya cobrado o no. Cancha es lo mismo que ves en la pestaña
+    Cancha. Si una clase tiene ayudante, a lo que factura la clase se le resta su cancha y el ayudante cobra su
+    porcentaje de lo que queda (si la cancha cubre todo, cobra $0). Los autónomos pagan a la academia un porcentaje
+    (por sede) de lo facturado menos la cancha; el instructor vinculado a la academia no paga, y cobra esas
+    comisiones. Mientras el mes no termina, los números son estimados porque cuentan todas las clases agendadas. Al
+    tocar "Pagado" queda anotado el monto de ese momento: si después cambia, la fila avisa cuánto era
+    antes.</p></details></section>`;
   rellenarGanancias();
 }
