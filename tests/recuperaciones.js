@@ -203,11 +203,10 @@ async function alumnoMis(b, ancho, tag) {
     });
     await p.waitForTimeout(400);
     const t = (await p.locator('#recuperaciones').innerText()).replace(/\s+/g, ' ');
-    ok(`${tag} tarjeta: "Tenés 1 clase para recuperar · vence el vie 11/12 (por tu falta del jue 26/11)"`, t.includes('Tenés 1 clase para recuperar · vence el vie 11/12 (por tu falta del jue 26/11)'), t);
+    ok(`${tag} tarjeta: "Tenés 1 clase para recuperar" con vencimiento y la falta de origen`, t.includes('Tenés 1 clase para recuperar Vence el vie 11/12 Por tu falta del jue 26/11'), t);
     ok(`${tag} tarjeta: "Recuperaste el mié 25/11"`, t.includes('Recuperaste el mié 25/11'), t);
-    const href = decodeURIComponent((await p.locator('#recuperaciones a.wa').getAttribute('href')) || '');
-    ok(`${tag} botón WhatsApp al instructor de la falta con el mensaje armado`, href.startsWith('https://wa.me/3434123456?text=') && href.endsWith('Hola, soy Ana Gómez. Quiero usar mi recuperación (falta del 26/11, vence el 11/12). ¿Qué lugar hay?'), href);
-    ok(`${tag} el botón dice "Quiero usar mi recuperación"`, (await p.locator('#recuperaciones a.wa').innerText()).trim() === 'Quiero usar mi recuperación');
+    await p.click('#recuperaciones [data-a=recUsar]'); await p.waitForTimeout(500);
+    ok(`${tag} "Usarla" lleva a Lugares con el aviso de la recuperación (2.0, C8)`, /Elegí una clase para tu recuperación\. Vence el vie 11\/12/.test(await p.locator('#luRec').innerText()));
     ok(`${tag} no se ven nombres de otros ni de instructores en rc/ru (solo ids)`, !/Juan|Luis|Zoe/.test(t));
     ok(`${tag} sin scroll horizontal`, await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     ok(`${tag} sin errores de página`, errs.length === 0, errs);

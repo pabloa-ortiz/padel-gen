@@ -1,7 +1,8 @@
 /* Vista Disponibles (etapa 5b): los lugares libres de la semana, con "Consultar" por WhatsApp y la lista para copiar.
    Qué exporta: dibujarDisponibles (arma la pantalla en #main), lugaresDisponibles (los lugares libres de un día),
    textoDelDia (texto de WhatsApp de un día, lo usa la grilla de Semana),
-   la tarjeta plegada "Precios" (1.4.0, al final de la pantalla),
+   la tarjeta plegada "Precios" (1.4.0, al final de la pantalla), textoPreciosDeTramo (el texto de un tramo de
+   precios; lo usa Lugares),
    abrirCopiarDia (abre el cuadro "copiar lugares libres del día") y copiarDisponibles (botón "Copiar lista para
    WhatsApp").
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (clasesDelDia, pasaFiltros, cupo, canchas) y js/comunes.js (HOY,
@@ -139,7 +140,7 @@ function textoDeLugar(lugar) {
   };
 }
 /* "Individual $30.000 · De a 2 $16.000 c/u": el precio por persona según cuántos van; omite lo que no tiene precio */
-const textoPreciosDeTramo = precios =>
+export const textoPreciosDeTramo = precios =>
   precios
     .map((precio, i) =>
       precio === null || precio === undefined || precio === '' || !(+precio >= 0)

@@ -190,7 +190,7 @@ const ESPERADO = {
       await pag.click('[data-w=pick]');
       await pag.waitForTimeout(500);
       const mis = await pag.locator('#main').innerText();
-      ok('C0 Alumno en celular: Mis horarios abre con sus clases', /avisar que falto/i.test(mis), mis.slice(0, 80));
+      ok('C0 Alumno en celular: Mis horarios abre con sus clases', /no puedo ir|avisar que falto/i.test(mis), mis.slice(0, 80));
       ok('C0 Alumno en celular: sin barra horizontal ni errores de JS', (await sinBarra(pag)) && errores.length === 0, errores);
       await foto(pag, 'app-390-alumno-mis');
       await contexto.close();

@@ -7740,3 +7740,523 @@ button[data-a=cobMes][data-p="-1"] svg {
       transition: none
    }
 }
+
+/* ============================================================================
+   Alumno (2.0, C8): Mis clases y Lugares (js/vistas/mis-horarios.js y js/vistas/lugares.js)
+   Las clases nuevas empiezan con mc- (Mis clases), lu- (Lugares) y ac- (La academia).
+   ¿Dónde cambio…?
+     la tarjeta Tu próxima clase ........ .mc-prox (pieza .hueso)
+     la ventana "No puedo ir" ........... .mc-npi, .mc-npi-cargo
+     filas de turnos y de la semana ..... .mc-lista, .mc-fila-sem
+     "¿Cuándo podés?" y las píldoras .... .lu-cuando, .lu-pildora
+     Para vos y las filas de lugares .... .lu-paravos, .lu-fila
+     La academia ........................ .ac
+   Celular (menos de 900 px): una columna y La academia al final. Compu: dos columnas.
+   ============================================================================ */
+.mc,
+.lu {
+   display: grid;
+   gap: var(--esp-3);
+   grid-template-columns: minmax(0, 1fr)
+}
+
+.mc-col,
+.lu-col {
+   display: grid;
+   gap: var(--esp-3);
+   align-content: start;
+   min-width: 0
+}
+
+.mc .k,
+.lu .k,
+.mc-npi .k {
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 12px;
+   letter-spacing: .08em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.mc-prox {
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.mc-prox .k {
+   color: var(--carbon);
+   opacity: .6
+}
+
+.mc-prox-t {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   gap: var(--esp-3)
+}
+
+.mc-cd {
+   font-size: 13px;
+   font-weight: 600
+}
+
+.mc-prox-h {
+   margin: 0;
+   display: flex;
+   align-items: baseline;
+   gap: var(--esp-3);
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 22px;
+   text-transform: uppercase
+}
+
+.mc-prox-h span {
+   font-size: 48px;
+   line-height: 1;
+   font-variant-numeric: tabular-nums
+}
+
+.mc-prox-s {
+   margin: 0;
+   font-size: 15px
+}
+
+.mc-fila {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: var(--esp-2)
+}
+
+.mc-dato,
+.mc-unica {
+   display: inline-flex;
+   align-items: center;
+   height: 34px;
+   padding: 0 14px;
+   border-radius: var(--radio-pildora);
+   background: var(--claro-3);
+   font-size: 14px;
+   font-weight: 600
+}
+
+.mc-prox .mc-dato,
+.mc-prox .mc-unica {
+   background: var(--velo-oscuro)
+}
+
+.mc-hecho {
+   margin: 0;
+   font-size: 14px
+}
+
+.mc-lista {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.mc-rec .mc-lista li,
+.mc-fijos .mc-lista li {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3);
+   min-height: 58px;
+   padding: var(--esp-2) var(--esp-4);
+   border: 1px solid var(--claro-3);
+   border-radius: var(--radio-fila);
+   background: var(--claro-1)
+}
+
+.mc-fijos .mc-lista li > b {
+   min-width: 118px;
+   font-size: 15px
+}
+
+.mc-fijos .mc-lista li > span:not(.fijo),
+.mc-rec .mc-lista li > span {
+   flex: 1;
+   min-width: 0;
+   font-size: 14px
+}
+
+.mc small,
+.lu small {
+   display: block;
+   font-size: 13px;
+   color: var(--texto-3)
+}
+
+.mc-fila-sem {
+   display: grid;
+   grid-template-columns: 62px minmax(0, 1fr);
+   gap: var(--esp-2) var(--esp-3);
+   align-items: center;
+   padding: var(--esp-3) var(--esp-4);
+   border: 1px solid var(--claro-3);
+   border-radius: var(--radio-fila);
+   background: var(--claro-1)
+}
+
+.mc-hh {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 22px;
+   font-variant-numeric: tabular-nums
+}
+
+.mc-info b {
+   display: block;
+   font-size: 15px
+}
+
+.mc-fila-sem > .mc-estado,
+.mc-fila-sem > button,
+.mc-fila-sem > .mc-hecho {
+   grid-column: 2
+}
+
+.mc-estado {
+   justify-self: start;
+   display: inline-flex;
+   align-items: center;
+   height: 28px;
+   padding: 0 12px;
+   border-radius: var(--radio-pildora);
+   font-size: 13px;
+   font-weight: 600;
+   background: var(--claro-3)
+}
+
+.mc-estado.ok {
+   background: var(--exito-suave);
+   color: var(--exito-texto)
+}
+
+.mc-estado.au,
+.mc-estado.no {
+   background: var(--error-suave);
+   color: var(--error-texto)
+}
+
+.mc-estado.rc {
+   background: var(--info-suave);
+   color: var(--texto)
+}
+
+.mc-fila-sem > button {
+   justify-self: start
+}
+
+.mc-sin {
+   padding: var(--esp-4)
+}
+
+/* ventana "No puedo ir" */
+.mc-npi {
+   display: grid;
+   gap: var(--esp-3)
+}
+
+.mc-npi-clase {
+   margin: 0;
+   font-size: 15px
+}
+
+.mc-npi-cargo {
+   display: grid;
+   gap: var(--esp-1);
+   padding: var(--esp-4);
+   border-radius: var(--radio-fila);
+   background: var(--exito-suave)
+}
+
+.mc-npi-cargo.c50 {
+   background: var(--aviso-suave)
+}
+
+.mc-npi-cargo.c100 {
+   background: var(--error-suave)
+}
+
+.mc-npi-cargo b {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 28px;
+   line-height: 1.1
+}
+
+.mc-npi .msg {
+   margin: 0;
+   padding: var(--esp-3) var(--esp-4);
+   border-radius: var(--radio-fila);
+   background: var(--claro-2);
+   font-size: 15px;
+   line-height: 1.45
+}
+
+/* ---- Lugares ---- */
+.lu-cuando,
+.lu-vacios,
+.ac {
+   display: grid;
+   gap: var(--esp-3)
+}
+
+.lu h2,
+.lu h3 {
+   margin: 0
+}
+
+.lu-pildoras {
+   display: flex;
+   flex-wrap: wrap;
+   gap: var(--esp-2)
+}
+
+.lu-pildora {
+   display: inline-flex;
+   align-items: center;
+   gap: var(--esp-2);
+   min-height: var(--toque);
+   padding: 0 16px;
+   border: 1.5px solid var(--n500);
+   border-radius: var(--radio-pildora);
+   background: transparent;
+   color: var(--texto-3);
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 14px;
+   letter-spacing: .06em;
+   text-transform: uppercase;
+   cursor: pointer;
+   transition: background var(--media) var(--curva), color var(--media) var(--curva), border-color var(--media) var(--curva)
+}
+
+.lu-pildora small {
+   display: inline;
+   font-family: var(--letra-texto);
+   font-size: 12px;
+   letter-spacing: 0;
+   text-transform: none;
+   color: inherit;
+   opacity: .8
+}
+
+.lu-pildora.on {
+   background: var(--acento-suave);
+   border-color: var(--acento);
+   color: var(--texto)
+}
+
+.lu-recuperacion {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3);
+   padding: var(--esp-3) var(--esp-4);
+   border-radius: var(--radio-fila);
+   background: var(--info-suave)
+}
+
+.lu-recuperacion p {
+   margin: 0;
+   flex: 1;
+   font-size: 15px
+}
+
+.lu-paravos .ch {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   margin-bottom: var(--esp-2)
+}
+
+.lu-paravos h2 {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 28px;
+   text-transform: uppercase
+}
+
+.lu-nada {
+   margin: 0;
+   font-size: 15px
+}
+
+.lu-lista {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.lu-fila {
+   display: grid;
+   grid-template-columns: 62px minmax(0, 1fr);
+   gap: var(--esp-2) var(--esp-3);
+   align-items: start;
+   padding: var(--esp-3) var(--esp-4);
+   border: 1px solid var(--claro-3);
+   border-radius: var(--radio-fila);
+   background: var(--claro-1)
+}
+
+.lu-paravos .lu-fila {
+   border-color: var(--velo-oscuro);
+   background: var(--velo-oscuro)
+}
+
+.lu-paravos small {
+   color: var(--carbon);
+   opacity: .7
+}
+
+.lu-hh {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 22px;
+   font-variant-numeric: tabular-nums
+}
+
+.lu-hh small {
+   font-family: var(--letra-texto);
+   font-weight: 500;
+   font-size: 12px
+}
+
+.lu-info b {
+   display: block;
+   font-size: 15px
+}
+
+.lu-bd {
+   display: flex;
+   flex-wrap: wrap;
+   gap: var(--esp-1);
+   margin: var(--esp-1) 0
+}
+
+.lu-acc {
+   grid-column: 2;
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: var(--esp-2)
+}
+
+.lu-hecho {
+   font-size: 14px;
+   font-weight: 600
+}
+
+.lu-pedir {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   min-height: var(--toque);
+   padding: 0 18px;
+   border-radius: var(--radio-pildora);
+   text-decoration: none;
+   font-weight: 600;
+   font-size: 15px
+}
+
+.lu-cuantos {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: var(--esp-3)
+}
+
+.lu-vdia {
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.lu-vdia h3 {
+   font-family: var(--letra-etiqueta);
+   font-size: 14px;
+   letter-spacing: .06em;
+   text-transform: uppercase;
+   color: var(--texto-2)
+}
+
+.lu-vdia h3 small {
+   display: inline;
+   margin-left: var(--esp-2);
+   text-transform: none;
+   letter-spacing: 0
+}
+
+.lu-todas {
+   display: grid;
+   gap: var(--esp-3)
+}
+
+.lu-dia .ch {
+   display: flex;
+   justify-content: space-between;
+   align-items: baseline
+}
+
+/* ---- La academia ---- */
+.ac h2 {
+   font-family: var(--letra-titulo);
+   font-weight: 900;
+   font-size: 28px;
+   text-transform: uppercase
+}
+
+.ac h3 {
+   font-family: var(--letra-etiqueta);
+   font-size: 12px;
+   letter-spacing: .08em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.ac-sec {
+   display: grid;
+   gap: var(--esp-2);
+   padding-top: var(--esp-3);
+   border-top: 1px solid var(--n600)
+}
+
+.ac-sedes {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: var(--esp-1);
+   font-size: 15px
+}
+
+.ac-sec.prc {
+   display: block
+}
+
+.ac-politica {
+   margin: 0;
+   white-space: pre-line;
+   font-size: 14px;
+   color: var(--texto-2)
+}
+
+.ac .wa {
+   justify-self: start
+}
+
+@media (min-width: 900px) {
+   .mc {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
+   }
+
+   .lu {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr)
+   }
+}

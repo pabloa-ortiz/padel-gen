@@ -324,19 +324,19 @@ async function alumno(b, cel) {
     await go(p, '#disponibles');
     ok(`${tag}: con una lista que todavía no rige (enero) tampoco`, await p.locator('details.prc').count() === 0);
     cfg.precios = [LISTA_DIC]; await poner(p, 'config/main', cfg); await go(p, '#disponibles');
-    ok(`${tag}: con la lista vigente aparece, plegada y al final de la pantalla`, await p.locator('details.prc').count() === 1 && !(await p.locator('details.prc').evaluate(e => e.open)) && await p.evaluate(() => document.querySelector('#main').lastElementChild.classList.contains('prc')));
+    ok(`${tag}: con la lista vigente aparece, plegada, dentro de "La academia" (2.0, C8)`, await p.locator('details.prc').count() === 1 && !(await p.locator('details.prc').evaluate(e => e.open)) && await p.locator('#luAcademia details.prc').count() === 1);
     await p.click('details.prc summary'); await w(p, 150);
     const txt = await p.locator('details.prc').innerText();
-    ok(`${tag}: el texto trae sede, tramo, "Individual" y "De a 2 … c/u"`, /Paraná Soccer Club Norte · 7:00 a 15:00\s+Individual \$30\.000 · De a 2 \$16\.000 c\/u · De a 3 \$13\.000 c\/u\n/.test(txt + '\n') && /15:00 a 23:00\s+Individual \$35\.000 · De a 2 \$19\.000 c\/u · De a 3 \$15\.000 c\/u · De a 4 \$12\.000 c\/u/.test(txt), txt);
-    ok(`${tag}: omite las cantidades sin precio (sede "Club": solo Individual)`, /Club · 7:00 a 23:00\s+Individual \$20\.000(\n|$)/.test(txt) && !/Club[^\n]*\n[^\n]*De a 2 \$20/.test(txt), txt);
+    ok(`${tag}: el texto trae sede, tramo, "Individual" y "De a 2 … c/u"`, /Paraná Soccer Club Norte, 7:00 a 15:00\s+Individual \$30\.000 · De a 2 \$16\.000 c\/u · De a 3 \$13\.000 c\/u\n/.test(txt + '\n') && /15:00 a 23:00\s+Individual \$35\.000 · De a 2 \$19\.000 c\/u · De a 3 \$15\.000 c\/u · De a 4 \$12\.000 c\/u/.test(txt), txt);
+    ok(`${tag}: omite las cantidades sin precio (sede "Club": solo Individual)`, /Club, 7:00 a 23:00\s+Individual \$20\.000(\n|$)/.test(txt) && !/Club,[^\n]*\n[^\n]*De a 2 \$20/.test(txt), txt);
     ok(`${tag}: sin totales (no aparece "Total")`, !/Total/i.test(txt));
     ok(`${tag}: la nota de membresía`, txt.includes('Membresía mensual: 10% con 1 turno fijo por semana, 15% con 2, 20% con 3 o más.'), txt);
     await shot(p, tag.replace(/\s+/g, '-') + '-disponibles-precios');
-    // filtro de sede
+    // 2.0 (C8): Lugares no tiene filtro de Sede; la tarjeta muestra todas las sedes aunque Calendario tenga una elegida
     await p.evaluate(async () => { const e = await import('/js/estado.js?v=1.5.0'); e.estado.filtros.sede = 's2'; });
     await p.evaluate(() => window.__fire()); await w(p, 300);
     const t2 = await p.locator('details.prc').textContent();
-    ok(`${tag}: respeta el filtro de Sede (solo "Club")`, /Club/.test(t2) && !/Paraná/.test(t2), t2);
+    ok(`${tag}: muestra todas las sedes (Lugares no filtra por Sede)`, /Club/.test(t2) && /Paraná/.test(t2), t2);
     ok(`${tag}: sin scroll horizontal`, await noScroll(p));
     ok(`${tag}: sin errores de JS`, errs.length === 0, errs);
     // el alumno no ve membresías ni nada de plata de otros: alumnosPub no trae membresias
