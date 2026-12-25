@@ -41,8 +41,8 @@ import {
   conDosDigitos,
   fechaConDia,
   fechaDiaMes
-} from './util.js?v=1.4.1';
-import { estado } from './estado.js?v=1.4.1';
+} from './util.js?v=1.5.0';
+import { estado } from './estado.js?v=1.5.0';
 import {
   OBJETIVOS,
   GENEROS,
@@ -75,9 +75,9 @@ import {
   recuperacionRetenida,
   respaldoDeRecuperacion,
   recuperacionParaUsar
-} from './reglas.js?v=1.4.1';
-import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=1.4.1';
-import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=1.4.1';
+} from './reglas.js?v=1.5.0';
+import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=1.5.0';
+import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=1.5.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -88,7 +88,7 @@ import {
   listaInstructores,
   resolverAlumnos,
   enlaceWhatsAppAlumno
-} from './comunes.js?v=1.4.1';
+} from './comunes.js?v=1.5.0';
 
 let dialogoActual = null;
 const dialogo = $('#dlg'),

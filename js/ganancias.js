@@ -21,13 +21,13 @@
 // Todas LEEN estado y devuelven datos: no escriben nada en Firebase. Los meses se respetan igual que en Canchas: la
 // cancha (y las clases del ayudante) van por semana, y una semana que cruza meses va ENTERA al mes de su lunes, pero
 // cada clase usa el costo y los % del mes de su propia fecha. Lo facturado va por mes calendario, como Cobros.
-// Cómo se importa: import { gananciasDelMes, academiaDelMes } from './js/ganancias.js?v=1.4.1';
+// Cómo se importa: import { gananciasDelMes, academiaDelMes } from './js/ganancias.js?v=1.5.0';
 
-import { formatearFecha, parsearFecha, sumarDias, ultimoDiaDelMes } from './util.js?v=1.4.1';
-import { estado } from './estado.js?v=1.4.1';
-import { clasesDelDia, listaDeCanchas, listaSedes, mesDe, porcentajes, sedePorId } from './reglas.js?v=1.4.1';
-import { cobrosDelMes } from './cobros.js?v=1.4.1';
-import { canchaDeClase, canchasDelMes, semanasDelMes } from './canchas.js?v=1.4.1';
+import { formatearFecha, parsearFecha, sumarDias, ultimoDiaDelMes } from './util.js?v=1.5.0';
+import { estado } from './estado.js?v=1.5.0';
+import { clasesDelDia, listaDeCanchas, listaSedes, mesDe, porcentajes, sedePorId } from './reglas.js?v=1.5.0';
+import { cobrosDelMes } from './cobros.js?v=1.5.0';
+import { canchaDeClase, canchasDelMes, semanasDelMes } from './canchas.js?v=1.5.0';
 
 /* ids de instructores que hay en la app */
 const idsDeInstructores = () => Object.keys(estado.agendas || {});

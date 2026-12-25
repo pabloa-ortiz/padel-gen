@@ -2,9 +2,9 @@
 // Uso:  node --no-warnings tests/cobros.test.mjs      (o:  npm run test:cobros)
 // Cada chequeo imprime OK o FAIL; al final "N/M OK" y sale con código 1 si algo falla.
 // Fechas de la prueba: diciembre 2026. Jueves = 3, 10, 17, 24 y 31 (5); martes = 1, 8, 15, 22 y 29 (5).
-import { estado, CONFIG_POR_DEFECTO } from '../js/estado.js?v=1.4.1';
-import * as R from '../js/reglas.js?v=1.4.1';
-import * as C from '../js/cobros.js?v=1.4.1';
+import { estado, CONFIG_POR_DEFECTO } from '../js/estado.js?v=1.5.0';
+import * as R from '../js/reglas.js?v=1.5.0';
+import * as C from '../js/cobros.js?v=1.5.0';
 
 let n = 0, bien = 0;
 const ok = (nombre, cond, dato) => { n++; if (cond) { bien++; console.log('OK   ' + nombre); } else console.log('FAIL ' + nombre + (dato !== undefined ? '  → ' + JSON.stringify(dato) : '')); };

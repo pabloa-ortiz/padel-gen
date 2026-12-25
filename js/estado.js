@@ -6,9 +6,9 @@
 // Quién lo usa: js/reglas.js e index.html (más adelante, todos los módulos).
 // estado es un objeto único: todos los archivos que lo importan ven y cambian el MISMO objeto.
 // La conexión a Firebase (baseDatos, autenticacion) vive en js/firebase.js.
-// Cómo se importa: import { estado, almacenLocal } from './js/estado.js?v=1.4.1';
+// Cómo se importa: import { estado, almacenLocal } from './js/estado.js?v=1.5.0';
 
-import { lunesDe, diaDeSemana } from './util.js?v=1.4.1';
+import { lunesDe, diaDeSemana } from './util.js?v=1.5.0';
 
 /* localStorage seguro: si el navegador no deja guardar (modo privado), no falla */
 export const almacenLocal = {

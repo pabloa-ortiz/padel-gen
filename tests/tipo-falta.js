@@ -27,7 +27,7 @@ async function abrir(b, email, hora) {
   return { ctx, p, errs };
 }
 const abrirClase = async (p, idClase) => {
-  await p.evaluate(async id => { const d = await import('/js/dialogo-clase.js?v=1.4.1'); d.abrirClase({ idInstructor: 'i1', idClase: id, fechaTexto: '2026-12-03' }); }, idClase);
+  await p.evaluate(async id => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ idInstructor: 'i1', idClase: id, fechaTexto: '2026-12-03' }); }, idClase);
   await p.waitForTimeout(150);
 };
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } };

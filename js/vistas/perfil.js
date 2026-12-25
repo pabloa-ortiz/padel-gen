@@ -2,9 +2,9 @@
    Qué exporta: dibujarPerfil (arma el HTML y lo pone en #main).
    Usa: js/estado.js (estado), js/util.js y js/comunes.js (avisosHtml, encabezadoPaginaHtml, fichasDeFranjas).
    Lo llama: dibujar() en index.html cuando la pestaña es "perfil". */
-import { $, escaparHtml, DIAS_CORTOS, DIAS_LARGOS } from '../util.js?v=1.4.1';
-import { estado } from '../estado.js?v=1.4.1';
-import { avisosHtml, encabezadoPaginaHtml, fichasDeFranjas } from '../comunes.js?v=1.4.1';
+import { $, escaparHtml, DIAS_CORTOS, DIAS_LARGOS } from '../util.js?v=1.5.0';
+import { estado } from '../estado.js?v=1.5.0';
+import { avisosHtml, encabezadoPaginaHtml, fichasDeFranjas } from '../comunes.js?v=1.5.0';
 
 /* ---------- Mi perfil (instructor, solo lectura) ---------- */
 export function dibujarPerfil() {

@@ -138,7 +138,7 @@ async function respaldo(b) {
     ok('Respaldo con datos privados: trae privado.main completo', JSON.stringify(r.privado) === JSON.stringify({ main: { canchas: [NUEVE], otro: 1 } }), r.privado);
     // importar un respaldo VIEJO (sin privado): no toca privado/main
     const n0 = (await escribirPrivado(p)).length;
-    const imp = async data => { await p.evaluate(async d => { const e = await import('/js/estado.js?v=1.4.1'); e.estado.confirmarImportacion = { name: 'x.json', data: d }; }, data); await ir(p, '#ajustes'); await p.click('[data-a=importar]'); await w(p, 500); };
+    const imp = async data => { await p.evaluate(async d => { const e = await import('/js/estado.js?v=1.5.0'); e.estado.confirmarImportacion = { name: 'x.json', data: d }; }, data); await ir(p, '#ajustes'); await p.click('[data-a=importar]'); await w(p, 500); };
     await imp({ config: { main: { academia: 'CM', horaInicio: 7, horaFin: 23, sedes: [{ id: 's1', nombre: 'Paraná Soccer Club Norte', n: 6 }, { id: 's2', nombre: 'Club', n: 2 }] } } });
     ok('Importar un respaldo VIEJO (sin privado) no toca privado/main', (await escribirPrivado(p)).length === n0 && JSON.stringify((await db(p, 'privado/main')).canchas) === JSON.stringify([NUEVE]));
     // importar uno con privado: lo escribe
@@ -162,10 +162,10 @@ async function instructor(b) {
     await go(p, '#semana');
     ok('Instructor: Semana dibuja la grilla y no hay aviso de error', await p.locator('.gr, .grid, #main').first().isVisible() && !/No hay permiso|conexión|No se pudieron/.test(await p.locator('#main').innerText()));
     // lee: el módulo de reglas ve los datos
-    const ve = await p.evaluate(async () => { const r = await import('/js/reglas.js?v=1.4.1'); return [r.costoDeCancha('s1', '16:00', '2026-12-10'), JSON.stringify(r.porcentajes('2026-12-10', 's1'))]; });
+    const ve = await p.evaluate(async () => { const r = await import('/js/reglas.js?v=1.5.0'); return [r.costoDeCancha('s1', '16:00', '2026-12-10'), JSON.stringify(r.porcentajes('2026-12-10', 's1'))]; });
     ok('Instructor: lee los costos y los % (privado/main)', ve[0] === 15000 && ve[1] === '{"ayudante":30,"comision":10}', ve);
     // no escribe: el simulador rechaza la escritura
-    const res = await p.evaluate(async () => { const f = await import('/js/firebase.js?v=1.4.1'); try { await f.guardarPrivado({ canchas: [] }); return 'guardó'; } catch (e) { return e.code || String(e); } });
+    const res = await p.evaluate(async () => { const f = await import('/js/firebase.js?v=1.5.0'); try { await f.guardarPrivado({ canchas: [] }); return 'guardó'; } catch (e) { return e.code || String(e); } });
     ok('Instructor: no puede escribir privado/main (permission-denied)', res === 'permission-denied' && JSON.stringify((await db(p, 'privado/main')).canchas) === JSON.stringify([NUEVE]), res);
     ok('Instructor: sin errores de JS', errs.length === 0, errs);
   } catch (er) { ok('Instructor canchas: flujo completo', false, String(er.message).split('\n')[0]); }
@@ -177,7 +177,7 @@ async function alumno(b) {
   const { ctx, p, errs } = await abrir(b, null);
   try {
     await poner(p, 'privado/main', { canchas: [NUEVE] });
-    const ve = await p.evaluate(async () => { const r = await import('/js/reglas.js?v=1.4.1'); return [r.costoDeCancha('s1', '16:00', '2026-12-10'), r.porcentajes('2026-12-10')]; });
+    const ve = await p.evaluate(async () => { const r = await import('/js/reglas.js?v=1.5.0'); return [r.costoDeCancha('s1', '16:00', '2026-12-10'), r.porcentajes('2026-12-10')]; });
     ok('Alumno (sin sesión): no lee privado/main (ni siquiera se suscribe)', ve[0] === null && ve[1] === null, ve);
     ok('Alumno: la app carga sin aviso de error ni errores de JS', !/No hay permiso|No se pudieron/.test(await p.locator('body').innerText()) && errs.length === 0, errs);
   } catch (er) { ok('Alumno canchas: flujo completo', false, String(er.message).split('\n')[0]); }

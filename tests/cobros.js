@@ -39,7 +39,7 @@ const preparar = p => p.evaluate(() => {
 });
 const ir = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(700); };
 const abrirClase = async (p, inst, idClase, fecha) => {
-  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.4.1'); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
+  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
   await p.waitForTimeout(150);
 };
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } };
@@ -48,8 +48,8 @@ const db = (p, ruta) => p.evaluate(r => JSON.parse(JSON.stringify(window.__DB[r]
 const exc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].exc[c] ?? null)), [inst, clave]);
 const pubExc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['publico/' + i].exc[c] ?? null)), [inst, clave]);
 const cuotaDe = (p, inst, mes, alumno) => p.evaluate(([i, m, a]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].cobros?.[m]?.cuotas?.[a] ?? null)), [inst, mes, alumno]);
-const info = (p, id, hoy = '2026-12-02') => p.evaluate(async ([x, h]) => { const r = await import('/js/reglas.js?v=1.4.1'); const i = r.recuperacionesDe(x, h); return { d: i.disponibles.map(e => e.origen), u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, [id, hoy]);
-const ocurr = (p, fecha, idClase) => p.evaluate(async ([f, c]) => { const r = await import('/js/reglas.js?v=1.4.1'); const o = r.clasesDelDia(f).find(x => x.idClase === c); return o && { cantidad: o.cantidad, esporadicos: o.esporadicos, reemplazos: o.reemplazos, ausentesExtra: o.ausentesExtra, faltaExtra: o.faltaExtra }; }, [fecha, idClase]);
+const info = (p, id, hoy = '2026-12-02') => p.evaluate(async ([x, h]) => { const r = await import('/js/reglas.js?v=1.5.0'); const i = r.recuperacionesDe(x, h); return { d: i.disponibles.map(e => e.origen), u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, [id, hoy]);
+const ocurr = (p, fecha, idClase) => p.evaluate(async ([f, c]) => { const r = await import('/js/reglas.js?v=1.5.0'); const o = r.clasesDelDia(f).find(x => x.idClase === c); return o && { cantidad: o.cantidad, esporadicos: o.esporadicos, reemplazos: o.reemplazos, ausentesExtra: o.ausentesExtra, faltaExtra: o.faltaExtra }; }, [fecha, idClase]);
 const filas = p => p.$$eval('#cobBody tr', r => r.map(x => [...x.cells].map(c => c.innerText.replace(/\s+/g, ' ').trim())));
 const dinero = t => +String(t).replace(/[^\d]/g, '');
 
@@ -118,11 +118,11 @@ async function editor(b) {
     await abrirClase(p, 'i1', 'c5', '2026-12-10');
     await p.fill('#df [name=al0]', 'Bruno Vega'); await guardar(p);
     ok('Editor 4 guardar una clase conserva agendas/i1.cobros', !!(await cuotaDe(p, 'i1', '2026-12', 'a-1')) && !('cobros' in (await db(p, 'publico/i1'))));
-    const [descarga] = await Promise.all([p.waitForEvent('download'), p.evaluate(async () => { (await import('/js/vistas/ajustes.js?v=1.4.1')).exportar(); })]);
+    const [descarga] = await Promise.all([p.waitForEvent('download'), p.evaluate(async () => { (await import('/js/vistas/ajustes.js?v=1.5.0')).exportar(); })]);
     const respaldo = JSON.parse(fs.readFileSync(await descarga.path(), 'utf8'));
     ok('Editor 4 el respaldo descargado incluye las cuotas (agendas.i1.cobros) y no las pone donde no hay', !!respaldo.agendas.i1.cobros?.['2026-12']?.cuotas?.['a-1'] && !('cobros' in respaldo.agendas.i2));
     await p.evaluate(() => { delete window.__DB['agendas/i1'].cobros; window.__fire(); });
-    await p.evaluate(async r => { const { estado } = await import('/js/estado.js?v=1.4.1'); estado.confirmarImportacion = { name: 'x', data: r }; await (await import('/js/vistas/ajustes.js?v=1.4.1')).importar(); }, respaldo);
+    await p.evaluate(async r => { const { estado } = await import('/js/estado.js?v=1.5.0'); estado.confirmarImportacion = { name: 'x', data: r }; await (await import('/js/vistas/ajustes.js?v=1.5.0')).importar(); }, respaldo);
     await p.waitForTimeout(500);
     ok('Editor 4 importar el respaldo restaura las cuotas', !!(await cuotaDe(p, 'i1', '2026-12', 'a-1')));
     await p.evaluate(() => { const a = window.__DB['agendas/i1']; delete a.clases.c5.alumnos[0]; a.clases.c5.alumnos = []; delete a.exc['c5|2026-12-10']; window.__fire(); });
@@ -267,7 +267,7 @@ async function estimadas(b) {
   try {
     await preparar(p);
     await p.evaluate(() => { window.__DB['staff/pablo@x.com'] = { instId: 'i1' }; window.__fire(); }); await p.waitForTimeout(300);
-    await p.evaluate(async () => { const { estado } = await import('/js/estado.js?v=1.4.1'); estado.miIdInstructor = 'i2'; });
+    await p.evaluate(async () => { const { estado } = await import('/js/estado.js?v=1.5.0'); estado.miIdInstructor = 'i2'; });
     await ir(p, 'cobros');
     ok('Editor con ficha de instructor (i2) en vista Editor: ve todos y congela todos los que puede', !!(await cuotaDe(p, 'i1', '2026-12', 'a-1')));
     ok('sin errores de página (estimadas)', errs.length === 0, errs);

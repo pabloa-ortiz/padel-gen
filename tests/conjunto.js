@@ -12,7 +12,7 @@ const W = process.argv[2];
 if (!W) { console.log('Uso: node conjunto.js <carpeta-con-index.html>'); process.exit(2); }
 const M = fs.readFileSync(path.join(__dirname, 'mock-reg.js'), 'utf8');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const V = '?v=1.4.1';
+const V = '?v=1.5.0';
 let total = 0, fails = 0;
 const ok = (n, c, x) => { total++; if (!c) fails++; console.log((c ? 'OK   ' : 'FAIL ') + n + (!c && x !== undefined ? '  → ' + JSON.stringify(x) : '')); };
 async function abrir(b, email, ancho = 1280, hoy = '2026-12-20T10:00:00-03:00') {
@@ -48,6 +48,9 @@ const preparar = (p, extra) => p.evaluate(e => {
 const poner = (p, js) => p.evaluate(x => { const D = window.__DB; new Function('D', x)(D); window.__fire(); }, js);
 const ir = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(700); };
 const abrirClase = async (p, inst, idClase, fecha, hora) => {
+  /* si el diálogo anterior se está cerrando, se espera a que termine: abrir otro en ese instante no es algo que haga una persona */
+  await p.waitForFunction(() => !document.querySelector('#dlg[open]')).catch(() => {});
+  await p.waitForTimeout(150);
   await p.evaluate(async ([i, c, f, h, v]) => { const d = await import('/js/dialogo-clase.js' + v); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f, hora: h }); }, [inst, idClase, fecha, hora, V]);
   await p.waitForTimeout(200);
 };

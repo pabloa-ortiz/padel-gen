@@ -2,9 +2,9 @@
 // Uso:  node --no-warnings tests/reglas.test.mjs      (o:  npm run test:reglas)
 // Cada chequeo imprime OK o FAIL; al final "N/M OK" y sale con código 1 si algo falla.
 // Los valores esperados salen de lo que hace la app hoy (mismo código que tenía index.html en la 1.2.0).
-import { estado, CONFIG_POR_DEFECTO } from '../js/estado.js?v=1.4.1';
-import * as R from '../js/reglas.js?v=1.4.1';
-import * as C from '../js/canchas.js?v=1.4.1';
+import { estado, CONFIG_POR_DEFECTO } from '../js/estado.js?v=1.5.0';
+import * as R from '../js/reglas.js?v=1.5.0';
+import * as C from '../js/canchas.js?v=1.5.0';
 
 let n = 0, bien = 0;
 const ok = (nombre, cond, dato) => { n++; if (cond) { bien++; console.log('OK   ' + nombre); } else console.log('FAIL ' + nombre + (dato !== undefined ? '  → ' + JSON.stringify(dato) : '')); };
@@ -269,7 +269,7 @@ igual('aplicarPago: un mes más allá del año que se ofrece no se acepta', R.ap
 igual('aplicarPago: activar con una membresía abierta no la duplica', R.aplicarPago([{ desde: '2026-11-03', hasta: '' }], 'membresia', '2026-12-01', '2026-12-10').membresias, [{ desde: '2026-11-03', hasta: '' }]);
 { const antes = [{ desde: '2026-11-03', hasta: '' }]; R.aplicarPago(antes, 'clase', '', '2026-12-10'); igual('aplicarPago: no modifica la lista original', antes, [{ desde: '2026-11-03', hasta: '' }]); }
 /* util nuevo */
-const U = await import('../js/util.js?v=1.4.1');
+const U = await import('../js/util.js?v=1.5.0');
 igual('util: ultimoDiaDelMes (dic, feb año común, feb bisiesto)', ['2026-12-05', '2027-02-10', '2028-02-10'].map(U.ultimoDiaDelMes), ['2026-12-31', '2027-02-28', '2028-02-29']);
 igual('util: sumarMeses cruza el año hacia los dos lados', [U.sumarMeses('2026-12', 1), U.sumarMeses('2026-12', 12), U.sumarMeses('2026-01', -1)], ['2027-01', '2027-12', '2025-12']);
 igual('util: nombreDeMes, fechaDiaMes y formatearPrecio', [U.nombreDeMes('2026-12'), U.fechaDiaMes('2026-12-03'), U.formatearPrecio(30000), U.formatearPrecio(950), U.formatearPrecio(1234567)], ['dic 2026', '3/12', '$30.000', '$950', '$1.234.567']);

@@ -23,18 +23,18 @@ import {
   parsearFecha,
   pluralizar,
   sumarDias
-} from '../util.js?v=1.4.1';
-import { estado } from '../estado.js?v=1.4.1';
-import { listaDeCanchas, mesDe, puedeEditar } from '../reglas.js?v=1.4.1';
-import { canchasDelMes, clavePagoCancha, resumenDeCanchas } from '../canchas.js?v=1.4.1';
-import { guardarLote, escribirAgenda } from '../firebase.js?v=1.4.1';
+} from '../util.js?v=1.5.0';
+import { estado } from '../estado.js?v=1.5.0';
+import { listaDeCanchas, mesDe, puedeEditar } from '../reglas.js?v=1.5.0';
+import { canchasDelMes, clavePagoCancha, resumenDeCanchas } from '../canchas.js?v=1.5.0';
+import { guardarLote, escribirAgenda } from '../firebase.js?v=1.5.0';
 import {
   HOY,
   avisosHtml,
   encabezadoPaginaHtml,
   listaInstructores,
   nombreDeInstructor
-} from '../comunes.js?v=1.4.1';
+} from '../comunes.js?v=1.5.0';
 
 const TEXTO_SIN_COSTO = 'Hay clases sin costo cargado';
 /* mes que se está viendo ('AAAA-MM') */

@@ -14,9 +14,9 @@ import {
   normalizarTexto,
   opcionHtml,
   crearId
-} from './util.js?v=1.4.1';
-import { estado } from './estado.js?v=1.4.1';
-import { listaSedes, sedePorId, textoHoraFranja, esIdDeAlumno, listaCategorias } from './reglas.js?v=1.4.1';
+} from './util.js?v=1.5.0';
+import { estado } from './estado.js?v=1.5.0';
+import { listaSedes, sedePorId, textoHoraFranja, esIdDeAlumno, listaCategorias } from './reglas.js?v=1.5.0';
 
 export const HOY = formatearFecha(new Date());
 /* nombre del instructor con ese id ('Instructor' si no se encuentra) */

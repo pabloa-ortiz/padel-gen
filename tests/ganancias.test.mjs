@@ -7,10 +7,10 @@
 // Precios: sede s1 40.000 / 20.000 / 15.000 / 10.000 por persona (1 a 4) y sede s2 10.000 / 8.000 / 6.000 / 5.000, con
 // 10 / 15 / 20 % de descuento. Cancha: s1 10.000 y s2 5.000 en diciembre (ayudante 30 %, comisión s1 10 % y s2 20 %);
 // s1 20.000 y s2 5.000 en enero (ayudante 40 %, comisión s1 50 % y s2 20 %).
-import { estado, CONFIG_POR_DEFECTO } from '../js/estado.js?v=1.4.1';
-import * as G from '../js/ganancias.js?v=1.4.1';
-import * as C from '../js/cobros.js?v=1.4.1';
-import * as K from '../js/canchas.js?v=1.4.1';
+import { estado, CONFIG_POR_DEFECTO } from '../js/estado.js?v=1.5.0';
+import * as G from '../js/ganancias.js?v=1.5.0';
+import * as C from '../js/cobros.js?v=1.5.0';
+import * as K from '../js/canchas.js?v=1.5.0';
 
 let n = 0, bien = 0;
 const ok = (nombre, cond, dato) => { n++; if (cond) { bien++; console.log('OK   ' + nombre); } else console.log('FAIL ' + nombre + (dato !== undefined ? '  → ' + JSON.stringify(dato) : '')); };
