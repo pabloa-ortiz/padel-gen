@@ -32,6 +32,9 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 **2.0.0 · C7 (Inicio)**
 - Inicio nuevo: avisos de hoy (clase cancelada, clase sin alumnos, membresías sin cobrar), próxima clase, clases de hoy y estadísticas (hoy, alumnos, ocupación, ocupación por día, alumnos por categoría, asistencia del mes y cobrado hasta hoy con el mes pasado). El Editor vinculado a un instructor elige "Mis clases" o "Academia". En el celular hay dos pestañas, Inicio y Estadísticas. Las cuentas están en `js/estadisticas.js` y la pantalla en `js/vistas/inicio.js`. Las estadísticas y "Tus próximas clases" salieron del Calendario.
 
+**2.0.0 · C8 (Vista del alumno)**
+- Vista del alumno nueva. **Mis clases**: próxima clase con "No puedo ir" (muestra cuánto te toca pagar si avisás ahora, el mensaje de WhatsApp y recuerda en el navegador que ya avisaste), tus recuperaciones con "Usarla", tus turnos fijos y la semana. **Lugares**: "¿Cuándo podés?" (día y momento), "Para vos" (hasta 3 lugares), horarios vacíos con "¿Cuántos van?" y "Ver todas las clases con lugar"; al final, "La academia" (sedes, precios, política y WhatsApp). No cambia ningún dato ni regla de plata. Código en `js/vistas/mis-horarios.js`, `js/vistas/lugares.js` y `js/alumno.js`; estilos en la sección "Alumno (2.0, C8)" de `css/estilos.css`.
+
 ### [1.5.0] — 2026-12-25
 
 **Cierre de la versión (C5)**

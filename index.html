@@ -87,6 +87,7 @@
   aria-hidden="true"></div><div class="bv-pos"><div class="bv-onda" aria-hidden="true"></div><div class="bv-lgw"><div
   class="bv-bola" aria-hidden="true"><span class="bv-ini" id="bvIni"></span></div></div></div><div class="bv-cont"
   id="wb"></div></div></dialog>
+<dialog id="npi" aria-labelledby="npiT"><div class="wbox mc-npi" id="npiBox"></div></dialog>
 <dialog id="pol" aria-labelledby="polT"><div class="wbox"><h2 id="polT">¿Por qué ya no puedo cancelar?</h2><p
   class="why" id="polW"></p><h3>Política de cancelaciones</h3><p class="rules" id="polX"></p><div class="acts"><a
   class="wa" id="polWa" data-pol="wa" target="_blank" rel="noopener">Avisar a mi instructor</a><button type="button"
@@ -169,7 +170,16 @@ import {
   cambiarPaginaInicio,
   cambiarVerInicio
 } from './js/vistas/inicio.js?v=1.5.0';
-import { dibujarMisHorarios } from './js/vistas/mis-horarios.js?v=1.5.0';
+import { dibujarMisHorarios, abrirNoPuedoIr, noLoMande, usarRecuperacion } from './js/vistas/mis-horarios.js?v=1.5.0';
+import {
+  dibujarLugares,
+  elegirDiaLugares,
+  elegirMomentoLugares,
+  elegirCuantosVan,
+  alternarTodasLasClases,
+  quitarPedido,
+  cancelarRecuperacion
+} from './js/vistas/lugares.js?v=1.5.0';
 import { dibujarPerfil } from './js/vistas/perfil.js?v=1.5.0';
 import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=1.5.0';
 import {
@@ -436,6 +446,17 @@ const acciones = {
     dibujarCobros();
   },
   copiar: copiarDisponibles,
+  /* vista del alumno (2.0, C8): Mis clases y Lugares */
+  npiAbrir: abrirNoPuedoIr,
+  npiNo: noLoMande,
+  recUsar: usarRecuperacion,
+  verLugares: () => (location.hash = 'disponibles'),
+  luDia: elegirDiaLugares,
+  luMomento: elegirMomentoLugares,
+  luCuantos: elegirCuantosVan,
+  luTodas: alternarTodasLasClases,
+  luNo: quitarPedido,
+  luRecNo: cancelarRecuperacion,
   exportar,
   importar,
   migrar: crearFichasFaltantes,
@@ -1027,7 +1048,8 @@ function dibujar() {
   if (estado.pestana === 'inicio') dibujarInicio();
   else if (estado.pestana === 'mis') dibujarMisHorarios();
   else if (estado.pestana === 'semana') dibujarSemana();
-  else if (estado.pestana === 'disponibles') dibujarDisponibles();
+  else if (estado.pestana === 'disponibles' && esStaff()) dibujarDisponibles();
+  else if (estado.pestana === 'disponibles') dibujarLugares();
   else if (estado.pestana === 'alumnos') dibujarAlumnos();
   else if (estado.pestana === 'cobros') dibujarCobros();
   else if (estado.pestana === 'perfil') dibujarPerfil();
