@@ -1125,6 +1125,12 @@ document.addEventListener('click', e => {
     return;
   }
   if (!e.target.closest('#cxp')) cerrarCancelacionRapida();
+  const chipDeSede = e.target.closest('[data-sedef]');
+  if (chipDeSede) {
+    estado.filtros.sede = chipDeSede.dataset.sedef;
+    dibujar();
+    return;
+  }
   const botonAgregar = e.target.closest('[data-fadd]');
   if (botonAgregar) {
     const clave = botonAgregar.dataset.fadd;

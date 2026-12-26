@@ -228,10 +228,13 @@ const pestanasDeCalendarioHtml = () =>
     : '';
 /* tarjeta de encabezado de cada sección (ficha 4.3): la fecha de hoy en gris, el título grande y, en el celular, los
    botones de perfil y ⋯. Debajo, en el equipo, las pestañas Semana / Lugares libres. Inicio le suma cosas en la
-   misma fila (enLaFila) y debajo del título (abajo) para fusionar ahí la próxima clase y los números. */
-export const encabezadoSeccionHtml = (titulo, { enLaFila = '', abajo = '', clase = '' } = {}) =>
+   misma fila (enLaFila) y debajo del título (abajo) para fusionar ahí la próxima clase y los números; Calendario cambia
+   el gris de arriba por el mes (etiqueta). */
+export const encabezadoSeccionHtml = (titulo, { enLaFila = '', abajo = '', clase = '', etiqueta = '' } = {}) =>
   `<div class="enc${clase ? ' ' + clase : ''}"><div class="enc-fila"><div class="enc-textos"><p
-  class="enc-fecha">${fechaDeHoyLarga()}</p><h1>${titulo}</h1></div>${enLaFila}${botonesDeEncabezadoHtml()}</div>${
+  class="enc-fecha">${etiqueta || fechaDeHoyLarga()}</p><h1>${titulo}</h1></div>${enLaFila}${
+    botonesDeEncabezadoHtml()
+  }</div>${
     abajo
   }</div>${pestanasDeCalendarioHtml()}`;
 /* encabezado de cada pantalla: la tarjeta de título (encabezadoSeccionHtml) y debajo, como siempre, el subtítulo y los
@@ -311,7 +314,7 @@ export const CAMPO_DE_FILTRO = {
   estilo: 'objetivo'
 };
 /* la barra de filtros (sede, instructor, categoría, juega en, objetivo) con el menú '+ Filtro' */
-export function filtrosHtml() {
+export function filtrosHtml({ sinSede = false } = {}) {
   /* cada filtro se muestra como ficha si se agregó con "+ Filtro" o si tiene un valor elegido */
   const defs = [
     [
@@ -356,6 +359,7 @@ export function filtrosHtml() {
   const vis = definicion =>
     estado.filtrosVisibles.has(definicion[0]) || !!estado.filtros[CAMPO_DE_FILTRO[definicion[0]]];
   const chips = defs
+    .filter(definicion => !(sinSede && definicion[0] === 'sede'))
     .filter(vis)
     .map(
       ([k, l, o]) =>
@@ -364,7 +368,7 @@ export function filtrosHtml() {
         type="button" class="fx" data-fx="${k}" aria-label="Quitar filtro ${l}">✕</button></span>`
     )
     .join('');
-  const rest = defs.filter(d => !vis(d));
+  const rest = defs.filter(d => !vis(d) && !(sinSede && d[0] === 'sede'));
   return (
     chips +
     (rest.length
