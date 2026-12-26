@@ -17,7 +17,7 @@ import { icono } from '../iconos.js?v=1.5.0';
 import { mesDe, puedeEditar } from '../reglas.js?v=1.5.0';
 import { academiaDelMes, ayudantesDelLider, comisionDelMes, gananciasDelMes } from '../ganancias.js?v=1.5.0';
 import { guardarLote, escribirAgenda } from '../firebase.js?v=1.5.0';
-import { HOY, avisosHtml, encabezadoPaginaHtml, listaInstructores, nombreDeInstructor } from '../comunes.js?v=1.5.0';
+import { HOY, avisosHtml, subtituloDeCobrosHtml, listaInstructores, nombreDeInstructor } from '../comunes.js?v=1.5.0';
 
 /* aviso cuando falta la lista de % del mes */
 const TEXTO_SIN_PORCENTAJES = 'No hay porcentajes cargados para este mes (Ajustes → Canchas y porcentajes).';
@@ -349,9 +349,9 @@ export function rellenarGanancias() {
   }
   ponerTexto('ganQueEt', estimado ? 'Tu ganancia, estimada' : 'Tu ganancia');
 }
-/* dibuja la pantalla de ganancias. 'selector' es el "Alumnos | Canchas | Ganancias" y 'accionesMes' los botones ‹ › del
-   mes (los arma js/vistas/cobros.js, así se ven igual en todas las vistas). */
-export function dibujarGanancias(selector, accionesMes) {
+/* dibuja la pantalla de ganancias. 'selector' es la tarjeta de arriba (título, mes ‹ ›, "Ver" y pestañas: la arma
+   js/vistas/cobros.js, así se ve igual en las tres vistas). */
+export function dibujarGanancias(selector) {
   const stat = (id, etiqueta, idEtiqueta, clases = '') =>
     `<section class="card stat din${clases}"${
       id === 'ganAyu' ? ' id="ganAyuCard" hidden' : ''
@@ -360,13 +360,11 @@ export function dibujarGanancias(selector, accionesMes) {
   estado.cambiosSinGuardar = false;
   $('#main').innerHTML =
     avisosHtml() +
-    encabezadoPaginaHtml(
-      'Cobros',
-      'Lo que facturás, la cancha, las comisiones y lo que te queda. ' +
-        'Cada comisión la marca quien la paga, o el Editor.',
-      accionesMes
-    ) +
     selector +
+    subtituloDeCobrosHtml(
+      'Lo que facturás, la cancha, las comisiones y lo que te queda. ' +
+        'Cada comisión la marca quien la paga, o el Editor.'
+    ) +
     `<div class="cob-arriba"><section class="card hueso cob-deben"><span class="k" id="ganQueEt">Tu ganancia</span><span
     class="cob-gran" id="ganQue">$0</span></section><div
     class="cob-lados">${stat('ganFac', 'Facturado', 'ganFacEt')}${stat(

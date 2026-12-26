@@ -237,6 +237,8 @@ export const encabezadoSeccionHtml = (titulo, { enLaFila = '', abajo = '', clase
   }</div>${
     abajo
   }</div>${pestanasDeCalendarioHtml()}`;
+/* la línea que explica una pestaña de Cobros, debajo de la tarjeta de arriba */
+export const subtituloDeCobrosHtml = texto => `<div class="page-h"><div><p class="sub">${texto}</p></div></div>`;
 /* encabezado de cada pantalla: la tarjeta de título (encabezadoSeccionHtml) y debajo, como siempre, el subtítulo y los
    botones opcionales de esa pantalla */
 export const encabezadoPaginaHtml = (titulo, sub, acts) =>
