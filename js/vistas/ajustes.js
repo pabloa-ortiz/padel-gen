@@ -78,7 +78,7 @@ import {
   colorDeSede,
   mostrarAviso,
   avisosHtml,
-  encabezadoPaginaHtml,
+  encabezadoSeccionHtml,
   fichasDeFranjas,
   listaInstructores
 } from '../comunes.js?v=1.5.0';
@@ -847,7 +847,10 @@ export function iniciarAjustes() {
 /* dibuja la pantalla Ajustes: la lista de temas y el panel del tema abierto */
 export function dibujarAjustes() {
   estado.cambiosSinGuardar = false;
-  const titulo = encabezadoPaginaHtml('Ajustes', 'Configuración general, sedes, precios, categorías y equipo.');
+  const titulo = encabezadoSeccionHtml('Ajustes', {
+    etiqueta: estado.rol === 'admin' ? 'Solo el dueño' : '',
+    clase: 'aj-enc'
+  });
   if (!estado.datosListos) {
     $('#main').innerHTML = avisosHtml() + titulo + cargandoHtml('lista');
     return;

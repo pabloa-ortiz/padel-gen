@@ -412,6 +412,17 @@ const acciones = {
   inicioClase: boton => abrirClaseDeInicio(boton),
   inicioPagina: boton => cambiarPaginaInicio(boton.dataset.p),
   inicioVer: boton => cambiarVerInicio(boton.dataset.v),
+  /* Mis clases / Academia del Calendario: pone o saca el filtro de instructor propio */
+  calVer: boton => {
+    estado.filtros.instructor = boton.dataset.v === 'mias' ? estado.miIdInstructor : '';
+    dibujar();
+  },
+  /* Mis cuentas / Academia de Cobros */
+  cobVer: boton => {
+    estado.instructorDeCobros = boton.dataset.v === 'mias' ? estado.miIdInstructor : '';
+    estado.cobroAbierto = '';
+    dibujarCobros();
+  },
   cobMes: boton => irAlMesDeCobros(+boton.dataset.p),
   cobVer: boton => verCobro(boton.dataset.k),
   cobCerrar: cerrarCobro,

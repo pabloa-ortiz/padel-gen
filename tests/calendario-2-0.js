@@ -126,8 +126,9 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     await esperar(pag);
     /* deslizar: un toque táctil a la izquierda pasa al viernes (se simula con eventos de puntero) */
     await pag.evaluate(() => {
-      const caja = document.querySelector('[data-desliza]'),
-        r = caja.getBoundingClientRect(),
+      const caja = document.querySelector('[data-desliza]');
+      caja.scrollIntoView({ block: 'start' });
+      const r = caja.getBoundingClientRect(),
         t = document.elementFromPoint(r.left + r.width / 2, r.top + 80);
       const e = (tipo, x) => t.dispatchEvent(new PointerEvent(tipo, { bubbles: true, pointerType: 'touch', clientX: x, clientY: r.top + 80 }));
       e('pointerdown', r.left + 300);
