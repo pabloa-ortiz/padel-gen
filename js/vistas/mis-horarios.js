@@ -278,10 +278,9 @@ export function dibujarMisHorarios() {
       `Hola, ${escaparHtml(nombre.split(' ')[0])}`,
       `¿No sos ${escaparHtml(nombre)}? <button class="linkb" data-a="cambiar">Cambiar de nombre</button>`
     ) +
-    `<div class="mc"><div class="mc-col">${proximaHtml(id)}${recuperacionesAlumnoHtml(id)}</div><div
-    class="mc-col">${turnosFijosHtml(
+    `<div class="mc"><div class="mc-col">${proximaHtml(id)}${recuperacionesAlumnoHtml(id)}${semanaHtml(
       id
-    )}${semanaHtml(id)}</div></div>`;
+    )}</div><div class="mc-col">${turnosFijosHtml(id)}</div></div>`;
 }
 
 /* ---------- La ventana "No puedo ir" ---------- */

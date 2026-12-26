@@ -98,7 +98,7 @@ function avisosDeHoyHtml(alcance) {
 }
 
 /* ---------- Próxima clase ---------- */
-/* la tarjeta Próxima clase: hora, quiénes van, sede; sin más clases, un texto simple */
+/* la tarjeta Próxima clase: hora y "nivel en sede" (con la fecha si no es hoy); sin más clases, un texto simple */
 function proximaHtml(alcance) {
   const proxima = proximaClaseDeInicio(alcance);
   if (!proxima)
@@ -107,13 +107,14 @@ function proximaHtml(alcance) {
     }</p></section>`;
   const { ocurrencia: o, hoy } = proxima,
     esAyudante = esAyudanteEnInicio(o, alcance),
-    quienes = o.alumnosQueVan.map(nombreDePila).join(', '),
     sede = nombreDeSedeDeClase(o.clase),
-    con = alcance.ver === 'academia' ? ` con ${instructorDePila(o.idInstructor)}` : '';
+    categoria = nivelComoCategoria(o.nivel),
+    detalle = [hoy ? '' : fechaConDia(o.fechaTexto), categoria ? `${categoria.nombre} en ${sede}` : sede]
+      .filter(Boolean)
+      .join(' · ');
   return `<button type="button" class="card ini-prox" id="iniProx" ${datosDeClase(o, esAyudante)}><span
-  class="k">Próxima clase${hoy ? '' : ', ' + escaparHtml(fechaConDia(o.fechaTexto))}</span><span
-  class="ini-prox-h">${escaparHtml(o.hora)}</span><span class="ini-prox-q">${escaparHtml(quienes)}</span><span
-  class="ini-prox-s">${escaparHtml(sede)}${escaparHtml(con)}${esAyudante ? ', como ayudante' : ''}</span></button>`;
+  class="k">Próxima clase</span><span class="ini-prox-h">${escaparHtml(o.hora)}</span><span
+  class="ini-prox-s">${escaparHtml(detalle)}</span></button>`;
 }
 
 /* ---------- Clases de hoy ---------- */
@@ -171,7 +172,7 @@ function tarjetasChicasHtml(alcance) {
   const total = resumenDeLaSemana(alcance),
     ocupacion = total.cupos ? Math.round((total.alumnos / total.cupos) * 100) + '%' : '—',
     clases = total.clasesHoy === 1 ? 'clase' : 'clases';
-  return `<div class="ini-nums">${cajaHtml('iniNumHoy', 'Hoy', total.clasesHoy, clases)}${cajaHtml(
+  return `<div class="ini-nums">${cajaHtml('iniNumHoy', 'Clases hoy', total.clasesHoy, clases)}${cajaHtml(
     'iniNumAlu',
     'Alumnos',
     total.alumnos,
@@ -211,7 +212,7 @@ function tarjetaOcupacionHtml(alcance) {
     `<div class="ini-barras siete">${barras}</div><p class="ini-texto">${fraseDeOcupacion(conClases, mayor, menor)}</p>`
   );
 }
-/* Alumnos por categoría: nueve barras con el color de cada categoría */
+/* Alumnos por categoría: nueve barras grises; la más alta va en lima */
 function tarjetaCategoriasHtml(alcance) {
   const { porCategoria, total, sinCategoria } = alumnosPorCategoria(alcance),
     titulo = 'Alumnos por categoría';
@@ -223,7 +224,7 @@ function tarjetaCategoriasHtml(alcance) {
       .map(c => {
         const alto = mayor ? (c.cantidad / mayor) * 100 : 0;
         return `<div class="ini-barra${c === primera ? ' max' : ''}"><span class="ini-barra-n">${c.cantidad}</span><span
-        class="ini-pista"><i style="height:${alto}%;background:${c.color}"></i></span><span class="k">${escaparHtml(
+        class="ini-pista"><i style="height:${alto}%"></i></span><span class="k">${escaparHtml(
           c.id === '9' ? 'Inic.' : c.nombre
         )}</span></div>`;
       })

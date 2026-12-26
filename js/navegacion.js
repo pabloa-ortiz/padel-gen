@@ -334,6 +334,21 @@ function alternarBarraAbierta(abrir) {
   boton.title = nuevo ? 'Achicar menú' : 'Agrandar menú';
 }
 
+/* ---------- Compu ancha: "Achicar menú" ---------- */
+const CLAVE_MENU_CHICO = 'padelGen.menuChico';
+/* ¿la pantalla es de compu ancha (1280 px o más), donde la barra puede achicarse a solo íconos? */
+const esCompuAncha = () => window.matchMedia('(min-width: 1280px)').matches;
+/* achica o agranda la barra de la compu ancha; guarda la elección si la hizo la persona */
+function aplicarMenuChico(chico, guardar) {
+  const boton = $('#agrandar');
+  barra().classList.toggle('compacta', chico);
+  if (esCompuAncha()) {
+    boton.setAttribute('aria-label', chico ? 'Agrandar menú' : 'Achicar menú');
+    boton.title = chico ? 'Agrandar menú' : 'Achicar menú';
+  }
+  if (guardar) localStorage.setItem(CLAVE_MENU_CHICO, chico ? '1' : '0');
+}
+
 /* ---------- Arranque ---------- */
 export function iniciarNavegacion(entrega) {
   desdeIndex = { ...desdeIndex, ...entrega };
@@ -345,7 +360,8 @@ export function iniciarNavegacion(entrega) {
   });
   nav.querySelector('[data-menu="nueva"] .ico').innerHTML = PLUS_SVG;
   nav.querySelector('[data-menu="mas"]').innerHTML = PUNTOS_SVG;
-  $('#agrandar').innerHTML = icono('siguiente', 20);
+  $('#agrandar').innerHTML = `${icono('siguiente', 20)}<span class="ag-tx">Achicar menú</span>`;
+  aplicarMenuChico(localStorage.getItem(CLAVE_MENU_CHICO) === '1');
   document.addEventListener('click', e => {
     const ancla = e.target.closest('[data-menu]');
     if (ancla) {
@@ -362,7 +378,8 @@ export function iniciarNavegacion(entrega) {
       return;
     }
     if (e.target.closest('#agrandar')) {
-      alternarBarraAbierta();
+      if (esCompuAncha()) aplicarMenuChico(!barra().classList.contains('compacta'), true);
+      else alternarBarraAbierta();
       return;
     }
     if (e.target.closest('#barra [data-tab]')) alternarBarraAbierta(false);
