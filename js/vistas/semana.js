@@ -454,18 +454,14 @@ export function dibujarSemana() {
         )
         .join('')}</div>`
     : '';
-  const nav = `<div class="cal-bar">${ver}<button type="button" class="ini-buscar" title="Próximamente"
-  aria-label="Buscar">${icono('buscar', 20)}</button><div class="acts"><button class="ic" data-a="prev"
+  const etiquetaSemana = celular ? 'Semana del ' + textoSemana().replace(' – ', ' al ') : textoSemana();
+  const nav = `<div class="cal-bar">${ver}<div class="acts"><button class="ic" data-a="prev"
   aria-label="Semana anterior">${icono('siguiente', 20)}<span
-  class="solo-lectores">‹</span></button><span class="wl">${textoSemana()}</span><button class="ic" data-a="next"
+  class="solo-lectores">‹</span></button><span class="wl">${etiquetaSemana}</span><button class="ic" data-a="next"
   aria-label="Semana siguiente">${icono('siguiente', 20)}<span
-  class="solo-lectores">›</span></button><button class="ghost" data-a="hoy">Hoy</button></div>${
-    puedeCrearTurno
-      ? `<button class="pri cal-nueva" data-a="nueva"${
-          navigator.onLine === false ? ' disabled title="Sin conexión"' : ''
-        }>${icono('agregar', 22)}Nueva clase</button>`
-      : ''
-  }</div>`;
+  class="solo-lectores">›</span></button>${
+    celular ? '' : '<button class="ghost" data-a="hoy">Hoy</button>'
+  }</div>${celular ? '<button class="ghost cal-hoy" data-a="hoy">Hoy</button>' : ''}</div>`;
   const sedes = [{ id: '', nombre: 'Todas' }, ...listaSedes()]
     .map(
       sede => `<button type="button" class="cal-sede-chip${estado.filtros.sede === sede.id ? ' on' : ''}"
@@ -479,12 +475,15 @@ export function dibujarSemana() {
   class="sw-off"></span>Fuera de horario</span>${
     esStaff() ? '<span class="lg-x">Tachado: cancelada o sin alumnos</span>' : ''
   }</div>`;
-  const abajo = `<div class="cal-filas"><div class="cal-sedes" role="group" aria-label="Sede">${sedes}</div><div
+  const filtros = `<div class="cal-filas"><div class="cal-sedes" role="group" aria-label="Sede">${sedes}</div><div
   class="fl">${filtrosHtml({ sinSede: true })}</div>${leyenda}</div>`;
+  /* celular: el encabezado lleva la semana y la tira de días; los filtros quedan afuera, debajo */
+  const abajo = celular ? tira : filtros;
   $('#main').innerHTML =
     avisosHtml() +
     avisoDeCalendarioHtml() +
     encabezadoSeccionHtml('Calendario', { enLaFila: nav, abajo, clase: 'cal-enc', etiqueta: etiquetaMes }) +
+    (celular ? `<div class="cal-filtros-fuera">${filtros}</div>` : '') +
     `<section class="card cal">
   ${
     celular
@@ -496,11 +495,10 @@ export function dibujarSemana() {
         }</div>`
       : ''
   }
-  ${tira}${vacio}
+  ${vacio}
   <div class="scroll"${celular ? ' data-desliza' : ''}><div class="cal-grid${celular ? ' dia' : ''}" style="--n:${
     mostrar.length
-  }">${grilla}</div></div>
-  ${puedeCrearTurno ? '<p class="hint">Tocá un casillero vacío para cargar una clase.</p>' : ''}</section>`;
+  }">${grilla}</div></div></section>`;
   deslizarBurbuja();
 }
 /* el día que estaba elegido la última vez que se dibujó (para animar la burbuja de la tira) */

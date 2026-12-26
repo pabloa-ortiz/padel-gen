@@ -271,7 +271,12 @@ import {
   cancelarVolverAMembresia,
   irAVistaDeCobros
 } from './js/vistas/cobros.js?v=1.5.0';
-import { verCancha, cerrarCancha, alternarPagoCancha } from './js/vistas/cobros-canchas.js?v=1.5.0';
+import {
+  verCancha,
+  cerrarCancha,
+  alternarPagoCancha,
+  elegirPagoDeCanchaCancelada
+} from './js/vistas/cobros-canchas.js?v=1.5.0';
 import {
   abrirAnotarDeuda,
   cerrarAnotarDeuda,
@@ -448,6 +453,7 @@ const acciones = {
   canVer: boton => verCancha(boton.dataset.k),
   canCerrar: cerrarCancha,
   canPago: boton => alternarPagoCancha(boton.dataset.k),
+  canPaga: boton => elegirPagoDeCanchaCancelada(boton.dataset.k),
   ganVer: boton => verAyudante(boton.dataset.k),
   ganCerrar: cerrarAyudante,
   ganPagoAyu: boton => alternarPagoAyudante(boton.dataset.k),

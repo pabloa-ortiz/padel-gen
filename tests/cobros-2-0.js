@@ -186,7 +186,7 @@ const filasDe = (pag, ids) => pag.evaluate(async i => {
     await esperar(pag, 500);
     await pag.click('[data-v=canchas]');
     await esperar(pag, 400);
-    ok('7 Cancha: tarjeta "Falta pagar de cancha" y tabla por semana', /Falta pagar de cancha/.test(await texto(pag, '.cob-deben')) && (await pag.locator('#canBody tr').count()) > 0);
+    ok('7 Cancha: tarjeta "Falta pagar de cancha" y tabla por semana', /Falta pagar de cancha/.test(await texto(pag, '.cob-deben')) && (await pag.locator('#canBody .can-fila').count()) > 0);
     await pag.selectOption('select[data-ci]', 'i1');
     await esperar(pag, 400);
     const botonPago = pag.locator('#canBody [data-a=canPago]:not([disabled])').first();
@@ -248,7 +248,7 @@ const filasDe = (pag, ids) => pag.evaluate(async i => {
     await foto(pag, 'cobros-celular');
     await pag.click('[data-a=deuAbrir]');
     await esperar(pag, 300);
-    ok('12 celular 360: la ventana Anotar deuda entra en la pantalla', await sinBarra(pag) && (await pag.locator('#deuDlg').boundingBox()).width <= 360);
+    ok('12 celular 360: la ventana Anotar deuda entra en la pantalla', await sinBarra(pag) && (await pag.locator('#deuDlg').boundingBox()).width <= 360, [await pag.evaluate(() => [document.documentElement.scrollWidth, innerWidth]), (await pag.locator('#deuDlg').boundingBox()).width]);
     await foto(pag, 'anotar-deuda-celular');
     ok('sin errores de página (celular)', errores.length === 0, errores);
     await contexto.close();

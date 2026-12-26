@@ -258,7 +258,7 @@ const cuentaVieja = (pag, instructor) =>
     if (ancho === 390) {
       ok('12 celular: arranca en "Inicio" (avisos, próxima y clases) y las estadísticas están ocultas', (await pag.locator('#iniAvisos').isVisible()) && !(await pag.locator('#iniEstadisticas').isVisible()));
       ok('12 celular: la tarjeta de arriba conserva "Nueva clase" y la búsqueda', (await pag.locator('.ini-nueva').isVisible()) && (await pag.locator('.ini-buscar').isVisible()));
-      await pag.click('[data-a=inicioPagina][data-p=estad]');
+      await pag.click('button.ini-est-btn[data-p=estad]');
       await esperar(pag, 300);
       ok('12 celular: la pestaña "Estadísticas" muestra las estadísticas y oculta lo de hoy', (await pag.locator('#iniEstadisticas').isVisible()) && !(await pag.locator('#iniAvisos').isVisible()));
       await foto(pag, 'inicio-celular-estadisticas');
@@ -269,7 +269,7 @@ const cuentaVieja = (pag, instructor) =>
       await foto(pag, 'inicio-celular');
     }
     ok(`13 celular ${ancho}: sin barra horizontal`, await sinBarra(pag));
-    await pag.click('[data-a=inicioPagina][data-p=estad]');
+    await pag.click('button.ini-est-btn[data-p=estad]');
     await esperar(pag, 300);
     ok(`13 celular ${ancho}: sin barra horizontal también en Estadísticas`, await sinBarra(pag));
     ok(`sin errores de JS (celular ${ancho})`, errores.length === 0, errores);

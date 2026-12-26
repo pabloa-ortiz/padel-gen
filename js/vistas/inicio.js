@@ -334,9 +334,7 @@ const selectorHtml = alcance =>
     : '';
 /* las dos pestañas del celular: Inicio y Estadísticas */
 const pestanasHtml = pagina =>
-  pagina !== 'estad'
-    ? ''
-    : `<div class="ini-tabs" role="group" aria-label="Secciones del Inicio">${[
+  `<div class="ini-tabs" role="group" aria-label="Secciones del Inicio">${[
     ['hoy', 'Inicio', 'inicio'],
     ['estad', 'Estadísticas', 'ocupacion']
   ]
