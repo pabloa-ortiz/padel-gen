@@ -10,6 +10,7 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
 **2.0.0 · Detalles finales**
 - Correcciones de diseño que Pablo encontró probando: si se cancela la ventana de Google el botón vuelve enseguida, al entrar la pelota vuela hasta el ícono de la academia (compu) o del perfil (celular), la barra del celular tiene vidrio continuo debajo del +, íconos de Ajustes, de ordenar y botones Cerrar centrados, y la casilla "Adeuda" de Cobros con el diseño nuevo.
+- Inicio con la distribución de la ficha: arriba, en una sola tarjeta, el saludo, Mis clases / Academia, una búsqueda decorativa, Nueva clase, la próxima clase y los números (Hoy, Alumnos, Ocupación); abajo, Clases de hoy a la izquierda con su propio desplazamiento, Avisos y Ocupación por día a la derecha, y una fila con Alumnos por categoría, Asistencia y Cobrado. En el celular la próxima clase queda en la tarjeta de arriba.
 - Las listas desplegables de los filtros (ordenar, categoría, sede, horas…) tienen diseño propio: en la compu un panel de vidrio con la opción elegida en una píldora de acento, y en el celular una hoja que sube desde abajo. Código en `js/selector.js`; estilos en la sección "Lista desplegable" de `css/estilos.css`.
 
 **2.0.0 · C0 (base visual)**

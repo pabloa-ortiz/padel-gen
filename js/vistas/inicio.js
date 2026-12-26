@@ -32,7 +32,7 @@ import { puedeCrear, cupoDeClase, nivelComoCategoria } from '../reglas.js?v=1.5.
 import {
   HOY,
   avisosHtml,
-  encabezadoPaginaHtml,
+  encabezadoSeccionHtml,
   perfilActual,
   nombreDeInstructor,
   nombreDeSedeDeClase,
@@ -298,15 +298,13 @@ function tarjetaCobradoHtml(alcance) {
   );
 }
 const TEXTO_SIN_CONEXION_INICIO = 'Sin conexión. Mostramos lo último que se cargó.';
-/* todas las estadísticas juntas */
+/* las estadísticas de abajo: Ocupación por día (va a la derecha, debajo de Avisos) y la fila de tres tarjetas */
 function estadisticasHtml(alcance) {
   const aviso = sinConexion() ? `<p class="ini-sin-conexion">${TEXTO_SIN_CONEXION_INICIO}</p>` : '';
-  const tarjetas = [tarjetaOcupacionHtml, tarjetaCategoriasHtml, tarjetaAsistenciaHtml, tarjetaCobradoHtml]
-    .map(dibujar => dibujar(alcance))
-    .join('');
-  const chicas = tarjetasChicasHtml(alcance);
-  return `<section class="ini-estadisticas" id="iniEstadisticas"
-  aria-label="Estadísticas">${aviso}${chicas}<div class="ini-est-grilla">${tarjetas}</div></section>`;
+  const tres = [tarjetaCategoriasHtml, tarjetaAsistenciaHtml, tarjetaCobradoHtml].map(f => f(alcance)).join('');
+  return `<div class="ini-estadisticas" id="iniEstadisticas">${aviso}${tarjetaOcupacionHtml(
+    alcance
+  )}<div class="ini-est3">${tres}</div></div>`;
 }
 
 /* ---------- La pantalla ---------- */
@@ -338,7 +336,12 @@ const pestanasHtml = pagina =>
         }">${icono(ic, 18)}${texto}</button>`
     )
     .join('')}</div>`;
-/* dibuja "Hola, {nombre de pila}" y todo el Inicio */
+/* la barra de búsqueda de arriba: por ahora es solo decorativa (queda lugar para la búsqueda del futuro) */
+const buscarHtml = () =>
+  `<div class="ini-buscar" title="Próximamente">${icono('buscar', 18)}<span>Buscar</span></div>`;
+/* dibuja "Hola, {nombre de pila}" y todo el Inicio: arriba, en una sola tarjeta, el saludo, Mis clases / Academia, la
+   búsqueda, Nueva clase, la próxima clase y los números; abajo, Clases de hoy a la izquierda, Avisos y Ocupación por
+   día a la derecha y una fila de tres estadísticas */
 export function dibujarInicio() {
   const { nombrePila } = perfilActual(),
     titulo = `Hola, ${escaparHtml(nombrePila || 'equipo')}`,
@@ -348,20 +351,21 @@ export function dibujarInicio() {
         }>Nueva clase</button>`
       : '';
   if (!estado.datosListos) {
-    $('#main').innerHTML = avisosHtml() + encabezadoPaginaHtml(titulo) + cargandoHtml('tarjetas');
+    $('#main').innerHTML = avisosHtml() + encabezadoSeccionHtml(titulo) + cargandoHtml('tarjetas');
     return;
   }
   const alcance = alcanceDeInicio(),
-    pagina = estado.paginaInicio === 'estad' ? 'estad' : 'hoy';
+    pagina = estado.paginaInicio === 'estad' ? 'estad' : 'hoy',
+    cabecera = encabezadoSeccionHtml(titulo, {
+      clase: 'ini-enc',
+      enLaFila: selectorHtml(alcance) + buscarHtml() + boton,
+      abajo: `<div class="ini-tiles">${proximaHtml(alcance)}${tarjetasChicasHtml(alcance)}</div>`
+    });
   $('#main').innerHTML =
     avisosHtml() +
-    encabezadoPaginaHtml(titulo, '', boton) +
-    selectorHtml(alcance) +
-    pestanasHtml(pagina) +
-    `<div class="ini" id="iniRaiz" data-pg="${pagina}"><div
-    class="ini-col-hoy">${avisosDeHoyHtml(alcance)}${proximaHtml(
-      alcance
-    )}${clasesDeHoyHtml(alcance)}</div>${estadisticasHtml(alcance)}</div>`;
+    `<div class="ini" id="iniRaiz" data-pg="${pagina}">${cabecera}${pestanasHtml(pagina)}<div
+    class="ini-cuerpo"><div class="ini-avi">${avisosDeHoyHtml(alcance)}</div><div
+    class="ini-col-hoy">${clasesDeHoyHtml(alcance)}</div>${estadisticasHtml(alcance)}</div></div>`;
 }
 
 /* ---------- Acciones (las llama index.html por data-a) ---------- */

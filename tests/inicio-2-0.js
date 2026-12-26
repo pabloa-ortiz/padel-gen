@@ -225,6 +225,33 @@ const cuentaVieja = (pag, instructor) =>
     ok('sin errores de JS (instructor)', errores.length === 0, errores);
     await contexto.close();
   }
+  /* ---------- distribución nueva (detalles finales): como la ficha 5.2 ---------- */
+  {
+    const { contexto, pag, errores } = await abrir(navegador, { ancho: 1440, alto: 1000 });
+    const caja = sel => pag.locator(sel).first().boundingBox();
+    const hero = await caja('.ini-enc'),
+      prox = await caja('.ini-enc .ini-prox'),
+      num = await caja('#iniNumOcu'),
+      hoy = await caja('.ini-col-hoy'),
+      avisos = await caja('.ini-avi'),
+      ocup = await caja('#iniOcupacion'),
+      cat = await caja('#iniCategorias'),
+      asis = await caja('#iniAsistencia'),
+      cobr = await caja('#iniCobrado');
+    const dentro = c => c && c.x >= hero.x && c.y >= hero.y && c.y + c.height <= hero.y + hero.height + 1;
+    ok('14 compu: la próxima clase y Hoy, Alumnos y Ocupación van dentro de la tarjeta de arriba', dentro(prox) && dentro(num));
+    const fila = await pag.evaluate(() => ['.enc-textos', '.ini-ver', '.ini-buscar', '.ini-nueva'].map(s => Math.round(document.querySelector(s)?.getBoundingClientRect().top ?? -1)));
+    ok('14 compu: saludo, Mis clases / Academia, búsqueda y Nueva clase están en la misma fila', Math.max(...fila) - Math.min(...fila) < 40 && Math.min(...fila) > 0, fila);
+    ok('14 compu: Clases de hoy queda a la izquierda y Avisos arriba a la derecha', hoy.x < avisos.x && Math.abs(avisos.y - hoy.y) < 40, [hoy, avisos]);
+    ok('14 compu: Ocupación por día va debajo de Avisos', ocup.y > avisos.y + avisos.height - 2 && Math.abs(ocup.x - avisos.x) < 4);
+    ok('14 compu: Categorías, Asistencia y Cobrado van en la misma fila, debajo', Math.abs(cat.y - asis.y) < 4 && Math.abs(asis.y - cobr.y) < 4 && cat.y > ocup.y + ocup.height - 2, [cat.y, asis.y, cobr.y]);
+    ok('14 compu: la búsqueda decorativa está y no escribe', (await pag.locator('.ini-buscar').count()) === 1 && (await pag.locator('.ini-buscar input').count()) === 0);
+    const lista = await pag.evaluate(() => { const u = document.querySelector('.ini-col-hoy .ini-filas'); return [u.scrollHeight, u.clientHeight]; });
+    ok('14 compu: Clases de hoy tiene su propio desplazamiento si la lista es larga', lista[0] > lista[1], lista);
+    await foto(pag, 'inicio-compu-nuevo');
+    ok('sin errores de JS (distribución compu)', errores.length === 0, errores);
+    await contexto.close();
+  }
   /* ---------- celular ---------- */
   for (const ancho of [390, 360]) {
     const { contexto, pag, errores } = await abrir(navegador, { ancho, alto: 780 });
@@ -238,6 +265,7 @@ const cuentaVieja = (pag, instructor) =>
       await pag.click('[data-a=inicioPagina][data-p=hoy]');
       await esperar(pag, 300);
       ok('12 celular: volver a "Inicio" muestra lo de hoy', await pag.locator('#iniAvisos').isVisible());
+      ok('14 celular: la próxima clase está en la tarjeta de arriba y no hay búsqueda', await pag.evaluate(() => !!document.querySelector('.ini-enc .ini-prox') && getComputedStyle(document.querySelector('.ini-buscar')).display === 'none'));
       await foto(pag, 'inicio-celular');
     }
     ok(`13 celular ${ancho}: sin barra horizontal`, await sinBarra(pag));
