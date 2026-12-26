@@ -25,7 +25,8 @@ import {
   DIAS_LARGOS,
   fechaConDia,
   pluralizar,
-  formatearPrecio
+  formatearPrecio,
+  colorValido
 } from '../util.js?v=1.5.0';
 import { estado } from '../estado.js?v=1.5.0';
 import { puedeCrear, cupoDeClase, nivelComoCategoria } from '../reglas.js?v=1.5.0';
@@ -36,7 +37,8 @@ import {
   perfilActual,
   nombreDeInstructor,
   nombreDeSedeDeClase,
-  nombreDeAlumno
+  nombreDeAlumno,
+  colorDeSede
 } from '../comunes.js?v=1.5.0';
 import { cargandoHtml, vacioHtml } from '../estados.js?v=1.5.0';
 import { icono } from '../iconos.js?v=1.5.0';
@@ -126,7 +128,9 @@ function filaDeClaseHtml(o, alcance) {
     clase = `ini-fila${o.cancelada ? ' canc' : ''}${o.cantidad === 0 && !o.cancelada ? ' vacia' : ''}`,
     lugares = `${o.cantidadFijos} fijos y ${o.cantidadEsporadicos} esporádicos de ${cupoDeClase(o.clase)} lugares`,
     puntos = o.cancelada ? '' : `<span class="dots" role="img" aria-label="${lugares}">${puntosDeCupoHtml(o)}</span>`;
-  return `<li><button type="button" class="${clase}" ${datosDeClase(o, esAyudante)}><span
+  return `<li><button type="button" class="${clase}" style="--c:${colorValido(
+    colorDeSede(o.clase.sede)
+  )}" ${datosDeClase(o, esAyudante)}><span
   class="ini-fila-h">${escaparHtml(o.hora)}</span><span
   class="ini-fila-t"><b>${escaparHtml(grupo)}${marca}</b><small>${escaparHtml(
     sede + con
@@ -136,7 +140,11 @@ function filaDeClaseHtml(o, alcance) {
 function clasesDeHoyHtml(alcance) {
   const clases = ocurrenciasDeHoy(alcance);
   return `<section class="ini-hoy-lista" id="iniHoyLista"><div class="ch"><h2>Clases de hoy</h2><span
-  class="sub">${clases.length ? pluralizar(clases.length, 'clase', 'clases') : ''}</span></div>${
+  class="sub">${clases.length ? pluralizar(clases.length, 'clase', 'clases') : ''}</span><button type="button"
+  class="ini-est-btn" data-a="inicioPagina" data-p="estad" aria-label="Ver las estadísticas">${icono(
+    'ocupacion',
+    20
+  )}</button></div>${
     clases.length
       ? `<ul class="ini-filas">${clases.map(o => filaDeClaseHtml(o, alcance)).join('')}</ul>`
       : vacioHtml({
@@ -325,7 +333,9 @@ const selectorHtml = alcance =>
     : '';
 /* las dos pestañas del celular: Inicio y Estadísticas */
 const pestanasHtml = pagina =>
-  `<div class="ini-tabs" role="group" aria-label="Secciones del Inicio">${[
+  pagina !== 'estad'
+    ? ''
+    : `<div class="ini-tabs" role="group" aria-label="Secciones del Inicio">${[
     ['hoy', 'Inicio', 'inicio'],
     ['estad', 'Estadísticas', 'ocupacion']
   ]

@@ -9497,3 +9497,219 @@ button.pri svg path:last-child {
    display: inline-flex;
    align-items: center
 }
+
+/* ---- Inicio como la ficha 5.2: tarjetas de vidrio, filas con la barra de la sede y el botón del gráfico (celular) ---- */
+.ini-enc .ini-prox,
+.ini-enc .ini-num {
+   background: var(--claro-2);
+   border: 1px solid var(--claro-3)
+}
+
+.ini-enc .ini-prox {
+   background: color-mix(in srgb, var(--secundario) 40%, transparent);
+   border-color: color-mix(in srgb, var(--secundario) 60%, var(--claro-3))
+}
+
+.ini-enc .ini-num {
+   justify-items: start;
+   align-content: start;
+   text-align: left
+}
+
+.ini-enc .ini-num b {
+   font-size: 34px
+}
+
+.ini-fila {
+   padding-left: var(--esp-5);
+   overflow: hidden
+}
+
+.ini-fila::before {
+   content: "";
+   position: absolute;
+   left: 0;
+   top: 10px;
+   bottom: 10px;
+   width: 4px;
+   border-radius: 0 2px 2px 0;
+   background: var(--c, var(--acento))
+}
+
+.ini-hoy-lista .ch {
+   align-items: center
+}
+
+.ini-est-btn {
+   display: none
+}
+
+@media (max-width: 899px) {
+   .ini-est-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--alto-chico);
+      height: var(--alto-chico);
+      padding: 0;
+      margin-left: var(--esp-3);
+      border-radius: 50%;
+      background: var(--n700);
+      color: var(--texto);
+      box-shadow: none
+   }
+
+   .ini-est-btn svg {
+      margin: 0
+   }
+
+   .ini-hoy-lista .ch .sub {
+      margin-left: auto
+   }
+
+   .ini-enc h1 {
+      font-size: 30px
+   }
+
+   .ini-tabs {
+      display: inline-flex
+   }
+
+   .ini-tabs .ghost[aria-pressed=false] {
+      border: 1.5px solid var(--acento);
+      color: var(--acento-texto)
+   }
+
+   .ini-tabs .ghost[aria-pressed=true] {
+      background: var(--n700);
+      color: var(--texto)
+   }
+}
+
+/* ---- Alumnos como la ficha 5.4: sin tarjeta de fondo detrás de las tarjetas y filtros más chicos ---- */
+@media (min-width: 900px) {
+   .alu-lista.card {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 0
+   }
+
+   .alu-enc .alu-sel select,
+   .alu-enc .alu-pill {
+      min-height: 40px;
+      font-size: 13px;
+      padding-left: 14px
+   }
+
+   .alu-enc .alu-sel select {
+      padding-right: 30px
+   }
+
+   .alu-enc .alu-filtros {
+      flex-wrap: nowrap;
+      gap: 6px
+   }
+
+   .alu-barra {
+      grid-template-columns: minmax(200px, 280px) minmax(0, 1fr)
+   }
+}
+
+.alu-pill {
+   white-space: nowrap
+}
+
+/* ---- Cobros como la ficha 5.5: quién debe en tarjetas a la izquierda; a la derecha el total, Cobrado y Membresías ---- */
+.cob-izq {
+   display: grid;
+   gap: var(--esp-3);
+   align-content: start;
+   min-width: 0
+}
+
+.cob-izq:empty,
+.cob-izq:not(:has(.cob-deudores)):not(:has(.cob-nadie:not([hidden]))) {
+   display: none
+}
+
+.cob-deudores {
+   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+   gap: var(--esp-3);
+   margin: 0
+}
+
+.cob-deudor {
+   min-height: 96px;
+   padding: var(--esp-4);
+   border-radius: var(--radio-tarjeta);
+   background: var(--n850);
+   border: 1px solid var(--n600);
+   color: var(--texto)
+}
+
+.cob-deudor:hover {
+   border-color: var(--acento)
+}
+
+.cob-deudor-n b {
+   font-family: var(--letra-titulo);
+   font-weight: 800;
+   font-size: 22px;
+   text-transform: uppercase
+}
+
+.cob-deudor-m {
+   font: 800 28px/1 var(--letra-texto);
+   font-variant-numeric: tabular-nums
+}
+
+.cob-nadie {
+   background: var(--n850);
+   border: 1px solid var(--n600);
+   color: var(--texto)
+}
+
+.cob-anotar {
+   width: 100%;
+   background: var(--carbon);
+   color: var(--texto);
+   box-shadow: none;
+   font-size: 17px
+}
+
+.cob-anotar svg path:last-child {
+   stroke: currentColor
+}
+
+@media (min-width: 900px) {
+   .cob-arriba {
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+      grid-template-areas: "izq deben" "izq lados";
+      align-items: start
+   }
+
+   .cob-izq {
+      grid-area: izq
+   }
+
+   .cob-arriba > .cob-deben {
+      grid-area: deben
+   }
+
+   .cob-arriba > .cob-lados {
+      grid-area: lados
+   }
+
+   .cob-gran {
+      font-size: 56px
+   }
+
+   .cob-izq:not(:has(.cob-deudores)):not(:has(.cob-nadie:not([hidden]))) ~ .cob-deben {
+      grid-column: 1 / -1
+   }
+}
+
+.cob-nadie #cobNadieT {
+   color: var(--claro-2)
+}
