@@ -790,7 +790,7 @@ function rellenarTarjetasDeArriba(todas) {
     poner(
       'cobNadieT',
       mes === mesDe(HOY)
-        ? 'Si alguien queda debiendo, tocá Anotar deuda.'
+        ? ''
         : 'No quedó nada pendiente de ' + nombreLargoDeMes(mes) + '.'
     );
   }

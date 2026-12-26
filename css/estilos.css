@@ -9909,7 +9909,7 @@ button.pri svg path:last-child {
 .ini-asis .ini-grande {
    font-size: 72px;
    color: var(--acento-texto);
-   text-shadow: 0 0 28px color-mix(in srgb, var(--acento) 55%, transparent)
+   text-shadow: none
 }
 
 .ini-cob .ini-grande {
@@ -10153,4 +10153,89 @@ button.cal-card:hover {
 .dh small {
    font-size: 12px;
    color: var(--texto-3)
+}
+
+/* ---- Calendario: en las clases simultáneas las tarjetas son de color sólido, aunque estén canceladas o sin alumnos ---- */
+.cal-pila.grupo .cal-card.canc,
+.cal-pila.grupo .cal-card.vac {
+   opacity: 1
+}
+
+.cal-pila.grupo .ev:first-child .cal-card {
+   background: color-mix(in srgb, var(--n700) 50%, var(--n850))
+}
+
+/* ---- Calendario: el ayudante es un puntito; su texto aparece al pasar el mouse (no se desborda de la tarjeta) ---- */
+.cal-card {
+   overflow: visible
+}
+
+.cal-ayu {
+   position: relative;
+   flex: none;
+   display: inline-flex;
+   align-items: center;
+   align-self: center;
+   cursor: default;
+   outline: none
+}
+
+.cal-ayu i {
+   width: 8px;
+   height: 8px;
+   border-radius: 50%;
+   background: var(--aviso)
+}
+
+.cal-ayu-t {
+   position: absolute;
+   left: 50%;
+   bottom: calc(100% + 6px);
+   z-index: 30;
+   transform: translateX(-50%);
+   padding: 4px 10px;
+   border-radius: var(--radio-pildora);
+   background: var(--n700);
+   border: 1px solid var(--n500);
+   color: var(--aviso-texto);
+   font-size: 12px;
+   white-space: nowrap;
+   opacity: 0;
+   pointer-events: none;
+   transition: opacity var(--rapida) var(--curva)
+}
+
+.cal-ayu:hover .cal-ayu-t,
+.cal-ayu:focus-visible .cal-ayu-t {
+   opacity: 1
+}
+
+/* ---- Inicio: Hoy, Alumnos y Ocupación con el mismo margen interno, letra y altura que Próxima clase ---- */
+.ini-enc .ini-num {
+   padding: 24px;
+   gap: var(--esp-1);
+   align-content: start
+}
+
+.ini-enc .ini-num b {
+   font-size: 40px;
+   line-height: 1
+}
+
+.ini-enc .ini-nums,
+.ini-enc .ini-prox {
+   align-self: stretch
+}
+
+/* ---- Puntos de cupo con los colores del Calendario (fijo dorado, esporádico lima) también en la leyenda y en Inicio ---- */
+.legend .dots i.on,
+.ini .dots i.on {
+   background: var(--dorado);
+   border-color: transparent
+}
+
+.legend .dots i.es,
+.ini .dots i.es {
+   background: var(--acento);
+   border-color: var(--acento)
 }

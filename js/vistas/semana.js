@@ -149,11 +149,16 @@ function tarjetaDeClaseHtml(ocurrencia) {
     : ocurrencia.cancelada
       ? ''
       : pluralizar(libres, 'lugar libre', 'lugares libres');
-  const ayudante = comoAyudante
-    ? '<span class="cal-ayu">Ayudante</span>'
+  /* el ayudante va como un puntito; el texto ("Ayudante" o "con Fulano") se despliega al pasar el mouse */
+  const textoAyudante = comoAyudante
+    ? 'Ayudante'
     : esStaff() && ocurrencia.ayudante
-      ? `<span class="cal-ayu">con ${escaparHtml(nombreDeInstructor(ocurrencia.ayudante))}</span>`
+      ? 'con ' + nombreDeInstructor(ocurrencia.ayudante)
       : '';
+  const ayudante = textoAyudante
+    ? `<span class="cal-ayu" tabindex="0" aria-label="${escaparHtml(textoAyudante)}"><i></i><span
+    class="cal-ayu-t">${escaparHtml(textoAyudante)}</span></span>`
+    : '';
   const nombreCorto = String(nombreDeInstructor(ocurrencia.idInstructor)).trim().split(' ')[0];
   /* "Inicial en Palermo": el nivel del turno y la sede (si no hay nivel, solo la sede) */
   const nivelYSede = categoria
