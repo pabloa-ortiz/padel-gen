@@ -220,7 +220,7 @@ const filasDe = (pag, ids) => pag.evaluate(async i => {
   /* ---------- sin deudores: "Nadie debe nada" ---------- */
   {
     const { contexto, pag, errores } = await abrir(navegador, { rol: 'inst2' });
-    ok('10 vacío: "Nadie debe nada" con su ayuda y "Todos al día."', (await pag.locator('#cobNadie').isVisible()) && /Si alguien queda debiendo, tocá Anotar deuda/.test(await texto(pag, '#cobNadieT')) && /Todos al día/.test(await texto(pag, '#cobDebN')), await texto(pag, '#cobDebCard'));
+    ok('10 vacío: "Nadie debe nada" sin texto de ayuda y "Todos al día."', (await pag.locator('#cobNadie').isVisible()) && (await texto(pag, '#cobNadieT')) === '' && /Todos al día/.test(await texto(pag, '#cobDebN')), await texto(pag, '#cobDebCard'));
     await foto(pag, 'cobros-vacio');
     ok('sin errores de página (vacío)', errores.length === 0, errores);
     await contexto.close();
