@@ -10239,3 +10239,445 @@ button.cal-card:hover {
    background: var(--acento);
    border-color: var(--acento)
 }
+
+/* ---- Cobros · Alumnos como la ficha 5.5: tarjeta de cada deudor con círculo, mes, "Hace N días" y el monto grande ---- */
+.cob-deudor {
+   position: relative;
+   align-items: flex-end;
+   min-height: 112px
+}
+
+.cob-deudor-n {
+   display: grid;
+   gap: 2px;
+   justify-items: start;
+   min-width: 0
+}
+
+.cob-deudor-n small {
+   font-size: 13px;
+   color: var(--texto-3)
+}
+
+.cob-deudor-hace {
+   margin-top: 6px;
+   padding: 2px 10px;
+   border-radius: var(--radio-pildora);
+   background: var(--aviso-suave);
+   border: 1px solid var(--aviso);
+   color: var(--aviso-texto);
+   font-size: 12px;
+   font-weight: 600
+}
+
+.cob-deudor-m {
+   font: 800 32px/1 var(--letra-titulo);
+   font-variant-numeric: tabular-nums
+}
+
+.cob-deudor-sel {
+   position: absolute;
+   top: 14px;
+   right: 14px;
+   width: 22px;
+   height: 22px;
+   border-radius: 50%;
+   border: 1.5px solid var(--n400)
+}
+
+.cob-deudor-n {
+   flex: 1;
+   min-width: 0
+}
+
+.cob-deudor-n small {
+   max-width: 100%;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap
+}
+
+.cob-deudor-mes::first-letter {
+   text-transform: uppercase
+}
+
+.cob-deudor-m {
+   flex: none;
+   color: var(--texto)
+}
+
+/* ---- Cobros · Comisiones como la ficha 5.5: una tarjeta por sede con la cuenta y lo que se paga ---- */
+.gan-tarjetas {
+   display: grid;
+   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+   gap: var(--esp-3);
+   align-items: start;
+   margin-bottom: var(--esp-3)
+}
+
+.gan-sede {
+   gap: var(--esp-3);
+   padding: var(--esp-4);
+   background: var(--n850);
+   border: 1px solid var(--n600)
+}
+
+.gan-sede-t {
+   display: flex;
+   justify-content: space-between;
+   align-items: flex-start;
+   gap: var(--esp-3)
+}
+
+.gan-sede-t b {
+   display: block;
+   font-size: 16px
+}
+
+.gan-sede-t small,
+.gan-nota {
+   display: block;
+   font-size: 13px;
+   color: var(--texto-3)
+}
+
+.gan-monto {
+   font: 800 34px/1 var(--letra-titulo);
+   font-variant-numeric: tabular-nums;
+   white-space: nowrap
+}
+
+.gan-monto.suma {
+   color: var(--exito-texto)
+}
+
+.gan-monto.resta {
+   color: var(--error-texto)
+}
+
+.gan-sede ul {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: 6px
+}
+
+.gan-sede li {
+   display: flex;
+   justify-content: space-between;
+   gap: var(--esp-3);
+   font-size: 13px;
+   color: var(--texto-2)
+}
+
+.gan-sede li b {
+   color: var(--texto);
+   font-variant-numeric: tabular-nums
+}
+
+/* el selector de vistas de Cobros se desplaza en el celular: sus textos ocultos no deben ensanchar la página */
+.cob-enc .cob-vista {
+   position: relative
+}
+
+.gan-tarjetas {
+   overflow: clip
+}
+
+/* ---- Cobros · Cancha como la ficha 5.5: una tarjeta por sede con una fila por semana ---- */
+.can-sedes {
+   display: grid;
+   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+   gap: var(--esp-3);
+   align-items: start;
+   margin: var(--esp-3) 0
+}
+
+.can-sede {
+   gap: var(--esp-3);
+   padding: var(--esp-4);
+   background: var(--n850);
+   border: 1px solid var(--n600)
+}
+
+.can-sede-t h3 {
+   margin: 0;
+   font: 800 22px/1.1 var(--letra-titulo);
+   text-transform: uppercase
+}
+
+.can-sede-t small {
+   font-size: 13px;
+   color: var(--texto-3)
+}
+
+.can-semanas {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.can-fila {
+   display: grid;
+   grid-template-columns: auto minmax(0, 1fr) auto;
+   align-items: center;
+   gap: var(--esp-2) var(--esp-3);
+   padding: var(--esp-2) var(--esp-3);
+   border-radius: var(--radio-fila);
+   background: var(--n700)
+}
+
+.can-fila.futura,
+.can-fila.curso {
+   background: transparent;
+   border: 1px solid var(--n600)
+}
+
+.can-chk {
+   width: 26px;
+   height: 26px;
+   min-height: 0;
+   padding: 0;
+   border-radius: 50%;
+   border: 1.5px solid var(--n400);
+   background: transparent;
+   box-shadow: none;
+   color: var(--sobre-acento);
+   display: inline-flex;
+   align-items: center;
+   justify-content: center
+}
+
+.can-chk[aria-pressed=true] {
+   background: var(--acento);
+   border-color: var(--acento)
+}
+
+.can-chk svg path {
+   stroke: currentColor
+}
+
+.can-sem {
+   display: grid;
+   gap: 2px;
+   padding: 0;
+   min-height: 0;
+   border: 0;
+   background: transparent;
+   box-shadow: none;
+   text-align: left;
+   text-transform: none;
+   letter-spacing: 0;
+   color: var(--texto);
+   font-family: var(--letra-texto)
+}
+
+.can-sem b {
+   font: 700 15px/1.2 var(--letra-texto)
+}
+
+.can-sem small {
+   font-size: 13px;
+   color: var(--texto-3)
+}
+
+.can-sem small.falta {
+   color: var(--aviso-texto)
+}
+
+.can-monto {
+   display: grid;
+   justify-items: end;
+   gap: 2px
+}
+
+.can-monto b {
+   font: 800 24px/1 var(--letra-titulo);
+   font-variant-numeric: tabular-nums
+}
+
+.can-fila.futura .can-monto b,
+.can-fila.curso .can-monto b {
+   color: var(--texto-3)
+}
+
+.can-notas {
+   grid-column: 1 / -1;
+   list-style: none;
+   margin: 0;
+   padding: var(--esp-2) 0 0;
+   display: grid;
+   gap: var(--esp-2);
+   border-top: 1px solid var(--n600);
+   font-size: 13px;
+   color: var(--texto-2)
+}
+
+.can-nota {
+   display: grid;
+   gap: 6px
+}
+
+.can-sn-g {
+   display: inline-flex;
+   width: max-content;
+   border-radius: var(--radio-pildora);
+   border: 1px solid var(--n500);
+   overflow: hidden
+}
+
+.can-sn {
+   min-height: 32px;
+   padding: 0 18px;
+   border: 0;
+   border-radius: 0;
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto-2);
+   font-size: 13px
+}
+
+.can-sn.on {
+   background: var(--acento);
+   color: var(--sobre-acento)
+}
+
+/* ---- celular: las píldoras de la tarjeta de arriba (Mis clases / Academia, pestañas) ocupan todo el ancho que sobra ---- */
+@media (max-width: 899px) {
+   .cal-ver,
+   .ini-ver,
+   .cob-ver-tog,
+   .ini-tabs,
+   .alu-ambito,
+   .cob-enc .cob-vista {
+      flex: 1 1 auto;
+      min-width: 0
+   }
+
+   .cal-ver .ghost,
+   .ini-ver .ghost,
+   .cob-ver-tog .ghost,
+   .ini-tabs .ghost,
+   .alu-ambito button,
+   .cob-enc .cob-vista button {
+      flex: 1 1 auto;
+      justify-content: center;
+      white-space: nowrap;
+      padding: 0 var(--esp-3)
+   }
+
+   .cal-ver,
+   .ini-ver,
+   .ini-enc .ini-ver {
+      display: flex
+   }
+
+   .cob-enc .cob-vista,
+   .alu-ambito,
+   .ini-tabs {
+      display: flex;
+      width: 100%
+   }
+}
+
+/* ---- Cobros en celular: fila 1 = mes ‹ › y Mías / Academia; fila 2 = Alumnos / Cancha / Comisiones ---- */
+@media (max-width: 899px) {
+   .cob-fila-enc {
+      flex-wrap: nowrap
+   }
+
+   .cob-fila-enc .cob-ver {
+      flex: 1 1 0;
+      min-width: 0;
+      margin: 0
+   }
+
+   .cob-fila-enc .cob-ver select {
+      min-width: 0;
+      width: 100%
+   }
+
+   .cob-fila-enc .cob-mes {
+      flex: none;
+      gap: 0
+   }
+
+   .cob-fila-enc .cob-mes .mes-actual {
+      min-width: 0;
+      padding: 0 var(--esp-2);
+      font-size: 14px;
+      white-space: nowrap
+   }
+
+   .cob-fila-enc .cob-mes .ic {
+      width: 36px;
+      height: 36px;
+      min-height: 0
+   }
+
+   .cob-fila-enc .cob-ver-tog {
+      flex: 1 1 0
+   }
+
+   .cob-fila-enc .cob-ver-tog .ghost {
+      padding: 0 var(--esp-2);
+      font-size: 13px
+   }
+}
+
+/* ---- Calendario en celular: el encabezado lleva Mis clases / Academia, la semana ‹ › y la tira de días; los filtros van afuera ---- */
+@media (max-width: 899px) {
+   .cal-enc .cal-bar .cal-hoy {
+      flex: none;
+      order: 1
+   }
+
+   .cal-enc .cal-bar .cal-ver {
+      order: 0
+   }
+
+   .cal-enc .cal-bar .acts {
+      order: 2
+   }
+
+   .cal-enc .cal-bar .acts .wl {
+      flex: 1;
+      text-align: center;
+      font-size: 17px
+   }
+
+   .cal-enc .cal-tira {
+      margin: 0
+   }
+
+   .cal-filtros-fuera {
+      margin: 0 0 var(--esp-3)
+   }
+}
+
+/* ---- celular muy angosto (360 px): las etiquetas del menú de abajo sin separación entre letras, para que entren ---- */
+@media (max-width: 380px) {
+   .barra>a .et {
+      letter-spacing: 0
+   }
+}
+
+/* ---- Inicio en celular: las pestañas Inicio / Estadísticas aparecen solo en la página de Estadísticas ---- */
+.ini-tabs {
+   display: none
+}
+
+@media (max-width: 899px) {
+   #iniRaiz[data-pg=estad] .ini-tabs {
+      display: flex
+   }
+}
+
+/* ---- el tilde de las casillas (Anotar deuda) centrado: sin el margen que reciben los íconos de los botones ---- */
+.casilla svg {
+   margin: 0;
+   display: block
+}

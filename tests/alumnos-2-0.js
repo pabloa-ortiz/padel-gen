@@ -260,7 +260,7 @@ const EXTRA_ASISTENCIA = `(()=>{const ag=DB['agendas/i1'];
       const { contexto, pag, errores } = await abrir(nav);
       await pag.click('[data-a=aluNew]');
       await esperar(pag);
-      ok('8 el alta abre una ventana con Nombre, Apellido, Teléfono, categoría, objetivo, "¿Cuenta como dama?" y Pago', await pag.evaluate(() => !!document.querySelector('#aluDlg[open] #uN') && ['uc', 'uo', 'ug', 'up'].every(n => document.querySelectorAll('#aluForm input[name=' + n + ']').length > 0)));
+      ok('8 el alta abre una ventana con Nombre, Apellido, Teléfono, categoría, objetivo, "Sexo (M o F)" y Pago', await pag.evaluate(() => !!document.querySelector('#aluDlg[open] #uN') && ['uc', 'uo', 'ug', 'up'].every(n => document.querySelectorAll('#aluForm input[name=' + n + ']').length > 0)));
       ok('9 sin cambios, Guardar está apagado', await pag.locator('#aluGuardar').isDisabled());
       await pag.fill('#uN', 'Prueba');
       ok('9 al escribir se enciende Guardar', await pag.locator('#aluGuardar').isEnabled());

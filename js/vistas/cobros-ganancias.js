@@ -122,32 +122,36 @@ function detalleHtml(idLider, ayudante) {
     )
     .join('')}</ul></section>`;
 }
-/* la tabla de sedes de un instructor: facturado, cancha y neto (y % y comisión si paga comisión) */
+/* una línea de la cuenta de una tarjeta: texto a la izquierda y monto a la derecha */
+const lineaDeCuenta = (texto, monto) => `<li><span>${texto}</span><b>${monto}</b></li>`;
+/* las tarjetas de sedes de un instructor: lo facturado, la cancha y, si paga comisión, el porcentaje y lo que paga */
 function tablaDeSedes(datos) {
   const paga = !!datos.comision,
-    columnas = [['Sede'], ['Facturado', 1], ['Cancha', 1], ['Neto', 1]].concat(
-      paga
-        ? [
-            ['%', 1],
-            ['Comisión', 1]
-          ]
-        : []
-    ),
-    filas = datos.porSede
-      .map(
-        fila =>
-          '<tr>' +
-          celda('Sede', escaparHtml(fila.sede)) +
-          celda('Facturado', precio(fila.facturado), 'num') +
-          celda('Cancha', precio(fila.cancha), 'num') +
-          celda('Neto', precio(fila.base), 'num') +
-          (paga
-            ? celda('%', fila.porcentaje + '%', 'num') + celda('Comisión', `<b>${precio(fila.comision)}</b>`, 'num')
+    propio = datos.idInstructor === estado.miIdInstructor,
+    nombre = escaparHtml(nombreDeInstructor(datos.idInstructor)),
+    cierre =
+      (datos.mes === mesDe(HOY) ? 'Va hasta hoy. ' : '') + 'Se paga cuando termina el mes.';
+  return `<div class="gan-tarjetas">${datos.porSede
+    .map(fila => {
+      const sede = escaparHtml(fila.sede),
+        conCancha = fila.cancha > 0,
+        cuenta =
+          lineaDeCuenta(`Cobrado en ${sede}`, precio(fila.facturado)) +
+          (conCancha
+            ? lineaDeCuenta('Menos la cancha', '− ' + precio(fila.cancha)) +
+              lineaDeCuenta('Ganancia', precio(fila.base))
             : '') +
-          '</tr>'
-      )
-      .join('');
-  return tabla(columnas, filas);
+          (paga ? lineaDeCuenta(`El ${fila.porcentaje}%`, `<b>${precio(fila.comision)}</b>`) : '');
+      const titulo = paga ? (propio ? 'Le pagás a la academia' : `Te paga ${nombre}`) : sede,
+        sub = paga
+          ? `${fila.porcentaje}% de ${conCancha ? 'la ganancia' : 'lo cobrado'} en ${sede}`
+          : `Lo que te queda en ${sede}`,
+        monto = paga ? (propio ? '− ' : '+ ') + precio(fila.comision) : precio(fila.base);
+      return `<section class="card gan-sede"><div class="gan-sede-t"><div><b>${titulo}</b><small>${sub}</small></div
+      ><span class="gan-monto${paga ? (propio ? ' resta' : ' suma') : ''}">${monto}</span></div><ul>${cuenta}</ul><small
+      class="gan-nota">${cierre}</small></section>`;
+    })
+    .join('')}</div>`;
 }
 /* lo que cobra el instructor vinculado: la comisión de cada uno de los demás y si ya la pagó */
 function comisionesQueCobra(mes) {

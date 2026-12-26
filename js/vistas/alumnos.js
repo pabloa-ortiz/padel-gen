@@ -327,8 +327,8 @@ function tarjetaCompletarHtml() {
   }
   ${
     faltan.gen
-      ? `<fieldset class="seg"><legend>¿Cuenta como dama?</legend><label><input type="radio" name="cg"
-  value="dama"> Sí</label><label><input type="radio" name="cg" value="caballero"> No</label></fieldset>`
+      ? `<fieldset class="seg"><legend>Sexo</legend><label><input type="radio" name="cg"
+  value="caballero"> M</label><label><input type="radio" name="cg" value="dama"> F</label></fieldset>`
       : ''
   }
   ${
@@ -690,10 +690,10 @@ function formularioHtml(alumno) {
   )}</div>
   <div class="w">${pildorasHtml(
     'ug',
-    '¿Cuenta como dama?',
+    'Sexo',
     [
-      ['dama', 'Sí'],
-      ['caballero', 'No']
+      ['caballero', 'M'],
+      ['dama', 'F']
     ],
     alumno?.genero || ''
   )}</div>

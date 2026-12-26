@@ -707,19 +707,23 @@ export function deudoresOrdenados(todas) {
     .sort((a, b) => a.desde.localeCompare(b.desde) || b.monto - a.monto);
 }
 const MAX_DEUDORES = 6;
+/* la tarjeta de un deudor: nombre, qué debe, desde qué mes, hace cuántos días y el monto */
+function tarjetaDeDeudorHtml({ fila, monto, desde }, varios) {
+  const que = queDebe(fila) + (varios ? ' con ' + nombreDeInstructor(fila.idInstructor) : '');
+  return `<li><button type="button" class="cob-deudor" data-a="cobVer" data-k="${escaparHtml(claveDeFila(fila))}"
+  aria-label="Ver el detalle de ${escaparHtml(nombreDeFila(fila))}"><span class="cob-deudor-sel"
+  aria-hidden="true"></span><span class="cob-deudor-n"><b>${escaparHtml(nombreDeFila(fila))}</b><small>${escaparHtml(
+    que
+  )}</small><small class="cob-deudor-mes">${escaparHtml(nombreLargoDeMes(desde.slice(0, 7)))}</small><span
+  class="cob-deudor-hace">Hace ${pluralizar(diasDesde(desde), 'día', 'días')}</span></span><span
+  class="cob-deudor-m">${formatearPrecio(monto)}</span></button></li>`;
+}
 /* la lista de "Lo que deben" (cada uno se toca y abre su detalle) */
 function deudoresHtml(deudores) {
   const varios = instructoresVisibles().length > 1,
     items = deudores
       .slice(0, MAX_DEUDORES)
-      .map(
-        ({ fila, monto }) => `<li><button type="button" class="cob-deudor" data-a="cobVer"
-        data-k="${escaparHtml(claveDeFila(fila))}"
-        aria-label="Ver el detalle de ${escaparHtml(nombreDeFila(fila))}"><span
-        class="cob-deudor-n"><b>${escaparHtml(nombreDeFila(fila))}</b><small>${escaparHtml(queDebe(fila))}${
-          varios ? ' con ' + escaparHtml(nombreDeInstructor(fila.idInstructor)) : ''
-        }</small></span><span class="cob-deudor-m">${formatearPrecio(monto)}</span></button></li>`
-      )
+      .map(deudor => tarjetaDeDeudorHtml(deudor, varios))
       .join(''),
     mas =
       deudores.length > MAX_DEUDORES
@@ -825,7 +829,7 @@ const pestanasDeCobrosHtml = () =>
 const verDeCobrosHtml = () =>
   estado.rol === 'admin' && estado.miIdInstructor && estado.agendas[estado.miIdInstructor]
     ? `<div class="cob-ver-tog" role="group" aria-label="Qué ver">${[
-        ['mias', 'Mis cuentas', estado.instructorDeCobros === estado.miIdInstructor],
+        ['mias', 'Mías', estado.instructorDeCobros === estado.miIdInstructor],
         ['academia', 'Academia', !estado.instructorDeCobros]
       ]
         .map(
@@ -833,12 +837,12 @@ const verDeCobrosHtml = () =>
             `<button type="button" class="ghost" data-a="cobVer" data-v="${clave}"
             aria-pressed="${activo}">${texto}</button>`
         )
-        .join('')}</div>${verSelectHtml()}`
+        .join('')}</div>`
     : verSelectHtml();
 /* el selector "Ver" con la academia y cada instructor (solo el Editor) */
 const verSelectHtml = () =>
   estado.rol === 'admin'
-    ? `<label class="cob-ver">Ver<select
+    ? `<label class="cob-ver"><select aria-label="Ver las cuentas de"
       data-ci>${opcionHtml('', 'Academia', estado.instructorDeCobros)}${listaInstructores()
         .map(([id, agenda]) => opcionHtml(id, agenda.nombre || 'Instructor', estado.instructorDeCobros))
         .join('')}</select></label>`

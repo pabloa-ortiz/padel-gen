@@ -217,10 +217,10 @@ async function staff(p,errs,tag,cel,rol){
  await verMenu(p,'perfil');const mp=await textoMenu(p);await close(p);
  ok(`${tag} 1.1 la versión está en el menú del perfil`,APPV&&mp.includes('v'+APPV),mp);
  // 1.2 C1 barra de navegación
- const gb=await p.locator('.cal-bar').innerText();ok(`${tag} C1 barra ‹ › Hoy + Nueva clase`,/‹/.test(gb)&&/›/.test(gb)&&/hoy/i.test(gb)&&/nueva clase/i.test(gb),gb);
+ const gb=await p.locator('.cal-bar').innerText();ok(`${tag} C1 barra ‹ › Hoy (sin Nueva clase)`,/‹/.test(gb)&&/›/.test(gb)&&/hoy/i.test(gb)&&!/nueva clase/i.test(gb),gb);
  const wl=()=>p.locator('.cal-bar .wl').innerText();const w0=await wl();await p.click('.cal-bar [data-a=next]');await p.waitForTimeout(200);const w1=await wl();await p.click('.cal-bar [data-a=hoy]');await p.waitForTimeout(200);
  ok(`${tag} C1 semana siguiente y Hoy`,w0!==w1&&(await wl())===w0,[w0,w1]);
- await p.click('.cal-bar [data-a=nueva]');await p.waitForTimeout(300);ok(`${tag} C1 + Nueva clase abre diálogo`,await p.locator('#df').isVisible());await close(p);
+ await p.evaluate(()=>[...document.querySelectorAll('[data-menu="nueva"]')].find(b=>b.offsetParent&&!b.hidden)?.click());await p.waitForTimeout(300);await p.click('#menu [data-m=clase]');await p.waitForTimeout(300);ok(`${tag} C1 + Nueva clase abre diálogo`,await p.locator('#df').isVisible());await close(p);
  if(cel){await p.click('[data-day="3"]');await p.waitForTimeout(300)} // el celular muestra un día: jueves
  // 1.1 hay tarjetas y abrir una clase
  ok(`${tag} 1.1 tarjetas en la grilla`,(await p.locator('.ev').count())>0,await p.locator('.ev').count());

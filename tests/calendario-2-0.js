@@ -158,7 +158,7 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
   {
     const { contexto, pag, errores } = await abrir(navegador);
     ok('3 compu: la semana entera (7 columnas con su día)', (await pag.locator('.cal-grid > .dh').count()) === 7 && (await pag.locator('.dcol[data-fila="18:00"]').count()) === 7);
-    ok('3 compu: leyenda "Alumno fijo / Esporádico / Lugar libre" y botón Nueva clase', /Alumno fijo/.test(await pag.locator('.legend').innerText()) && /Esporádico/.test(await pag.locator('.legend').innerText()) && /Lugar libre/.test(await pag.locator('.legend').innerText()) && (await pag.locator('[data-a=nueva]').count()) === 1);
+    ok('3 compu: leyenda "Alumno fijo / Esporádico / Lugar libre" y sin botón Nueva clase en el encabezado', /Alumno fijo/.test(await pag.locator('.legend').innerText()) && /Esporádico/.test(await pag.locator('.legend').innerText()) && /Lugar libre/.test(await pag.locator('.legend').innerText()) && (await pag.locator('.cal-bar [data-a=nueva]').count()) === 0);
     ok('3 compu: las estadísticas y "Tus próximas clases" ya no están en el Calendario', (await pag.locator('.st-sem, .card.next').count()) === 0);
     ok('3 compu: 📋 por día (icono) solo para el equipo', (await pag.locator('.dcp').count()) > 0 && (await pag.locator('.dcp svg').count()) > 0);
     /* 2 apiladas */
@@ -304,9 +304,9 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     await pag.click('[data-x=salirDescartar]');
     await esperar(pag, 150);
     /* cancha llena: Club (s2) tiene 2 canchas y a las 21:00 hay 2 turnos */
-    await pag.click('[data-a=nueva]');
+    await pag.evaluate(() => [...document.querySelectorAll('[data-menu="nueva"]')].find(b => b.offsetParent && !b.hidden)?.click()); await pag.waitForTimeout(300); await pag.click('#menu [data-m=clase]');
     await esperar(pag, 200);
-    ok('9 Nueva clase desde el botón: abre el formulario ("Nueva clase") con la fecha de hoy', (await pag.locator('#df h2').textContent()) === 'Nueva clase' && (await pag.inputValue('input[name=fecha]')) === '2026-12-03');
+    ok('9 Nueva clase desde el + del menú: abre el formulario ("Nueva clase") con la fecha de hoy', (await pag.locator('#df h2').textContent()) === 'Nueva clase' && (await pag.inputValue('input[name=fecha]')) === '2026-12-03');
     await pag.selectOption('select[name=inst]', 'i1');
     await pag.selectOption('select[name=sede]', 's2');
     await pag.selectOption('select[name=hora]', '21:00');
