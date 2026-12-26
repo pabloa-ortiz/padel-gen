@@ -17,7 +17,7 @@
    usuario puede escribir y anota en porClase a los miembros que adeudan pasado el día 10; las demás se muestran
    "estimadas" o calculadas. No toca nada más.
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (permisos, sedes), js/cobros.js (el cálculo),
-   js/firebase.js (guardarLote, escribirAgenda) y js/comunes.js (HOY, encabezadoPaginaHtml, nombres…).
+   js/firebase.js (guardarLote, escribirAgenda) y js/comunes.js (HOY, encabezadoSeccionHtml, nombres…).
    Lo llama: dibujar() y refrescar() en index.html cuando la pestaña es "cobros"; los clics (cobVer, cobSort… son claves
    de la tabla "acciones", no nombres de funciones) siguen en index.html y usan estas funciones. */
 import {
@@ -54,7 +54,8 @@ import {
   HOY,
   avisosHtml,
   compararAlumnos,
-  encabezadoPaginaHtml,
+  encabezadoSeccionHtml,
+  subtituloDeCobrosHtml,
   listaInstructores,
   mostrarAviso,
   nombreCompleto,
@@ -806,9 +807,8 @@ function rellenarTarjetasDeArriba(todas) {
   const botonDeuda = $('[data-a=deuAbrir]');
   if (botonDeuda) botonDeuda.disabled = sinConexion();
 }
-/* las pestañas "Alumnos | Cancha | Comisiones" de arriba de Cobros y, para el Editor, "Ver" (la academia o un
-   instructor): lo comparten las tres pestañas */
-export const selectorDeCobrosHtml = () =>
+/* las pestañas "Alumnos | Cancha | Comisiones" de arriba de Cobros */
+const pestanasDeCobrosHtml = () =>
   `<div class="cob-vista" role="group" aria-label="Qué ver">${[
     ['alumnos', 'Alumnos'],
     ['canchas', 'Cancha'],
@@ -820,14 +820,23 @@ export const selectorDeCobrosHtml = () =>
           (estado.vistaDeCobros || 'alumnos') === vista
         }">${texto}</button>`
     )
-    .join('')}</div>${
-    estado.rol === 'admin'
-      ? `<label class="cob-ver">Ver<select
+    .join('')}</div>`;
+/* "Ver" (la academia o un instructor) para el Editor */
+const verDeCobrosHtml = () =>
+  estado.rol === 'admin'
+    ? `<label class="cob-ver">Ver<select
       data-ci>${opcionHtml('', 'Academia', estado.instructorDeCobros)}${listaInstructores()
-          .map(([id, agenda]) => opcionHtml(id, agenda.nombre || 'Instructor', estado.instructorDeCobros))
-          .join('')}</select></label>`
-      : ''
-  }`;
+        .map(([id, agenda]) => opcionHtml(id, agenda.nombre || 'Instructor', estado.instructorDeCobros))
+        .join('')}</select></label>`
+    : '';
+/* la tarjeta de arriba de Cobros (las tres pestañas): "Lo tuyo", el título grande, el mes ‹ ›, "Ver" y las pestañas */
+export const selectorDeCobrosHtml = accionesMes =>
+  encabezadoSeccionHtml('Cobros', {
+    enLaFila: `<div class="cob-fila-enc"><div class="cob-mes">${accionesMes}</div>${verDeCobrosHtml()}</div>`,
+    abajo: pestanasDeCobrosHtml(),
+    clase: 'cob-enc',
+    etiqueta: 'Lo tuyo'
+  });
 /* ¿cambió la conexión? Se vuelven a dibujar las marcas y botones de la pestaña que se ve */
 function alCambiarLaConexion() {
   if ($('#cobBody') || $('#canBody') || $('#ganCont')) rellenarTablaCobros();
@@ -848,18 +857,18 @@ export function dibujarCobros() {
         20
       )}</button>`;
   if (estado.vistaDeCobros === 'canchas') {
-    dibujarCanchas(selectorDeCobrosHtml(), accionesMes);
+    dibujarCanchas(selectorDeCobrosHtml(accionesMes));
     return;
   }
   if (estado.vistaDeCobros === 'ganancias') {
-    dibujarGanancias(selectorDeCobrosHtml(), accionesMes);
+    dibujarGanancias(selectorDeCobrosHtml(accionesMes));
     return;
   }
   estado.cambiosSinGuardar = false;
   $('#main').innerHTML =
     avisosHtml() +
-    encabezadoPaginaHtml('Cobros', 'Quién debe, qué membresías faltan y cuánto va cobrado en el mes.', accionesMes) +
-    selectorDeCobrosHtml() +
+    selectorDeCobrosHtml(accionesMes) +
+    subtituloDeCobrosHtml('Quién debe, qué membresías faltan y cuánto va cobrado en el mes.') +
     `<div class="cob-arriba"><section class="card hueso cob-deben" id="cobDebCard"><span class="k">Lo que
     deben</span><span
     class="cob-gran" id="cobDeb">$0</span><span class="cob-sub" id="cobDebN"></span><div id="cobDeudores"></div><div

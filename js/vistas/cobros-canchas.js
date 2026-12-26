@@ -28,7 +28,7 @@ import { icono } from '../iconos.js?v=1.5.0';
 import { listaDeCanchas, mesDe, puedeEditar } from '../reglas.js?v=1.5.0';
 import { canchasDelMes, clavePagoCancha, resumenDeCanchas } from '../canchas.js?v=1.5.0';
 import { guardarLote, escribirAgenda } from '../firebase.js?v=1.5.0';
-import { HOY, avisosHtml, encabezadoPaginaHtml, listaInstructores, nombreDeInstructor } from '../comunes.js?v=1.5.0';
+import { HOY, avisosHtml, subtituloDeCobrosHtml, listaInstructores, nombreDeInstructor } from '../comunes.js?v=1.5.0';
 
 const TEXTO_SIN_COSTO = 'Hay clases sin costo cargado';
 /* mes que se está viendo ('AAAA-MM') */
@@ -172,17 +172,17 @@ export function rellenarCanchas() {
   if (abierta) $('#canLista').insertAdjacentHTML('beforebegin', detalleHtml(abierta));
   else estado.canchaAbierta = '';
 }
-/* dibuja la pantalla de canchas. 'selector' es el "Alumnos | Canchas" y 'accionesMes' los botones ‹ › del mes (los arma
-   js/vistas/cobros.js, así los dos se ven igual en las dos vistas). */
-export function dibujarCanchas(selector, accionesMes) {
+/* dibuja la pantalla de canchas. 'selector' es la tarjeta de arriba (título, mes ‹ ›, "Ver" y pestañas: la arma
+   js/vistas/cobros.js, así se ve igual en las tres vistas). */
+export function dibujarCanchas(selector) {
   const stat = (id, etiqueta, lime) =>
     `<section class="card stat din"><span class="k${lime ? ' lime' : ''}" id="${id}">$ 0</span><span
       class="sub">${etiqueta}</span></section>`;
   estado.cambiosSinGuardar = false;
   $('#main').innerHTML =
     avisosHtml() +
-    encabezadoPaginaHtml('Cobros', 'Lo que se paga de cancha por semana y por sede.', accionesMes) +
     selector +
+    subtituloDeCobrosHtml('Lo que se paga de cancha por semana y por sede.') +
     `<div class="cob-arriba"><section class="card hueso cob-deben"><span class="k">${
       estado.rol === 'admin' && !estado.instructorDeCobros ? 'Falta pagar de cancha' : 'Te falta pagar'
     }</span><span class="cob-gran" id="canFal">$0</span><span class="cob-sub" id="canFalN"></span></section><div
