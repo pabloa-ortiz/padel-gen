@@ -152,6 +152,7 @@
    --sombra-fab: 0 5px 0 rgba(0, 0, 0, .35), 0 14px 26px rgba(0, 0, 0, .45);
    --sombra-fab-presionado: 0 2px 0 rgba(0, 0, 0, .35), 0 8px 16px rgba(0, 0, 0, .4);
    --sombra-menu: 0 18px 40px rgba(0, 0, 0, .55);
+   --velo-grupo: rgba(14, 15, 12, .25);
    --sombra-tarjeta-sube: 0 10px 24px rgba(0, 0, 0, .45);
    --curva-burbuja: cubic-bezier(.3, .7, .3, 1);
    --encabezado-fondo: linear-gradient(180deg, rgba(11, 12, 9, 0) 0%, color-mix(in srgb, var(--panel) 16%, rgba(11, 12, 9, 0)) 30%, color-mix(in srgb, var(--panel) 48%, #1F221C) 100%);
@@ -9712,4 +9713,414 @@ button.pri svg path:last-child {
 
 .cob-nadie #cobNadieT {
    color: var(--claro-2)
+}
+
+/* ---- Vista del alumno como la ficha 5.7: turnos fijos que no se aprietan en el celular ---- */
+.mc-fijos .mc-lista li {
+   flex-wrap: wrap
+}
+
+.mc-fijos .mc-lista li > b {
+   flex: 1 0 100%;
+   min-width: 0;
+   font-family: var(--letra-titulo);
+   font-weight: 800;
+   font-size: 20px;
+   text-transform: uppercase
+}
+
+.mc-fijos .mc-lista li > span:not(.fijo) {
+   flex: 1 1 0
+}
+
+@media (min-width: 900px) {
+   .mc-fijos .mc-lista li > b {
+      flex: 0 0 190px
+   }
+}
+
+/* ---- Inicio: tarjetas de arriba como la imagen de Pablo: vidrio verde grisáceo, hora y "nivel en sede" lado a lado ---- */
+.ini-enc .ini-prox,
+.ini-enc .ini-num {
+   background: color-mix(in srgb, var(--secundario) 30%, var(--claro-2));
+   border: 1px solid var(--claro-3)
+}
+
+.ini-enc .ini-prox {
+   grid-template-areas: "k k" "h s";
+   align-items: end
+}
+
+.ini-enc .ini-prox-s {
+   align-self: end;
+   padding-bottom: 6px
+}
+
+.ini-enc .ini-num:not(.ini-prox) .k {
+   color: var(--texto-3)
+}
+
+.ini-enc .ini-prox,
+.ini-enc .ini-num {
+   background: color-mix(in srgb, var(--secundario) 16%, var(--claro-3));
+   border-color: color-mix(in srgb, var(--secundario) 30%, var(--claro-3))
+}
+
+.ini-enc .ini-num {
+   align-items: flex-start;
+   text-align: left;
+   justify-content: flex-start
+}
+
+.ini-enc .ini-num:not(.ini-prox) .k {
+   color: var(--texto-3)
+}
+
+/* ---- Menú lateral como la ficha: letra Barlow normal (no mayúsculas), gris el resto y oscuro lo marcado ---- */
+@media (min-width: 900px) {
+   .barra>a .et {
+      font-family: var(--letra-texto);
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: 0;
+      text-transform: none;
+      color: inherit
+   }
+
+   .barra>a {
+      color: var(--texto-2)
+   }
+
+   .barra>a.on {
+      color: var(--sobre-acento)
+   }
+
+   .barra>a.on .et {
+      font-weight: 700
+   }
+}
+
+/* ---- "Achicar menú" (compu ancha): la barra pasa a solo íconos y se guarda la elección ---- */
+@media (min-width: 1280px) {
+   .barra-agrandar {
+      display: flex;
+      justify-content: flex-start;
+      gap: 12px;
+      padding: 0 15px;
+      font-family: var(--letra-texto);
+      font-weight: 600;
+      font-size: 14px;
+      min-height: 40px
+   }
+
+   .barra-agrandar svg {
+      transform: scaleX(-1)
+   }
+
+   .barra.compacta .barra-agrandar svg {
+      transform: none
+   }
+
+   .barra.compacta {
+      width: var(--ancho-barra)
+   }
+
+   .barra.compacta .et,
+   .barra.compacta .barra-nombre,
+   .barra.compacta .barra-yo,
+   .barra.compacta .barra-nueva .nu-tx,
+   .barra.compacta .ag-tx {
+      display: none
+   }
+
+   .barra.compacta>a,
+   .barra.compacta .barra-agrandar {
+      justify-content: center;
+      padding: 0
+   }
+
+   .barra.compacta .barra-marca {
+      justify-content: center
+   }
+
+   .barra.compacta .barra-nueva {
+      width: var(--alto-medio);
+      align-self: center;
+      padding: 0
+   }
+
+   .barra.compacta .barra-pie {
+      flex-direction: column;
+      align-items: center
+   }
+
+   .barra.compacta .barra-perfil {
+      flex: none;
+      padding: 0;
+      background: transparent
+   }
+
+   .barra.compacta ~ .lienzo {
+      margin-left: calc(var(--margen-barra) + var(--ancho-barra) + var(--margen-contenido))
+   }
+}
+
+.ag-tx {
+   display: none
+}
+
+@media (min-width: 1280px) {
+   .barra:not(.compacta) .ag-tx {
+      display: inline
+   }
+}
+
+@media (min-width: 1280px) {
+   .barra-agrandar {
+      text-transform: none;
+      letter-spacing: 0
+   }
+
+   .barra.compacta .barra-agrandar {
+      flex-basis: auto;
+      width: 44px;
+      align-self: center
+   }
+}
+
+/* ---- Estadísticas como la ficha: barras grises con la más alta en lima, asistencia con brillo, cobrado en blanco ---- */
+.ini-pista {
+   background: var(--n600)
+}
+
+.ini-pista i {
+   background: var(--n400)
+}
+
+.ini-barra.max .ini-pista i {
+   background: var(--degrade)
+}
+
+.ini-barra.max .ini-barra-n,
+.ini-barra.max .k {
+   color: var(--acento-texto)
+}
+
+.ini-asis .ini-grande {
+   font-size: 72px;
+   color: var(--acento-texto);
+   text-shadow: 0 0 28px color-mix(in srgb, var(--acento) 55%, transparent)
+}
+
+.ini-cob .ini-grande {
+   color: var(--texto);
+   text-shadow: none
+}
+
+/* ---- Calendario como la ficha 5.3: al pasar por un lugar vacío se marca y dice "+ hora" ---- */
+.half.can {
+   position: relative;
+   margin: 2px;
+   border-radius: var(--radio-fila);
+   transition: background var(--rapida) var(--curva)
+}
+
+.half.can::after {
+   content: "+ " attr(data-h);
+   position: absolute;
+   inset: 0;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 13px;
+   letter-spacing: .05em;
+   color: transparent;
+   transition: color var(--rapida) var(--curva)
+}
+
+.half.can:hover {
+   background: var(--n700)
+}
+
+.half.can:hover::after {
+   color: var(--texto-3)
+}
+
+.half.b.can {
+   border-top-color: transparent
+}
+
+/* ---- Calendario como la ficha 5.3: la barra de cada tarjeta cambia según el estado de la clase ---- */
+.cal-card {
+   background: color-mix(in srgb, var(--n700) 50%, var(--n850));
+   border-color: transparent
+}
+
+button.cal-card:hover {
+   border-color: transparent
+}
+
+.cal-card::before {
+   background: var(--exito)
+}
+
+.cal-card.est-llena::before {
+   background: var(--acento)
+}
+
+.cal-card.est-lugar::before,
+.cal-card.est-vacia::before {
+   background: var(--info)
+}
+
+.cal-card.est-cancelada::before {
+   background: var(--error)
+}
+
+/* ---- Calendario compu: clases a la misma hora apiladas con contador; al pasar el mouse se abren una al lado de otra ---- */
+@media (min-width: 900px) {
+   .cal-grid {
+      position: relative
+   }
+
+   .cal-pila.grupo {
+      pointer-events: auto
+   }
+
+   .cal-pila.grupo .ev {
+      transition: transform 460ms var(--curva-rebote), box-shadow 300ms var(--curva)
+   }
+
+   .cal-pila.grupo .ev:not(:first-child) {
+      position: absolute;
+      inset: 4px
+   }
+
+   .cal-pila.grupo .ev:nth-child(1) {
+      z-index: 4
+   }
+
+   .cal-pila.grupo .ev:nth-child(2) {
+      z-index: 3;
+      transform: translateY(-7px) scale(.95)
+   }
+
+   .cal-pila.grupo .ev:nth-child(n+3) {
+      z-index: 2;
+      transform: translateY(-14px) scale(.9)
+   }
+
+   .cal-pila.grupo .ev:not(:first-child) .cal-card {
+      background: var(--n600)
+   }
+
+   .cal-cuenta {
+      position: absolute;
+      top: -9px;
+      right: -6px;
+      z-index: 6;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radio-pildora);
+      background: var(--acento);
+      color: var(--sobre-acento);
+      font: 700 12px/1 var(--letra-etiqueta);
+      transition: opacity 200ms var(--curva)
+   }
+
+   .dcol:has(.cal-pila.grupo:hover) {
+      z-index: 10
+   }
+
+   .cal-pila.grupo:hover {
+      z-index: 10
+   }
+
+   .cal-pila.grupo:hover .ev {
+      z-index: 10;
+      transform: translateX(calc((var(--p0) + var(--k)) * (100% + 8px)));
+      box-shadow: var(--sombra-menu)
+   }
+
+   .cal-pila.grupo:hover .ev:not(:first-child) .cal-card {
+      background: color-mix(in srgb, var(--n700) 50%, var(--n850))
+   }
+
+   .cal-pila.grupo:hover .cal-cuenta {
+      opacity: 0
+   }
+
+   .cal-grid:has(.cal-pila.grupo:hover)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      background: var(--velo-grupo);
+      backdrop-filter: grayscale(1) brightness(.55)
+   }
+}
+
+/* ---- Calendario: botones de semana como la ficha (círculos oscuros con flecha y "Hoy" de contorno) ---- */
+.cal-bar .acts .ic {
+   width: 44px;
+   height: 44px;
+   padding: 0;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   border-radius: 50%;
+   border: 1.5px solid var(--n500);
+   background: var(--n700);
+   color: var(--texto);
+   box-shadow: var(--relieve-circulo);
+   transition: transform 420ms var(--curva-rebote), border-color var(--rapida) var(--curva)
+}
+
+.cal-bar .acts .ic:hover {
+   border-color: var(--acento)
+}
+
+.cal-bar .acts .ic:active {
+   transform: translateY(3px);
+   box-shadow: var(--relieve-presionado)
+}
+
+.cal-bar .acts .ic svg path {
+   stroke: currentColor
+}
+
+.cal-bar .acts .ic[data-a=prev] svg {
+   transform: scaleX(-1)
+}
+
+.cal-bar .acts .ghost[data-a=hoy] {
+   min-height: 44px;
+   padding: 0 18px;
+   border-radius: var(--radio-pildora);
+   border: 1px solid var(--n600);
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto-2);
+   font-family: var(--letra-etiqueta);
+   font-weight: 700;
+   font-size: 14px;
+   letter-spacing: .08em;
+   text-transform: uppercase
+}
+
+.cal-bar .acts .ghost[data-a=hoy]:hover {
+   color: var(--texto);
+   border-color: var(--n500)
+}
+
+.cal-bar .wl {
+   font: 700 20px/1 var(--letra-texto)
 }

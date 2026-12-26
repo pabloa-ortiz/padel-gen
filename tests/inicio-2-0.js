@@ -139,7 +139,7 @@ const cuentaVieja = (pag, instructor) =>
     await esperar(pag, 500);
     /* 6 próxima clase */
     const prox = await texto(pag, '#iniProx');
-    ok('6 próxima clase: la de las 10:00 con nombres de pila y sede', /10:00/.test(prox) && /Ana, Juan/i.test(prox) && /Paraná Soccer Club Norte/i.test(prox), prox);
+    ok('6 próxima clase: la de las 10:00 con la sede (sin nombres)', /10:00/.test(prox) && /Paraná Soccer Club Norte/i.test(prox) && !/Ana, Juan/i.test(prox), prox);
     ok('6 la próxima clase no es hueso (teñida con el secundario)', !(await pag.locator('#iniProx').evaluate(e => e.classList.contains('hueso'))));
     await pag.click('#iniProx');
     await esperar(pag, 400);

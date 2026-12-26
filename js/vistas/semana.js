@@ -30,6 +30,7 @@ import {
   DIAS_CORTOS,
   DIAS_LARGOS,
   formatearFecha,
+  parsearFecha,
   sumarDias,
   diaDeSemana,
   copiaProfunda,
@@ -257,6 +258,8 @@ export function confirmarCancelacionRapida() {
     )
     .catch(() => {});
 }
+/* cuántos días tiene la semana en pantalla de compu */
+const DIAS_VISIBLES = 7;
 /* cuántas tarjetas se ven por casillero antes del "+N más" */
 const MAX_APILADAS = 3;
 /* orden de las clases de un casillero: por hora, sede e instructor */
@@ -298,8 +301,14 @@ function celdaHtml(fechaTexto, fila, lista, { celular, puedeCrearTurno }) {
     abierta = estado.calMas.has(clave),
     visibles = abierta ? lista : lista.slice(0, MAX_APILADAS),
     resto = lista.length - visibles.length;
-  const tarjetas = visibles.map(o => `<div class="ev">${tarjetaDeClaseHtml(o)}</div>`).join('');
-  const mas =
+  /* compu, dos o más clases a la misma hora: se apilan con un contador y, con el mouse encima, se abren al lado */
+  const agrupa = !celular && lista.length > 1,
+    columna = Math.round((parsearFecha(fechaTexto) - parsearFecha(formatearFecha(estado.lunesSemana))) / 86400000),
+    primera = Math.max(-columna, Math.min(DIAS_VISIBLES - 1 - columna - (lista.length - 1), -(lista.length - 1) / 2));
+  const tarjetas = (agrupa ? lista : visibles)
+    .map((o, k) => `<div class="ev"${agrupa ? ` style="--k:${k}"` : ''}>${tarjetaDeClaseHtml(o)}</div>`)
+    .join('');
+  const mas = agrupa ? '' :
     resto > 0
       ? `<button type="button" class="cal-mas" data-a="calMas" data-k="${clave}">+${resto} más</button>`
       : abierta && lista.length > MAX_APILADAS
@@ -319,7 +328,9 @@ function celdaHtml(fechaTexto, fila, lista, { celular, puedeCrearTurno }) {
       : '';
   return `<div class="dcol${fechaTexto === HOY ? ' hoy' : ''}${sinFranja ? ' sin-franja' : ''}" data-ds="${fechaTexto}"
   data-fila="${fila}"><div class="cal-fondo">${mitad(fila, 't')}${mitad(mediaHora, 'b')}</div>${raya}<div
-  class="cal-pila">${tarjetas}${mas}</div></div>`;
+  class="cal-pila${agrupa ? ' grupo' : ''}"${
+    agrupa ? ` style="--n:${lista.length};--p0:${primera}"` : ''
+  }>${tarjetas}${agrupa ? `<span class="cal-cuenta">${lista.length}</span>` : ''}${mas}</div></div>`;
 }
 /* el aviso de arriba si no hay horarios asignados o instructores */
 function avisoDeCalendarioHtml() {
@@ -439,8 +450,10 @@ export function dibujarSemana() {
     : '';
   const nav = `<div class="cal-bar">${ver}<button type="button" class="ini-buscar" title="Próximamente"
   aria-label="Buscar">${icono('buscar', 20)}</button><div class="acts"><button class="ic" data-a="prev"
-  aria-label="Semana anterior">‹</button><span class="wl">${textoSemana()}</span><button class="ic" data-a="next"
-  aria-label="Semana siguiente">›</button><button class="ghost" data-a="hoy">Hoy</button></div>${
+  aria-label="Semana anterior">${icono('siguiente', 20)}<span
+  class="solo-lectores">‹</span></button><span class="wl">${textoSemana()}</span><button class="ic" data-a="next"
+  aria-label="Semana siguiente">${icono('siguiente', 20)}<span
+  class="solo-lectores">›</span></button><button class="ghost" data-a="hoy">Hoy</button></div>${
     puedeCrearTurno
       ? `<button class="pri cal-nueva" data-a="nueva"${
           navigator.onLine === false ? ' disabled title="Sin conexión"' : ''

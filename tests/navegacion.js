@@ -351,7 +351,7 @@ const sinBarraHorizontal = pag => pag.evaluate(() => document.documentElement.sc
          conPadelGen: /con Padel Gen/.test(document.querySelector('.barra-marca').innerText),
          logo: document.querySelector('#logo').textContent.trim()
       }));
-      ok('8 1440 px: barra ancha de 264 px, contenido a 40 px de ella, sin botón "Agrandar", logo "CM" y "con Padel Gen"', dato.barra === 264 && dato.contenido === 16 + 264 + 40 && !dato.boton && dato.conPadelGen && dato.logo === 'CM', dato);
+      ok('8 1440 px: barra ancha de 264 px, contenido a 40 px de ella, con botón "Achicar menú", logo "CM" y "con Padel Gen"', dato.barra === 264 && dato.contenido === 16 + 264 + 40 && dato.boton && dato.conPadelGen && dato.logo === 'CM', dato);
       await foto(ancha.pag, 'editor-1440-ancha');
       await ancha.contexto.close();
    }

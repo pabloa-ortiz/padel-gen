@@ -164,14 +164,14 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     /* 2 apiladas */
     const celda21 = pag.locator('.dcol[data-ds="2026-12-03"][data-fila="21:00"]');
     ok('2 dos turnos de las 21:00 apilados en el mismo casillero, sin carrusel', (await celda21.locator('.ev').count()) === 2 && (await pag.locator('.ev.car, [data-cv], .cnav').count()) === 0);
+    ok('2 compu: las dos están apiladas con un contador "2"', /^2$/.test(await celda21.locator('.cal-cuenta').innerText()));
+    await celda21.locator('.cal-pila').hover();
+    await pag.waitForTimeout(900);
     const cajas = await celda21.locator('.ev').evaluateAll(es => es.map(e => e.getBoundingClientRect()));
-    ok('2 las dos tarjetas se ven enteras, una debajo de la otra', cajas[1].top >= cajas[0].bottom - 1 && cajas[0].height > 40);
-    /* +N más */
+    ok('2 compu: al pasar el mouse se abren una al lado de otra, enteras', cajas[1].left >= cajas[0].right - 1 && cajas[0].height > 40, cajas);
+    /* 4 turnos a la misma hora: también apilados, sin "+N más" */
     const celda14 = pag.locator('.dcol[data-ds="2026-12-04"][data-fila="14:00"]');
-    ok('+N más: con 4 turnos a la misma hora se ven 3 y "+1 más"', (await celda14.locator('.ev').count()) === 3 && /\+1 más/i.test(await celda14.locator('.cal-mas').innerText()));
-    await celda14.locator('.cal-mas').click();
-    await esperar(pag);
-    ok('+N más: al tocarlo aparecen las 4 y "Ver menos"', (await pag.locator('.dcol[data-ds="2026-12-04"][data-fila="14:00"] .ev').count()) === 4 && /Ver menos/i.test(await pag.locator('.dcol[data-ds="2026-12-04"][data-fila="14:00"] .cal-mas').innerText()));
+    ok('compu: con 4 turnos a la misma hora van apilados con contador "4" y sin "+N más"', (await celda14.locator('.ev').count()) === 4 && /^4$/.test(await celda14.locator('.cal-cuenta').innerText()) && (await celda14.locator('.cal-mas').count()) === 0);
     /* 10 estados */
     ok('10 estados: 2 de 4 = Con lugar', (await textoEstado(pag, 'c1')) === 'Con lugar');
     ok('10 estados: 3 de 4 = Confirmada', (await textoEstado(pag, 'k1')) === 'Confirmada');
