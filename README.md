@@ -9,7 +9,8 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 ### Sin publicar
 
 **2.0.0 · Detalles finales**
-- Correcciones de diseño que Pablo encontró probando: si se cancela la ventana de Google el botón vuelve enseguida, al entrar la pelota vuela hasta el ícono de la academia (compu) o del perfil (celular), la barra del celular tiene vidrio continuo debajo del +, íconos de Ajustes, de ordenar y botones Cerrar centrados, y la casilla "Adeuda" de Cobros con el diseño nuevo. Los filtros desplegables quedan para después de elegir diseño.
+- Correcciones de diseño que Pablo encontró probando: si se cancela la ventana de Google el botón vuelve enseguida, al entrar la pelota vuela hasta el ícono de la academia (compu) o del perfil (celular), la barra del celular tiene vidrio continuo debajo del +, íconos de Ajustes, de ordenar y botones Cerrar centrados, y la casilla "Adeuda" de Cobros con el diseño nuevo.
+- Las listas desplegables de los filtros (ordenar, categoría, sede, horas…) tienen diseño propio: en la compu un panel de vidrio con la opción elegida en una píldora de acento, y en el celular una hoja que sube desde abajo. Código en `js/selector.js`; estilos en la sección "Lista desplegable" de `css/estilos.css`.
 
 **2.0.0 · C0 (base visual)**
 - Base visual nueva: colores, letras, botones y campos del diseño 2.0 (variables en `css/estilos.css`, colores por academia en `js/tema.js`, íconos en `js/iconos.js`, estados de carga/vacío/error y aviso sin conexión en `js/estados.js`). Las pantallas son las mismas; se ven con el estilo nuevo. Muestrario en `tests/muestrario.html` y pruebas en `tests/base-visual.js`.
