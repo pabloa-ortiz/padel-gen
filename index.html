@@ -222,6 +222,7 @@ import {
 } from './js/vistas/semana.js?v=1.5.0';
 import { aplicarTema, calcularTema, TEMA_CM } from './js/tema.js?v=1.5.0';
 import { errorHtml, iniciarAvisoConexion } from './js/estados.js?v=1.5.0';
+import { iniciarSelectores } from './js/selector.js?v=1.5.0';
 import { iniciarNavegacion, dibujarNavegacion, actualizarFranja, cerrarMenus } from './js/navegacion.js?v=1.5.0';
 import { deslizamientoConsumido, iniciarEfectos } from './js/efectos.js?v=1.5.0';
 import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=1.5.0';
@@ -1422,6 +1423,7 @@ iniciarNavegacion({
   }
 });
 iniciarDialogoClase();
+iniciarSelectores();
 iniciarBienvenida({ dibujar });
 dibujar();
 iniciar();

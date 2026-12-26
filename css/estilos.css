@@ -8391,3 +8391,149 @@ button[data-a=cobMes][data-p="-1"] svg {
       grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr)
    }
 }
+
+
+/* ============================================================================
+   Lista desplegable (2.0 · detalles finales) — la lista propia de los <select> (js/selector.js)
+   ¿Dónde cambio…?  el panel de la compu → .sel-compu · la hoja del celular → .sel-celu · la opción elegida → .sel-op.on
+   ============================================================================ */
+.sel-caja {
+   position: fixed;
+   inset: 0;
+   z-index: 90
+}
+
+.sel-velo {
+   position: absolute;
+   inset: 0
+}
+
+.sel-lista.vidrio {
+   background: var(--fondo-menu);
+   display: flex;
+   flex-direction: column;
+   box-shadow: var(--sombra-menu)
+}
+
+.sel-ops {
+   display: flex;
+   flex-direction: column;
+   gap: 2px;
+   overflow-y: auto;
+   overscroll-behavior: contain
+}
+
+.sel-op {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-3);
+   width: 100%;
+   min-height: var(--alto-chico);
+   padding: 0 16px;
+   border: 0;
+   border-radius: var(--radio-pildora);
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto);
+   font-family: var(--letra-texto);
+   font-size: 15px;
+   font-weight: 600;
+   letter-spacing: 0;
+   text-transform: none;
+   text-align: left
+}
+
+.sel-tilde {
+   flex: none;
+   width: 6px;
+   height: 12px;
+   margin-right: 4px;
+   border: solid var(--sobre-acento);
+   border-width: 0 2px 2px 0;
+   transform: translateY(-2px) rotate(45deg)
+}
+
+.sel-op:hover,
+.sel-op:focus-visible {
+   background: var(--acento-suave);
+   outline: none
+}
+
+.sel-op.on {
+   background: var(--acento);
+   color: var(--sobre-acento);
+   font-weight: 800
+}
+
+.sel-op:disabled {
+   opacity: .4;
+   cursor: not-allowed
+}
+
+.sel-compu .sel-lista {
+   position: fixed;
+   padding: var(--esp-2);
+   border-radius: 20px;
+   animation: menu-entra var(--media) var(--curva) both
+}
+
+.sel-celu .sel-velo {
+   background: var(--vidrio-fondo);
+   animation: sel-velo var(--media) var(--curva) both
+}
+
+.sel-celu .sel-lista {
+   position: absolute;
+   left: 0;
+   right: 0;
+   bottom: 0;
+   max-height: 80dvh;
+   padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
+   border-radius: var(--radio-ventana) var(--radio-ventana) 0 0;
+   border-bottom: 0;
+   animation: sel-sube 260ms var(--curva) both
+}
+
+.sel-celu .sel-op {
+   min-height: 52px;
+   font-size: 16px
+}
+
+.sel-asa {
+   width: 40px;
+   height: 4px;
+   border-radius: 2px;
+   background: var(--n500);
+   margin: 0 auto 14px
+}
+
+.sel-titulo {
+   margin: 0 0 10px;
+   font-family: var(--letra-titulo);
+   font-size: 22px
+}
+
+.sel-caja.saliendo {
+   opacity: 0;
+   transition: opacity 140ms var(--curva);
+   pointer-events: none
+}
+
+@keyframes sel-sube {
+   from { transform: translateY(100%) }
+   to { transform: none }
+}
+
+@keyframes sel-velo {
+   from { opacity: 0 }
+   to { opacity: 1 }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .sel-compu .sel-lista,
+   .sel-celu .sel-lista,
+   .sel-celu .sel-velo {
+      animation: none
+   }
+}
