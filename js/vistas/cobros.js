@@ -883,13 +883,14 @@ export function dibujarCobros() {
     avisosHtml() +
     selectorDeCobrosHtml(accionesMes) +
     subtituloDeCobrosHtml('Quién debe, qué membresías faltan y cuánto va cobrado en el mes.') +
-    `<div class="cob-arriba"><section class="card hueso cob-deben" id="cobDebCard"><span class="k">Lo que
-    deben</span><span
-    class="cob-gran" id="cobDeb">$0</span><span class="cob-sub" id="cobDebN"></span><div id="cobDeudores"></div><div
+    `<div class="cob-arriba"><div class="cob-izq"><div id="cobDeudores"></div><div
     class="cob-nadie" id="cobNadie" hidden><span class="vacio-ic">${icono('listo', 32)}</span><b>Nadie debe
-    nada</b><span id="cobNadieT"></span></div><button type="button" class="pri lg"
-    data-a="deuAbrir">Anotar deuda</button></section><div class="cob-lados"><section class="card cob-cobrado"><div
-    class="cob-fila"><span class="k">Cobrado</span><b class="cob-cifra" id="cobCob">$0</b></div><span class="sub"
+    nada</b><span id="cobNadieT"></span></div></div><section class="card hueso cob-deben" id="cobDebCard"><span
+    class="k">Lo que deben</span><span class="cob-gran" id="cobDeb">$0</span><span class="cob-sub"
+    id="cobDebN"></span><button type="button" class="pri lg cob-anotar"
+    data-a="deuAbrir">${icono('agregar', 22)}Anotar deuda</button></section><div
+    class="cob-lados"><section class="card cob-cobrado"><div class="cob-fila"><span class="k">Cobrado</span><b
+    class="cob-cifra" id="cobCob">$0</b></div><span class="sub"
     id="cobCobS"></span></section><section class="card cob-memb" id="cobMemb"></section></div></div><div
     id="cobDetSlot"></div>
     <section class="card cob-todos" id="cobLista"><div class="ch"><h2>Todos los alumnos</h2></div><div
