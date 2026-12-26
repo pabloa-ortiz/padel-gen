@@ -227,11 +227,13 @@ const pestanasDeCalendarioHtml = () =>
         .join('')}</nav>`
     : '';
 /* tarjeta de encabezado de cada sección (ficha 4.3): la fecha de hoy en gris, el título grande y, en el celular, los
-   botones de perfil y ⋯. Debajo, en el equipo, las pestañas Semana / Lugares libres. */
-export const encabezadoSeccionHtml = titulo =>
-  `<div class="enc"><div class="enc-fila"><div class="enc-textos"><p class="enc-fecha">${fechaDeHoyLarga()}</p><h1>${
-    titulo
-  }</h1></div>${botonesDeEncabezadoHtml()}</div></div>${pestanasDeCalendarioHtml()}`;
+   botones de perfil y ⋯. Debajo, en el equipo, las pestañas Semana / Lugares libres. Inicio le suma cosas en la
+   misma fila (enLaFila) y debajo del título (abajo) para fusionar ahí la próxima clase y los números. */
+export const encabezadoSeccionHtml = (titulo, { enLaFila = '', abajo = '', clase = '' } = {}) =>
+  `<div class="enc${clase ? ' ' + clase : ''}"><div class="enc-fila"><div class="enc-textos"><p
+  class="enc-fecha">${fechaDeHoyLarga()}</p><h1>${titulo}</h1></div>${enLaFila}${botonesDeEncabezadoHtml()}</div>${
+    abajo
+  }</div>${pestanasDeCalendarioHtml()}`;
 /* encabezado de cada pantalla: la tarjeta de título (encabezadoSeccionHtml) y debajo, como siempre, el subtítulo y los
    botones opcionales de esa pantalla */
 export const encabezadoPaginaHtml = (titulo, sub, acts) =>

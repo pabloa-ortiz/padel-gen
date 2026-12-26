@@ -7389,16 +7389,103 @@ button[data-a=cobMes][data-p="-1"] svg {
    grid-template-columns: minmax(0, 1fr)
 }
 
+/* celular: dos páginas. Inicio = próxima clase, avisos y clases de hoy; Estadísticas = los números y los gráficos */
 .ini[data-pg=hoy] .ini-estadisticas,
-.ini[data-pg=estad] .ini-col-hoy {
+.ini[data-pg=hoy] .ini-nums,
+.ini[data-pg=estad] .ini-col-hoy,
+.ini[data-pg=estad] .ini-avi,
+.ini[data-pg=estad] .ini-prox {
    display: none
 }
 
 .ini-col-hoy,
-.ini-estadisticas {
+.ini-estadisticas,
+.ini-cuerpo,
+.ini-avi,
+.ini-est3 {
    display: grid;
    gap: var(--esp-3);
    align-content: start;
+   min-width: 0
+}
+
+.ini > .enc {
+   margin-bottom: 0
+}
+
+/* la tarjeta de arriba: saludo, Mis clases / Academia, búsqueda y Nueva clase en la misma fila; abajo, los números */
+.ini-enc .enc-fila {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr) auto;
+   grid-template-areas: "txt btn" "ver ver";
+   align-items: end;
+   gap: var(--esp-3)
+}
+
+.ini-enc .enc-textos {
+   grid-area: txt
+}
+
+.ini-enc .ini-ver .ghost {
+   padding: 0 16px
+}
+
+.ini-enc h1 {
+   font-size: clamp(34px, 3.1vw, 48px);
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis
+}
+
+.ini-enc .enc-botones {
+   grid-area: btn;
+   align-self: start
+}
+
+.ini-enc .ini-ver {
+   grid-area: ver;
+   margin: 0
+}
+
+.ini-buscar {
+   display: none;
+   grid-area: bus;
+   align-items: center;
+   gap: var(--esp-2);
+   width: 170px;
+   height: var(--alto-medio);
+   padding: 0 18px;
+   border: 1.5px solid var(--n500);
+   border-radius: var(--radio-pildora);
+   background: var(--claro-1);
+   color: var(--texto-3);
+   font-size: 15px;
+   cursor: default
+}
+
+.ini-enc .ini-nueva {
+   grid-area: nue
+}
+
+.ini-tiles {
+   display: grid;
+   gap: var(--esp-3);
+   margin-top: var(--esp-4)
+}
+
+.ini-enc .ini-prox,
+.ini-enc .ini-num {
+   background: linear-gradient(180deg, var(--claro-2), var(--claro-1));
+   border: 1px solid var(--claro-3);
+   min-width: 0
+}
+
+.ini-enc .ini-prox {
+   background: linear-gradient(180deg, color-mix(in srgb, var(--secundario) 60%, var(--claro-3)), color-mix(in srgb, var(--secundario) 28%, var(--claro-1)));
+   border-color: color-mix(in srgb, var(--secundario) 45%, var(--claro-3))
+}
+
+.ini-hoy-lista {
    min-width: 0
 }
 
@@ -7720,6 +7807,7 @@ button[data-a=cobMes][data-p="-1"] svg {
 
 .ini-asis {
    display: flex;
+   flex-wrap: wrap;
    align-items: center;
    gap: var(--esp-4)
 }
@@ -7845,23 +7933,82 @@ button[data-a=cobMes][data-p="-1"] svg {
       display: none
    }
 
-   .ini,
-   .ini[data-pg] {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-      align-items: start
-   }
-
-   .ini[data-pg=hoy] .ini-estadisticas,
-   .ini[data-pg=estad] .ini-col-hoy {
+   .ini[data-pg] .ini-col-hoy,
+   .ini[data-pg] .ini-avi,
+   .ini[data-pg] .ini-prox {
       display: grid
    }
 
-   .ini-est-grilla {
-      grid-template-columns: repeat(2, minmax(0, 1fr))
+   .ini[data-pg] .ini-nums {
+      display: contents
    }
 
-   .ini-grande {
-      font-size: 56px
+   .ini-enc .enc-fila {
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+      grid-template-areas: "txt ver bus nue";
+      align-items: center
+   }
+
+   .ini-enc .enc-botones {
+      display: none
+   }
+
+   .ini-buscar {
+      display: flex
+   }
+
+   .ini-tiles {
+      grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr))
+   }
+
+   .ini-cuerpo {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      grid-template-rows: auto auto auto auto;
+      align-items: start
+   }
+
+   .ini[data-pg] .ini-estadisticas {
+      display: contents
+   }
+
+   .ini-col-hoy {
+      grid-column: 1;
+      grid-row: 1 / span 2
+   }
+
+   .ini-avi {
+      grid-column: 2;
+      grid-row: 1
+   }
+
+   #iniOcupacion {
+      grid-column: 2;
+      grid-row: 2
+   }
+
+   .ini-est3 {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr))
+   }
+
+   .ini-sin-conexion {
+      grid-column: 1 / -1;
+      grid-row: 4
+   }
+
+   /* Clases de hoy tiene su propio desplazamiento, para que la lista larga no estire toda la pantalla */
+   .ini-col-hoy .ini-filas {
+      max-height: 440px;
+      overflow-y: auto;
+      padding-right: var(--esp-1);
+      overscroll-behavior: contain
+   }
+}
+
+@media (min-width: 900px) and (max-width: 1279px) {
+   .ini-buscar {
+      width: 140px
    }
 }
 
