@@ -177,7 +177,7 @@ const navegador = async () => (navegadorUnico ||= await chromium.launch());
    /* 1 · temas y roles */
    {
       const { contexto, pag, errores } = await abrir(nav, CARPETA, { ancho: 1440 });
-      const nombres = await pag.locator('.aj-tema b').allInnerTexts();
+      const nombres = await pag.locator('.aj-tema b').allTextContents();
       ok('1 el Editor ve los 8 temas en orden', nombres.join('|') === 'Academia|Sedes|Precios|Cancelaciones|Comisiones|Categorías|Equipo|Respaldo', nombres);
       const resumenes = await pag.locator('.aj-tema .sub').allInnerTexts();
       ok('1 cada tema tiene un resumen corto en gris', resumenes.length === 8 && resumenes.every(t => t.trim().length > 3), resumenes);
@@ -217,7 +217,7 @@ const navegador = async () => (navegadorUnico ||= await chromium.launch());
       await esperar(pc.pag);
       await pc.pag.evaluate(() => (location.hash = 'ajustes'));
       await esperar(pc.pag);
-      ok('2 compu: recuerda el último tema abierto', (await pc.pag.locator('.aj-tema.on b').innerText()) === 'Academia');
+      ok('2 compu: recuerda el último tema abierto', (await pc.pag.locator('.aj-tema.on b').textContent()) === 'Academia');
       await pc.contexto.close();
    }
 
@@ -300,7 +300,7 @@ const navegador = async () => (navegadorUnico ||= await chromium.launch());
       ok('7 cambiar de tema con cambios también pregunta', await dialogo.isVisible());
       await dialogo.locator('[data-q=descartar]').click();
       await esperar(pag);
-      ok('7 "Descartar" cambia de tema y vuelve a los colores guardados', (await pag.locator('.aj-tema.on b').innerText()) === 'Sedes' && (await variable(pag, '--acento')).toUpperCase() === '#C1F802');
+      ok('7 "Descartar" cambia de tema y vuelve a los colores guardados', (await pag.locator('.aj-tema.on b').textContent()) === 'Sedes' && (await variable(pag, '--acento')).toUpperCase() === '#C1F802');
       await pag.click('[data-a=tema][data-t=academia]');
       await esperar(pag);
       await pag.fill('#aN', 'CM Nuevo');

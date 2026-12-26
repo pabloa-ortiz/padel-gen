@@ -823,6 +823,20 @@ const pestanasDeCobrosHtml = () =>
     .join('')}</div>`;
 /* "Ver" (la academia o un instructor) para el Editor */
 const verDeCobrosHtml = () =>
+  estado.rol === 'admin' && estado.miIdInstructor && estado.agendas[estado.miIdInstructor]
+    ? `<div class="cob-ver-tog" role="group" aria-label="Qué ver">${[
+        ['mias', 'Mis cuentas', estado.instructorDeCobros === estado.miIdInstructor],
+        ['academia', 'Academia', !estado.instructorDeCobros]
+      ]
+        .map(
+          ([clave, texto, activo]) =>
+            `<button type="button" class="ghost" data-a="cobVer" data-v="${clave}"
+            aria-pressed="${activo}">${texto}</button>`
+        )
+        .join('')}</div>${verSelectHtml()}`
+    : verSelectHtml();
+/* el selector "Ver" con la academia y cada instructor (solo el Editor) */
+const verSelectHtml = () =>
   estado.rol === 'admin'
     ? `<label class="cob-ver">Ver<select
       data-ci>${opcionHtml('', 'Academia', estado.instructorDeCobros)}${listaInstructores()

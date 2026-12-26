@@ -423,13 +423,28 @@ export function dibujarSemana() {
         ? `<p class="cal-vacio">Sin clases esta semana.${puedeCrearTurno ? ' Tocá el + para crear una.' : ''}</p>`
         : '';
   const etiquetaMes = mes.toUpperCase().replace(' DE ', ' ');
-  const nav = `<div class="cal-bar"><div class="acts"><button class="ic" data-a="prev"
+  const vinculado = esStaff() && !!estado.miIdInstructor && !!estado.agendas[estado.miIdInstructor];
+  const quien = estado.filtros.instructor;
+  const ver = vinculado
+    ? `<div class="cal-ver" role="group" aria-label="Qué ver">${[
+        ['mias', 'Mis clases', quien === estado.miIdInstructor],
+        ['academia', 'Academia', !quien]
+      ]
+        .map(
+          ([clave, texto, activo]) =>
+            `<button type="button" class="ghost" data-a="calVer" data-v="${clave}"
+            aria-pressed="${activo}">${texto}</button>`
+        )
+        .join('')}</div>`
+    : '';
+  const nav = `<div class="cal-bar">${ver}<button type="button" class="ini-buscar" title="Próximamente"
+  aria-label="Buscar">${icono('buscar', 20)}</button><div class="acts"><button class="ic" data-a="prev"
   aria-label="Semana anterior">‹</button><span class="wl">${textoSemana()}</span><button class="ic" data-a="next"
   aria-label="Semana siguiente">›</button><button class="ghost" data-a="hoy">Hoy</button></div>${
     puedeCrearTurno
       ? `<button class="pri cal-nueva" data-a="nueva"${
           navigator.onLine === false ? ' disabled title="Sin conexión"' : ''
-        }>${icono('mas', 20)}Nueva clase</button>`
+        }>${icono('agregar', 22)}Nueva clase</button>`
       : ''
   }</div>`;
   const sedes = [{ id: '', nombre: 'Todas' }, ...listaSedes()]

@@ -5303,10 +5303,12 @@ main.entra {
 }
 
 .aj-tx b {
-   font-family: var(--letra-etiqueta);
-   font-weight: 700;
-   font-size: 18px;
-   line-height: 1.2
+   font-family: var(--letra-titulo);
+   font-weight: 800;
+   font-size: 20px;
+   line-height: 1.1;
+   text-transform: uppercase;
+   letter-spacing: .01em
 }
 
 .aj-tx .sub {
@@ -5333,7 +5335,34 @@ main.entra {
 }
 
 .aj-cab h2 {
-   margin: 0
+   margin: 0;
+   font-size: 32px;
+   text-transform: uppercase
+}
+
+.aj-enc h1 {
+   font-size: clamp(34px, 3.1vw, 48px)
+}
+
+@media (min-width: 900px) {
+   .aj-lista {
+      padding: var(--esp-2);
+      border-radius: var(--radio-tarjeta);
+      background: var(--n850);
+      border: 1.5px solid var(--n600)
+   }
+
+   .aj-tema {
+      background: transparent
+   }
+
+   .aj-tema.on {
+      background: var(--acento-suave)
+   }
+
+   .aj-ir {
+      display: none
+   }
 }
 
 .aj-volver svg {
@@ -7134,8 +7163,11 @@ button.cal-card:active {
    }
 
    .cal-enc .cal-bar {
-      order: 0;
-      width: auto;
+      justify-content: flex-start;
+      margin-top: var(--esp-3)
+   }
+
+   .cal-enc .cal-bar .acts {
       margin-left: auto
    }
 
@@ -9266,4 +9298,202 @@ button[data-a=cobMes][data-p="-1"] svg {
    .sel-celu .sel-velo {
       animation: none
    }
+}
+
+/* ---- Inicio: las tarjetas de arriba como la ficha 5.2 (verde oscuro, "Próxima clase" con el detalle al lado de la hora) ---- */
+.ini-enc .ini-prox,
+.ini-enc .ini-num {
+   background: color-mix(in srgb, var(--secundario) 34%, var(--carbon));
+   border: 1px solid color-mix(in srgb, var(--secundario) 55%, var(--claro-3))
+}
+
+.ini-enc .ini-num {
+   background: color-mix(in srgb, var(--secundario) 18%, var(--carbon));
+   border-color: var(--claro-3)
+}
+
+.ini-enc .ini-prox .k {
+   color: var(--acento-texto)
+}
+
+.ini-enc .ini-prox {
+   display: grid;
+   grid-template-columns: auto minmax(0, 1fr);
+   grid-template-areas: "k k" "h q" "h s";
+   align-items: center;
+   column-gap: var(--esp-3);
+   row-gap: 0
+}
+
+.ini-enc .ini-prox .k {
+   grid-area: k;
+   margin-bottom: var(--esp-1)
+}
+
+.ini-enc .ini-prox-h {
+   grid-area: h;
+   font-size: 40px
+}
+
+.ini-enc .ini-prox-q {
+   grid-area: q;
+   align-self: end;
+   font-size: 13px;
+   font-weight: 400;
+   color: var(--texto-2)
+}
+
+.ini-enc .ini-prox-s {
+   grid-area: s;
+   align-self: start;
+   font-size: 13px;
+   color: var(--texto-2)
+}
+
+.ini-enc .ini-num {
+   justify-content: center
+}
+
+.ini-enc .ini-num .sub {
+   display: none
+}
+
+/* ---- selectores de la tarjeta de arriba: píldora oscura con la opción elegida rellena de lima (ficha 5.2 a 5.6) ---- */
+.ini-ver,
+.ini-tabs,
+.alu-ambito,
+.cob-enc .cob-vista,
+.calendario-tabs {
+   display: inline-flex;
+   flex-wrap: nowrap;
+   gap: 4px;
+   padding: 4px;
+   border-radius: var(--radio-pildora);
+   background: var(--n850);
+   border: 1.5px solid var(--n600);
+   max-width: 100%;
+   overflow-x: auto;
+   scrollbar-width: none
+}
+
+.ini-ver .ghost,
+.ini-tabs .ghost,
+.alu-ambito button,
+.cob-enc .cob-vista button,
+.calendario-tabs a {
+   flex: none;
+   min-height: var(--alto-chico);
+   padding: 0 var(--esp-5);
+   border-radius: var(--radio-pildora);
+   border: 0;
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto-2)
+}
+
+.ini-ver .ghost[aria-pressed=true],
+.ini-tabs .ghost[aria-pressed=true],
+.alu-ambito button[aria-pressed=true],
+.cob-enc .cob-vista button[aria-pressed=true],
+.calendario-tabs a.on {
+   background: var(--degrade);
+   color: var(--sobre-acento);
+   border: 0
+}
+
+.ini-ver .ghost,
+.ini-tabs .ghost,
+.alu-ambito button,
+.cob-enc .cob-vista button {
+   transition: background var(--media) var(--curva), color var(--media) var(--curva)
+}
+
+@media (min-width: 900px) {
+   .ini-tabs {
+      display: none
+   }
+}
+
+/* ---- la tarjeta verde de arriba conserva siempre Mis clases / Academia, la búsqueda y Nueva clase ---- */
+.ini-buscar {
+   display: inline-flex;
+   justify-content: center;
+   width: var(--alto-medio);
+   padding: 0;
+   box-shadow: none;
+   flex: none
+}
+
+.ini-nueva {
+   display: inline-flex;
+   align-items: center
+}
+
+.ini-nueva svg {
+   margin-right: var(--esp-2)
+}
+
+@media (max-width: 899px) {
+   .ini-enc .enc-fila {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "txt txt btn" "ver ver ver" "bus nue nue"
+   }
+
+   .ini-enc .ini-buscar {
+      justify-self: start
+   }
+
+   .ini-enc .ini-nueva {
+      justify-self: end;
+      display: inline-flex
+   }
+}
+
+@media (min-width: 900px) and (max-width: 1279px) {
+   .ini-buscar {
+      width: var(--alto-medio)
+   }
+}
+
+/* el + de "Nueva clase" se ve oscuro sobre el lima del botón */
+button.pri svg path:last-child {
+   stroke: currentColor
+}
+
+/* Mis clases / Academia en Calendario y Cobros: la misma píldora que en Inicio */
+.cal-ver,
+.cob-ver-tog {
+   display: inline-flex;
+   gap: 4px;
+   padding: 4px;
+   border-radius: var(--radio-pildora);
+   background: var(--n850);
+   border: 1.5px solid var(--n600)
+}
+
+.cal-ver .ghost,
+.cob-ver-tog .ghost {
+   flex: none;
+   min-height: var(--alto-chico);
+   padding: 0 var(--esp-5);
+   border: 0;
+   border-radius: var(--radio-pildora);
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto-2)
+}
+
+.cal-ver .ghost[aria-pressed=true],
+.cob-ver-tog .ghost[aria-pressed=true] {
+   background: var(--degrade);
+   color: var(--sobre-acento)
+}
+
+.cal-bar .ini-buscar {
+   order: 0
+}
+
+.calendario-tabs a {
+   display: inline-flex;
+   align-items: center
 }

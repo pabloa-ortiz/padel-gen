@@ -257,7 +257,7 @@ const cuentaVieja = (pag, instructor) =>
     const { contexto, pag, errores } = await abrir(navegador, { ancho, alto: 780 });
     if (ancho === 390) {
       ok('12 celular: arranca en "Inicio" (avisos, próxima y clases) y las estadísticas están ocultas', (await pag.locator('#iniAvisos').isVisible()) && !(await pag.locator('#iniEstadisticas').isVisible()));
-      ok('12 celular: el botón "Nueva clase" no está (va el +)', !(await pag.locator('.ini-nueva').isVisible()));
+      ok('12 celular: la tarjeta de arriba conserva "Nueva clase" y la búsqueda', (await pag.locator('.ini-nueva').isVisible()) && (await pag.locator('.ini-buscar').isVisible()));
       await pag.click('[data-a=inicioPagina][data-p=estad]');
       await esperar(pag, 300);
       ok('12 celular: la pestaña "Estadísticas" muestra las estadísticas y oculta lo de hoy', (await pag.locator('#iniEstadisticas').isVisible()) && !(await pag.locator('#iniAvisos').isVisible()));
@@ -265,7 +265,7 @@ const cuentaVieja = (pag, instructor) =>
       await pag.click('[data-a=inicioPagina][data-p=hoy]');
       await esperar(pag, 300);
       ok('12 celular: volver a "Inicio" muestra lo de hoy', await pag.locator('#iniAvisos').isVisible());
-      ok('14 celular: la próxima clase está en la tarjeta de arriba y no hay búsqueda', await pag.evaluate(() => !!document.querySelector('.ini-enc .ini-prox') && getComputedStyle(document.querySelector('.ini-buscar')).display === 'none'));
+      ok('14 celular: la próxima clase está en la tarjeta de arriba, con la búsqueda', await pag.evaluate(() => !!document.querySelector('.ini-enc .ini-prox') && getComputedStyle(document.querySelector('.ini-buscar')).display !== 'none'));
       await foto(pag, 'inicio-celular');
     }
     ok(`13 celular ${ancho}: sin barra horizontal`, await sinBarra(pag));

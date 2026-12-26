@@ -338,7 +338,7 @@ const pestanasHtml = pagina =>
     .join('')}</div>`;
 /* la barra de búsqueda de arriba: por ahora es solo decorativa (queda lugar para la búsqueda del futuro) */
 const buscarHtml = () =>
-  `<div class="ini-buscar" title="Próximamente">${icono('buscar', 18)}<span>Buscar</span></div>`;
+  `<button type="button" class="ini-buscar" title="Próximamente" aria-label="Buscar">${icono('buscar', 20)}</button>`;
 /* dibuja "Hola, {nombre de pila}" y todo el Inicio: arriba, en una sola tarjeta, el saludo, Mis clases / Academia, la
    búsqueda, Nueva clase, la próxima clase y los números; abajo, Clases de hoy a la izquierda, Avisos y Ocupación por
    día a la derecha y una fila de tres estadísticas */
@@ -348,7 +348,7 @@ export function dibujarInicio() {
     boton = puedeCrear()
       ? `<button type="button" class="pri ini-nueva" data-a="nueva"${
           sinConexion() ? ' disabled' : ''
-        }>Nueva clase</button>`
+        }>${icono('agregar', 22)}Nueva clase</button>`
       : '';
   if (!estado.datosListos) {
     $('#main').innerHTML = avisosHtml() + encabezadoSeccionHtml(titulo) + cargandoHtml('tarjetas');
