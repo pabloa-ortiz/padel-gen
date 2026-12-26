@@ -85,7 +85,7 @@ const foto = async (pag, nombre) => {
 };
 const db = (pag, ruta) => pag.evaluate(r => (window.__DB[r] === undefined ? null : JSON.parse(JSON.stringify(window.__DB[r]))), ruta);
 const filas = pag => pag.locator('#aluBody .alu-fila');
-const nombres = pag => pag.$$eval('#aluBody .alu-nom', n => n.map(x => x.innerText.trim()));
+const nombres = pag => pag.$$eval('#aluBody .alu-nom', n => n.map(x => x.textContent.trim()));
 const visible = (pag, selector) => pag.evaluate(s => { const e = document.querySelector(s); return !!e && e.offsetParent !== null; }, selector);
 const sinBarra = pag => pag.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 const abrirFicha = async (pag, id) => {

@@ -17,7 +17,7 @@
    La membresía (1.4.0): "Pago" en el formulario, línea de pago en la ficha, "M" en la lista y filtro "Pago".
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (categoriaPorId, GENEROS, OBJETIVOS, membresías…),
    js/firebase.js (guardarLote, escribirAlumno, escribirAgenda), js/estados.js (cargandoHtml, vacioHtml), js/iconos.js,
-   js/vistas/ficha-alumno.js y js/comunes.js (avisosHtml, encabezadoPaginaHtml, nombreCompleto, turnosFijosDeAlumno…).
+   js/vistas/ficha-alumno.js y js/comunes.js (avisosHtml, encabezadoSeccionHtml, nombreCompleto, turnosFijosDeAlumno…).
    Lo llama: dibujar() y refrescar() en index.html cuando la pestaña es "alumnos"; los clics (aluVer, aluNew, aluSave…
    son claves de la tabla "acciones", no nombres de funciones) siguen en index.html y usan estas funciones. Los estilos
    están en css/estilos.css, sección "Alumnos" (clases alu-).
@@ -72,7 +72,7 @@ import {
   separarNombre,
   nombreCompleto,
   avisosHtml,
-  encabezadoPaginaHtml,
+  encabezadoSeccionHtml,
   inicialesDe,
   mostrarAviso,
   resolverAlumnos,
@@ -398,30 +398,34 @@ const filtroHtml = filtro => {
 };
 /* ¿hay búsqueda o algún filtro puesto? */
 const hayFiltros = () => !!estado.busquedaAlumnos.trim() || Object.values(estado.filtrosAlumnos).some(Boolean);
-/* el buscador, el selector "Mis alumnos / Academia", las píldoras de filtro y "Ordenar por" */
-function controlesHtml() {
-  const ambito = ambitoActual(),
-    ordenes = [
-      ['nom', 'Nombre'],
-      ['cat', 'Categoría'],
-      ['cla', 'Clases por semana']
-    ];
-  return `<div class="alu-busca"><span class="alu-lupa">${icono('buscar', 20)}</span><input id="aq" type="search"
-  value="${escaparHtml(estado.busquedaAlumnos)}" placeholder="Buscar alumno" aria-label="Buscar alumno"
-  autocomplete="off"></div>
-  ${
-    tieneMisAlumnos()
-      ? `<div class="alu-ambito" role="group" aria-label="Qué alumnos ver"><button type="button" data-a="aluAmbito"
+/* el selector "Mis alumnos / Academia" (va en la tarjeta de arriba, junto a "Nuevo alumno") */
+function ambitoHtml() {
+  const ambito = ambitoActual();
+  return tieneMisAlumnos()
+    ? `<div class="alu-ambito" role="group" aria-label="Qué alumnos ver"><button type="button" data-a="aluAmbito"
   data-v="mis" aria-pressed="${ambito === 'mis'}">Mis alumnos</button><button type="button" data-a="aluAmbito"
   data-v="academia" aria-pressed="${ambito === 'academia'}">Academia</button></div>`
-      : ''
-  }
+    : '';
+}
+/* el buscador y las píldoras de filtro (van dentro de la tarjeta de arriba) */
+function buscadorYFiltrosHtml() {
+  return `<div class="alu-barra"><div class="alu-busca"><span class="alu-lupa">${icono('buscar', 20)}</span><input
+  id="aq" type="search" value="${escaparHtml(estado.busquedaAlumnos)}" placeholder="Buscar alumno"
+  aria-label="Buscar alumno" autocomplete="off"></div>
   <div class="alu-filtros" id="aluFiltros">${FILTROS.map(filtroHtml).join('')}<button type="button" class="alu-pill${
     estado.filtrosAlumnos.falt ? ' on' : ''
   }" id="aluFaltPill" data-a="aluFalt" aria-pressed="${!!estado.filtrosAlumnos.falt}" hidden>Datos sin cargar <span
   class="contador" id="aluFaltN"></span></button><button type="button" class="txt" id="aluQuitar" data-a="aluLimpiar"
-  hidden>Quitar filtros</button></div>
-  <div class="alu-orden"><label class="osel">Ordenar por<select data-as>${ordenes
+  hidden>Quitar filtros</button></div></div>`;
+}
+/* "Ordenar por" (queda arriba de la lista) */
+function ordenHtml() {
+  const ordenes = [
+    ['nom', 'Nombre'],
+    ['cat', 'Categoría'],
+    ['cla', 'Clases por semana']
+  ];
+  return `<div class="alu-orden"><label class="osel">Ordenar por<select data-as>${ordenes
     .map(([v, t]) => opcionHtml(v, t, estado.ordenAlumnos.col))
     .join('')}</select></label><button type="button" class="ghost sm inv" data-a="aluInv"
   aria-label="Invertir el orden" title="Invertir el orden" aria-pressed="${
@@ -461,6 +465,13 @@ function avisoFaltantesHtml() {
     : `<div class="alu-falt ok">${icono('listo', 20)}<span>Todo completo: todos los alumnos tienen sus
     datos</span></div>`;
 }
+/* ¿ya llegaron los datos? */
+const datosListos = () => !!estado.datosListos;
+/* el gris de arriba del título: "20 ALUMNOS DE 21" (los que se ven y los de la academia) */
+function textoCantidad() {
+  const total = Object.keys(estado.alumnos).length;
+  return `${listaVisible().length} alumnos de ${total}`;
+}
 /* llena los filtros, el resumen y la lista sin redibujar toda la pantalla (no pisa lo que se está escribiendo) */
 export function rellenarTablaAlumnos() {
   const cuerpo = $('#aluBody');
@@ -499,6 +510,8 @@ export function rellenarTablaAlumnos() {
   $('#aluSum').textContent = hayFiltros()
     ? `${lista.length} de ${pluralizar(base.length, 'alumno', 'alumnos')}`
     : pluralizar(lista.length, 'alumno', 'alumnos');
+  const etiqueta = $('.alu-enc .enc-fecha');
+  if (etiqueta) etiqueta.textContent = textoCantidad();
   cuerpo.innerHTML = lista.length ? lista.map(entrada => filaHtml(entrada, turnos)).join('') : vacioDeLista();
 }
 /* ---------- la pantalla ---------- */
@@ -550,11 +563,13 @@ function avisosDeMigracionHtml() {
 /* dibuja la pantalla Alumnos: título, avisos, tarjeta de completar, la lista con sus controles y la ficha abierta */
 export function dibujarAlumnos() {
   estado.cambiosSinGuardar = false;
-  const titulo = encabezadoPaginaHtml(
-    'Alumnos',
-    '',
-    '<button type="button" class="pri" data-a="aluNew">Nuevo alumno</button>'
-  );
+  const titulo = encabezadoSeccionHtml('Alumnos', {
+    enLaFila: `<div class="alu-acts">${datosListos() ? ambitoHtml() : ''}<button type="button" class="pri"
+    data-a="aluNew">${icono('mas', 20)}Nuevo alumno</button></div>`,
+    abajo: datosListos() ? buscadorYFiltrosHtml() : '',
+    clase: 'alu-enc',
+    etiqueta: datosListos() ? textoCantidad() : ''
+  });
   if (!estado.datosListos) {
     $('#main').innerHTML = avisosHtml() + titulo + cargandoHtml('lista');
     return;
@@ -567,7 +582,7 @@ export function dibujarAlumnos() {
     avisosDeMigracionHtml() +
     (estado.completar ? tarjetaCompletarHtml() : '') +
     `<div class="alu${abierto ? ' con-ficha' : ''}"><section class="card alu-lista" aria-label="Lista de alumnos">
-    <div id="aluFaltAviso">${avisoFaltantesHtml()}</div>${controlesHtml()}<p class="sub" id="aluSum"
+    <div id="aluFaltAviso">${avisoFaltantesHtml()}</div>${ordenHtml()}<p class="sub" id="aluSum"
     role="status"></p><div class="alu-filas" id="aluBody"></div></section>${
       abierto ? dibujarFichaAlumno(abierto) : ''
     }</div>`;
