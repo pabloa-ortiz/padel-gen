@@ -386,7 +386,8 @@ export function dibujarSemana() {
           const fechaTexto = formatearFecha(dias[i]);
           const cuenta = pluralizar(cuentaDelDia[i], 'clase', 'clases');
           const marca = fechaTexto === HOY ? ' today' : '';
-          return `<div class="dh${marca}"><b>${DIAS_CORTOS[i]}</b>${dias[i].getDate()}<small>${cuenta}</small>${
+          return `<div class="dh${marca}"><b>${DIAS_CORTOS[i]}</b><span
+          class="dn">${dias[i].getDate()}</span><small>${cuenta}</small>${
             esStaff() && textoDelDia(fechaTexto)
               ? `<button type="button" class="dcp" data-cpd="${fechaTexto}" title="Copiar lugares libres"
         aria-label="Copiar lugares libres del ${DIAS_LARGOS[i]} ${dias[i].getDate()}">${icono('copiar', 18)}</button>`
