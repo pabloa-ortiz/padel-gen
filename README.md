@@ -22,8 +22,9 @@ Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 - Detalles de Pablo del 30-12: la coma y la hora del título se deslizan al cambiar de día; la hora de "Empieza" es una píldora gris de − a + que se tiñe de verde con el mouse (y − / + dejan de verse ovalados en celular); en compu el buscador ocupa todo el ancho, con tres resultados y medio a la vista, el resto por dentro, y flechas y Enter; la nota vacía vuelve a ser "Agregar nota"; sedes e instructores en una sola fila (dedo en celular, flecha sobre el borde en compu).
 - Buscador: si el nombre no existe ofrece "Crear nuevo alumno", abre la ficha con nombre y apellido cargados y, al guardar, vuelve a la clase con el alumno en ese lugar (`crearAlumnoDesdeOtra` en `js/vistas/alumnos.js`; `iniciarDialogoClase({ crearAlumno })`).
 - Arreglo: en "Nuevo alumno" / "Editar alumno" el aviso "Ya hay alguien con ese nombre" se veía siempre; Enter en el buscador ya no guarda la clase.
+- Correcciones del 30-12 a la tarde: la ventana queda donde estaba al tocar cualquier botón (antes volvía arriba); la hora vieja ya no pestañea al lado de la cruz; "Agregar nota" baja hasta el recuadro; sin el triángulo del navegador sobre el alumno; al corregir a mano un nombre se abre el buscador con los más parecidos en lugar del cartel "Ficha nueva" (el alumno de antes queda hasta elegir otro).
 - Piezas para reusar: `js/movimiento.js` (rodar, acomodar, hundir, sinMovimiento), `js/fila-deslizable.js` y la clase `.tinte`.
-- No cambia lo que se guarda en Firebase (huella igual). Pruebas nuevas en `tests/nueva-clase-2-1.js`; se ajustaron `calendario-2-0.js` (notas y "Cerrar") y `navegacion.js` (pregunta sin alumnos).
+- No cambia lo que se guarda en Firebase (huella igual). Pruebas nuevas en `tests/nueva-clase-2-1.js` y `tests/nueva-clase-detalles.js`; se ajustaron `calendario-2-0.js` (notas y "Cerrar") y `navegacion.js` (pregunta sin alumnos).
 
 ### [2.0.1] — 2026-12-30
 
