@@ -65,7 +65,7 @@ import {
 import { guardarLote, escribirAlumno, escribirAgenda, referencia } from '../firebase.js?v=1.5.0';
 import { cargandoHtml, vacioHtml } from '../estados.js?v=1.5.0';
 import { icono } from '../iconos.js?v=1.5.0';
-import { dibujarFichaAlumno, membresiaEnCurso, turnosDeAlumno } from './ficha-alumno.js?v=1.5.0';
+import { dibujarFichaAlumno, membresiaEnCurso, turnosDeAlumno, asistenciaDelMes } from './ficha-alumno.js?v=1.5.0';
 import {
   HOY,
   compararAlumnos,
@@ -352,6 +352,18 @@ export function validarTarjetaCompletar() {
 }
 /* la "M" que se ve a la derecha de quien tiene membresía vigente */
 const MARCA_MEMBRESIA = '<span class="mb" title="Tiene membresía" aria-label="Tiene membresía">M</span>';
+/* las barritas de asistencia del mes de una fila: una por clase ya dada (prendida si vino) y "8 de 9" al lado */
+function barrasDeAsistenciaHtml(id) {
+  const asistencia = asistenciaDelMes(id);
+  if (!asistencia.total) return '';
+  const barras = Array.from(
+    { length: asistencia.total },
+    (_, i) => `<i${i < asistencia.vino ? ' class="on"' : ''}></i>`
+  ).join('');
+  return `<span class="alu-barras" aria-label="Vino a ${asistencia.vino} de ${asistencia.total} clases este mes">${
+    barras
+  }<small>${asistencia.vino} de ${asistencia.total}</small></span>`;
+}
 /* ---------- la lista ---------- */
 /* una fila de la lista: iniciales, nombre, categoría, días de sus turnos fijos con "Fijo" y la "M" de membresía; si le
    faltan datos, un botón aparte "Sin cargar ›" que abre "Completar" */
@@ -371,7 +383,7 @@ function filaHtml([id, alumno], turnos) {
       : '<span class="sub">Sin categoría</span>'
   }<span class="sub">${escaparHtml(textoDiasDeTurnos(fijos))}</span>${
     turnos[id] ? '<span class="fijo">Fijo</span>' : ''
-  }</span></span>${membresiaVigente(alumno, HOY) ? MARCA_MEMBRESIA : ''}</button>${
+  }</span>${barrasDeAsistenciaHtml(id)}</span>${membresiaVigente(alumno, HOY) ? MARCA_MEMBRESIA : ''}</button>${
     tieneDatosFaltantes(alumno)
       ? `<button type="button" class="miss" data-a="compStart" data-id="${escaparHtml(
           id
@@ -587,6 +599,14 @@ export function dibujarAlumnos() {
       abierto ? dibujarFichaAlumno(abierto) : ''
     }</div>`;
   rellenarTablaAlumnos();
+  /* compu (ficha 5.4): la ficha de la derecha siempre está; sin elegir a nadie, muestra al primero de la lista */
+  const primero = $('#aluBody .alu-main')?.dataset.id;
+  if (!abierto && primero && !estado.alumnoEnEdicion && !estado.completar && matchMedia('(min-width:900px)').matches) {
+    estado.alumnoAbierto = primero;
+    $('.alu').classList.add('con-ficha');
+    $('.alu').insertAdjacentHTML('beforeend', dibujarFichaAlumno(primero));
+    $(`#aluBody .alu-main[data-id="${primero}"]`).closest('.alu-fila').classList.add('on');
+  }
   if (estado.alumnoEnEdicion) abrirFormulario();
   else cerrarVentana();
 }

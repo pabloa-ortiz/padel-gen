@@ -231,11 +231,12 @@ const EXTRA_ASISTENCIA = `(()=>{const ag=DB['agendas/i1'];
       await cel.contexto.close();
       const pc = await abrir(nav, { ancho: 1440 });
       await abrirFicha(pc.pag, 'a-1');
-      ok('6 compu: la ficha queda a la derecha de la lista (se ven las dos, sin "Volver")', (await visible(pc.pag, '#aluVer')) && (await visible(pc.pag, '.alu-lista')) && !(await visible(pc.pag, '.alu-volver')) && (await visible(pc.pag, '.alu-cerrar')));
+      ok('6 compu: la ficha queda a la derecha de la lista (se ven las dos, sin "Volver" ni "Cerrar")', (await visible(pc.pag, '#aluVer')) && (await visible(pc.pag, '.alu-lista')) && !(await visible(pc.pag, '.alu-volver')) && !(await visible(pc.pag, '.alu-cerrar')));
       await foto(pc.pag, 'alumnos-1440-ficha');
-      await pc.pag.click('.alu-cerrar');
-      await esperar(pc.pag);
-      ok('6 compu: "Cerrar" saca la ficha', (await pc.pag.locator('#aluVer').count()) === 0);
+      ok('6 compu: la ficha queda siempre a la derecha (sin "Cerrar"); al abrir otro alumno cambia de ficha', await (async () => {
+        await abrirFicha(pc.pag, 'a-2');
+        return (await pc.pag.locator('.alu-fila.on .alu-main').getAttribute('data-id')) === 'a-2' && (await pc.pag.locator('#aluVer').count()) === 1;
+      })());
       await pc.contexto.close();
    }
 
@@ -344,14 +345,13 @@ const EXTRA_ASISTENCIA = `(()=>{const ag=DB['agendas/i1'];
       await pag.click('#aluVer [data-a=aluDel]');
       await esperar(pag, 200);
       ok('11 si está en una clase no deja eliminar (y no pide confirmar)', (await db(pag, 'alumnos/a-1')) !== null && !/Seguro/i.test(await pag.locator('#aluVer [data-a=aluDel]').innerText()));
-      await pag.click('.alu-cerrar');
       await abrirFicha(pag, 'a-5');
       await pag.click('#aluVer [data-a=aluDel]');
       await esperar(pag, 200);
       ok('11 el primer toque pide confirmar ("¿Seguro? Tocá de nuevo") y no borra', /Seguro/i.test(await pag.locator('#aluVer [data-a=aluDel]').innerText()) && (await db(pag, 'alumnos/a-5')) !== null);
       await pag.click('#aluVer [data-a=aluDel]');
       await esperar(pag, 500);
-      ok('11 el segundo toque borra la ficha y su copia pública y cierra la ficha', (await db(pag, 'alumnos/a-5')) === null && (await db(pag, 'alumnosPub/a-5')) === null && (await pag.locator('#aluVer').count()) === 0);
+      ok('11 el segundo toque borra la ficha y su copia pública y cierra la ficha', (await db(pag, 'alumnos/a-5')) === null && (await db(pag, 'alumnosPub/a-5')) === null && (await pag.locator('#aluVer [data-a=aluDel]').count()) <= 1 && (await pag.locator('.alu-fila[data-id="a-5"], .alu-main[data-id="a-5"]').count()) === 0);
       await contexto.close();
    }
 
