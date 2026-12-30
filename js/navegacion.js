@@ -21,13 +21,13 @@
      · lo que dice cada menú → las funciones menuPerfil, menuMas y menuNueva de este archivo;
      · qué hace cada opción de un menú → accionDeMenu, más abajo;
      · colores, medidas y movimiento → css/estilos.css, sección "Navegación 2.0". */
-import { $, escaparHtml } from './util.js?v=2.0.0';
-import { estado, almacenLocal } from './estado.js?v=2.0.0';
-import { icono } from './iconos.js?v=2.0.0';
-import { esStaff } from './reglas.js?v=2.0.0';
-import { APP_VERSION, NOVEDADES } from './version.js?v=2.0.0';
-import { salir } from './firebase.js?v=2.0.0';
-import { abrirBienvenida } from './vistas/bienvenida.js?v=2.0.0';
+import { $, escaparHtml } from './util.js?v=2.0.1';
+import { estado, almacenLocal } from './estado.js?v=2.0.1';
+import { icono } from './iconos.js?v=2.0.1';
+import { esStaff } from './reglas.js?v=2.0.1';
+import { APP_VERSION, NOVEDADES } from './version.js?v=2.0.1';
+import { salir } from './firebase.js?v=2.0.1';
+import { abrirBienvenida } from './vistas/bienvenida.js?v=2.0.1';
 import {
   perfilActual,
   inicialesDe,
@@ -35,7 +35,7 @@ import {
   CLAVE_NOVEDADES_VISTAS,
   PUNTOS_SVG,
   contenidoDeAvatar
-} from './comunes.js?v=2.0.0';
+} from './comunes.js?v=2.0.1';
 
 /* lo que index.html nos entrega al arrancar (iniciarNavegacion) */
 let desdeIndex = { permitidas: () => [], cambiarVista() {}, nuevaClase() {}, nuevoAlumno() {}, anotarDeuda() {} };

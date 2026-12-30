@@ -25,16 +25,16 @@
      cómo busca el alumno ........... rellenarBusqueda() y coincide()
      el diseño (colores, medidas) ... la sección "Bienvenida" de css/estilos.css (clases que empiezan con bv-)
    ============================================================================ */
-import { $, escaparHtml, normalizarTexto, formatearFecha } from '../util.js?v=2.0.0';
+import { $, escaparHtml, normalizarTexto, formatearFecha } from '../util.js?v=2.0.1';
 import {
   estado,
   almacenLocal,
   CLAVE_ALUMNO_LOCAL,
   CLAVE_PELOTA_VISTA,
   CLAVE_EQUIPO_ADENTRO
-} from '../estado.js?v=2.0.0';
-import { icono } from '../iconos.js?v=2.0.0';
-import { ingresar, salir } from '../firebase.js?v=2.0.0';
+} from '../estado.js?v=2.0.1';
+import { icono } from '../iconos.js?v=2.0.1';
+import { ingresar, salir } from '../firebase.js?v=2.0.1';
 import {
   mostrarAviso,
   nombreCompleto,
@@ -43,7 +43,7 @@ import {
   turnosFijosDeAlumno,
   textoDiasDeTurnos,
   urlWhatsAppInstructor
-} from '../comunes.js?v=2.0.0';
+} from '../comunes.js?v=2.0.1';
 
 const dialogoBienvenida = $('#wel');
 

@@ -2,9 +2,17 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 2.0.0**
+**Versión actual: 2.0.1**
 
 ## Notas de versión
+
+### [2.0.1] — 2026-12-30
+
+**Arreglo de Nueva clase**
+- Tocar día, sede o instructor en Nueva clase / Editar clase ya no reinicia la ventana ni borra los alumnos: el clic llegaba al escuchador del documento, que tomaba la píldora por una tarjeta del calendario (ahora se exige `button.chip[data-d]`, `index.html`).
+- El día elegido se lee sobre el verde (`.nc .chips.dias .chip.on`, `css/estilos.css`).
+- "¿Guardar los cambios?" (al cerrar con cambios sin guardar) pasa a modal al frente: velo + tarjeta de vidrio, en compu y celular; Escape o tocar el velo = Seguir editando (`salidaHtml` en `js/dialogo-clase.js`, `.salida-m` en `css/estilos.css`).
+- `APP_VERSION` y todos los `?v=` pasan a 2.0.1. Pruebas nuevas en `tests/calendario-2-0.js`.
 
 ### [2.0.0] — 2026-12-30
 

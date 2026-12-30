@@ -82,7 +82,7 @@ const dinero = t => +String(t).replace(/[^\d]/g, '');
 const texto = async (pag, sel) => (await pag.locator(sel).textContent()).replace(/\s+/g, ' ').trim();
 /* las filas de cobrosDelMes para los instructores dados, con las mismas cuentas de siempre */
 const filasDe = (pag, ids) => pag.evaluate(async i => {
-  const c = await import('/js/cobros.js?v=2.0.0');
+  const c = await import('/js/cobros.js?v=2.0.1');
   return i.flatMap(id => c.cobrosDelMes('2026-12', id, '2026-12-03')).map(f => ({ id: f.idAlumno, inst: f.idInstructor, total: f.total, alf: f.aLaFecha, debe: f.debe, ant: f.deudaAnterior }));
 }, ids);
 
@@ -169,7 +169,7 @@ const filasDe = (pag, ids) => pag.evaluate(async i => {
     await esperar(pag, 200);
     await pag.evaluate(async () => { location.hash = 'alumnos'; });
     await esperar(pag, 600);
-    await pag.evaluate(async () => { const m = await import('/js/vistas/alumnos.js?v=2.0.0'); m.abrirFichaAlumno('a-1'); });
+    await pag.evaluate(async () => { const m = await import('/js/vistas/alumnos.js?v=2.0.1'); m.abrirFichaAlumno('a-1'); });
     await esperar(pag, 400);
     await pag.click('[data-a=aluDeuda]');
     await esperar(pag, 300);
@@ -195,7 +195,7 @@ const filasDe = (pag, ids) => pag.evaluate(async i => {
     await esperar(pag, 400);
     await pag.selectOption('select[data-ci]', 'i1');
     await esperar(pag, 400);
-    const g = await pag.evaluate(async () => { const m = await import('/js/ganancias.js?v=2.0.0'); const d = m.gananciasDelMes('i1', '2026-12', '2026-12-03', {}); return { fac: d.facturado, can: d.cancha, queda: d.queda }; });
+    const g = await pag.evaluate(async () => { const m = await import('/js/ganancias.js?v=2.0.1'); const d = m.gananciasDelMes('i1', '2026-12', '2026-12-03', {}); return { fac: d.facturado, can: d.cancha, queda: d.queda }; });
     ok('8 Comisiones: Facturado, Cancha y "Tu ganancia" = ganancias.js', dinero(await texto(pag, '#ganFac')) === Math.round(g.fac) && dinero(await texto(pag, '#ganCan')) === Math.round(g.can) && dinero(await texto(pag, '#ganQue')) === Math.round(g.queda), [await texto(pag, '#ganFac'), g]);
     ok('8 la ayuda dice quién marca la comisión', /Cada comisión la marca quien la paga, o el Editor/.test(await texto(pag, '.page-h')));
     await foto(pag, 'comisiones-compu');
@@ -266,7 +266,7 @@ const filasDe = (pag, ids) => pag.evaluate(async i => {
     await pag.click('[data-v=alumnos]');
     await esperar(pag, 300);
     await foto(pag, 'cobros-celular');
-    await pag.evaluate(async () => (await import('/js/vistas/anotar-deuda.js?v=2.0.0')).abrirAnotarDeuda());
+    await pag.evaluate(async () => (await import('/js/vistas/anotar-deuda.js?v=2.0.1')).abrirAnotarDeuda());
     await esperar(pag, 300);
     ok('12 celular 360: la ventana Anotar deuda entra en la pantalla', await sinBarra(pag) && (await pag.locator('#deuDlg').boundingBox()).width <= 360, [await pag.evaluate(() => [document.documentElement.scrollWidth, innerWidth]), (await pag.locator('#deuDlg').boundingBox()).width]);
     await foto(pag, 'anotar-deuda-celular');

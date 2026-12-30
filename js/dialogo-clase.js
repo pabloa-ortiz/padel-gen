@@ -43,8 +43,8 @@ import {
   fechaConDia,
   fechaDiaMes,
   colorValido
-} from './util.js?v=2.0.0';
-import { estado } from './estado.js?v=2.0.0';
+} from './util.js?v=2.0.1';
+import { estado } from './estado.js?v=2.0.1';
 import {
   OBJETIVOS,
   GENEROS,
@@ -80,9 +80,9 @@ import {
   recuperacionRetenida,
   respaldoDeRecuperacion,
   recuperacionParaUsar
-} from './reglas.js?v=2.0.0';
-import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.0.0';
-import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.0.0';
+} from './reglas.js?v=2.0.1';
+import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.0.1';
+import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.0.1';
 import {
   HOY,
   nombreDeInstructor,
@@ -95,8 +95,8 @@ import {
   enlaceWhatsAppAlumno,
   estadoDelTurno,
   colorDeSede
-} from './comunes.js?v=2.0.0';
-import { icono } from './iconos.js?v=2.0.0';
+} from './comunes.js?v=2.0.1';
+import { icono } from './iconos.js?v=2.0.1';
 
 let dialogoActual = null;
 const dialogo = $('#dlg'),
@@ -440,13 +440,21 @@ function actualizarGuardar() {
 /* cerrar la ventana: con cambios sin guardar pregunta primero "¿Guardar los cambios?" */
 function pedirCierre() {
   if (!dialogoActual) return;
-  if (dialogoActual.confirmandoSalida || !hayCambios()) {
+  if (dialogoActual.confirmandoSalida) {
+    /* Escape con el modal abierto = Seguir editando */
+    dialogoActual.confirmandoSalida = false;
+    dibujarDialogo();
+    formulario.querySelector('header [data-x=close]')?.focus();
+    return;
+  }
+  if (!hayCambios()) {
     cerrarDialogo();
     return;
   }
   leerDialogo();
   dialogoActual.confirmandoSalida = true;
   dibujarDialogo();
+  formulario.querySelector('.salida [data-x=salirGuardar]')?.focus();
 }
 /* cierra el diálogo de Clase y olvida lo que tenía cargado */
 function cerrarDialogo() {
@@ -665,11 +673,14 @@ const TEXTO_DE_FALTA = { ok: 'Avisó a tiempo', tarde: 'Avisó tarde', sin: 'Sin
 /* "¿Guardar los cambios?" (aparece al cerrar con cambios sin guardar) */
 function salidaHtml() {
   if (!dialogoActual.confirmandoSalida) return '';
-  return `<div class="det-panel salida" role="alertdialog" aria-label="Cambios sin guardar"><b>¿Guardar los
-  cambios?</b><div class="acts"><button type="button" class="pri"
-  data-x="salirGuardar">Guardar</button><button type="button"
-  class="ghost" data-x="salirDescartar">Descartar</button><button type="button" class="ghost"
-  data-x="salirSeguir">Seguir editando</button></div></div>`;
+  /* modal al frente: el velo (tocarlo = seguir editando) y la tarjeta son hermanos, así un clic en la tarjeta
+     no cuenta como clic en el velo */
+  return `<div class="salida-m"><button type="button" class="salida-velo" data-x="salirSeguir" tabindex="-1"
+  aria-label="Seguir editando"></button><div class="salida" role="alertdialog" aria-modal="true"
+  aria-label="Cambios sin guardar"><b>¿Guardar los cambios?</b><div class="acts"><button type="button"
+  class="pri" data-x="salirGuardar">Guardar</button><button type="button" class="ghost"
+  data-x="salirDescartar">Descartar</button><button type="button" class="ghost"
+  data-x="salirSeguir">Seguir editando</button></div></div></div>`;
 }
 /* quiénes vienen según lo cargado ahora: fijos que no faltan, esporádicos sin falta y reemplazos sin falta */
 function cuantosVienen() {
@@ -1689,7 +1700,7 @@ function accionDeDetalle(accion, boton) {
   } else if (accion === 'salirDescartar') cerrarDialogo();
   else if (accion === 'salirSeguir') {
     dato.confirmandoSalida = false;
-    redibujar();
+    redibujar('header [data-x=close]');
   } else if (accion === 'detGuardar') guardarDialogo();
   else if (accion === 'editar') {
     leerDialogo();
