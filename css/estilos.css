@@ -11418,3 +11418,45 @@ button.cal-card:hover {
 .gan-monto {
    white-space: nowrap
 }
+
+/* ---- Alumnos: en "Sus turnos" y "Asistencia" el día y la sede van uno debajo del otro (no en dos columnas) ---- */
+.alu-turnos .alu-tx,
+.alu-asis .alu-tx {
+   grid-template-columns: minmax(0, 1fr);
+   align-items: start;
+   gap: 2px
+}
+
+/* ---- Alumnos: barritas de asistencia del mes en cada fila (ficha 5.4): una por clase, prendida si vino ---- */
+.alu-barras {
+   grid-column: 1 / -1;
+   display: flex;
+   align-items: center;
+   gap: 3px;
+   min-width: 0
+}
+
+.alu-barras i {
+   flex: none;
+   width: 5px;
+   height: 16px;
+   border-radius: 3px;
+   background: var(--n500)
+}
+
+.alu-barras i.on {
+   background: var(--acento)
+}
+
+.alu-barras small {
+   margin-left: 8px;
+   font-size: 12px;
+   color: var(--texto-3)
+}
+
+@media (min-width: 900px) {
+   .alu-ficha .alu-cerrar,
+   .alu-cerrar {
+      display: none
+   }
+}
