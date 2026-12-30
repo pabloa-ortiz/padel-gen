@@ -90,8 +90,8 @@ const dinero = t => +String(t).replace(/[^0-9]/g, '');
    su ocupación, solo de los instructores pedidos (null = todos) */
 const cuentaVieja = (pag, instructor) =>
   pag.evaluate(async inst => {
-    const { clasesDelDia, cupoDeClase } = await import('/js/reglas.js?v=2.0.1');
-    const u = await import('/js/util.js?v=2.0.1');
+    const { clasesDelDia, cupoDeClase } = await import('/js/reglas.js?v=2.1.0');
+    const u = await import('/js/util.js?v=2.1.0');
     const lunes = u.lunesDe(new Date('2026-12-03T12:00:00'));
     const t = { clases: 0, alumnos: 0, cupos: 0 };
     for (let i = 0; i < 7; i++)
@@ -166,8 +166,8 @@ const cuentaVieja = (pag, instructor) =>
     ok('9 dice "La categoría con más alumnos es …"', /La categoría con más alumnos es/.test(await texto(pag, '#iniCategorias')));
     /* 10 asistencia */
     const sumaFicha = await pag.evaluate(async () => {
-      const { asistenciaDelMes } = await import('/js/vistas/ficha-alumno.js?v=2.0.1');
-      const { estado } = await import('/js/estado.js?v=2.0.1');
+      const { asistenciaDelMes } = await import('/js/vistas/ficha-alumno.js?v=2.1.0');
+      const { estado } = await import('/js/estado.js?v=2.1.0');
       const s = { vino: 0, aTiempo: 0, tarde: 0, sin: 0 };
       for (const id of Object.keys(estado.alumnos)) {
         const a = asistenciaDelMes(id, '2026-12-03');

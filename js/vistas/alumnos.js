@@ -46,8 +46,8 @@ import {
   normalizarTexto,
   copiaProfunda,
   crearId
-} from '../util.js?v=2.0.1';
-import { estado } from '../estado.js?v=2.0.1';
+} from '../util.js?v=2.1.0';
+import { estado } from '../estado.js?v=2.1.0';
 import {
   categoriaPorId,
   listaCategorias,
@@ -58,11 +58,11 @@ import {
   mesesParaMembresia,
   membresiaVigente,
   aplicarPago
-} from '../reglas.js?v=2.0.1';
-import { guardarLote, escribirAlumno, escribirAgenda, referencia } from '../firebase.js?v=2.0.1';
-import { cargandoHtml, vacioHtml } from '../estados.js?v=2.0.1';
-import { icono } from '../iconos.js?v=2.0.1';
-import { dibujarFichaAlumno, membresiaEnCurso, turnosDeAlumno, asistenciaDelMes } from './ficha-alumno.js?v=2.0.1';
+} from '../reglas.js?v=2.1.0';
+import { guardarLote, escribirAlumno, escribirAgenda, referencia } from '../firebase.js?v=2.1.0';
+import { cargandoHtml, vacioHtml } from '../estados.js?v=2.1.0';
+import { icono } from '../iconos.js?v=2.1.0';
+import { dibujarFichaAlumno, membresiaEnCurso, turnosDeAlumno, asistenciaDelMes } from './ficha-alumno.js?v=2.1.0';
 import {
   HOY,
   compararAlumnos,
@@ -74,7 +74,7 @@ import {
   mostrarAviso,
   resolverAlumnos,
   textoDiasDeTurnos
-} from '../comunes.js?v=2.0.1';
+} from '../comunes.js?v=2.1.0';
 
 export { dibujarFichaAlumno };
 

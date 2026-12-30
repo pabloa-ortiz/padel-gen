@@ -14,8 +14,8 @@
    El botón Reintentar (cualquier elemento con data-x="reintentar") recarga la página; este archivo
    registra ese clic al cargarse. En el muestrario no recarga (<body data-sin-reintento>).
    ============================================================================ */
-import { icono } from './iconos.js?v=2.0.1';
-import { escaparHtml } from './util.js?v=2.0.1';
+import { icono } from './iconos.js?v=2.1.0';
+import { escaparHtml } from './util.js?v=2.1.0';
 
 const TEXTO_SIN_CONEXION = 'Sin conexión. Mostramos lo último que se cargó; para hacer cambios, conectate.';
 

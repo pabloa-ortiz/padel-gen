@@ -43,8 +43,8 @@ import {
   fechaConDia,
   fechaDiaMes,
   colorValido
-} from './util.js?v=2.0.1';
-import { estado } from './estado.js?v=2.0.1';
+} from './util.js?v=2.1.0';
+import { estado } from './estado.js?v=2.1.0';
 import {
   OBJETIVOS,
   GENEROS,
@@ -80,9 +80,9 @@ import {
   recuperacionRetenida,
   respaldoDeRecuperacion,
   recuperacionParaUsar
-} from './reglas.js?v=2.0.1';
-import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.0.1';
-import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.0.1';
+} from './reglas.js?v=2.1.0';
+import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.1.0';
+import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.1.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -95,11 +95,11 @@ import {
   enlaceWhatsAppAlumno,
   estadoDelTurno,
   colorDeSede
-} from './comunes.js?v=2.0.1';
-import { icono } from './iconos.js?v=2.0.1';
-import { abrirSelectorDesde } from './selector.js?v=2.0.1';
-import { sinMovimiento, rodar, acomodar, hundir, DURACION, FRENADA } from './movimiento.js?v=2.0.1';
-import { filaDeslizableHtml, activarFilas } from './fila-deslizable.js?v=2.0.1';
+} from './comunes.js?v=2.1.0';
+import { icono } from './iconos.js?v=2.1.0';
+import { abrirSelectorDesde } from './selector.js?v=2.1.0';
+import { sinMovimiento, rodar, acomodar, hundir, DURACION, FRENADA } from './movimiento.js?v=2.1.0';
+import { filaDeslizableHtml, activarFilas } from './fila-deslizable.js?v=2.1.0';
 
 let dialogoActual = null,
   crearAlumno = null /* abre la ficha de un alumno nuevo; la entrega index.html (esta ventana no importa pantallas) */,

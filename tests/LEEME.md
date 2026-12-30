@@ -255,3 +255,7 @@ La tabla "Todos los alumnos" se sacó de Cobros. Este archivo arma con el cálcu
 | Ajustes completo y respaldo | `ajustes-2-0.js`, `regresion.js` |
 | Cambio de vista Editor / Instructor y Novedades | `navegacion.js`, `regresion.js` |
 | Quién lee y escribe `privado/main` | `reglas-firebase.test.mjs` (emulador) |
+
+## Cierre de la 2.1.0
+- **Pruebas nuevas de la versión:** `nueva-clase-2-1.js` (la ventana Nueva clase / Editar clase) y `nueva-clase-detalles.js` (los detalles que Pablo marcó al probarla). `cierre-2-0.js` ahora comprueba que la app diga 2.1.0.
+- **Tanda completa de cierre:** todos los `*.js` de esta carpeta (menos `mock-reg.js`) y `npm run test:reglas`, `test:cobros`, `test:ganancias`. `reglas-firebase.test.mjs` no hace falta: las reglas no cambiaron.

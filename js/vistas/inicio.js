@@ -27,9 +27,9 @@ import {
   pluralizar,
   formatearPrecio,
   colorValido
-} from '../util.js?v=2.0.1';
-import { estado } from '../estado.js?v=2.0.1';
-import { puedeCrear, cupoDeClase, nivelComoCategoria } from '../reglas.js?v=2.0.1';
+} from '../util.js?v=2.1.0';
+import { estado } from '../estado.js?v=2.1.0';
+import { puedeCrear, cupoDeClase, nivelComoCategoria } from '../reglas.js?v=2.1.0';
 import {
   HOY,
   avisosHtml,
@@ -39,12 +39,12 @@ import {
   nombreDeSedeDeClase,
   nombreDeAlumno,
   colorDeSede
-} from '../comunes.js?v=2.0.1';
-import { cargandoHtml, vacioHtml } from '../estados.js?v=2.0.1';
-import { icono } from '../iconos.js?v=2.0.1';
-import { abrirClase } from '../dialogo-clase.js?v=2.0.1';
-import { abrirFichaAyudante, puntosDeCupoHtml } from './semana.js?v=2.0.1';
-import { nombreLargoDeMes } from './cobros.js?v=2.0.1';
+} from '../comunes.js?v=2.1.0';
+import { cargandoHtml, vacioHtml } from '../estados.js?v=2.1.0';
+import { icono } from '../iconos.js?v=2.1.0';
+import { abrirClase } from '../dialogo-clase.js?v=2.1.0';
+import { abrirFichaAyudante, puntosDeCupoHtml } from './semana.js?v=2.1.0';
+import { nombreLargoDeMes } from './cobros.js?v=2.1.0';
 import {
   alcanceDeInicio,
   esAyudanteEnInicio,
@@ -56,7 +56,7 @@ import {
   alumnosPorCategoria,
   asistenciaDelMes,
   cobradoDeInicio
-} from '../estadisticas.js?v=2.0.1';
+} from '../estadisticas.js?v=2.1.0';
 
 /* ¿no hay internet? */
 const sinConexion = () => navigator.onLine === false;
