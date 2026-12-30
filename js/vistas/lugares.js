@@ -334,6 +334,15 @@ export function dibujarLugares() {
     )}${columna}</div><div class="lu-col">${academiaHtml()}</div></div>`;
 }
 
+/* arma la pantalla La academia en #main (en celular es su propia sección; en compu va al lado de Lugares) */
+export function dibujarAcademia() {
+  const encabezado = encabezadoPaginaHtml('La academia', 'Sedes, precios y qué pasa si no podés ir');
+  $('#main').innerHTML =
+    avisosHtml() +
+    encabezado +
+    (estado.datosListos ? `<div class="lu lu-sola">${academiaHtml()}</div>` : cargandoHtml('lista'));
+}
+
 /* ---------- Botones de la pantalla ---------- */
 /* elige un día ('' = cualquiera); tocar el que ya está elegido lo apaga */
 export function elegirDiaLugares(boton) {

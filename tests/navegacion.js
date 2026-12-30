@@ -87,7 +87,7 @@ const foto = async (pag, nombre) => {
 const barra = pag =>
    pag.evaluate(() =>
       [...document.querySelectorAll('#barra [data-tab]')]
-         .filter(a => !a.hidden)
+         .filter(a => !a.hidden && getComputedStyle(a).display !== 'none')
          .map(a => ({ tab: a.dataset.tab, texto: a.querySelector('.et').textContent.trim(), actual: a.getAttribute('aria-current') === 'page' }))
    );
 /* abre el menú del perfil, ⋯ o +: se toca el botón que se ve (en el celular está en el encabezado; en la compu, en la barra) */
@@ -106,11 +106,14 @@ const sinBarraHorizontal = pag => pag.evaluate(() => document.documentElement.sc
    const ROLES = [
       ['editor', 'Editor', 'inicio,semana,alumnos,cobros', 'Inicio,Calendario,Alumnos,Cobros', 'inicio'],
       ['inst', 'Instructor', 'inicio,semana,alumnos,cobros', 'Inicio,Calendario,Alumnos,Cobros', 'inicio'],
-      ['alumno', 'Alumno con nombre', 'mis,semana,disponibles', 'Mis clases,Calendario,Lugares', 'mis'],
-      ['visita', 'Alumno sin nombre', 'semana,disponibles', 'Calendario,Lugares', 'disponibles']
+      ['alumno', 'Alumno con nombre', 'mis,semana,disponibles,academia', 'Mis clases,Calendario,Lugares,Academia', 'mis'],
+      ['visita', 'Alumno sin nombre', 'semana,disponibles,academia', 'Calendario,Lugares,Academia', 'disponibles']
    ];
    for (const ancho of [1280, 390]) {
-      for (const [rol, nombre, tabs, textos, entrada] of ROLES) {
+      for (const [rol, nombre, tabsTodas, textosTodos, entrada] of ROLES) {
+         /* en compu La academia va al lado de Lugares: su botón de la barra no se ve */
+         const tabs = ancho >= 900 ? tabsTodas.replace(/,academia/, '') : tabsTodas,
+            textos = ancho >= 900 ? textosTodos.replace(/,Academia/, '') : textosTodos;
          const { contexto, pag, errores } = await abrir(navegador, { rol, ancho });
          const secciones = await barra(pag);
          ok(
