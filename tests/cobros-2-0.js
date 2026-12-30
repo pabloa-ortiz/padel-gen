@@ -112,13 +112,8 @@ const filasDe = (pag, ids) => pag.evaluate(async i => {
     const memb = await texto(pag, '#cobMemb');
     ok('4 membresías: 2 de 3 pagaron y falta 1 antes del 10', /2 de 3/.test(memb) && /Falta 1 por pagar antes del 10/.test(memb), memb);
     ok('4 dice cuánto falta para el descuento del mes que viene', /La del mes que viene va con descuento hasta el 10\. Faltan 38 días/.test(memb), memb);
-    const filas = await pag.$$eval('#cobBody tr', r => r.map(x => [...x.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim())));
-    const montos = filas.every(fila => {
-      const nombre = fila[0].replace(/ ?M ?Adeuda.*$/, '').replace(/ Adeuda.*$/, '').replace(/ M$/, '').trim();
-      return f.some(x => dinero(fila[5]) === Math.round(x.total) && dinero(fila[6]) === Math.round(x.alf)) || nombre === '';
-    });
-    ok('5 "Todos los alumnos" muestra los mismos totales y "Debe hasta hoy" que cobros.js', montos && filas.length >= 3, filas);
-    ok('5 las columnas se llaman Total del mes, Debe hasta hoy y Deuda anterior', (await pag.locator('#cobHead th').allTextContents()).join().replace(/[▲▼]/g, '').includes('Total del mes,Debe hasta hoy,Deuda anterior'));
+    ok('5 no está la tabla "Todos los alumnos": en Alumnos se ven solo los que deben', (await pag.locator('#main table').count()) === 0 && !/Todos los alumnos/i.test(await texto(pag, '#main')));
+    ok('5 en compu los otros números se ven siempre y sin desplegable', (await pag.locator('#cobCob').isVisible()) && !(await pag.locator('.cob-info > summary').isVisible()) && (await pag.locator('[data-a=deuAbrir]').isVisible()));
     await pag.click('#cobDeudores .cob-deudor >> nth=0');
     await esperar(pag);
     ok('2 tocar un deudor abre el detalle de siempre', (await pag.locator('#cobDet').count()) === 1 && /Juan/.test(await texto(pag, '#cobDet h2')));
@@ -225,28 +220,53 @@ const filasDe = (pag, ids) => pag.evaluate(async i => {
     ok('sin errores de página (vacío)', errores.length === 0, errores);
     await contexto.close();
   }
+  /* ---------- la cuenta de un alumno que no debe se abre desde su ficha ---------- */
+  {
+    const { contexto, pag, errores } = await abrir(navegador, { rol: 'inst' });
+    await pag.evaluate(() => (location.hash = '#alumnos'));
+    await esperar(pag, 500);
+    await pag.click('[data-a=aluVer][data-id="a-1"]');
+    await esperar(pag, 400);
+    await pag.click('[data-a=aluCuenta]');
+    await esperar(pag, 600);
+    ok('15 "Ver la cuenta" de la ficha abre su detalle en Cobros', (await pag.evaluate(() => location.hash)) === '#cobros' && /Ana/.test(await texto(pag, '#cobDet h2')));
+    ok('sin errores de página (ver la cuenta)', errores.length === 0, errores);
+    await contexto.close();
+  }
   /* ---------- sin conexión y celular ---------- */
   {
     const { contexto, pag, errores } = await abrir(navegador, { ancho: 360, alto: 800 });
     ok('12 celular 360: sin barra horizontal en Alumnos', await sinBarra(pag));
-    ok('11 con conexión las casillas Adeuda están activas', (await pag.locator('#cobBody input[data-a=cobAde]:not([disabled])').count()) > 0);
+    /* celular: el total primero, los otros números en un desplegable y Anotar deuda solo en el + */
+    const alto = sel => pag.locator(sel).first().evaluate(e => e.getBoundingClientRect().top);
+    ok('13 celular: "Lo que deben" va antes que la lista', (await alto('.cob-deben')) < (await alto('.cob-izq')));
+    ok('13 celular: la tarjeta no repite el botón Anotar deuda', !(await pag.locator('.cob-anotar').isVisible()));
+    ok('13 celular: Cobrado y Membresías arrancan cerrados', !(await pag.locator('#cobCob').isVisible()));
+    await pag.click('.cob-info > summary');
+    await esperar(pag, 300);
+    ok('13 celular: "Más números del mes" los abre', (await pag.locator('#cobCob').isVisible()) && (await pag.locator('#cobMemb').isVisible()));
+    await pag.click('.cob-info > summary');
     await contexto.setOffline(true);
     await esperar(pag, 500);
-    ok('11 sin conexión se apagan las casillas y "Anotar deuda"', (await pag.locator('#cobBody input[data-a=cobAde]:not([disabled])').count()) === 0 && (await pag.locator('[data-a=deuAbrir]').isDisabled()));
+    ok('11 sin conexión se apaga "Anotar deuda"', await pag.locator('[data-a=deuAbrir]').isDisabled());
     await foto(pag, 'cobros-celular-sin-conexion');
     await contexto.setOffline(false);
     await esperar(pag, 500);
-    ok('11 al volver la conexión se vuelven a encender', (await pag.locator('#cobBody input[data-a=cobAde]:not([disabled])').count()) > 0 && !(await pag.locator('[data-a=deuAbrir]').isDisabled()));
+    ok('11 al volver la conexión se vuelve a encender', !(await pag.locator('[data-a=deuAbrir]').isDisabled()));
     await pag.click('[data-v=canchas]');
     await esperar(pag, 300);
     ok('12 celular 360: sin barra horizontal en Cancha', await sinBarra(pag));
+    ok('13 celular: en Cancha el total va antes que las sedes', (await alto('.cob-deben')) < (await alto('#canLista')) && !(await pag.locator('#canTot').isVisible()));
+    ok('14 Cancha: las semanas no tienen fondo propio dentro de la tarjeta', await pag.$$eval('.can-sede li', l => l.length > 0 && l.every(x => getComputedStyle(x).backgroundColor === 'rgba(0, 0, 0, 0)')));
     await pag.click('[data-v=ganancias]');
     await esperar(pag, 300);
     ok('12 celular 360: sin barra horizontal en Comisiones', await sinBarra(pag));
+    ok('13 celular: en Comisiones la ganancia va antes que los detalles', (await alto('.cob-deben')) < (await alto('#ganLista')) && !(await pag.locator('#ganFac').isVisible()));
+    ok('14 Comisiones: tarjetas, sin tabla', (await pag.locator('#main table').count()) === 0 && (await pag.locator('.gan-sede').count()) > 0);
     await pag.click('[data-v=alumnos]');
     await esperar(pag, 300);
     await foto(pag, 'cobros-celular');
-    await pag.click('[data-a=deuAbrir]');
+    await pag.evaluate(async () => (await import('/js/vistas/anotar-deuda.js?v=1.5.0')).abrirAnotarDeuda());
     await esperar(pag, 300);
     ok('12 celular 360: la ventana Anotar deuda entra en la pantalla', await sinBarra(pag) && (await pag.locator('#deuDlg').boundingBox()).width <= 360, [await pag.evaluate(() => [document.documentElement.scrollWidth, innerWidth]), (await pag.locator('#deuDlg').boundingBox()).width]);
     await foto(pag, 'anotar-deuda-celular');

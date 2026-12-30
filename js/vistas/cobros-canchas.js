@@ -9,7 +9,7 @@
    Las cuentas están en js/canchas.js; acá solo se dibuja y se guarda.
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (puedeEditar, listaDeCanchas), js/canchas.js (el cálculo),
    js/firebase.js (guardarLote, escribirAgenda) y js/comunes.js (HOY, encabezado, nombres).
-   Lo llama: js/vistas/cobros.js (dibujarCobros y rellenarTablaCobros). Los clics (canVer, canPago, canCerrar son claves
+   Lo llama: js/vistas/cobros.js (dibujarCobros y rellenarCobros). Los clics (canVer, canPago, canCerrar son claves
    de la tabla "acciones") siguen en index.html. Usa el mismo mes y el mismo instructor que la vista Alumnos
    (estado.mesDeCobros, estado.instructorDeCobros). */
 import {
@@ -29,7 +29,14 @@ import { icono } from '../iconos.js?v=1.5.0';
 import { costoDeCancha, listaDeCanchas, mesDe, puedeEditar } from '../reglas.js?v=1.5.0';
 import { canchasDelMes, clavePagoCancha, resumenDeCanchas } from '../canchas.js?v=1.5.0';
 import { guardarLote, escribirAgenda } from '../firebase.js?v=1.5.0';
-import { HOY, avisosHtml, subtituloDeCobrosHtml, listaInstructores, nombreDeInstructor } from '../comunes.js?v=1.5.0';
+import {
+  HOY,
+  avisosHtml,
+  masNumerosHtml,
+  subtituloDeCobrosHtml,
+  listaInstructores,
+  nombreDeInstructor
+} from '../comunes.js?v=1.5.0';
 
 const TEXTO_SIN_COSTO = 'Hay clases sin costo cargado';
 /* mes que se está viendo ('AAAA-MM') */
@@ -136,7 +143,8 @@ function notasDeFila(fila) {
     .map(clase => {
       const cancelada = /^Cancelada/.test(clase.motivo),
         cuando = `${escaparHtml(fechaConDia(clase.fecha))}, ${escaparHtml(clase.hora)}`,
-        cabecera = `${cuando}, ${escaparHtml(clase.motivo)}`,
+        motivo = clase.motivo[0].toLowerCase() + clase.motivo.slice(1),
+        cabecera = `${cuando[0].toUpperCase()}${cuando.slice(1)}, ${escaparHtml(motivo)}`,
         base = valor =>
           `data-a="canPaga" data-k="${escaparHtml(fila.idInstructor)}|${clase.fecha}|${clase.idClase}|${valor}"`,
         opcion = (valor, texto) =>
@@ -144,11 +152,14 @@ function notasDeFila(fila) {
             puede ? '' : ' disabled'
           } aria-pressed="${(clase.paga ? 'si' : 'no') === valor}">${texto}</button>`;
       return `<li class="can-nota"><span>${cabecera}${
-        cancelada ? ', ¿Se paga la cancha?' : clase.paga ? ', la cancha se paga' : ', no se paga'
+        cancelada ? '.<br>¿Se paga la cancha?' : clase.paga ? '. La cancha se paga.' : '. No se paga.'
       }</span>${cancelada ? `<span class="can-sn-g">${opcion('si', 'Sí')}${opcion('no', 'No')}</span>` : ''}</li>`;
     })
     .join('');
 }
+/* el tilde del círculo de "pagada" (el mismo dibujo de la ficha 5.5) */
+const TILDE = `<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5 L10 17 L18.5 7.5"
+  fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 /* una semana de una sede: círculo de pagado, "Del 1 al 6", cuántas horas y cómo va, y el monto */
 function filaDeSemanaHtml(fila, mes, varios) {
   const clave = claveDeFila(fila),
@@ -167,22 +178,24 @@ function filaDeSemanaHtml(fila, mes, varios) {
   aria-label="Marcar como pagada la ${escaparHtml(textoDeSemana(fila.lunes).toLowerCase())}"${
     sePuede ? '' : ' disabled'
   }>${
-    fila.pagado ? icono('listo', 18) : ''
+    fila.pagado ? TILDE : ''
   }</button><button type="button" class="can-sem" data-a="canVer" data-k="${escaparHtml(clave)}"
   aria-label="Ver las clases de la ${escaparHtml(textoDeSemana(fila.lunes).toLowerCase())}"><b>${rangoDeSemana(
     fila.lunes,
     mes
-  )}</b><small class="${falta ? 'falta' : ''}">${estadoTexto}${
-    varios ? ', ' + escaparHtml(nombreDeInstructor(fila.idInstructor)) : ''
-  }</small></button><span class="can-monto"><b>${formatearPrecio(fila.total)}</b>${
+  )}</b><small class="${falta ? 'falta' : ''}">${estadoTexto}</small>${
+    varios ? `<small>${escaparHtml(nombreDeInstructor(fila.idInstructor))}</small>` : ''
+  }${
     fila.sinCosto
-      ? `<span class="sin-precio" title="${TEXTO_SIN_COSTO}">${icono('alerta', 16)} sin costo cargado</span>`
+      ? `<small class="can-sin" title="${TEXTO_SIN_COSTO}">${icono('alerta', 14)}sin costo cargado</small>`
       : ''
+  }</button><span class="can-monto">${
+    momento === 'futura' && !fila.pagado ? '' : `<b>${formatearPrecio(fila.total)}</b>`
   }${
     fila.cambio
-      ? `<small class="cob-ncl">Antes ${formatearPrecio(fila.montoPagado)}, ahora ${
-          formatearPrecio(fila.total)
-        }</small>`
+      ? `<small class="cob-ncl">Antes ${formatearPrecio(fila.montoPagado)}, ahora ${formatearPrecio(
+          fila.total
+        )}</small>`
       : ''
   }</span>${notas ? `<ul class="can-notas">${notas}</ul>` : ''}</li>`;
 }
@@ -200,6 +213,7 @@ function sedesHtml(filas, mes, varios) {
       return `<section class="card can-sede"><div class="can-sede-t"><h3>${escaparHtml(sede.nombre)}</h3>${
         costo ? `<small>${formatearPrecio(costo)} la hora</small>` : ''
       }</div><ul class="can-semanas">${sede.filas
+        .sort((a, b) => a.lunes.localeCompare(b.lunes))
         .map(fila => filaDeSemanaHtml(fila, mes, varios))
         .join('')}</ul></section>`;
     })
@@ -260,7 +274,9 @@ export function dibujarCanchas(selector) {
     de ese momento: si después cambia, la fila avisa cuánto era antes.</p></details></section></div><section
     class="card hueso cob-deben"><span class="k">${
       estado.rol === 'admin' && !estado.instructorDeCobros ? 'Falta pagar de cancha' : 'Te falta pagar'
-    }</span><span class="cob-gran" id="canFal">$0</span><span class="cob-sub" id="canFalN"></span></section><div
-    class="cob-lados">${stat('canTot', 'Total del mes', true)}${stat('canPag', 'Pagado')}</div></div>`;
+    }</span><span class="cob-gran" id="canFal">$0</span><span class="cob-sub" id="canFalN"></span
+    ></section>${masNumerosHtml(
+      stat('canTot', 'Total del mes', true) + stat('canPag', 'Pagado')
+    )}</div>`;
   rellenarCanchas();
 }

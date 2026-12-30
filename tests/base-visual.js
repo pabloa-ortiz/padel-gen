@@ -155,7 +155,7 @@ const ESPERADO = {
       await foto(pag, `app-360-${rol}-semana`);
       await pag.evaluate(() => (location.hash = '#cobros'));
       await pag.waitForTimeout(500);
-      ok(`C0 ${rol} en celular: Cobros abre con tabla y sin barra horizontal`, (await pag.locator('#cobBody').count()) === 1 && (await sinBarra(pag)));
+      ok(`C0 ${rol} en celular: Cobros abre con "Lo que deben" y sin barra horizontal`, (await pag.locator('#cobDeb').count()) === 1 && (await sinBarra(pag)));
       await foto(pag, `app-360-${rol}-cobros`);
       await pag.evaluate(() => (location.hash = '#semana'));
       await pag.waitForTimeout(400);

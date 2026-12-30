@@ -232,11 +232,31 @@ const pestanasDeCalendarioHtml = () =>
    el gris de arriba por el mes (etiqueta). */
 export const encabezadoSeccionHtml = (titulo, { enLaFila = '', abajo = '', clase = '', etiqueta = '' } = {}) =>
   `<div class="enc${clase ? ' ' + clase : ''}"><div class="enc-fila"><div class="enc-textos"><p
-  class="enc-fecha">${etiqueta || fechaDeHoyLarga()}</p><h1>${titulo}</h1></div>${enLaFila}${
-    botonesDeEncabezadoHtml()
-  }</div>${
-    abajo
-  }</div>${pestanasDeCalendarioHtml()}`;
+  class="enc-fecha">${etiqueta || fechaDeHoyLarga()}</p><h1>${titulo}</h1></div>${
+    enLaFila + botonesDeEncabezadoHtml()
+  }</div>${abajo}</div>${pestanasDeCalendarioHtml()}`;
+/* las otras cifras de Cobros (Cobrado y Membresías; Total y Pagado; Facturado, Cancha…). En la compu se ven siempre, al
+   costado; en el celular van en un desplegable debajo del total, para que la lista quede cerca. Si se abrió, sigue
+   abierto al cambiar de pestaña o de mes. */
+const pantallaAncha = matchMedia('(min-width: 900px)');
+let numerosAbiertos = false;
+/* el desplegable de esas cifras: recibe el HTML de las tarjetas */
+export const masNumerosHtml = contenido =>
+  `<details class="cob-info"${pantallaAncha.matches || numerosAbiertos ? ' open' : ''}><summary>Más números del
+  mes${icono('siguiente', 18)}</summary><div class="cob-lados">${contenido}</div></details>`;
+/* recuerda si se abrió en el celular ('toggle' no sube por la página: se escucha en la bajada) */
+document.addEventListener(
+  'toggle',
+  e => {
+    if (e.target.matches?.('.cob-info') && !pantallaAncha.matches) numerosAbiertos = e.target.open;
+  },
+  true
+);
+/* al pasar de celular a compu (o girar una tablet) se abre o vuelve a como estaba */
+pantallaAncha.addEventListener('change', () => {
+  const numeros = document.querySelector('.cob-info');
+  if (numeros) numeros.open = pantallaAncha.matches || numerosAbiertos;
+});
 /* la línea que explica una pestaña de Cobros, debajo de la tarjeta de arriba */
 export const subtituloDeCobrosHtml = texto => `<div class="page-h"><div><p class="sub">${texto}</p></div></div>`;
 /* encabezado de cada pantalla: la tarjeta de título (encabezadoSeccionHtml) y debajo, como siempre, el subtítulo y los

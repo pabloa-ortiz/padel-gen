@@ -225,3 +225,6 @@ Esos tres chequeos armaban la expresión con `'\b'` dentro de un texto de JavaSc
 - **`tests/recuperaciones.js`**: la tarjeta ya no tiene el botón de WhatsApp: ahora dice "Vence el … Por tu falta del …" con "Usarla", que lleva a Lugares con el aviso. El mensaje con la recuperación se prueba en `alumno-2-0.js`.
 - **`tests/precios.js`**: la tarjeta Precios del alumno pasó a "La academia" (dentro de Lugares): las sedes se separan con coma ("Club, 7:00 a 23:00"), ya no va al final de la pantalla y Lugares no tiene filtro de Sede, así que el chequeo "respeta el filtro de Sede" ahora comprueba que se ven todas las sedes. Los números de plata no cambiaron.
 
+
+## `cobros-filas.js` (ayudante, 30-12-2026)
+La tabla "Todos los alumnos" se sacó de Cobros. Este archivo arma con el cálculo de `js/cobros.js` las mismas filas que mostraba, para que `cobros.js`, `deudores.js` y `deudas-clase.js` sigan controlando los mismos importes. No se corre solo.
