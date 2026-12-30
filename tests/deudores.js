@@ -100,7 +100,7 @@ async function editor(b) {
     ok('Editor 1 publico/ no lleva la marca ni cobros', !JSON.stringify(await db(p, 'publico/i1')).includes('adeuda') && !JSON.stringify(await db(p, 'publico/i1')).includes('cobros'));
     ok('Editor 1 la casilla queda tildada y la fila muestra la marca roja "Adeuda"', await casilla(p, 'Ana Gómez').isChecked() && await p.locator('#cobBody tr', { hasText: 'Ana Gómez' }).locator('.tag-deuda').count() === 1);
     const t1 = await tarjetas(p);
-    ok('Editor 1 tarjeta Adeudan: $548.000 · 1 alumno adeuda (la cuota entera, el día 5 todavía con descuento)', t1[3] === '$548.000 1 alumno adeuda', t1);
+    ok('Editor 1 tarjeta Adeudan: $548.000, 1 alumno adeuda (la cuota entera, el día 5 todavía con descuento)', t1[3] === '$548.000 1 alumno adeuda', t1);
     ok('Editor 1 tocar la casilla NO abre el detalle', await p.locator('#cobDet').count() === 0);
     await abrirDetalle(p, 'Ana Gómez');
     const d1 = await detalle(p);
@@ -176,7 +176,7 @@ async function dia11(b) {
     ok('Dia 11 la tarjeta Adeudan suma lo que debe hasta hoy (no el mes entero)', /1 alumno adeuda/.test(tj[3]) && dinero(tj[3].split(' ')[0]) === dinero(ana[6]) && dinero(ana[6]) < dinero(ana[5]), [tj[3], ana]);
     await abrirDetalle(p, 'Ana Gómez');
     let d = await detalle(p);
-    ok('Dia 11 detalle: "Pasó a por clase el 11/12 (no pagó la membresía)" y sin bloque Membresía ni Recalcular', d.includes('Pasó a por clase el 11/12 (no pagó la membresía)') && !/Membresía ·|Recalcular/.test(d) && /Por clase/.test(d), d);
+    ok('Dia 11 detalle: "Pasó a por clase el 11/12 (no pagó la membresía)" y sin bloque Membresía ni Recalcular', d.includes('Pasó a por clase el 11/12 (no pagó la membresía)') && !/Membresía ,|Recalcular/.test(d) && /Por clase/.test(d), d);
     ok('Dia 11 mientras adeuda no se ofrece "Volver a membresía"', await p.locator('#cobDet button[data-a=cobVolver]').count() === 0);
     await p.locator('#cobDet button[data-a=cobCerrar]').click(); await p.waitForTimeout(200);
     // sacar la marca: sigue por clase
@@ -187,7 +187,7 @@ async function dia11(b) {
     ok('Dia 11 sigue "Por clase desde el 11" aunque ya no deba', /Por clase desde el 11/.test(ana[2]) && !/Adeuda/.test(ana[0]), ana);
     await abrirDetalle(p, 'Ana Gómez');
     d = await detalle(p);
-    ok('Dia 11 detalle: "Pagado por clase · Pasó a por clase el 11/12" y botón "Volver a membresía"', d.includes('Pagado por clase · Pasó a por clase el 11/12') && await p.locator('#cobDet button[data-a=cobVolver]').count() === 1, d);
+    ok('Dia 11 detalle: "Pagado por clase, Pasó a por clase el 11/12" y botón "Volver a membresía"', d.includes('Pagado por clase, Pasó a por clase el 11/12') && await p.locator('#cobDet button[data-a=cobVolver]').count() === 1, d);
     await p.click('#cobDet button[data-a=cobVolver]'); await p.waitForTimeout(200);
     ok('Dia 11 "Volver a membresía": el primer toque pide confirmar y no cambia nada', /¿Seguro\?/.test(await detalle(p)) && (await marca(p, 'i1', '2026-12')).porClase?.['a-1'] === '2026-12-11');
     await p.click('#cobDet button[data-a=cobVolverNo]'); await p.waitForTimeout(200);
@@ -226,7 +226,7 @@ async function dialogo(b) {
       window.__fire();
     });
     await abrirClase(p, 'i1', 'c1', '2026-12-10');
-    ok('Diálogo: "Recuperación en espera: adeuda la cuota · se cobra aparte"', /Recuperación en espera: adeuda la cuota · se cobra aparte/.test(await p.locator('#df').innerText()), await p.locator('#df').innerText());
+    ok('Diálogo: "Recuperación en espera: adeuda la cuota, se cobra aparte"', /Recuperación en espera: adeuda la cuota, se cobra aparte/.test(await p.locator('#df').innerText()), await p.locator('#df').innerText());
     await p.keyboard.press('Escape'); await p.waitForTimeout(250);
     await p.evaluate(() => { delete window.__DB['agendas/i1'].cobros['2026-12'].adeuda; window.__fire(); });
     await abrirClase(p, 'i1', 'c1', '2026-12-10');
@@ -238,11 +238,11 @@ async function dialogo(b) {
     await p.evaluate(() => { location.hash = '#alumnos'; }); await p.waitForTimeout(400);
     await p.click('button[data-a=aluVer][data-id="a-3"]'); await p.waitForTimeout(300);
     const ficha = (await p.locator('#aluVer').innerText()).replace(/\s+/g, ' ');
-    ok('Ficha del alumno: "⚠ Clase del 10/12: recuperación en espera (adeuda la cuota) · se cobra aparte"', ficha.includes('Clase del 10/12: recuperación en espera (adeuda la cuota) · se cobra aparte'), ficha.slice(-260));
+    ok('Ficha del alumno: "⚠ Clase del 10/12: recuperación en espera (adeuda la cuota), se cobra aparte"', ficha.includes('Clase del 10/12: recuperación en espera (adeuda la cuota), se cobra aparte'), ficha.slice(-260));
     await p.evaluate(() => { delete window.__DB['agendas/i1'].cobros['2026-12'].adeuda; delete window.__DB['agendas/i1'].exc['c1|2026-12-10']; window.__fire(); });
     await p.waitForTimeout(300);
     const ficha2 = (await p.locator('#aluVer').innerText()).replace(/\s+/g, ' ');
-    ok('Ficha del alumno: sin deuda aparece la recuperación "Disponible"', ficha2.includes('Disponible · vence el 18/12'), ficha2.slice(-200));
+    ok('Ficha del alumno: sin deuda aparece la recuperación "Disponible"', ficha2.includes('Disponible, vence el 18/12'), ficha2.slice(-200));
     await p.evaluate(() => { window.__DB['agendas/i1'].cobros['2026-12'].adeuda = { 'a-3': true }; window.__fire(); });
     await p.waitForTimeout(300);
     ok('Ficha del alumno: con deuda dice "En espera hasta que pague la cuota"', (await p.locator('#aluVer').innerText()).includes('En espera hasta que pague la cuota'));

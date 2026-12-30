@@ -82,9 +82,9 @@ async function pantalla(b) {
     const filas = await p.locator('#canBody .can-fila').count();
     ok('Canchas: diciembre = 4 semanas × 2 sedes (s1 y s2)', filas === 8, filas);
     const f7 = await texto(fila(p, '2026-12-07', 's1'), ':scope');
-    ok('Canchas: semana 7–13 dic · sede · 8 clases · $80.000', /Del 7 al 13/.test(f7) && /8 horas/.test(f7) && /\$80\.000/.test(f7), f7);
+    ok('Canchas: semana 7–13 dic, sede, 8 clases, $80.000', /Del 7 al 13/.test(f7) && /8 horas/.test(f7) && /\$80\.000/.test(f7), f7);
     const f7b = await texto(fila(p, '2026-12-07', 's2'), ':scope');
-    ok('Canchas: la sede s2 (turno vacío y clase dada) = 2 clases · $10.000', /2 horas/.test(f7b) && /\$10\.000/.test(f7b), f7b);
+    ok('Canchas: la sede s2 (turno vacío y clase dada) = 2 clases, $10.000', /2 horas/.test(f7b) && /\$10\.000/.test(f7b), f7b);
     const f28 = await texto(fila(p, '2026-12-28', 's1'), ':scope');
     ok('Canchas: la semana 28 dic–3 ene va entera a diciembre (8 clases, $80.000)', /Del 28 al 31/.test(f28) && /Todavía no empezó/.test(f28) && /\$80\.000/.test(f28), f28);
     await poner(p, "D['agendas/i1'].clases.kF={dia:4,desde:'2026-11-30',hora:'12:30',sede:'s1',cupo:4,alumnos:['a-1'],notas:''}");
@@ -97,7 +97,7 @@ async function pantalla(b) {
     /* detalle */
     await p.click('[data-a=canVer][data-k="i1|2026-12-07|s1"]'); await p.waitForTimeout(200);
     const det = await texto(p, '#canDet');
-    ok('Detalle: lista cada clase con día, hora, motivo y costo', await p.locator('#canDet li').count() === 8 && /jue 10\/12 · 18:00 · Clase dada/.test(det) && /mié 9\/12 · 18:00/.test(det) && /\$10\.000/.test(det), det);
+    ok('Detalle: lista cada clase con día, hora, motivo y costo', await p.locator('#canDet li').count() === 8 && /jue 10\/12, 18:00, Clase dada/.test(det) && /mié 9\/12, 18:00/.test(det) && /\$10\.000/.test(det), det);
     await p.click('[data-a=canCerrar]'); await p.waitForTimeout(200);
     ok('Detalle: "Cerrar" lo cierra', await p.locator('#canDet').count() === 0);
     /* mes anterior: la semana del 30-nov (lunes de noviembre) trae la cancelada del 3-dic sin pagar cancha */
@@ -161,7 +161,7 @@ async function pagoYDialogo(b) {
     ok('Antes/ahora: la semana ya pagada avisa "Antes $80.000, ahora $70.000" y sigue marcada', /Antes \$80\.000, ahora \$70\.000/.test(f7) && /7 horas/.test(f7) && /Cancelada con tiempo/.test(f7) && await p.locator('[data-a=canPago][data-k="i1|2026-12-07|s1"]').getAttribute('aria-pressed') === 'true', f7);
     await p.click('[data-a=canVer][data-k="i1|2026-12-07|s1"]'); await p.waitForTimeout(200);
     const det = await texto(p, '#canDet');
-    ok('Detalle: c1 cancelada "con tiempo" (no paga) y c2 "sobre la hora" (paga $10.000)', /18:00 · Cancelada con tiempo/.test(det) && /19:30 · Cancelada sobre la hora/.test(det), det);
+    ok('Detalle: c1 cancelada "con tiempo" (no paga) y c2 "sobre la hora" (paga $10.000)', /18:00, Cancelada con tiempo/.test(det) && /19:30, Cancelada sobre la hora/.test(det), det);
     await p.click('[data-a=canCerrar]');
     /* volver a tocar desmarca; marcar de nuevo guarda el monto nuevo */
     await p.click('[data-a=canPago][data-k="i1|2026-12-07|s1"]'); await p.waitForTimeout(500);

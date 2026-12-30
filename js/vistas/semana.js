@@ -569,10 +569,10 @@ export function abrirFichaAyudante(tarjeta) {
       ),
     faltan = ocurrencia.ausentes.concat(ocurrencia.ausentesExtra).map(x => `${nombreDeAlumno(x)} (falta)`),
     lineas = [
-      `${fechaLarga(fechaTexto)} · ${ocurrencia.hora} · ${sedePorId(ocurrencia.clase.sede)?.nombre || 'Sin sede'}`,
+      `${fechaLarga(fechaTexto)}, ${ocurrencia.hora}, ${sedePorId(ocurrencia.clase.sede)?.nombre || 'Sin sede'}`,
       ocurrencia.cancelada ? 'Cancelada' : '',
       'Alumnos: ' + (nombres.concat(faltan).join(', ') || 'ninguno'),
-      `Cupo: ${cupoDeClase(ocurrencia.clase)} lugares · ${pluralizar(ocurrencia.cantidad, 'anotado', 'anotados')}`,
+      `Cupo: ${cupoDeClase(ocurrencia.clase)} lugares, ${pluralizar(ocurrencia.cantidad, 'anotado', 'anotados')}`,
       ocurrencia.clase.notas ? 'Notas: ' + ocurrencia.clase.notas : ''
     ].filter(Boolean);
   $('#cdetT').textContent = 'Clase de ' + nombreDeInstructor(idInstructor);

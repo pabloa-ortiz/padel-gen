@@ -62,7 +62,7 @@ async function editorCanchas(b) {
     await go(p, '#ajustes'); await tema(p, 'comisiones');
     /* 2.0 C3: "Canchas y porcentajes" pasó a ser el tema Comisiones, después de Precios y Cancelaciones */
     ok('Editor: el tema Comisiones está después de Precios', await p.evaluate(() => { const t = [...document.querySelectorAll('.aj-tema b')].map(x => x.textContent); return t.indexOf('Comisiones') === t.indexOf('Precios') + 2; }));
-    ok('Editor: "Lista para" arranca en el mes actual y ofrece 13 meses', (await p.locator('#caM option:checked').innerText()) === 'dic 2026 · este mes' && await p.locator('#caM option').count() === 13);
+    ok('Editor: "Lista para" arranca en el mes actual y ofrece 13 meses', (await p.locator('#caM option:checked').innerText()) === 'dic 2026, este mes' && await p.locator('#caM option').count() === 13);
     ok('Editor: sin datos avisa que todavía no hay costos ni porcentajes', /Todavía no hay costos ni porcentajes cargados/.test(await card(p)));
     ok('Editor: un bloque por sede (2) y los dos porcentajes con su ayuda', await p.locator('#caCard .prs').count() === 2 && await p.locator('#caCard .ca-ay').count() === 1 && /del neto de la clase, después de la cancha/.test(await card(p)) && /la pagan los instructores no vinculados, sobre lo facturado menos la cancha/.test(await card(p)));
     ok('Editor: la comisión de la academia es una por sede (2 campos) y el ayudante uno general', await p.locator('#caCard .ca-co').count() === 2 && await p.locator('#caCard .ca-ay').count() === 1);
@@ -113,7 +113,7 @@ async function editorCanchas(b) {
     await p.fill(CO('s1'), '20'); await p.click('#caSave'); await w(p, 450);
     const g3 = await db(p, 'privado/main');
     ok('Editor: guardar otro mes crea una segunda lista (dic y mar), sin segundo toque', g3.canchas.length === 2 && g3.canchas[1].desde === '2027-03' && g3.canchas[1].comisiones.s1 === 20 && g3.canchas[0].comisiones.s1 === 10, g3);
-    ok('Editor: el historial marca la lista futura como programada', /Listas: desde dic 2026 · desde mar 2027 \(programada\)/.test(await card(p)), (await card(p)).slice(-100));
+    ok('Editor: el historial marca la lista futura como programada', /Listas: desde dic 2026, desde mar 2027 \(programada\)/.test(await card(p)), (await card(p)).slice(-100));
     // los campos vacíos: costo null, % 0
     await p.selectOption('#caM', '2027-05'); await w(p, 150);
     await p.locator('#caCard .prs[data-s=s2] [data-a=addTramoCancha]').click();

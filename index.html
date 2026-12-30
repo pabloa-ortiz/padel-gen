@@ -498,7 +498,7 @@ const acciones = {
         const sin = ids.filter(i => !categorias[i]).length;
         mostrarAviso(
           `Categorías convertidas en ${pluralizar(ids.length, 'alumno', 'alumnos')}${
-            sin ? ` · ${sin} sin reconocer` : ''
+            sin ? `, ${sin} sin reconocer` : ''
           }`
         );
         dibujarAlumnos();

@@ -82,8 +82,8 @@ export function pagoFichaHtml(id, alumno) {
     cerrados = (alumno.membresias || []).filter(periodo => periodo.hasta && periodo.hasta < HOY);
   const linea = vigente
     ? `Membresía desde ${nombreDeMes(mesDe(vigente.desde))}${
-        vigente.hasta ? ' · hasta ' + nombreDeMes(mesDe(vigente.hasta)) : ''
-      } · ${pluralizar(turnos, 'turno fijo', 'turnos fijos')} por semana → ${
+        vigente.hasta ? ', hasta ' + nombreDeMes(mesDe(vigente.hasta)) : ''
+      }, ${pluralizar(turnos, 'turno fijo', 'turnos fijos')} por semana → ${
         descuento ? descuento + '%' : 'sin descuento'
       }`
     : enCurso
@@ -93,7 +93,7 @@ export function pagoFichaHtml(id, alumno) {
     cerrados.length
       ? `<p class="sub pago">Historial: ${cerrados
           .map(periodo => nombreDeMes(mesDe(periodo.desde)) + ' – ' + nombreDeMes(mesDe(periodo.hasta)))
-          .join(' · ')}</p>`
+          .join(', ')}</p>`
       : ''
   }`;
 }
@@ -256,7 +256,7 @@ function secRecuperaciones(id) {
     deLaFalta = recuperacion =>
       ` (falta del ${fechaDiaMes(recuperacion.fecha)} con ${nombreDeInstructor(recuperacion.idInstructor)})`,
     lineas = [
-      ...info.disponibles.map(r => `Disponible · vence el ${fechaDiaMes(r.vence)}${deLaFalta(r)}`),
+      ...info.disponibles.map(r => `Disponible, vence el ${fechaDiaMes(r.vence)}${deLaFalta(r)}`),
       ...info.usadas
         .filter(r => r.usadaEn.fecha >= desde)
         .map(r => `Usada el ${fechaDiaMes(r.usadaEn.fecha)} (falta del ${fechaDiaMes(r.fecha)})`),
@@ -266,8 +266,8 @@ function secRecuperaciones(id) {
         .map(r => `En espera hasta que pague la cuota${deLaFalta(r)}`)
     ].map(texto => `<li>${escaparHtml(texto)}</li>`);
   const motivoSinRespaldo = {
-    espera: ': recuperación en espera (adeuda la cuota) · se cobra aparte',
-    porClase: ': recuperación perdida (el mes pasó a por clase) · se cobra aparte',
+    espera: ': recuperación en espera (adeuda la cuota), se cobra aparte',
+    porClase: ': recuperación perdida (el mes pasó a por clase), se cobra aparte',
     '': ' sin falta que la respalde: se cobra aparte'
   };
   for (const sinFalta of info.sinRespaldo)

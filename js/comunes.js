@@ -45,7 +45,7 @@ export const colorDeSede = idSede => {
 };
 /* texto de una franja: '18:00–21:00 · Sede' */
 export const textoFranja = franja =>
-  `${textoHoraFranja(franja.desde)}–${textoHoraFranja(franja.hasta)} · ${
+  `${textoHoraFranja(franja.desde)}–${textoHoraFranja(franja.hasta)}, ${
     sedePorId(franja.sede)?.nombre || 'Cualquier sede'
   }`;
 /* las franjas de un día como fichas de color (botones si se pueden editar, texto si no) */
