@@ -12,7 +12,7 @@ const W = process.argv[2];
 if (!W) { console.log('Uso: node conjunto.js <carpeta-con-index.html>'); process.exit(2); }
 const M = fs.readFileSync(path.join(__dirname, 'mock-reg.js'), 'utf8');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const V = '?v=2.0.1';
+const V = '?v=2.1.0';
 let total = 0, fails = 0;
 const ok = (n, c, x) => { total++; if (!c) fails++; console.log((c ? 'OK   ' : 'FAIL ') + n + (!c && x !== undefined ? '  → ' + JSON.stringify(x) : '')); };
 async function abrir(b, email, ancho = 1280, hoy = '2026-12-20T10:00:00-03:00') {
@@ -57,7 +57,9 @@ const abrirClase = async (p, inst, idClase, fecha, hora) => {
   await p.evaluate(async ([i, c, f, h, v]) => { const d = await import('/js/dialogo-clase.js' + v); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f, hora: h }); }, [inst, idClase, fecha, hora, V]);
   await p.waitForTimeout(200);
 };
-const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } await p.waitForTimeout(250); };
+const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300);
+  /* 2.1.0: sin alumnos pregunta antes de guardar */
+  if (await p.locator('[data-x=vacioGuardar]').count()) { await p.click('[data-x=vacioGuardar]'); await p.waitForTimeout(300); } } await p.waitForTimeout(250); };
 const enviar1 = async p => { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); };
 const db = (p, ruta) => p.evaluate(r => JSON.parse(JSON.stringify(window.__DB[r] ?? null)), ruta);
 const exc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].exc[c] ?? null)), [inst, clave]);

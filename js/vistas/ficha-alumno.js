@@ -33,8 +33,8 @@ import {
   pluralizar,
   formatearPrecio,
   colorValido
-} from '../util.js?v=2.0.1';
-import { estado } from '../estado.js?v=2.0.1';
+} from '../util.js?v=2.1.0';
+import { estado } from '../estado.js?v=2.1.0';
 import {
   categoriaPorId,
   GENEROS,
@@ -51,9 +51,9 @@ import {
   horaAMinutos,
   DURACION_MIN,
   DIAS_RECUPERACION
-} from '../reglas.js?v=2.0.1';
-import { cobrosDelMes } from '../cobros.js?v=2.0.1';
-import { icono } from '../iconos.js?v=2.0.1';
+} from '../reglas.js?v=2.1.0';
+import { cobrosDelMes } from '../cobros.js?v=2.1.0';
+import { icono } from '../iconos.js?v=2.1.0';
 import {
   HOY,
   nombreCompleto,
@@ -63,7 +63,7 @@ import {
   enlaceWhatsAppAlumno,
   inicialesDe,
   listaInstructores
-} from '../comunes.js?v=2.0.1';
+} from '../comunes.js?v=2.1.0';
 
 /* la membresía en curso de un alumno: su último período si todavía no terminó (abierto, o cerrado con fecha de hoy en
    adelante); null si no hay */

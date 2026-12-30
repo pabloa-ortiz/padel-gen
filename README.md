@@ -2,9 +2,31 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 2.0.1**
+**Versión actual: 2.1.0**
 
 ## Notas de versión
+
+### [2.1.0] — 2026-12-30
+
+No toca `config.js`, las reglas de Firebase ni los datos. `APP_VERSION` y todos los `?v=` pasan a 2.1.0.
+
+**Ventana "Nueva clase" / "Editar clase" (la lista de 23 puntos de Pablo)**
+- Botones planos en toda la app: sin canto oscuro ni sombra (variables `--relieve-*` y `--sombra-fab` en `none`), secundarios y de ícono con relleno liso `--boton-plano` (#2E3229) y sin borde; al apretar se achican a `scale(.95)`.
+- Íconos nuevos en `js/iconos.js`: `repite` (las dos flechas de "fijo"; reemplaza ★/☆) y `ayuda` ("?"). Los signos − + × pasan a íconos (`menos`, `mas`, `quitar`), centrados.
+- Animaciones (todas respetan "menos animaciones"): la burbuja verde del día se desliza; la hora, "Termina" y el título suben con el número nuevo; el − / + se ve apretar aunque la ventana se redibuje.
+- Sin el texto "El turno se repite todos…" y sin la explicación larga bajo Alumnos: ahora hay un "?" que abre "Cómo funcionan los alumnos".
+- Los 4 lugares siempre a la vista: vacío ("Agregar alumno" para ese lugar, con cruz que lo cierra), cerrado (tachado, se vuelve a abrir tocándolo) y con alumno (su cruz lo saca). Siempre queda un lugar abierto. Se sacaron "Cerrar/Habilitar un lugar".
+- Buscador de alumnos: en celular sube al borde de arriba (360 ms) con la lista sobre el teclado (`visualViewport`); la X es solo la cruz.
+- Notas: sin notas hay un botón "Agregar nota"; `leerDialogo` solo lee el campo si existe (no borra notas viejas).
+- Encabezado (título con día y hora, cruz) y botón "Crear clase" / "Guardar" fijos con vidrio; sin "Cerrar". "Eliminar turno" y "Dar de baja" quedan al final del formulario.
+- Crear sin alumnos pregunta "Todavía no cargaste alumnos. ¿Querés guardar el turno igual?" (Agregar alumnos / Guardar igual). En Editar, solo si se saca al último alumno.
+- Punto 23: la hora de "Empieza" se toca y abre la lista (`js/selector.js`, `abrirSelectorDesde`); mantener apretado − o + repite y acelera.
+- Detalles de Pablo del 30-12: la coma y la hora del título se deslizan al cambiar de día; la hora de "Empieza" es una píldora gris de − a + que se tiñe de verde con el mouse (y − / + dejan de verse ovalados en celular); en compu el buscador ocupa todo el ancho, con tres resultados y medio a la vista, el resto por dentro, y flechas y Enter; la nota vacía vuelve a ser "Agregar nota"; sedes e instructores en una sola fila (dedo en celular, flecha sobre el borde en compu).
+- Buscador: si el nombre no existe ofrece "Crear nuevo alumno", abre la ficha con nombre y apellido cargados y, al guardar, vuelve a la clase con el alumno en ese lugar (`crearAlumnoDesdeOtra` en `js/vistas/alumnos.js`; `iniciarDialogoClase({ crearAlumno })`).
+- Arreglo: en "Nuevo alumno" / "Editar alumno" el aviso "Ya hay alguien con ese nombre" se veía siempre; Enter en el buscador ya no guarda la clase.
+- Correcciones del 30-12 a la tarde: la ventana queda donde estaba al tocar cualquier botón (antes volvía arriba); la hora vieja ya no pestañea al lado de la cruz; "Agregar nota" baja hasta el recuadro; sin el triángulo del navegador sobre el alumno; al corregir a mano un nombre se abre el buscador con los más parecidos en lugar del cartel "Ficha nueva" (el alumno de antes queda hasta elegir otro).
+- Piezas para reusar: `js/movimiento.js` (rodar, acomodar, hundir, sinMovimiento), `js/fila-deslizable.js` y la clase `.tinte`.
+- No cambia lo que se guarda en Firebase (huella igual). Pruebas nuevas en `tests/nueva-clase-2-1.js` y `tests/nueva-clase-detalles.js`; se ajustaron `calendario-2-0.js` (notas y "Cerrar") y `navegacion.js` (pregunta sin alumnos).
 
 ### [2.0.1] — 2026-12-30
 

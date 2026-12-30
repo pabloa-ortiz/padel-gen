@@ -21,7 +21,7 @@
    su falta y reemplazo.
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (nivel, cupo, canchas, permisos), js/firebase.js (guardarLote,
    escribirAlumno, escribirAgenda, guardarAgenda) y js/comunes.js (HOY, nombreDeAlumno, resolverAlumnos,
-   enlaceWhatsAppAlumno…).
+   enlaceWhatsAppAlumno…), js/movimiento.js (animaciones) y js/fila-deslizable.js (sedes e instructores en una fila).
    No importa ninguna pantalla (no hay imports en círculo). Lo llama: index.html (clics en tarjetas y casilleros, botón
    "Nueva clase", "Abrir clase" de Alumnos y cerrarTodosLosDialogos). */
 import {
@@ -43,8 +43,8 @@ import {
   fechaConDia,
   fechaDiaMes,
   colorValido
-} from './util.js?v=2.0.1';
-import { estado } from './estado.js?v=2.0.1';
+} from './util.js?v=2.1.0';
+import { estado } from './estado.js?v=2.1.0';
 import {
   OBJETIVOS,
   GENEROS,
@@ -80,9 +80,9 @@ import {
   recuperacionRetenida,
   respaldoDeRecuperacion,
   recuperacionParaUsar
-} from './reglas.js?v=2.0.1';
-import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.0.1';
-import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.0.1';
+} from './reglas.js?v=2.1.0';
+import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.1.0';
+import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.1.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -95,10 +95,15 @@ import {
   enlaceWhatsAppAlumno,
   estadoDelTurno,
   colorDeSede
-} from './comunes.js?v=2.0.1';
-import { icono } from './iconos.js?v=2.0.1';
+} from './comunes.js?v=2.1.0';
+import { icono } from './iconos.js?v=2.1.0';
+import { abrirSelectorDesde } from './selector.js?v=2.1.0';
+import { sinMovimiento, rodar, acomodar, hundir, DURACION, FRENADA } from './movimiento.js?v=2.1.0';
+import { filaDeslizableHtml, activarFilas } from './fila-deslizable.js?v=2.1.0';
 
-let dialogoActual = null;
+let dialogoActual = null,
+  crearAlumno = null /* abre la ficha de un alumno nuevo; la entrega index.html (esta ventana no importa pantallas) */,
+  punteroApretado = false; /* ¿hay un clic o un dedo a medio soltar? (ver cerrarNotaVacia) */
 const dialogo = $('#dlg'),
   formulario = $('#df');
 
@@ -400,6 +405,7 @@ function abrirClase(datos) {
     Object.assign(dialogoActual.lugares[0], { name: nombreCompleto(estado.alumnos[datos.idAlumno]), fijo: true });
     dialogoActual.lugares[0].rc.al = iniciarRc(datos.idAlumno);
   }
+  dialogoActual.teniaAlumnos = dialogoActual.lugares.some(x => x.name);
   dibujarDialogo();
   /* sin cambios: Guardar apagado (con alumno precargado cuenta como cambio) */
   dialogoActual.huella = isNew && datos.idAlumno ? null : huellaActual();
@@ -412,7 +418,11 @@ function abrirClase(datos) {
 }
 /* "huella" de lo cargado en la ventana: sirve para saber si hay cambios sin guardar */
 const huellaActual = () =>
-  new URLSearchParams([...new FormData(formulario)].map(([k, v]) => [k, String(v)])).toString() +
+  new URLSearchParams(
+    [...new FormData(formulario)].filter(([k]) => k !== 'notas').map(([k, v]) => [k, String(v)])
+  ).toString() +
+  '|' +
+  String(new FormData(formulario).get('notas') ?? dialogoActual.clase.notas ?? '') +
   JSON.stringify(
     dialogoActual.lugares.map(x => [x.on, x.fijo, x.aus, x.aviso, x.faltaAl, x.faltaRep, x.rc.al.on, x.rc.rep.on])
   ) +
@@ -423,14 +433,11 @@ const hayCambios = () => !!dialogoActual && (dialogoActual.huella === null || hu
 function actualizarGuardar() {
   if (!dialogoActual) return;
   const sinRed = navigator.onLine === false,
-    apagado = sinRed || (!hayCambios() && !dialogoActual.avisado);
-  /* clase nueva: el botón dice qué falta (Sumá un alumno) o qué hace (Crear clase) */
+    /* una clase nueva se puede crear siempre (sin alumnos pregunta antes); editar queda apagado sin cambios */
+    apagado = sinRed || (!!dialogoActual.idClase && !hayCambios() && !dialogoActual.avisado);
+  /* clase nueva: el botón siempre dice "Crear clase" */
   const textoNuevo =
-    !dialogoActual.idClase && !dialogoActual.avisado && dialogoActual.vista !== 'detalle'
-      ? dialogoActual.lugares.some(x => x.on && x.name)
-        ? 'Crear clase'
-        : 'Sumá un alumno'
-      : '';
+    !dialogoActual.idClase && !dialogoActual.avisado && dialogoActual.vista !== 'detalle' ? 'Crear clase' : '';
   formulario.querySelectorAll('[data-guardar]').forEach(b => {
     if (textoNuevo) b.textContent = textoNuevo;
     b.disabled = apagado;
@@ -440,6 +447,14 @@ function actualizarGuardar() {
 /* cerrar la ventana: con cambios sin guardar pregunta primero "¿Guardar los cambios?" */
 function pedirCierre() {
   if (!dialogoActual) return;
+  /* Escape con una ventanita abierta la cierra primero: la ayuda, la pregunta de "sin alumnos" (vuelve a agregar) o la
+     búsqueda de alumnos */
+  if (dialogoActual.ayuda || dialogoActual.preguntaVacia || dialogoActual.buscando) {
+    const accion = dialogoActual.ayuda ? 'ayudaCerrar' : dialogoActual.preguntaVacia ? 'vacioAgregar' : 'cerrarBusq';
+    accionDeCampos(accion, formulario.querySelector(`[data-x=${accion}]`) || formulario) ||
+      accionDeVacio(accion);
+    return;
+  }
   if (dialogoActual.confirmandoSalida) {
     /* Escape con el modal abierto = Seguir editando */
     dialogoActual.confirmandoSalida = false;
@@ -517,7 +532,8 @@ function actualizarNivel() {
     if (campoAlumno && !campoAlumno.disabled) lugares[i].name = campoAlumno.value.trim();
     if (campoReemplazo) lugares[i].rep = campoReemplazo.value.trim();
     /* el lugar se ve como ocupado en cuanto tiene un nombre (también si se escribió sin pasar por el buscador) */
-    el.classList.toggle('lleno', !!(lugares[i].on && lugares[i].name));
+    const buscaAca = dialogoActual.buscando && dialogoActual.lugarBusq === i;
+    el.classList.toggle('lleno', !!(lugares[i].on && lugares[i].name && !buscaAca));
   });
   const cuadro = $('#lvlBox');
   if (cuadro) cuadro.innerHTML = textoNivelDialogo();
@@ -875,20 +891,57 @@ function categoriaDeAlumnoHtml(nombre) {
     texto = alumno ? NOMBRES_CATEGORIA[+alumno.cat - 1] || 'Sin categoría' : 'Nuevo';
   return `<span class="al-cat"><i></i>${escaparHtml(texto)}</span>`;
 }
-/* los alumnos que se pueden sumar y coinciden con lo escrito (sin los que ya están en la clase) */
+/* los alumnos que se pueden sumar y coinciden con lo escrito (sin los que ya están en la clase). En compu van todos: la
+   lista tiene alto fijo y se recorre por dentro */
 function alumnosParaSumar() {
   const buscadas = normalizarTexto(dialogoActual.busqueda || '').split(' ').filter(Boolean),
-    yaEstan = dialogoActual.lugares.flatMap(x => [x.name, x.rep]).map(normalizarTexto);
-  return Object.values(estado.alumnos)
-    .sort(compararAlumnos)
-    .filter(a => !yaEstan.includes(normalizarTexto(nombreCompleto(a))))
-    .filter(a => buscadas.every(palabra => normalizarTexto(nombreCompleto(a)).includes(palabra)))
-    .slice(0, 8);
+    yaEstan = otrosLugares()
+      .flatMap(x => [x.name, x.rep])
+      .map(normalizarTexto),
+    libres = Object.values(estado.alumnos)
+      .sort(compararAlumnos)
+      .filter(a => !yaEstan.includes(normalizarTexto(nombreCompleto(a)))),
+    coinciden = libres.filter(a => buscadas.every(palabra => normalizarTexto(nombreCompleto(a)).includes(palabra)));
+  return (coinciden.length ? coinciden : losMasParecidos(libres, buscadas)).slice(0, esCelular() ? 8 : undefined);
+}
+/* los lugares de la clase, sin contar el que se está buscando (al corregir un nombre, ese alumno se sugiere) */
+const otrosLugares = () =>
+  dialogoActual.lugares.filter((_, i) => !dialogoActual.buscando || i !== dialogoActual.lugarBusq);
+/* nadie coincide letra por letra: los que se parecen (una letra cambiada, de más o de menos), del más al menos
+   parecido */
+function losMasParecidos(alumnos, buscadas) {
+  const parecido = alumno => {
+    const palabras = normalizarTexto(nombreCompleto(alumno)).split(' ');
+    let total = 0;
+    for (const buscada of buscadas) {
+      const menor = Math.min(
+        ...palabras.flatMap(x => [distanciaEdicion(x, buscada), distanciaEdicion(x.slice(0, buscada.length), buscada)])
+      );
+      if (menor > (buscada.length > 5 ? 2 : buscada.length > 2 ? 1 : 0)) return Infinity;
+      total += menor;
+    }
+    return total;
+  };
+  return alumnos
+    .map(alumno => ({ alumno, distancia: parecido(alumno) }))
+    .filter(x => x.distancia < Infinity)
+    .sort((x, y) => x.distancia - y.distancia)
+    .map(x => x.alumno);
 }
 /* la lista de resultados del buscador de alumnos */
 function resultadosDeAlumnosHtml() {
-  const lista = alumnosParaSumar();
-  return lista.length
+  const lista = alumnosParaSumar(),
+    escrito = (dialogoActual.busqueda || '').trim(),
+    yaEsta = otrosLugares().some(x => x.name && normalizarTexto(x.name) === normalizarTexto(escrito)),
+    /* el nombre no existe: se ofrece crear la ficha acá mismo (desde 3 letras, para no molestar mientras se escribe) */
+    crear =
+      crearAlumno && escrito.length > 2 && !yaEsta && esFichaNueva(escrito)
+        ? `<li class="al-crear"><button type="button" class="tinte" data-x="crearAl">${icono(
+            'agregar',
+            20
+          )}<span>Crear nuevo alumno: <b>${escaparHtml(nombrePropio(escrito))}</b></span></button></li>`
+        : '';
+  return (lista.length
     ? lista
         .map(
           a => `<li><button type="button" data-x="pick" data-n="${escaparHtml(nombreCompleto(a))}"><span>${escaparHtml(
@@ -896,35 +949,85 @@ function resultadosDeAlumnosHtml() {
           )}</span>${categoriaDeAlumnoHtml(nombreCompleto(a))}</button></li>`
         )
         .join('')
-    : '<li class="al-nada">No hay alumnos con ese nombre.</li>';
+    : `<li class="al-nada">${yaEsta ? 'Ya está en esta clase.' : 'No hay alumnos con ese nombre.'}</li>`) + crear;
 }
-/* "Agregar alumno" (botón con línea de puntos) o, tocado, el buscador con la lista de alumnos */
+/* "leandro bes" → "Leandro Bes" (si ya tiene alguna mayúscula, se respeta como se escribió) */
+const nombrePropio = texto => {
+  const limpio = texto.trim().replace(/\s+/g, ' ');
+  return limpio === limpio.toLowerCase()
+    ? limpio.replace(/(^|[ '-])(\p{L})/gu, (_, antes, letra) => antes + letra.toUpperCase())
+    : limpio;
+};
+/* el buscador con la lista de alumnos, en el lugar que se tocó (en el celular sube al borde de arriba) */
 function buscadorDeAlumnosHtml() {
-  const hayLugar = dialogoActual.lugares.some(x => x.on && !x.name && !x.aus);
-  if (dialogoActual.vista === 'detalle' || !hayLugar) return '';
-  return dialogoActual.buscando
-    ? `<div class="al-busq"><label class="al-buscar"><input id="aluQ" type="search" placeholder="Buscar alumno"
+  return `<div class="al-busq"><label class="al-buscar"><input id="aluQ" type="search" placeholder="Buscar alumno"
       value="${escaparHtml(dialogoActual.busqueda || '')}" autocomplete="off" aria-label="Buscar alumno"><button
-      type="button" class="ic" data-x="cerrarBusq" aria-label="Cerrar la búsqueda">${icono(
-        'cerrar',
+      type="button" class="al-x" data-x="cerrarBusq" aria-label="Cerrar la búsqueda">${icono(
+        'quitar',
         20
-      )}</button></label><ul class="al-res" id="aluRes">${resultadosDeAlumnosHtml()}</ul></div>`
-    : `<button type="button" class="al-agregar" data-x="addAl">${icono('agregar', 20)}Agregar alumno</button>`;
+      )}</button></label><ul class="al-res" id="aluRes">${resultadosDeAlumnosHtml()}</ul></div>`;
 }
-/* cerrar o habilitar un lugar (el cupo de la clase), ahora como un enlace chico debajo de los alumnos */
-function cupoHtml() {
-  if (dialogoActual.vista === 'detalle') return '';
-  const lugares = dialogoActual.lugares,
-    vacios = lugares.map((x, i) => [x, i]).filter(([x]) => x.on && !x.name && !x.aus),
-    cerrados = lugares.map((x, i) => [x, i]).filter(([x]) => !x.on),
-    cerrar = vacios.length && lugares.filter(x => x.on).length > 1 ? vacios[vacios.length - 1][1] : -1;
-  return `<p class="al-cupo">${
-    cerrar >= 0 ? `<button type="button" class="linkb" data-x="slot" data-i="${cerrar}">Cerrar un lugar</button>` : ''
-  }${
-    cerrados.length
-      ? `<button type="button" class="linkb" data-x="slot" data-i="${cerrados[0][1]}">Habilitar un lugar</button>`
+/* la fila de un lugar sin alumno: "Agregar alumno" (abre el buscador para ese lugar) con una cruz que cierra el lugar;
+   o, si está cerrado, "Lugar cerrado" tachado (tocarlo lo vuelve a abrir) */
+function lugarVacioHtml(lugar, i) {
+  if (!lugar.on)
+    return `<div class="al-vacio cerrado"><button type="button" class="al-agregar" data-x="slot" data-i="${i}"
+      aria-label="Habilitar el lugar ${i + 1}" title="Habilitar este lugar"><s>Lugar cerrado</s></button></div>`;
+  if (dialogoActual.buscando && dialogoActual.lugarBusq === i) return buscadorDeAlumnosHtml();
+  const abiertos = dialogoActual.lugares.filter(x => x.on).length;
+  return `<div class="al-vacio"><button type="button" class="al-agregar" data-x="addAl" data-i="${i}">${icono(
+    'agregar',
+    20
+  )}Agregar alumno</button>${
+    abiertos > 1
+      ? `<button type="button" class="al-x" data-x="slot" data-i="${i}" aria-label="Cerrar el lugar ${i + 1}"
+      title="Cerrar este lugar">${icono('quitar', 20)}</button>`
       : ''
-  }</p>`;
+  }</div>`;
+}
+/* "Cómo funcionan los alumnos": ventana corta con una línea por cosa; lo cargado no se pierde al abrirla ni
+   al cerrarla */
+function ayudaHtml() {
+  if (!dialogoActual.ayuda) return '';
+  const fila = (dibujo, titulo, texto) =>
+    `<li><span class="ayu-i">${dibujo}</span><span><b>${titulo}</b> ${texto}</span></li>`;
+  return `<div class="salida-m ayuda-m"><button type="button" class="salida-velo" data-x="ayudaCerrar" tabindex="-1"
+  aria-label="Cerrar la ayuda"></button><div class="salida" role="dialog" aria-modal="true"
+  aria-label="Cómo funcionan los alumnos"><div class="ayu-enc"><b>Cómo funcionan los alumnos</b><button type="button"
+  class="ic" data-x="ayudaCerrar" aria-label="Cerrar">${icono(
+    'quitar',
+    20
+  )}</button></div><ul class="ayu-lista">${fila(
+    `<span class="repite on">${icono('repite', 22)}</span>`,
+    'Fijo',
+    'viene todas las semanas.'
+  )}${fila(`<span class="repite">${icono('repite', 22)}</span>`, 'Esporádico', 'viene solo esa fecha.')}${fila(
+    icono('quitar', 22),
+    'Cerrar un lugar',
+    'la clase queda con menos lugares.'
+  )}${
+    dialogoActual.idClase
+      ? fila(
+          '<span class="ayu-falta">Falta</span>',
+          'Falta',
+          'avisó que no viene ese día; podés cargar un reemplazo.'
+        ) +
+        fila(
+          icono('info', 22),
+          'Recuperación',
+          `si un alumno con membresía avisa a tiempo, gana una recuperación de ${DIAS_RECUPERACION} días.`
+        )
+      : ''
+  }</ul></div></div>`;
+}
+/* guardar sin alumnos pregunta, no obliga */
+function sinAlumnosHtml() {
+  if (!dialogoActual.preguntaVacia) return '';
+  return `<div class="salida-m"><button type="button" class="salida-velo" data-x="vacioAgregar" tabindex="-1"
+  aria-label="Agregar alumnos"></button><div class="salida" role="alertdialog" aria-modal="true"
+  aria-label="Todavía no cargaste alumnos"><b>Todavía no cargaste alumnos</b><p>¿Querés guardar el turno igual?</p><div
+  class="acts"><button type="button" class="pri" data-x="vacioGuardar">Guardar igual</button><button type="button"
+  class="ghost" data-x="vacioAgregar">Agregar alumnos</button></div></div></div>`;
 }
 /* arma lo que se ve del formulario (días, hora, sede, instructor y el título) sobre los campos de siempre, que quedan
    ocultos pero siguen siendo los que se leen al guardar */
@@ -937,10 +1040,19 @@ function armarCamposVisibles() {
   if (!sitio || dialogoActual.vista === 'detalle') return;
   const dia = fecha ? diaDeSemana(parsearFecha(fecha)) : -1,
     titulo = fecha ? `${DIAS_LARGOS[dia]} ${parsearFecha(fecha).getDate()}${hora ? ', ' + hora : ''}` : '';
-  formulario.querySelector('#tituloClase').textContent = titulo;
+  const partesTitulo = fecha
+    ? { dia: `${DIAS_LARGOS[dia]} ${parsearFecha(fecha).getDate()}`, hora }
+    : { dia: '', hora: '' };
+  formulario.querySelector('#tituloClase').innerHTML = fecha
+    ? `<span class="t-d">${escaparHtml(partesTitulo.dia)}</span>${
+        hora ? `<span class="t-c">, </span><span class="t-h">${escaparHtml(hora)}</span>` : ''
+      }`
+    : '';
+  formulario.querySelector('#tituloClase').setAttribute('aria-label', titulo);
   const lunes = fecha ? sumarDias(parsearFecha(fecha), -dia) : null,
+    cantidadDias = dia === 6 ? 7 : 6,
     dias = lunes
-      ? DIAS_CORTOS.slice(0, dia === 6 ? 7 : 6)
+      ? DIAS_CORTOS.slice(0, cantidadDias)
           .map((nombre, i) => {
             const fechaDelDia = formatearFecha(sumarDias(lunes, i));
             return `<button type="button" class="chip${fechaDelDia === fecha ? ' on' : ''}" data-x="dia"
@@ -954,19 +1066,22 @@ function armarCamposVisibles() {
     paso = (signo, signoTexto, habilitado) =>
       `<button type="button" class="ic paso" data-x="hora" data-p="${signo}" aria-label="${
         signo < 0 ? 'Una hora antes' : 'Una hora después'
-      }"${habilitado ? '' : ' disabled'}>${signoTexto}</button>`,
+      }"${habilitado ? '' : ' disabled'}>${icono(signoTexto, 20)}</button>`,
     cuadro = (nombre, valor, esSelect) => {
       const opciones = [...(campo(nombre)?.options || [])].filter(o => o.value || esSelect === 'todas');
       return opciones.length > 1 || (esSelect === 'todas' && opciones.length)
-        ? `<div class="chips">${opciones
-            .map(
+        ? filaDeslizableHtml(
+            nombre,
+            opciones
+              .map(
               o => `<button type="button" class="chip${o.value === valor ? ' on' : ''}" data-x="elegir"
               data-c="${nombre}" data-v="${escaparHtml(o.value)}" aria-pressed="${o.value === valor}"
               title="${escaparHtml(o.textContent)}">${escaparHtml(
                 nombre === 'inst' ? o.textContent.split(' ')[0] : o.textContent
               )}</button>`
             )
-            .join('')}</div>`
+            .join('')
+          )
         : '';
     },
     sedes = cuadro('sede', campo('sede')?.value, 'todas'),
@@ -974,21 +1089,104 @@ function armarCamposVisibles() {
   const nuevo = document.createElement('div');
   nuevo.className = 'nc';
   nuevo.innerHTML = `${
-    dias ? `<div class="nc-b"><span class="et">Día</span><div class="chips dias">${dias}</div></div>` : ''
+    dias
+      ? `<div class="nc-b"><span class="et">Día</span><div class="chips dias" style="--n:${cantidadDias};--i:${dia}"><i
+        class="dia-burb" aria-hidden="true"></i>${dias}</div></div>`
+      : ''
   }
   ${
     hora
       ? `<div class="nc-hora"><div class="nc-b"><span class="et">Empieza</span><div class="nc-paso">${paso(
           -1,
-          '−',
+          'menos',
           pos > 0
-        )}<b>${hora}</b>${paso(1, '+', pos >= 0 && pos < horas.length - 1)}</div></div><div class="nc-b"><span
-        class="et">Termina</span><div class="nc-fin"><b>${fin}</b></div></div></div>`
+        )}<button type="button" class="nc-hora-btn tinte" data-x="listaHora" aria-label="Elegir la hora de inicio"
+        aria-haspopup="listbox"><b class="n-hora">${hora}</b></button>${paso(
+          1,
+          'mas',
+          pos >= 0 && pos < horas.length - 1
+        )}</div></div><div class="nc-b"><span
+        class="et">Termina</span><div class="nc-fin"><b class="n-fin">${fin}</b></div></div></div>`
       : ''
   }
   ${sedes ? `<div class="nc-b"><span class="et">Sede</span>${sedes}</div>` : ''}
   ${instructores ? `<div class="nc-b"><span class="et">Instructor</span>${instructores}</div>` : ''}`;
   sitio.prepend(nuevo);
+  activarFilas(nuevo, (dialogoActual.filas ||= {}));
+  animarCamposVisibles({ fecha, dia, hora, fin, partesTitulo });
+}
+/* Después de dibujar: anima lo que cambió respecto de la vez anterior (la burbuja del día, los números de la hora y
+   el hundido del botón − / + que se tocó). Con "menos animaciones" no se mueve nada */
+function animarCamposVisibles(ahora) {
+  const antes = dialogoActual.ult;
+  dialogoActual.ult = {
+    idx: ahora.dia,
+    hora: ahora.hora,
+    fin: ahora.fin,
+    tDia: ahora.partesTitulo.dia,
+    tHora: ahora.partesTitulo.hora
+  };
+  const apretado = dialogoActual.apretado;
+  dialogoActual.apretado = null;
+  if (!antes || sinMovimiento()) return;
+  const burbuja = formulario.querySelector('.dia-burb');
+  if (burbuja && antes.idx !== ahora.dia && antes.idx >= 0) {
+    const ancho = burbuja.getBoundingClientRect().width;
+    burbuja.animate([{ transform: `translateX(${(antes.idx - ahora.dia) * (ancho + 4)}px)` }, { transform: 'none' }], {
+      duration: DURACION.acomodo,
+      easing: FRENADA
+    });
+  }
+  rodar(formulario.querySelector('.n-hora'), antes.hora);
+  rodar(formulario.querySelector('.n-fin'), antes.fin);
+  rodar(formulario.querySelector('#tituloClase .t-d'), antes.tDia);
+  rodar(formulario.querySelector('#tituloClase .t-h'), antes.tHora);
+  /* la coma y la hora del título se corren a su lugar nuevo (salvo que el título haya cambiado de renglón) */
+  const ahoraEsta = lugarDeLaHora(),
+    antesEstaba = dialogoActual.lugarHora;
+  if (ahoraEsta && antesEstaba && Math.abs(ahoraEsta.top - antesEstaba.top) < 2)
+    acomodar(
+      [formulario.querySelector('#tituloClase .t-c'), formulario.querySelector('#tituloClase .t-h')],
+      antesEstaba.left - ahoraEsta.left
+    );
+  if (apretado) hundir(formulario.querySelector(`[data-x=hora][data-p="${apretado}"]:not(:disabled)`));
+}
+/* dónde está la coma del título; se mide justo antes de volver a dibujar, para deslizarla si el día nuevo es más largo
+   o más corto */
+function lugarDeLaHora() {
+  const coma = formulario.querySelector('#tituloClase .t-c');
+  return coma ? { left: coma.offsetLeft, top: coma.offsetTop } : null;
+}
+/* ¿es pantalla de celular? (ahí el buscador de alumnos sube al borde de arriba) */
+const esCelular = () => matchMedia('(max-width: 899px)').matches;
+/* El buscador de alumnos en el celular: sube desde su lugar hasta el borde de arriba (360 ms) y, al cerrarlo, vuelve a
+   su lugar con la misma animación. El campo se mide antes de redibujar y se anima después (FLIP). */
+const DURACION_BUSCADOR = 360;
+/* sube el campo del buscador desde `desde` (donde estaba la fila tocada) hasta el borde de arriba */
+function subirBuscador(desde) {
+  const campo = formulario.querySelector('.al-busq');
+  if (!campo || !desde || sinMovimiento()) return;
+  const hasta = campo.querySelector('.al-buscar').getBoundingClientRect();
+  campo.querySelector('.al-buscar').animate(
+    [{ transform: `translateY(${desde.top - hasta.top}px)` }, { transform: 'none' }],
+    { duration: DURACION_BUSCADOR, easing: 'cubic-bezier(.2,.8,.2,1)' }
+  );
+  campo.animate([{ backgroundColor: 'rgba(14,15,12,0)' }, { backgroundColor: 'rgba(14,15,12,.88)' }], {
+    duration: DURACION_BUSCADOR,
+    easing: 'ease-out'
+  });
+}
+/* la copia del campo que baja de vuelta a su lugar (sale desde donde estaba el campo y se apaga al llegar) */
+function bajarBuscador(copia, desde, haciaFila) {
+  if (!copia) return;
+  const hasta = haciaFila?.getBoundingClientRect();
+  copia.animate(
+    [
+      { transform: 'none', opacity: 1 },
+      { transform: `translateY(${hasta ? hasta.top - desde.top : 0}px)`, opacity: 0 }
+    ],
+    { duration: DURACION_BUSCADOR, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }
+  ).finished.then(() => copia.remove(), () => copia.remove());
 }
 /* los clics de los campos nuevos (día, hora, sede, instructor) y del buscador de alumnos; devuelve true si atendió */
 function accionDeCampos(accion, boton) {
@@ -998,33 +1196,162 @@ function accionDeCampos(accion, boton) {
     control.value = valor;
     control.dispatchEvent(new Event('change', { bubbles: true }));
   };
-  if (accion === 'dia') cambiar('fecha', boton.dataset.v);
+  if (accion === 'crearAl')
+    /* la clase queda abierta atrás, sin tocar; al guardar la ficha, el alumno va al lugar que se estaba buscando */
+    crearAlumno(nombrePropio(dialogoActual.busqueda), nombre => {
+      if (dialogoActual) accionDeCampos('pick', { dataset: { n: nombre } });
+    });
+  else if (accion === 'dia') cambiar('fecha', boton.dataset.v);
   else if (accion === 'elegir') cambiar(boton.dataset.c, boton.dataset.v);
+  else if (accion === 'listaHora')
+    abrirSelectorDesde(formulario.querySelector('[name=hora]'), boton.closest('.nc-paso'), 'Empieza');
   else if (accion === 'hora') {
     const select = formulario.querySelector('[name=hora]'),
       horas = [...select.options].map(o => o.value).filter(Boolean),
       destino = horas[horas.indexOf(select.value) + +boton.dataset.p];
+    dialogoActual.apretado = boton.dataset.p;
     if (destino) cambiar('hora', destino);
-  } else if (['addAl', 'cerrarBusq', 'pick', 'quitar'].includes(accion)) {
+  } else if (['addAl', 'cerrarBusq', 'pick', 'quitar', 'addNota', 'ayuda', 'ayudaCerrar'].includes(accion)) {
     leerDialogo();
+    const celular = esCelular(),
+      busquedaAbierta = !!dialogoActual.buscando;
+    let desde = null,
+      copia = null;
     if (accion === 'addAl') {
+      desde = boton.getBoundingClientRect();
       dialogoActual.buscando = true;
+      dialogoActual.lugarBusq = +boton.dataset.i;
       dialogoActual.busqueda = '';
-    } else if (accion === 'cerrarBusq') dialogoActual.buscando = false;
-    else if (accion === 'pick') {
-      const lugar = dialogoActual.lugares.find(x => x.on && !x.name && !x.aus);
-      if (lugar) lugar.name = boton.dataset.n;
+    } else if (accion === 'cerrarBusq' || accion === 'pick') {
+      const campo = formulario.querySelector('.al-busq');
+      if (celular && campo && !sinMovimiento()) {
+        desde = campo.querySelector('.al-buscar').getBoundingClientRect();
+        copia = campo.querySelector('.al-buscar').cloneNode(true);
+        Object.assign(copia.style, {
+          position: 'fixed',
+          left: desde.left + 'px',
+          top: desde.top + 'px',
+          width: desde.width + 'px',
+          zIndex: 80,
+          pointerEvents: 'none'
+        });
+        document.body.appendChild(copia);
+      }
+      if (accion === 'pick') {
+        const elegido = dialogoActual.lugares[dialogoActual.lugarBusq],
+          lugar = elegido && elegido.on && !elegido.aus
+            ? elegido
+            : dialogoActual.lugares.find(x => x.on && !x.name && !x.aus);
+        if (lugar) lugar.name = boton.dataset.n;
+      }
       dialogoActual.buscando = false;
-    } else {
+    } else if (accion === 'quitar') {
       const lugar = dialogoActual.lugares[+boton.dataset.i];
       lugar.name = '';
-    }
+    } else if (accion === 'addNota') dialogoActual.notasAbiertas = true;
+    else dialogoActual.ayuda = accion === 'ayuda';
     dialogoActual.avisado = false;
     dialogoActual.mensaje = '';
     dibujarDialogo();
-    if (accion === 'addAl') formulario.querySelector('#aluQ')?.focus();
+    if (accion === 'addAl') {
+      const campoBusq = formulario.querySelector('#aluQ');
+      campoBusq?.focus({ preventScroll: celular });
+      if (celular) subirBuscador(desde);
+      else formulario.querySelector('.al-busq')?.scrollIntoView({ block: 'nearest' });
+    } else if (accion === 'addNota') {
+      formulario.querySelector('[name=notas]').focus({ preventScroll: true });
+      mostrarNota(sinMovimiento() ? 'instant' : 'smooth');
+    }
+    else if (accion === 'ayuda') formulario.querySelector('.ayuda-m [data-x=ayudaCerrar]')?.focus();
+    else if (accion === 'ayudaCerrar') formulario.querySelector('[data-x=ayuda]')?.focus();
+    else if (busquedaAbierta && !dialogoActual.buscando)
+      bajarBuscador(
+        copia,
+        desde,
+        formulario.querySelectorAll('.al .slot')[dialogoActual.lugarBusq]?.querySelector('.al-agregar, .al-q, input')
+      );
   } else return false;
   return true;
+}
+
+/* la pregunta "Todavía no cargaste alumnos": "Guardar igual" guarda el turno vacío; "Agregar alumnos" vuelve al
+   formulario y abre el buscador en el primer lugar libre */
+function accionDeVacio(accion) {
+  if (accion !== 'vacioGuardar' && accion !== 'vacioAgregar') return false;
+  dialogoActual.preguntaVacia = false;
+  if (accion === 'vacioGuardar') {
+    dialogoActual.sinAlumnosOk = true;
+    guardarDialogo();
+    return true;
+  }
+  const libre = dialogoActual.lugares.findIndex(x => x.on && !x.name && !x.aus);
+  if (libre >= 0) {
+    dialogoActual.buscando = true;
+    dialogoActual.lugarBusq = libre;
+    dialogoActual.busqueda = '';
+  }
+  dibujarDialogo();
+  formulario.querySelector('#aluQ')?.focus({ preventScroll: esCelular() });
+  return true;
+}
+
+/* el botón que abre el recuadro de notas */
+const botonNotaHtml = () =>
+  `<button type="button" class="w ghost nota-agregar" data-x="addNota">${icono('agregar', 20)}Agregar nota</button>`;
+/* baja la ventana hasta que el recuadro de notas se vea entero, lejos del botón fijo de abajo */
+const mostrarNota = behavior =>
+  formulario.querySelector('[name=notas]')?.closest('label').scrollIntoView({ block: 'center', behavior });
+/* al salir del recuadro de notas vacío (o con espacios solos) vuelve el botón "Agregar nota". Espera a que termine el
+   clic que sacó el foco: si el recuadro se achicara antes, se movería lo que la persona está tocando */
+function cerrarNotaVacia(campo) {
+  if (campo.value.trim()) return;
+  const cerrar = () => {
+    if (!dialogoActual || !campo.isConnected || campo.value.trim() || document.activeElement === campo) return;
+    dialogoActual.clase.notas = '';
+    dialogoActual.notasAbiertas = false;
+    campo.closest('label').outerHTML = botonNotaHtml();
+    actualizarGuardar();
+  };
+  if (punteroApretado) document.addEventListener('pointerup', () => setTimeout(cerrar, 60), { once: true });
+  else setTimeout(cerrar, 60);
+}
+/* al corregir a mano el nombre de un alumno ya puesto, el lugar pasa a ser el buscador con lo que quedó escrito. El
+   alumno de antes sigue en el lugar hasta elegir otro: con la cruz (o al guardar) no se pierde */
+function corregirNombre(campo) {
+  const i = +campo.name.slice(2),
+    lugar = dialogoActual.lugares[i];
+  if (!lugar?.name || dialogoActual.buscando || idAlumnoPorNombre(campo.value)) return false;
+  const escrito = campo.value,
+    cursor = campo.selectionStart,
+    desde = campo.getBoundingClientRect();
+  campo.value = lugar.name;
+  leerDialogo();
+  Object.assign(dialogoActual, { buscando: true, lugarBusq: i, busqueda: escrito });
+  dibujarDialogo();
+  const buscador = formulario.querySelector('#aluQ');
+  buscador.focus({ preventScroll: true });
+  buscador.setSelectionRange(cursor, cursor);
+  if (esCelular()) subirBuscador(desde);
+  else formulario.querySelector('.al-busq').scrollIntoView({ block: 'nearest' });
+  return true;
+}
+/* teclado en el buscador de alumnos: flechas para recorrer la lista y Enter para elegir (sin esto, Enter guardaba la
+   clase) */
+function teclaDelBuscador(e) {
+  const campo = formulario.querySelector('#aluQ');
+  if (!campo || !e.target.closest('.al-busq')) return;
+  const botones = [...formulario.querySelectorAll('#aluRes button')],
+    actual = botones.indexOf(e.target);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const destino = actual + (e.key === 'ArrowDown' ? 1 : -1);
+    if (destino < 0) campo.focus();
+    else botones[Math.min(destino, botones.length - 1)]?.focus();
+  } else if (e.key === 'Enter' && e.target === campo) {
+    e.preventDefault();
+    if (esCelular()) campo.blur();
+    else if (campo.value.trim()) botones[0]?.click();
+  }
 }
 
 /* arma todo el formulario del diálogo (fecha, hora, sede, cupo, lugares, notas y botones) */
@@ -1033,10 +1360,15 @@ function dibujarDialogo() {
     adm = estado.rol === 'admin',
     nombreDia = dialogoActual.fecha ? DIAS_LARGOS[diaDeSemana(parsearFecha(dialogoActual.fecha))].toLowerCase() : '',
     textoFecha = dialogoActual.fecha ? fechaLarga(dialogoActual.fecha) : 'el día elegido';
+  dialogoActual.lugarHora = lugarDeLaHora();
   sincronizarRecuperaciones();
   const nOn = dialogoActual.lugares.filter(s => s.on).length,
     canAus = !!dialogoActual.idClase && !dialogoActual.legacy && !dialogoActual.canceladaEsaFecha;
+  /* la ventana queda donde estaba: volver a dibujar no la lleva arriba (salvo al pasar del detalle a la edición) */
+  const corrido = formulario.dataset.vista === dialogoActual.vista ? dialogo.scrollTop : 0;
   formulario.dataset.vista = dialogoActual.vista;
+  if (dialogoActual.buscando) formulario.dataset.busq = '1';
+  else delete formulario.dataset.busq;
   formulario.innerHTML =
     (dialogoActual.vista === 'detalle'
       ? `<header class="det-enc"><button type="button" class="ic" data-x="close"
@@ -1045,17 +1377,15 @@ function dibujarDialogo() {
           DIAS_LARGOS[diaDeSemana(parsearFecha(dialogoActual.fecha || dialogoActual.fechaTexto))]
         )} ${parsearFecha(dialogoActual.fecha || dialogoActual.fechaTexto).getDate()}</h2></div><button type="button"
         class="ic" data-x="editar" aria-label="Editar">${icono('editar', 20)}</button></header>`
-      : `<header><div class="enc-clase"><h2>${
+      : `<header class="enc-fijo"><div class="enc-clase"><h2>${
           dialogoActual.idClase ? 'Editar clase' : 'Nueva clase'
-        }</h2><p class="enc-clase-t" id="tituloClase"></p></div><button type="button" class="ic" data-x="close"
-        aria-label="Cerrar">${icono('cerrar', 24)}</button></header>`) +
+        }</h2><p class="enc-clase-t" id="tituloClase"></p></div><button type="button" class="ic cerrar-plano"
+        data-x="close" aria-label="Cerrar">${icono('quitar', 22)}</button></header>`) +
     `
   ${dialogoActual.mensaje ? `<p class="warn" role="alert">${escaparHtml(dialogoActual.mensaje)}</p>` : ''}
-  ${salidaHtml()}${dialogoActual.vista === 'detalle' ? detalleHtml() : ''}<div class="edt">
-  <datalist id="aluList">${Object.values(estado.alumnos)
-    .sort(compararAlumnos)
-    .map(a => `<option value="${escaparHtml(nombreCompleto(a))}">`)
-    .join('')}</datalist>
+  ${salidaHtml()}${sinAlumnosHtml()}${ayudaHtml()}${
+    dialogoActual.vista === 'detalle' ? detalleHtml() : ''
+  }<div class="edt">
   <datalist id="repList">${(() => {
     const pres = dialogoActual.lugares
       .filter(x => x.on && x.name && !x.aus)
@@ -1094,11 +1424,11 @@ function dibujarDialogo() {
       ? horas.map(h => opcionHtml(h, h, clase.hora)).join('')
       : '<option value="">Sin horarios ese día</option>';
   })()}</select></label>
-  <p class="w hint" style="margin-top:-4px">${
+  ${
     dialogoActual.legacy
-      ? 'Clase de un solo día (cargada con la versión ' + 'anterior).'
-      : `El turno se repite todos los ${escaparHtml(nombreDia)} a esta hora.`
-  }</p>
+      ? '<p class="w hint" style="margin-top:-4px">Clase de un solo día (cargada con la versión anterior).</p>'
+      : ''
+  }
   <label class="nat">Sede<select name="sede">${
     adm
       ? opcionHtml('', 'Sin sede', clase.sede) +
@@ -1123,7 +1453,11 @@ function dibujarDialogo() {
             : '<option value="">Sin sedes en ese horario</option>';
         })()
   }</select></label>
-  <fieldset class="w al-grupo"><legend>Alumnos<span class="vh"> (máximo 4), cupo de esta clase: ${nOn}</span><span
+  <fieldset class="w al-grupo"><legend><span class="al-tit"><span class="et">Alumnos</span><button type="button"
+  class="ic ayuda" data-x="ayuda" aria-label="Cómo funcionan los alumnos" title="Cómo funcionan los alumnos">${icono(
+    'ayuda',
+    20
+  )}</button></span><span class="vh"> (máximo 4), cupo de esta clase: ${nOn}</span><span
   class="al-n">${dialogoActual.lugares.filter(x => x.on && x.name).length}/${nOn}<span
   class="al-pts">${dialogoActual.lugares
     .filter(x => x.on)
@@ -1133,26 +1467,25 @@ function dibujarDialogo() {
     .map((s, i) => {
       const ausente = canAus && s.aus,
         faltaA = canAus && s.on && !s.fijo && !!s.name && !!s.faltaAl,
+        buscaAca = dialogoActual.buscando && dialogoActual.lugarBusq === i,
         showF = canAus && s.on && s.fijo && s.name,
         showFE = canAus && s.on && !s.fijo && !!s.name;
       return `<div class="slot${s.on ? '' : ' off'}${ausente || faltaA ? ' aus' : ''}${
-        s.on && s.name ? ' lleno' : ''
+        s.on && s.name && !buscaAca ? ' lleno' : ''
       }">
-    <input name="al${i}" list="aluList" aria-label="Alumno ${i + 1}"
+    ${(!s.name || buscaAca) && !ausente && !faltaA ? lugarVacioHtml(s, i) : ''}<input name="al${i}"
+    aria-label="Alumno ${i + 1}"
     placeholder="${s.on ? 'Alumno ' + (i + 1) : 'Lugar cerrado'}" value="${s.on ? escaparHtml(s.name) : ''}"
     autocomplete="off"${s.on && !ausente && !faltaA ? '' : ' disabled'}>${
       ausente ? etiquetaDeFalta(s.aviso) : faltaA ? etiquetaDeFalta(s.faltaAl) : ''
     }
     ${s.on && s.name ? categoriaDeAlumnoHtml(s.name) : ''}
-    <p class="nf hint" data-nf="al|${i}" aria-live="polite">${
-      s.on && !ausente && !faltaA ? avisoFichaNuevaHtml(s.name, 'al', i) : ''
-    }</p>
     <div class="rc-box" data-rc="al|${i}">${recuperacionHtml(s, i, 'al')}</div>
     <button type="button" class="ic star${s.fijo ? ' on' : ''}" data-x="star" data-i="${i}" aria-pressed="${s.fijo}"
     aria-label="${s.fijo ? 'Fijo: tocá para marcarlo esporádico' : 'Esporádico: tocá para marcarlo fijo'}"
     title="${s.fijo ? 'Fijo (todas las semanas)' : 'Esporádico (solo esta fecha)'}"${
       s.on && !ausente && !faltaA ? '' : ' disabled'
-    }>${s.fijo ? '★' : '☆'}</button>
+    }>${icono('repite', 20)}</button>
     ${
       s.on && s.name
         ? (() => {
@@ -1181,12 +1514,18 @@ function dibujarDialogo() {
     ${
       s.on && s.name && !ausente && !faltaA
         ? `<button type="button" class="ic al-q" data-x="quitar" data-i="${i}"
-        aria-label="Sacar a ${escaparHtml(s.name)} de la clase" title="Sacar de la clase">×</button>`
+        aria-label="Sacar a ${escaparHtml(s.name)} de la clase" title="Sacar de la clase">${icono(
+            'quitar',
+            16
+          )}</button>`
         : ''
     }
     <button type="button" class="ic x" data-x="slot" data-i="${i}" aria-pressed="${!s.on}"
     aria-label="${s.on ? 'Cerrar' : 'Habilitar'} el lugar ${i + 1}"
-    title="${s.on ? 'Cerrar este lugar' : 'Habilitar este lugar'}"${ausente || faltaA ? ' disabled' : ''}>×</button>
+    title="${s.on ? 'Cerrar este lugar' : 'Habilitar este lugar'}"${ausente || faltaA ? ' disabled' : ''}>${icono(
+      'quitar',
+      16
+    )}</button>
     ${faltaA ? tiposDeFaltaExtraHtml(s, i, 'al') : ''}
     ${
       ausente
@@ -1212,23 +1551,14 @@ function dibujarDialogo() {
     }
     </div>`;
     })
-    .join('')}</div>${buscadorDeAlumnosHtml()}${cupoHtml()}
-  <p class="hint" style="margin-top:8px">★ fijo: viene todos los ${escaparHtml(nombreDia)}. Sin estrella: ` +
-    `esporádico, ` +
-    `solo ` +
-    `el ` +
-    `${escaparHtml(textoFecha)}.${
-      canAus
-        ? ` <b>Falta</b>: avisó que no viene el ${escaparHtml(textoFecha)}; elegí si avisó a tiempo, tarde o sin ` +
-          'aviso, y podés cargar un reemplazo. También se marca la falta de un esporádico o de un reemplazo: su ' +
-          'lugar queda libre.'
-        : ''
-    } La cruz cierra o habilita un lugar. Si un alumno con membresía avisa a tiempo, gana una recuperación de ${
-      DIAS_RECUPERACION
-    } días.</p></fieldset>
-  <label class="w">Notas<textarea name="notas" rows="2" placeholder="Objetivos, nivel, pagos…">${escaparHtml(
-    clase.notas || ''
-  )}</textarea></label>
+    .join('')}</div></fieldset>
+    ${
+    clase.notas || dialogoActual.notasAbiertas
+      ? `<label class="w">Notas<textarea name="notas" rows="2" placeholder="Objetivos, nivel, pagos…">${escaparHtml(
+          clase.notas || ''
+        )}</textarea></label>`
+      : botonNotaHtml()
+  }
   </div>
   ${
     dialogoActual.idClase
@@ -1241,17 +1571,20 @@ function dibujarDialogo() {
         }`
       : ''
   }
-  <footer>${
+  ${
     dialogoActual.idClase
-      ? `<button type="button" class="dang"
+      ? `<div class="acc-fin"><button type="button" class="dang"
   data-x="del">${dialogoActual.dandoDeBaja ? '¿Seguro? Tocá de nuevo' : 'Eliminar turno'}</button>${
     dialogoActual.legacy ? '' : '<button type="button" class="ghost" data-x="fin">Dar de baja desde esta fecha</button>'
-  }`
+  }</div>`
       : ''
-  }<div class="acts"
-  style="margin-left:auto"><button type="button" class="ghost" data-x="close">Cerrar</button><button
-  class="pri" data-guardar>${dialogoActual.avisado ? 'Guardar igual' : 'Guardar'}</button></div></footer></div>`;
+  }<footer class="pie-fijo"><button
+  class="pri" data-guardar>${
+    dialogoActual.avisado ? 'Guardar igual' : dialogoActual.idClase ? 'Guardar' : 'Crear clase'
+  }</button></footer></div>`;
+  formulario.querySelector('.enc-fijo')?.classList.toggle('chico', corrido > 8);
   armarCamposVisibles();
+  dialogo.scrollTop = corrido;
   actualizarGuardar();
 }
 /* pasa lo escrito en el formulario a dialogoActual (todavía no guarda nada) */
@@ -1263,7 +1596,8 @@ function leerDialogo() {
   dialogoActual.fecha = leer('fecha');
   clase.hora = leer('hora');
   clase.sede = leer('sede');
-  clase.notas = leer('notas');
+  /* si el campo de notas no está en el formulario (sin notas y todavía sin tocar "Agregar nota"), no se borran */
+  if (datosForm.has('notas')) clase.notas = leer('notas');
   dialogoActual.lugares.forEach((s, i) => {
     if (datosForm.has('al' + i)) s.name = leer('al' + i);
     if (datosForm.has('rep' + i)) s.rep = leer('rep' + i);
@@ -1434,6 +1768,18 @@ async function guardarDialogo() {
         return;
       }
     }
+  }
+  /* sin alumnos: pregunta, no obliga. Al crear, o al sacar al último alumno de una clase que tenía */
+  if (
+    !conNombre.length &&
+    !dialogoActual.sinAlumnosOk &&
+    !dialogoActual.legacy &&
+    (!dialogoActual.idClase || dialogoActual.teniaAlumnos)
+  ) {
+    dialogoActual.preguntaVacia = true;
+    dibujarDialogo();
+    formulario.querySelector('.salida [data-x=vacioGuardar]')?.focus();
+    return;
   }
   if (!dialogoActual.avisado) {
     const clash = clasesDelDia(fecha).filter(
@@ -1779,13 +2125,14 @@ function ponerFalta(campo, i, tipo) {
 }
 
 /* ---------- eventos del diálogo ---------- */
-function iniciarDialogoClase() {
+function iniciarDialogoClase(opciones = {}) {
+  crearAlumno = opciones.crearAlumno || null;
   formulario.addEventListener('click', e => {
     const boton = e.target.closest('button[data-x]');
     if (!boton || !dialogoActual) return;
     const accion = boton.dataset.x;
     if (accion === 'close') pedirCierre();
-    else if (accionDeDetalle(accion, boton) || accionDeCampos(accion, boton)) return;
+    else if (accionDeDetalle(accion, boton) || accionDeCampos(accion, boton) || accionDeVacio(accion)) return;
     else if (accion === 'del') {
       if (!dialogoActual.dandoDeBaja) {
         leerDialogo();
@@ -1818,7 +2165,7 @@ function iniciarDialogoClase() {
       dialogoActual.avisado = false;
       dialogoActual.mensaje = '';
       dibujarDialogo();
-      formulario.querySelector(`button[data-x=falta][data-i="${boton.dataset.i}"]`)?.focus();
+      formulario.querySelector(`button[data-x=falta][data-i="${boton.dataset.i}"]`)?.focus({ preventScroll: true });
     } else if (accion === 'faltaE') {
       /* falta de un esporádico (data-f="al") o del reemplazo de un ausente (data-f="rep") */
       leerDialogo();
@@ -1837,7 +2184,7 @@ function iniciarDialogoClase() {
       dibujarDialogo();
       formulario
         .querySelector(`button[data-x=faltaE][data-f="${boton.dataset.f}"][data-i="${boton.dataset.i}"]`)
-        ?.focus();
+        ?.focus({ preventScroll: true });
     } else if (accion === 'avisoE') {
       leerDialogo();
       const campo = boton.dataset.f === 'rep' ? 'Rep' : 'Al';
@@ -1849,7 +2196,7 @@ function iniciarDialogoClase() {
         .querySelector(
           `button[data-x=avisoE][data-f="${boton.dataset.f}"][data-i="${boton.dataset.i}"][data-t="${boton.dataset.t}"]`
         )
-        ?.focus();
+        ?.focus({ preventScroll: true });
     } else if (accion === 'aviso') {
       leerDialogo();
       dialogoActual.lugares[+boton.dataset.i].aviso = boton.dataset.t;
@@ -1857,7 +2204,9 @@ function iniciarDialogoClase() {
       dialogoActual.mensaje = '';
       dibujarDialogo();
       const tipoTocado = boton.dataset.t;
-      formulario.querySelector(`button[data-x=aviso][data-i="${boton.dataset.i}"][data-t="${tipoTocado}"]`)?.focus();
+      formulario
+        .querySelector(`button[data-x=aviso][data-i="${boton.dataset.i}"][data-t="${tipoTocado}"]`)
+        ?.focus({ preventScroll: true });
     } else if (accion === 'recup') {
       leerDialogo();
       const estadoRc = dialogoActual.lugares[+boton.dataset.i].rc[boton.dataset.f];
@@ -1867,7 +2216,7 @@ function iniciarDialogoClase() {
       dibujarDialogo();
       formulario
         .querySelector(`button[data-x=recup][data-f="${boton.dataset.f}"][data-i="${boton.dataset.i}"]`)
-        ?.focus();
+        ?.focus({ preventScroll: true });
     } else if (accion === 'sug') {
       const inp = formulario.querySelector(`[name="${boton.dataset.f}${boton.dataset.i}"]`);
       if (inp) {
@@ -1889,7 +2238,7 @@ function iniciarDialogoClase() {
       dialogoActual.avisado = false;
       dialogoActual.mensaje = '';
       dibujarDialogo();
-      formulario.querySelector(`button[data-x=star][data-i="${boton.dataset.i}"]`)?.focus();
+      formulario.querySelector(`button[data-x=star][data-i="${boton.dataset.i}"]`)?.focus({ preventScroll: true });
     } else if (accion === 'slot') {
       leerDialogo();
       const lugar = dialogoActual.lugares[+boton.dataset.i];
@@ -1901,7 +2250,7 @@ function iniciarDialogoClase() {
       dialogoActual.avisado = false;
       dialogoActual.mensaje = '';
       dibujarDialogo();
-      formulario.querySelector(`button[data-x=slot][data-i="${boton.dataset.i}"]`)?.focus();
+      formulario.querySelector(`button[data-x=slot][data-i="${boton.dataset.i}"]`)?.focus({ preventScroll: true });
     }
   });
   formulario.addEventListener('change', e => {
@@ -1947,11 +2296,71 @@ function iniciarDialogoClase() {
       formulario.querySelector('#aluRes').innerHTML = resultadosDeAlumnosHtml();
       return;
     }
+    if (/^al\d$/.test(e.target.name || '') && corregirNombre(e.target)) return;
     if (/^(al|rep)\d$/.test(e.target.name || '')) actualizarNivel();
     if (e.target.matches('[data-repbuscar]')) filtrarReemplazos(e.target.value);
     else actualizarGuardar();
   });
+  formulario.addEventListener('keydown', teclaDelBuscador);
+  formulario.addEventListener('focusout', e => {
+    if (e.target.name === 'notas') cerrarNotaVacia(e.target);
+  });
+  document.addEventListener('pointerdown', () => (punteroApretado = true), true);
+  ['pointerup', 'pointercancel'].forEach(aviso =>
+    document.addEventListener(aviso, () => (punteroApretado = false), true)
+  );
   /* Escape y el botón de atrás: si hay cambios sin guardar, primero pregunta */
+  /* mantener apretado − o +: repite y acelera (la ventana se redibuja en cada paso, por eso se escucha en el formulario
+     y se suelta en el documento) */
+  let espera = 0,
+    repetido = false;
+  const soltar = () => {
+    clearTimeout(espera);
+    setTimeout(() => (repetido = false), 0);
+  };
+  formulario.addEventListener('pointerdown', e => {
+    const boton = e.target.closest('button[data-x=hora]:not(:disabled)');
+    if (!boton || !dialogoActual) return;
+    const paso = boton.dataset.p;
+    let demora = 380;
+    const repetir = () => {
+      const actual = formulario.querySelector(`button[data-x=hora][data-p="${paso}"]:not(:disabled)`);
+      if (!actual || !dialogoActual) return;
+      repetido = true;
+      accionDeCampos('hora', actual);
+      demora = Math.max(70, demora * 0.8);
+      espera = setTimeout(repetir, demora);
+    };
+    espera = setTimeout(repetir, demora);
+  });
+  document.addEventListener('pointerup', soltar);
+  document.addEventListener('pointercancel', soltar);
+  /* el clic que viene al soltar después de repetir no cuenta como un toque más */
+  formulario.addEventListener(
+    'click',
+    e => {
+      if (repetido && e.target.closest('button[data-x=hora]')) e.stopImmediatePropagation();
+    },
+    true
+  );
+  /* el encabezado se achica al desplazarse (queda "Jueves 3, 08:00") */
+  dialogo.addEventListener('scroll', () =>
+    formulario.querySelector('.enc-fijo')?.classList.toggle('chico', dialogo.scrollTop > 8)
+  );
+  /* el buscador de alumnos del celular termina donde empieza el teclado */
+  const ajustarVisor = () => {
+    const visor = window.visualViewport;
+    if (!visor) return;
+    formulario.style.setProperty('--vv-alto', visor.height + 'px');
+    formulario.style.setProperty('--vv-top', visor.offsetTop + 'px');
+  };
+  window.visualViewport?.addEventListener('resize', () => {
+    ajustarVisor();
+    /* al subir el teclado del teléfono, la nota que se está escribiendo sigue a la vista */
+    if (document.activeElement?.name === 'notas') mostrarNota('instant');
+  });
+  window.visualViewport?.addEventListener('scroll', ajustarVisor);
+  ajustarVisor();
   dialogo.addEventListener('cancel', e => {
     if (!dialogoActual) return;
     e.preventDefault();

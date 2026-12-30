@@ -46,8 +46,8 @@ import {
   nombreDeMes,
   sumarMeses,
   formatearPrecio
-} from '../util.js?v=2.0.1';
-import { estado } from '../estado.js?v=2.0.1';
+} from '../util.js?v=2.1.0';
+import { estado } from '../estado.js?v=2.1.0';
 import {
   esIdDeAlumno,
   listaSedes,
@@ -67,11 +67,11 @@ import {
   listasDeCanchas,
   listaDeCanchas,
   validarTramosCancha
-} from '../reglas.js?v=2.0.1';
-import { referencia, escribirAlumno, escribirAgenda, guardarLote, esAdmin } from '../firebase.js?v=2.0.1';
-import { calcularTema, aplicarTema, contraste, TEMA_CM, TEMAS_DE_PRUEBA } from '../tema.js?v=2.0.1';
-import { icono } from '../iconos.js?v=2.0.1';
-import { cargandoHtml } from '../estados.js?v=2.0.1';
+} from '../reglas.js?v=2.1.0';
+import { referencia, escribirAlumno, escribirAgenda, guardarLote, esAdmin } from '../firebase.js?v=2.1.0';
+import { calcularTema, aplicarTema, contraste, TEMA_CM, TEMAS_DE_PRUEBA } from '../tema.js?v=2.1.0';
+import { icono } from '../iconos.js?v=2.1.0';
+import { cargandoHtml } from '../estados.js?v=2.1.0';
 import {
   HOY,
   inicialesDe,
@@ -81,7 +81,7 @@ import {
   encabezadoSeccionHtml,
   fichasDeFranjas,
   listaInstructores
-} from '../comunes.js?v=2.0.1';
+} from '../comunes.js?v=2.1.0';
 
 /* ---------- Ajustes (solo Editor) ---------- */
 const PALETA_COLORES = [

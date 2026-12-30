@@ -7,11 +7,25 @@
 // Si cambiás el número también hay que actualizar el ?v=… de los imports y del CSS en index.html.
 
 /* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
-export const APP_VERSION = '2.0.1';
+export const APP_VERSION = '2.1.0';
 
 /* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá
    y en README.md */
 export const NOVEDADES = [
+  {
+    v: '2.1.0',
+    f: '30 dic 2026',
+    items: [
+      'Nueva clase y Editar clase renovadas: botones más simples, los cuatro lugares siempre a la vista y el título ' +
+        'y "Guardar" fijos.',
+      'La hora se toca y se elige de una lista; manteniendo apretado − o + avanza rápido.',
+      'Si un alumno no existe, se crea desde el mismo buscador y queda anotado en la clase.',
+      'Sedes e instructores en una sola fila: se deslizan con el dedo o con las flechas.',
+      'En el celular, el buscador de alumnos sube arriba del teclado.',
+      'Se puede guardar un turno sin alumnos: antes pregunta.',
+      'La ventana se queda donde estaba al tocar cualquier botón.'
+    ]
+  },
   {
     v: '2.0.1',
     f: '30 dic 2026',
