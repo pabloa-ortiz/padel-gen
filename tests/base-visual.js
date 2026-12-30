@@ -98,7 +98,7 @@ const ESPERADO = {
       await foto(pag, 'muestrario-pc');
 
       const temas = await pag.evaluate(async () => {
-         const { calcularTema, TEMAS_DE_PRUEBA, contraste } = await import('/js/tema.js?v=1.5.0');
+         const { calcularTema, TEMAS_DE_PRUEBA, contraste } = await import('/js/tema.js?v=2.0.0');
          return TEMAS_DE_PRUEBA.map(t => ({ nombre: t.nombre, vars: calcularTema(t.acento, t.secundario), acento: t.acento, contraste: [contraste(calcularTema(t.acento, t.secundario)['--sobre-acento'], t.acento), contraste(calcularTema(t.acento, t.secundario)['--acento-texto'], '#0E0F0C')] }));
       });
       for (const t of temas) {
@@ -244,7 +244,13 @@ const ESPERADO = {
       ok('7 ningún font-size menor a 12 px en css/estilos.css', chicas.length === 0, chicas.slice(0, 10));
       const html = leer('index.html');
       ok('9 las fuentes nuevas están en el <link> de index.html y Inter ya no', /Big\+Shoulders\+Display/.test(html) && /Barlow\+Condensed/.test(html) && /family=Barlow:/.test(html) && !/family=Inter/.test(html) && !/Inter Tight/.test(css));
-      ok('C0 el CSS define las variables nuevas y los apodos viejos', /--acento:/.test(css) && /--carbon:/.test(css) && /apodo viejo/.test(css));
+      ok('C0 el CSS define las variables nuevas y ya no tiene los apodos viejos', /--acento:/.test(css) && /--carbon:/.test(css) && !/apodo viejo/.test(css) && !/var\(--(bg|ink|lime|surface|line)[,)]/.test(css));
+      /* C9: cada var(--…) que se usa tiene que estar definida (en el CSS o escrita desde js/) */
+      const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '');
+      const enJs = fs.readdirSync(path.join(CARPETA, 'js'), { recursive: true }).filter(a => a.endsWith('.js')).map(a => leer('js/' + a)).join('\n');
+      const definidas = new Set([...(sinComentarios + enJs).matchAll(/(--[a-z][\w-]*)['"]?\s*[:,]/g)].map(m => m[1]));
+      const sueltas = [...(sinComentarios + enJs).matchAll(/var\((--[\w-]*)/g)].map(m => m[1]).filter(v => !definidas.has(v));
+      ok('C9 no se usa ninguna variable CSS sin definir', sueltas.length === 0, [...new Set(sueltas)]);
    }
 
    await navegador.close();

@@ -16,7 +16,7 @@ const W = process.argv[2];
 if (!W) { console.log('Uso: node ganancias.js <carpeta-con-index.html>'); process.exit(2); }
 const M = fs.readFileSync(path.join(__dirname, 'mock-reg.js'), 'utf8');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const V = '?v=1.5.0';
+const V = '?v=2.0.0';
 let total = 0, fails = 0;
 const ok = (n, c, x) => { total++; if (!c) fails++; console.log((c ? 'OK   ' : 'FAIL ') + n + (!c && x !== undefined ? '  → ' + JSON.stringify(x) : '')); };
 async function abrir(b, email, ancho = 1280, hoy = '2026-12-10T10:00:00-03:00') {
@@ -60,6 +60,8 @@ const ir = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); a
 const irAGanancias = async p => { await ir(p, 'cobros'); await p.click('[data-a=cobVista][data-v=ganancias]'); await p.waitForTimeout(400); };
 const db = (p, ruta) => p.evaluate(r => JSON.parse(JSON.stringify(window.__DB[r] ?? null)), ruta);
 const texto = (p, sel) => p.locator(sel).innerText();
+/* ¿la marca "Pagado" / "Pagada" lleva el ícono de listo? (2.0 C9: antes era el signo ✓ en el texto) */
+const conIcono = async lugar => (await lugar.locator('svg').count()) > 0;
 const escrituras = p => p.evaluate(() => window.__WRITES.length);
 const botonAyu = p => p.locator('[data-a=ganPagoAyu][data-k="i1|i2"]');
 const botonCom = (p, id) => p.locator(`[data-a=ganPagoCom][data-k="${id}"]`);
@@ -110,11 +112,11 @@ async function marcas(b) {
     ok('Pagado al ayudante (Editor): guarda pagoAyudante["2026-12|i2"] = { m: 9000 } en la agenda del líder', JSON.stringify((await db(p, 'agendas/i1')).pagoAyudante) === JSON.stringify({ '2026-12|i2': { m: 9000 } }), (await db(p, 'agendas/i1')).pagoAyudante);
     ok('Pagado al ayudante: escribió una sola vez (agenda privada y pública)', await escrituras(p) === antes + 2, await escrituras(p) - antes);
     ok('Pagado al ayudante: la copia pública no lleva pagoAyudante ni pagoComision', !/pagoAyudante|pagoComision|2026-12\|i2/.test(JSON.stringify(await db(p, 'publico/i1'))));
-    ok('Pagado al ayudante: el botón queda "✓ Pagado" y los datos de la agenda se conservan', /✓ Pagado/.test(await botonAyu(p).innerText()) && !!(await db(p, 'agendas/i1')).clases.c1 && !!(await db(p, 'agendas/i1')).exc['c1|2026-12-10']);
+    ok('Pagado al ayudante: el botón queda "✓ Pagado" y los datos de la agenda se conservan', /Pagado/.test(await botonAyu(p).innerText()) && await conIcono(botonAyu(p)) && !!(await db(p, 'agendas/i1')).clases.c1 && !!(await db(p, 'agendas/i1')).exc['c1|2026-12-10']);
     /* cambia el costo de cancha: 9.000 pasa a 8.400 */
     await poner(p, "D['privado/main'].canchas[0].sedes.s1[0].c=12000");
     const fAyu = await texto(p, '.gan-sede:has([data-a=ganPagoAyu])');
-    ok('Antes/ahora: "Antes $9.000, ahora $8.400" y sigue marcado', /Antes \$9\.000, ahora \$8\.400/.test(fAyu) && /✓ Pagado/.test(fAyu), fAyu);
+    ok('Antes/ahora: "Antes $9.000, ahora $8.400" y sigue marcado', /Antes \$9\.000, ahora \$8\.400/.test(fAyu) && /Pagado/.test(fAyu) && await conIcono(botonAyu(p)), fAyu);
     await botonAyu(p).click(); await p.waitForTimeout(500);
     ok('Desmarcar: tocar de nuevo lo saca y sin marcas el campo no queda en la agenda', !('pagoAyudante' in (await db(p, 'agendas/i1'))), (await db(p, 'agendas/i1')).pagoAyudante);
     await botonAyu(p).click(); await p.waitForTimeout(500);
@@ -129,7 +131,7 @@ async function marcas(b) {
     await botonCom(p, 'i2').click(); await p.waitForTimeout(500);
     ok('Comisión pagada (Editor): guarda pagoComision["2026-12"] = { m: 6000 } en la agenda de Martín', JSON.stringify((await db(p, 'agendas/i2')).pagoComision) === JSON.stringify({ '2026-12': { m: 6000 } }), (await db(p, 'agendas/i2')).pagoComision);
     ok('Comisión pagada: la copia pública de Martín no la lleva', !/pagoComision/.test(JSON.stringify(await db(p, 'publico/i2'))));
-    ok('Comisión pagada: el botón queda "✓ Comisión pagada" y la marca de i1 no cambió', /✓ Comisión pagada/.test(await botonCom(p, 'i2').innerText()) && !('pagoComision' in (await db(p, 'agendas/i1'))));
+    ok('Comisión pagada: el botón queda "✓ Comisión pagada" y la marca de i1 no cambió', /Comisión pagada/.test(await botonCom(p, 'i2').innerText()) && await conIcono(botonCom(p, 'i2')) && !('pagoComision' in (await db(p, 'agendas/i1'))));
     await poner(p, "D['privado/main'].canchas[0].comisiones.s2=30");
     ok('Comisión pagada: si cambia el %, avisa "Antes $6.000, ahora $9.000"', /Antes \$6\.000, ahora \$9\.000/.test(await texto(p, '#ganCont')), await texto(p, '#ganCont'));
     await poner(p, "D['privado/main'].canchas[0].comisiones.s2=20");
@@ -138,7 +140,7 @@ async function marcas(b) {
     await botonCom(p, 'i2').click(); await p.waitForTimeout(500);
     /* el vinculado ve la comisión de Martín como pagada */
     await p.selectOption('select[data-ci]', 'i1'); await p.waitForTimeout(300);
-    ok('Vinculado: la comisión de Martín figura "✓ Pagada" (solo lectura, sin botón)', /✓ Pagada/.test(await texto(p, '#ganCont')) && await p.locator('[data-a=ganPagoCom]').count() === 0);
+    ok('Vinculado: la comisión de Martín figura "✓ Pagada" (solo lectura, sin botón)', /Pagada\./.test(await texto(p, '#ganCont')) && await conIcono(p.locator('#ganCont .pagado-ok')) && await p.locator('[data-a=ganPagoCom]').count() === 0);
     ok('Marcas: sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('Marcas flujo', false, String(er.message).split('\n')[0]); }
   await ctx.close();
@@ -166,7 +168,7 @@ async function instructores(b) {
     await escenario(o.p); await poner(o.p, "D['agendas/i1'].pagoAyudante={'2026-12|i2':{m:9000}}");
     await irAGanancias(o.p);
     ok('Martín (autónomo): ve lo suyo (Facturado $50.000, Queda $33.000) sin selector', await o.p.locator('select[data-ci]').count() === 0 && await texto(o.p, '#ganFac') === '$50.000' && await texto(o.p, '#ganQue') === '$33.000', [await texto(o.p, '#ganFac'), await texto(o.p, '#ganQue')]);
-    ok('Martín: "Como ayudante" de Pablo figura "✓ Pagado" y no tiene botón', /✓ Pagado/.test(await texto(o.p, '#ganCont')) && await o.p.locator('[data-a=ganPagoAyu]').count() === 0);
+    ok('Martín: "Como ayudante" de Pablo figura "✓ Pagado" y no tiene botón', /Pagado\./.test(await texto(o.p, '#ganCont')) && await conIcono(o.p.locator('#ganCont .pagado-ok')) && await o.p.locator('[data-a=ganPagoAyu]').count() === 0);
     ok('Martín: puede marcar su propia "Comisión pagada"', await botonCom(o.p, 'i2').isEnabled());
     await botonCom(o.p, 'i2').click(); await o.p.waitForTimeout(500);
     ok('Martín: la marca queda en su agenda', (await db(o.p, 'agendas/i2')).pagoComision?.['2026-12']?.m === 6000, (await db(o.p, 'agendas/i2')).pagoComision);

@@ -33,7 +33,7 @@ async function abrir(b, email, ancho = 1280) {
 /* membresía vigente para Ana, Luis y Zoe (el mock no trae membresías) */
 const darMembresias = p => p.evaluate(() => { for (const id of ['a-1', 'a-3', 'a-4']) window.__DB['alumnos/' + id].membresias = [{ desde: '2026-11-01', hasta: '' }]; window.__fire(); });
 const abrirClase = async (p, inst, idClase, fecha) => {
-  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
+  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=2.0.0'); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
   await p.waitForTimeout(150);
 };
 /* la cancelación de la fecha ya no se marca en el formulario de Editar sino en el detalle ("Cancelar esta fecha"); estas
@@ -46,7 +46,7 @@ const pubExc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.string
 const caja = (p, campo, i) => p.locator(`#df [data-rc="${campo}|${i}"]`);
 const textoCaja = async (p, campo, i) => (await caja(p, campo, i).innerText()).replace(/\s+/g, ' ').trim();
 const estadoFicha = async (p, campo, i) => { const b = caja(p, campo, i).locator('button'); return await b.count() ? [(await b.innerText()).trim(), await b.getAttribute('aria-pressed')] : null; };
-const info = (p, id) => p.evaluate(async x => { const r = await import('/js/reglas.js?v=1.5.0'); const i = r.recuperacionesDe(x, '2026-12-02'); return { d: i.disponibles.length, u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, id);
+const info = (p, id) => p.evaluate(async x => { const r = await import('/js/reglas.js?v=2.0.0'); const i = r.recuperacionesDe(x, '2026-12-02'); return { d: i.disponibles.length, u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, id);
 
 async function flujo(b, rol, email) {
   const { ctx, p, errs } = await abrir(b, email);
@@ -168,7 +168,7 @@ async function flujo(b, rol, email) {
     r = await info(p, 'a-4');
     ok(`${rol} 9 la clase de Zoe del 3/12 queda "sin respaldo" (se cobra aparte)`, r.s === 1 && r.u === 0 && r.d === 0, r);
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
-    ok(`${rol} 9 en el diálogo: "⚠ Sin falta que la respalde, se cobra aparte" y sin ficha`, (await textoCaja(p, 'rep', 0)) === '⚠ Sin falta que la respalde, se cobra aparte' && await caja(p, 'rep', 0).locator('button').count() === 0, await textoCaja(p, 'rep', 0));
+    ok(`${rol} 9 en el diálogo: "⚠ Sin falta que la respalde, se cobra aparte" y sin ficha`, (await textoCaja(p, 'rep', 0)) === 'Sin falta que la respalde, se cobra aparte' && await caja(p, 'rep', 0).locator('.rc-aviso svg').count() === 1 && await caja(p, 'rep', 0).locator('button').count() === 0, await textoCaja(p, 'rep', 0));
     await p.keyboard.press('Escape');
     await p.evaluate(() => { location.hash = '#alumnos'; }); await p.waitForTimeout(300);
     await p.click('button[data-a=aluVer][data-id="a-4"]'); await p.waitForTimeout(300);
@@ -178,7 +178,7 @@ async function flujo(b, rol, email) {
     // ---- 10. sin respaldo pero con otra disponible: la ficha la ofrece
     await p.evaluate(() => { window.__DB['agendas/i1'].exc['c9|2026-12-02'] = { ausentes: ['a-4'], recup: ['a-4'] }; window.__fire(); });
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
-    ok(`${rol} 10 con el ⚠ y otra recuperación disponible, la ficha la ofrece (sin marcar)`, (await textoCaja(p, 'rep', 0)).startsWith('⚠ Sin falta que la respalde') && JSON.stringify(await estadoFicha(p, 'rep', 0)) === JSON.stringify(['Usa recuperación, vence 17/12', 'false']), await textoCaja(p, 'rep', 0));
+    ok(`${rol} 10 con el ⚠ y otra recuperación disponible, la ficha la ofrece (sin marcar)`, (await textoCaja(p, 'rep', 0)).startsWith('Sin falta que la respalde') && await caja(p, 'rep', 0).locator('.rc-aviso svg').count() === 1 && JSON.stringify(await estadoFicha(p, 'rep', 0)) === JSON.stringify(['Usa recuperación, vence 17/12', 'false']), await textoCaja(p, 'rep', 0));
     await p.click('#df [data-rc="rep|0"] button'); await guardar(p);
     e = await exc(p, 'i1', 'c1|2026-12-03');
     ok(`${rol} 10 al marcarla, usaRecup pasa a la nueva falta de origen`, JSON.stringify(e.usaRecup) === '{"a-4":"i1|c9|2026-12-02"}', e);

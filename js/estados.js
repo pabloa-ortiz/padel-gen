@@ -7,15 +7,15 @@
      cargandoHtml(forma)   esqueleto con la forma del contenido ('lista', 'tarjetas' o 'grilla'); "respira".
      vacioHtml({ icono, titulo, texto, boton })   ícono grande, título, una frase y un botón opcional.
      errorHtml({ titulo, texto })   qué pasó en palabras simples y un botón "Reintentar" (data-x="reintentar").
-     iniciarAvisoConexion()   muestra arriba "Sin conexión…" mientras no haya internet. Solo avisa:
-                              apagar los botones de guardar va en cada pantalla (etapas C1 a C8).
+     iniciarAvisoConexion(alCambiar)   muestra arriba "Sin conexión…" mientras no haya internet y apaga los botones que
+                              escriben (lista ACCIONES_QUE_ESCRIBEN). Cada pantalla además apaga los suyos.
    Usa: js/iconos.js (los íconos) y js/util.js (escaparHtml).
    Quién lo usa: index.html (error al conectar y aviso de conexión) y tests/muestrario.html.
    El botón Reintentar (cualquier elemento con data-x="reintentar") recarga la página; este archivo
    registra ese clic al cargarse. En el muestrario no recarga (<body data-sin-reintento>).
    ============================================================================ */
-import { icono } from './iconos.js?v=1.5.0';
-import { escaparHtml } from './util.js?v=1.5.0';
+import { icono } from './iconos.js?v=2.0.0';
+import { escaparHtml } from './util.js?v=2.0.0';
 
 const TEXTO_SIN_CONEXION = 'Sin conexión. Mostramos lo último que se cargó; para hacer cambios, conectate.';
 
@@ -82,11 +82,57 @@ function mostrarAvisoConexion(hayInternet) {
    document.body.prepend(aviso);
 }
 
-/* Escucha online y offline y muestra u oculta el aviso. Se llama una sola vez al arrancar. */
-export function iniciarAvisoConexion() {
-   window.addEventListener('offline', () => mostrarAvisoConexion(false));
-   window.addEventListener('online', () => mostrarAvisoConexion(true));
-   if (navigator.onLine === false) mostrarAvisoConexion(false);
+/* Los botones (data-a) que escriben en Firebase: sin conexión quedan apagados (se ven apagados y no hacen nada).
+   Si agregás un botón que guarda, sumá su data-a acá. */
+const ACCIONES_QUE_ESCRIBEN = [
+   'aluSave', 'aluDel', 'compSave', 'delInst', 'newInst', 'savePerfil', 'saveAcad', 'saveCanc', 'saveCanchas',
+   'saveCats', 'savePrecios', 'saveSedes', 'apeMig', 'catMig', 'objMig', 'migrar', 'importar', 'cobAdeClase',
+   'cobPagoMes', 'cobRecalcular', 'cobVolver', 'canPago', 'canPaga', 'ganPagoAyu', 'ganPagoCom', 'deuLinea', 'deuMes'
+];
+/* el selector de CSS de cada uno; los tres últimos son de la ventana de la clase (eliminar, dar de baja y cancelar) */
+const SELECTORES_QUE_ESCRIBEN = [
+   ...ACCIONES_QUE_ESCRIBEN.map(accion => `[data-a="${accion}"]`),
+   '[data-x="del"]',
+   '[data-x="fin"]',
+   '[data-cxok]'
+];
+
+/* apaga los botones que escriben mientras no haya internet (los estilos se ponen una sola vez) */
+function prepararBotonesSinConexion() {
+   const estilo = document.createElement('style');
+   const apagados = SELECTORES_QUE_ESCRIBEN.map(selector => 'body.sin-red ' + selector).join(',');
+   estilo.textContent = `${apagados}{opacity:.45;cursor:not-allowed}`;
+   document.head.append(estilo);
+   document.addEventListener(
+      'click',
+      e => {
+         if (navigator.onLine !== false || !e.target.closest(SELECTORES_QUE_ESCRIBEN.join(','))) return;
+         e.preventDefault();
+         e.stopImmediatePropagation();
+      },
+      true
+   );
+}
+
+/* marca el <body> con "sin-red" mientras no haya internet y muestra u oculta el aviso */
+function cambioDeConexion(hayInternet) {
+   document.body.classList.toggle('sin-red', !hayInternet);
+   mostrarAvisoConexion(hayInternet);
+}
+
+/* Escucha online y offline y muestra u oculta el aviso. Se llama una sola vez al arrancar. 'alCambiar' (opcional) se
+   llama cuando se corta o vuelve internet: index.html lo usa para redibujar la pantalla. */
+export function iniciarAvisoConexion(alCambiar = () => {}) {
+   prepararBotonesSinConexion();
+   window.addEventListener('offline', () => {
+      cambioDeConexion(false);
+      alCambiar();
+   });
+   window.addEventListener('online', () => {
+      cambioDeConexion(true);
+      alCambiar();
+   });
+   if (navigator.onLine === false) cambioDeConexion(false);
 }
 
 /* Reintentar: recarga la página */

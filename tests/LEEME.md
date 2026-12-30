@@ -228,3 +228,30 @@ Esos tres chequeos armaban la expresión con `'\b'` dentro de un texto de JavaSc
 
 ## `cobros-filas.js` (ayudante, 30-12-2026)
 La tabla "Todos los alumnos" se sacó de Cobros. Este archivo arma con el cálculo de `js/cobros.js` las mismas filas que mostraba, para que `cobros.js`, `deudores.js` y `deudas-clase.js` sigan controlando los mismos importes. No se corre solo.
+
+## Cierre de la 2.0.0 (C9): `cierre-2-0.js`, cambios en pruebas viejas y lista de control
+- **`tests/cierre-2-0.js`** (Playwright, `mock-reg.js`): `node tests/cierre-2-0.js . [carpeta-capturas]`. 18 chequeos: todas las secciones de Editor, Instructor y Alumno a 360 y 1440 px con las 4 academias de prueba (sin barra horizontal, sin signos viejos, sin errores), versión y Novedades, y sin conexión (los botones que guardan se apagan y al volver internet andan).
+- **`tests/ganancias.js`** y **`tests/recuperaciones.js`**: los signos ✓ y ⚠ ahora son íconos, así que 9 chequeos buscan el mismo texto sin el signo y comprueban que el ícono esté. Ningún número cambió.
+- **`tests/base-visual.js`**: comprueba que ya no queden apodos viejos y que no se use ninguna variable CSS sin definir.
+- **`tests/selector-2-0.js`**: el chequeo 9 usa la ventana Nuevo alumno (campo Desde de la membresía): Nueva clase ya no tiene listas desplegables.
+- **`tests/pago-canchas.js`** a veces daba 65/67: era un error real de `js/dialogo-clase.js` (al cerrar una clase y abrir otra enseguida, el aviso de cierre borraba la nueva). Corregido; ahora da siempre 73/73.
+- **`tests/conjunto.js`**: los items de `lugaresDisponibles` usan `idInstructor` (antes `iid`).
+
+### Todo lo de la 1.5.0 sigue andando (qué prueba lo cubre)
+| Qué | Prueba |
+|---|---|
+| Crear, editar, dar de baja y cancelar turnos | `regresion.js` (con huella), `calendario-2-0.js`, `pago-canchas.js` |
+| Faltas de 3 tipos y reemplazos | `tipo-falta.js`, `regresion.js` |
+| Recuperaciones | `recuperaciones.js`, `alumno-2-0.js` |
+| Clases en conjunto (ayudante) | `conjunto.js` |
+| Canchas que bloquean | `reglas.test.mjs`, `regresion.js` |
+| Costo de cancha por sede | `canchas.js` |
+| Disponibles y copiar para WhatsApp | `regresion.js`, `alumno-2-0.js` |
+| Alumnos: alta, edición, eliminar y Completar datos | `alumnos-2-0.js`, `regresion.js` |
+| Precios y membresía | `precios.js`, `reglas.test.mjs` |
+| Cobros: cuota, Adeuda, Pagó el mes, Recalcular, deuda anterior | `cobros.js`, `deudores.js`, `deudas-clase.js`, `cobros.test.mjs` |
+| Cancha pagada | `pago-canchas.js` |
+| Ganancias y comisiones | `ganancias.js`, `ganancias.test.mjs` |
+| Ajustes completo y respaldo | `ajustes-2-0.js`, `regresion.js` |
+| Cambio de vista Editor / Instructor y Novedades | `navegacion.js`, `regresion.js` |
+| Quién lee y escribe `privado/main` | `reglas-firebase.test.mjs` (emulador) |

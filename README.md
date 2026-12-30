@@ -2,11 +2,19 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 1.5.0**
+**Versión actual: 2.0.0**
 
 ## Notas de versión
 
-### Sin publicar
+### [2.0.0] — 2026-12-30
+
+**Cierre de la versión (C9)**
+- `APP_VERSION` pasa a **2.0.0**, sumamos el bloque en Novedades y todos los `?v=` (index, `js/`, CSS, tests) quedan en `2.0.0`.
+- Limpieza: se borraron los apodos viejos de variables CSS (`--bg`, `--ink`, `--lime`…), los estilos y funciones que ya no usaba nadie (tabla vieja, tarjetas viejas, el cuadro "¿Por qué ya no puedo cancelar?", que reemplazó "No puedo ir") y los imports sueltos. Los últimos signos ⚠, ✓ y ✕ de la pantalla son íconos.
+- Sin conexión, todos los botones que guardan se apagan (lista `ACCIONES_QUE_ESCRIBEN` en `js/estados.js`) y la pantalla se actualiza sola cuando vuelve internet.
+- Arreglo: si se cerraba una clase y se abría otra al instante, la ventana nueva podía quedar sin responder.
+- Prueba nueva `tests/cierre-2-0.js` y lista de control en `tests/LEEME.md`.
+- Resumen de la 2.0.0: diseño nuevo con los colores de la academia (C0), navegación (C1), bienvenida y acceso (C2), Ajustes (C3), Alumnos (C4), Calendario (C5), Cobros (C6), Inicio (C7), vista del alumno (C8) y los detalles finales. Detalle abajo.
 
 **2.0.0 · Detalles finales**
 - Correcciones de diseño que Pablo encontró probando: si se cancela la ventana de Google el botón vuelve enseguida, al entrar la pelota vuela hasta el ícono de la academia (compu) o del perfil (celular), la barra del celular tiene vidrio continuo debajo del +, íconos de Ajustes, de ordenar y botones Cerrar centrados, y la casilla "Adeuda" de Cobros con el diseño nuevo.
