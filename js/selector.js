@@ -131,7 +131,8 @@ function abrirLista(select, ancla = select, tituloPropio = '') {
 }
 /* abre la lista de un <select> desde otro elemento visible (`ancla`), por ejemplo la hora de "Nueva clase" cuando el
    <select> está oculto */
-export const abrirSelectorDesde = (select, ancla, titulo) => usaListaPropia(select) && abrirLista(select, ancla, titulo);
+export const abrirSelectorDesde = (select, ancla, titulo) =>
+  usaListaPropia(select) && abrirLista(select, ancla, titulo);
 /* iniciarSelectores: conecta los toques y el teclado de todos los <select> de la página */
 export function iniciarSelectores() {
   let ultimoToque = 0; // un toque en el celular dispara touchend y después mousedown: se abre una sola vez
