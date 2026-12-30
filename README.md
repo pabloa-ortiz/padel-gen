@@ -2,11 +2,13 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 2.0.1**
+**Versión actual: 2.1.0**
 
 ## Notas de versión
 
-### Sin publicar — 2.1.0 · C1 · Nueva clase
+### [2.1.0] — 2026-12-30
+
+No toca `config.js`, las reglas de Firebase ni los datos. `APP_VERSION` y todos los `?v=` pasan a 2.1.0.
 
 **Ventana "Nueva clase" / "Editar clase" (la lista de 23 puntos de Pablo)**
 - Botones planos en toda la app: sin canto oscuro ni sombra (variables `--relieve-*` y `--sombra-fab` en `none`), secundarios y de ícono con relleno liso `--boton-plano` (#2E3229) y sin borde; al apretar se achican a `scale(.95)`.

@@ -35,8 +35,8 @@ import {
   opcionHtml,
   pluralizar,
   sumarMeses
-} from '../util.js?v=2.0.1';
-import { estado } from '../estado.js?v=2.0.1';
+} from '../util.js?v=2.1.0';
+import { estado } from '../estado.js?v=2.1.0';
 import {
   DIA_LIMITE_MEMBRESIA,
   diaDePasoAPorClase,
@@ -45,12 +45,12 @@ import {
   puedeEditar,
   recuperacionesDe,
   sedePorId
-} from '../reglas.js?v=2.0.1';
-import { cobrosDelMes, congelarCuota, cuotasPendientesDeCongelar } from '../cobros.js?v=2.0.1';
-import { guardarLote, escribirAgenda } from '../firebase.js?v=2.0.1';
-import { icono } from '../iconos.js?v=2.0.1';
-import { dibujarCanchas, rellenarCanchas } from './cobros-canchas.js?v=2.0.1';
-import { dibujarGanancias, rellenarGanancias } from './cobros-ganancias.js?v=2.0.1';
+} from '../reglas.js?v=2.1.0';
+import { cobrosDelMes, congelarCuota, cuotasPendientesDeCongelar } from '../cobros.js?v=2.1.0';
+import { guardarLote, escribirAgenda } from '../firebase.js?v=2.1.0';
+import { icono } from '../iconos.js?v=2.1.0';
+import { dibujarCanchas, rellenarCanchas } from './cobros-canchas.js?v=2.1.0';
+import { dibujarGanancias, rellenarGanancias } from './cobros-ganancias.js?v=2.1.0';
 import {
   HOY,
   avisosHtml,
@@ -61,7 +61,7 @@ import {
   mostrarAviso,
   nombreCompleto,
   nombreDeInstructor
-} from '../comunes.js?v=2.0.1';
+} from '../comunes.js?v=2.1.0';
 
 /* qué cuotas ya se intentaron guardar en esta sesión (así una escritura que falla no se repite sin parar) */
 const cuotasIntentadas = new Set();
