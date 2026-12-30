@@ -707,7 +707,7 @@ export function actualizarGuardar() {
       ? 'Sin conexión: para guardar, conectate.'
       : estado.cambiosSinGuardar
         ? 'Hay cambios sin guardar.'
-        : '';
+        : 'Sin cambios';
 }
 /* marca que hay algo sin guardar y prende los botones de guardar */
 export function hayCambios() {
