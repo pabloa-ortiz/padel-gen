@@ -269,7 +269,7 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     await pag.click('#df > header [data-x=close]');
     await esperar(pag, 150);
     ok('12 al salir con cambios pregunta "¿Guardar los cambios?" con Guardar, Descartar y Seguir editando', (await pag.locator('.salida').isVisible()) && /Descartar/i.test(await pag.locator('.salida').innerText()) && /Seguir editando/i.test(await pag.locator('.salida').innerText()) && /Guardar/i.test(await pag.locator('.salida').innerText()));
-    await pag.click('[data-x=salirSeguir]');
+    await pag.click('.salida [data-x=salirSeguir]');
     await esperar(pag, 150);
     ok('12 "Seguir editando" mantiene la ventana y el cambio', (await pag.locator('#dlg[open]').count()) === 1 && (await pag.locator('.det .tag-falta.sin').count()) === 1);
     await pag.keyboard.press('Escape');
@@ -353,7 +353,7 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     } else {
       /* la ficha del alumno con turnos no ofrece "Sumar a una clase": se prueba abriendo la clase con idAlumno */
       await pag.evaluate(async () => {
-        const d = await import('/js/dialogo-clase.js?v=2.0.0');
+        const d = await import('/js/dialogo-clase.js?v=2.0.1');
         d.abrirClase({ fechaTexto: '2026-12-03', idAlumno: 'a-5' });
       });
       await esperar(pag, 300);
@@ -429,6 +429,86 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     ok('F4 celular: sin barra horizontal', await sinBarra(pm));
     ok('sin errores de JS (segunda pasada celular)', cel.errores.length === 0, cel.errores);
     await cel.contexto.close();
+  }
+  /* ---------- 2.0.1: tocar día, sede o instructor no reinicia la ventana ni borra el alumno ---------- */
+  for (const [rol, ancho] of [['editor', 1440], ['inst', 1440], ['editor', 390]]) {
+    const { contexto, pag, errores } = await abrir(navegador, { rol, ancho, alto: ancho < 900 ? 844 : 900 });
+    const rol_ = rol + (ancho < 900 ? ' celular' : '');
+    await pag.evaluate(() => [...document.querySelectorAll('[data-menu="nueva"]')].find(b => b.offsetParent && !b.hidden)?.click());
+    await pag.waitForTimeout(300);
+    await pag.click('#menu [data-m=clase]');
+    await esperar(pag, 250);
+    await pag.fill('input[name=al0]', 'Ana Gómez');
+    const estado = async () => ({
+      titulo: await pag.locator('#df h2').first().textContent(),
+      alumno: await pag.inputValue('input[name=al0]'),
+      fecha: await pag.inputValue('input[name=fecha]'),
+      sede: await pag.inputValue('select[name=sede]'),
+      inst: (await pag.locator('select[name=inst]').count()) ? await pag.inputValue('select[name=inst]') : ''
+    });
+    const antes = await estado();
+    await pag.locator('.nc .chips.dias .chip[data-x=dia]:not(.on)').first().click();
+    await esperar(pag, 200);
+    const trasDia = await estado();
+    ok(`2.0.1 ${rol_}: tocar otro día cambia solo la fecha y mantiene Nueva clase y el alumno`, trasDia.titulo === 'Nueva clase' && trasDia.alumno === 'Ana Gómez' && trasDia.fecha !== antes.fecha && (rol === 'inst' || (trasDia.sede === antes.sede && trasDia.inst === antes.inst)), [antes, trasDia]);
+    ok(`2.0.1 ${rol_}: el día elegido se lee (color = --sobre-acento)`, await pag.evaluate(() => {
+      const on = document.querySelector('.nc .chips.dias .chip.on'), ref = document.createElement('i');
+      ref.style.color = 'var(--sobre-acento)'; document.body.appendChild(ref);
+      const r = getComputedStyle(on).color === getComputedStyle(ref).color; ref.remove(); return r;
+    }));
+    const sedes = pag.locator('.nc .chip[data-x=elegir][data-c=sede]:not(.on)');
+    if (await sedes.count()) {
+      await sedes.first().click();
+      await esperar(pag, 200);
+      const trasSede = await estado();
+      ok(`2.0.1 ${rol_}: tocar otra sede cambia solo la sede`, trasSede.titulo === 'Nueva clase' && trasSede.alumno === 'Ana Gómez' && trasSede.sede !== trasDia.sede && trasSede.fecha === trasDia.fecha, [trasDia, trasSede]);
+    }
+    const insts = pag.locator('.nc .chip[data-x=elegir][data-c=inst]:not(.on)');
+    if (await insts.count()) {
+      const a = await estado();
+      await insts.first().click();
+      await esperar(pag, 200);
+      const b = await estado();
+      ok(`2.0.1 ${rol_}: tocar otro instructor cambia solo el instructor`, b.titulo === 'Nueva clase' && b.alumno === 'Ana Gómez' && b.inst !== a.inst && b.fecha === a.fecha, [a, b]);
+    }
+    /* modal "¿Guardar los cambios?" */
+    await pag.click('#df > header [data-x=close]');
+    await esperar(pag, 500);
+    const m = await pag.evaluate(() => {
+      const c = document.querySelector('.salida-m .salida'), v = document.querySelector('.salida-velo');
+      if (!c || !v) return null;
+      const r = c.getBoundingClientRect(), rv = v.getBoundingClientRect();
+      return { fijo: getComputedStyle(c.parentElement).position, cubre: rv.width >= innerWidth - 1 && rv.height >= innerHeight - 1, centrado: Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2, blur: getComputedStyle(c).backdropFilter, foco: document.activeElement?.dataset?.x };
+    });
+    ok(`2.0.1 ${rol_}: "¿Guardar los cambios?" es un modal al frente con velo, centrado y de vidrio`, m && m.fijo === 'fixed' && m.cubre && m.centrado && /blur/.test(m.blur) && m.foco === 'salirGuardar', m);
+    await foto(pag, `nueva-clase-salida-${rol_.replace(' ','-')}`);
+    await pag.click('.salida-velo', { position: { x: 5, y: 5 } });
+    await esperar(pag, 200);
+    ok(`2.0.1 ${rol_}: tocar el velo = Seguir editando y conserva el alumno`, (await pag.locator('.salida').count()) === 0 && (await pag.inputValue('input[name=al0]')) === 'Ana Gómez');
+    await pag.click('#df > header [data-x=close]');
+    await esperar(pag, 300);
+    await pag.keyboard.press('Escape');
+    await esperar(pag, 200);
+    ok(`2.0.1 ${rol_}: Escape con el modal = Seguir editando`, (await pag.locator('.salida').count()) === 0 && (await pag.locator('#dlg[open]').count()) === 1 && (await pag.inputValue('input[name=al0]')) === 'Ana Gómez');
+    await pag.click('#df > header [data-x=close]');
+    await esperar(pag, 300);
+    await pag.click('[data-x=salirDescartar]');
+    await esperar(pag, 300);
+    ok(`2.0.1 ${rol_}: Descartar cierra sin guardar`, (await pag.locator('#dlg[open]').count()) === 0);
+    ok(`2.0.1 ${rol_}: sin errores de JS (Nueva clase)`, errores.length === 0, errores);
+    await contexto.close();
+  }
+  {
+    const { contexto, pag, errores } = await abrir(navegador);
+    await abrirDetalle(pag, 'c1');
+    await pag.click('[data-x=editar]');
+    await esperar(pag, 200);
+    const f0 = await pag.inputValue('input[name=fecha]');
+    await pag.locator('.nc .chips.dias .chip[data-x=dia]:not(.on)').first().click();
+    await esperar(pag, 200);
+    ok('2.0.1 Editar clase: tocar otro día sigue en "Editar clase" y cambia la fecha', (await pag.locator('#df h2').first().textContent()) === 'Editar clase' && (await pag.inputValue('input[name=fecha]')) !== f0);
+    ok('2.0.1 Editar clase: sin errores de JS', errores.length === 0, errores);
+    await contexto.close();
   }
   /* ---------- sin conexión ---------- */
   {

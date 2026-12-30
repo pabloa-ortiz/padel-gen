@@ -7,11 +7,21 @@
 // Si cambiás el número también hay que actualizar el ?v=… de los imports y del CSS en index.html.
 
 /* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.0.1';
 
 /* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá
    y en README.md */
 export const NOVEDADES = [
+  {
+    v: '2.0.1',
+    f: '30 dic 2026',
+    items: [
+      'En Nueva clase y Editar clase, cambiar el día, la sede o el instructor ya no reinicia la ventana ' +
+        'ni borra los alumnos cargados.',
+      'Al cerrar con cambios sin guardar, la pregunta aparece como una ventana al frente.',
+      'El día elegido se lee bien sobre el verde.'
+    ]
+  },
   {
     v: '2.0.0',
     f: '30 dic 2026',
