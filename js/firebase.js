@@ -11,7 +11,7 @@
 // Quién lo usa: index.html (más adelante, las vistas y main.js).
 // Regla de oro de este archivo: NO cambiar qué se escribe, en qué documento ni en qué orden. La "huella de
 // escrituras" de tests/huella-1.2.0.json tiene que seguir saliendo idéntica.
-// Cómo se importa: import { guardarLote, referencia, suscribir } from './js/firebase.js?v=1.5.0';
+// Cómo se importa: import { guardarLote, referencia, suscribir } from './js/firebase.js?v=2.0.0';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
@@ -30,9 +30,9 @@ import {
   writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { FIREBASE_CONFIG, ADMIN_EMAILS } from '../config.js';
-import { copiaProfunda } from './util.js?v=1.5.0';
-import { esIdDeAlumno, valorDeAlumno, esStaff } from './reglas.js?v=1.5.0';
-import { estado, CONFIG_POR_DEFECTO } from './estado.js?v=1.5.0';
+import { copiaProfunda } from './util.js?v=2.0.0';
+import { esIdDeAlumno, valorDeAlumno, esStaff } from './reglas.js?v=2.0.0';
+import { estado, CONFIG_POR_DEFECTO } from './estado.js?v=2.0.0';
 
 /* ---------- conexión ---------- */
 // baseDatos y autenticacion empiezan vacíos (null) y se completan al llamar a conectar(). Solo este archivo los toca.
@@ -60,7 +60,12 @@ export function conectar() {
 export const referencia = (col, id) => doc(baseDatos, col, id);
 
 /* ---------- login ---------- */
-export const ingresar = () => signInWithPopup(autenticacion, new GoogleAuthProvider());
+/* abre la ventana de Google; con elegirCuenta pide elegir la cuenta aunque ya haya una ("Probar con otro correo") */
+export const ingresar = (elegirCuenta = false) => {
+  const proveedor = new GoogleAuthProvider();
+  if (elegirCuenta) proveedor.setCustomParameters({ prompt: 'select_account' });
+  return signInWithPopup(autenticacion, proveedor);
+};
 /* cierra la sesión de Google */
 export const salir = () => signOut(autenticacion);
 /* avisa (cb) cada vez que alguien entra o sale con Google */

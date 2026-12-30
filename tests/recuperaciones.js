@@ -22,24 +22,31 @@ async function abrir(b, email, ancho = 1280) {
     }
     return q.abort();
   });
+  /* 2.0.0 C0: el CSS nuevo pone botones y títulos en mayúsculas (text-transform) y innerText devuelve el texto ya en mayúsculas; acá se apaga solo en la prueba para comparar el texto real */
+  await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const e = document.createElement('style'); e.textContent = '*{text-transform:none!important}'; document.head.append(e); }));
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.clock.setFixedTime(new Date('2026-12-02T10:00:00-03:00'));
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(700);
+  await p.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
   return { ctx, p, errs };
 }
 /* membresía vigente para Ana, Luis y Zoe (el mock no trae membresías) */
 const darMembresias = p => p.evaluate(() => { for (const id of ['a-1', 'a-3', 'a-4']) window.__DB['alumnos/' + id].membresias = [{ desde: '2026-11-01', hasta: '' }]; window.__fire(); });
 const abrirClase = async (p, inst, idClase, fecha) => {
-  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
+  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=2.0.0'); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
   await p.waitForTimeout(150);
 };
+/* la cancelación de la fecha ya no se marca en el formulario de Editar sino en el detalle ("Cancelar esta fecha"); estas
+   pruebas revisan la lógica de guardado, así que mueven el mismo campo del formulario sin pasar por el detalle */
+const cancelarFecha = (p, on) => p.evaluate(on => { const e = document.querySelector('#df [name=cancD]'); e.checked = on; e.dispatchEvent(new Event('change', { bubbles: true })); }, on);
+const elegirCancha = (p, v) => p.evaluate(v => { const e = document.querySelector(`#df [name=pagaCancha][value=${v}]`); e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } };
 const exc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].exc[c] ?? null)), [inst, clave]);
 const pubExc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['publico/' + i].exc[c] ?? null)), [inst, clave]);
 const caja = (p, campo, i) => p.locator(`#df [data-rc="${campo}|${i}"]`);
 const textoCaja = async (p, campo, i) => (await caja(p, campo, i).innerText()).replace(/\s+/g, ' ').trim();
 const estadoFicha = async (p, campo, i) => { const b = caja(p, campo, i).locator('button'); return await b.count() ? [(await b.innerText()).trim(), await b.getAttribute('aria-pressed')] : null; };
-const info = (p, id) => p.evaluate(async x => { const r = await import('/js/reglas.js?v=1.5.0'); const i = r.recuperacionesDe(x, '2026-12-02'); return { d: i.disponibles.length, u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, id);
+const info = (p, id) => p.evaluate(async x => { const r = await import('/js/reglas.js?v=2.0.0'); const i = r.recuperacionesDe(x, '2026-12-02'); return { d: i.disponibles.length, u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, id);
 
 async function flujo(b, rol, email) {
   const { ctx, p, errs } = await abrir(b, email);
@@ -73,14 +80,14 @@ async function flujo(b, rol, email) {
     ok(`${rol} 2 volver a "A tiempo" la devuelve`, e.recup?.join() === 'a-1' && !('aviso' in e && e.aviso['a-1']), e);
     // ---- 3. cancelar la fecha borra recup; reactivar la devuelve
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
-    await p.check('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, true); await guardar(p);
     e = await exc(p, 'i1', 'c1|2026-12-03');
     ok(`${rol} 3 cancelar la fecha ("Solo el …") borra recup`, e.cancelada === true && !('recup' in e) && e.ausentes.join() === 'a-1,a-2', e);
     pe = await pubExc(p, 'i1', 'c1|2026-12-03');
     ok(`${rol} 3 y publico/ ya no lleva rc`, !('rc' in pe), pe);
     ok(`${rol} 3 la clase cancelada no da recuperación (0 disponibles)`, (await info(p, 'a-1')).d === 0);
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
-    await p.uncheck('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, false); await guardar(p);
     e = await exc(p, 'i1', 'c1|2026-12-03');
     ok(`${rol} 3 reactivar la fecha vuelve a dar la recuperación`, !e.cancelada && e.recup?.join() === 'a-1', e);
     // ---- 4. no se ofrece a los fijos de esa clase
@@ -93,7 +100,7 @@ async function flujo(b, rol, email) {
     await abrirClase(p, 'i1', 'c5', '2026-12-10');
     ok(`${rol} 5 sin alumno escrito no hay ficha`, (await textoCaja(p, 'al', 0)) === '');
     await p.fill('#df [name=al0]', 'Ana Gómez'); await p.waitForTimeout(150);
-    ok(`${rol} 5 al agregar a Ana (otra clase, otra fecha) aparece "Usa recuperación · vence 18/12" MARCADA`, JSON.stringify(await estadoFicha(p, 'al', 0)) === JSON.stringify(['Usa recuperación · vence 18/12', 'true']), await estadoFicha(p, 'al', 0));
+    ok(`${rol} 5 al agregar a Ana (otra clase, otra fecha) aparece "Usa recuperación, vence 18/12" MARCADA`, JSON.stringify(await estadoFicha(p, 'al', 0)) === JSON.stringify(['Usa recuperación, vence 18/12', 'true']), await estadoFicha(p, 'al', 0));
     await p.click('#df [data-rc="al|0"] button'); await p.waitForTimeout(100);
     ok(`${rol} 5 se puede destildar (paga aparte)`, (await estadoFicha(p, 'al', 0))?.[1] === 'false');
     await guardar(p);
@@ -129,7 +136,7 @@ async function flujo(b, rol, email) {
     if (rol === 'Editor') {
       await abrirClase(p, 'i2', 'd1', '2026-12-10');
       await p.fill('#df [name=al1]', 'Luis Díaz'); await p.waitForTimeout(150);
-      ok(`${rol} 7 Luis en la clase de OTRO instructor: ficha marcada, vence 18/12`, JSON.stringify(await estadoFicha(p, 'al', 1)) === JSON.stringify(['Usa recuperación · vence 18/12', 'true']), await estadoFicha(p, 'al', 1));
+      ok(`${rol} 7 Luis en la clase de OTRO instructor: ficha marcada, vence 18/12`, JSON.stringify(await estadoFicha(p, 'al', 1)) === JSON.stringify(['Usa recuperación, vence 18/12', 'true']), await estadoFicha(p, 'al', 1));
       await guardar(p);
       e = await exc(p, 'i2', 'd1|2026-12-10');
       ok(`${rol} 7 guarda usaRecup en la agenda del otro instructor`, e && JSON.stringify(e.usaRecup) === '{"a-3":"i1|c3|2026-12-03"}' && e.extra.join() === 'a-3', e);
@@ -145,7 +152,7 @@ async function flujo(b, rol, email) {
     ok(`${rol} 8 Zoe (miembro) falta a tiempo en e1: recup ['a-4']`, e && e.ausentes.join() === 'a-4' && e.recup?.join() === 'a-4', e);
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
     await p.fill('#df [name=rep0]', 'Zoe Acosta'); await p.waitForTimeout(150);
-    ok(`${rol} 8 Zoe como REEMPLAZO de Ana: ficha marcada por defecto`, JSON.stringify(await estadoFicha(p, 'rep', 0)) === JSON.stringify(['Usa recuperación · vence 18/12', 'true']), await estadoFicha(p, 'rep', 0));
+    ok(`${rol} 8 Zoe como REEMPLAZO de Ana: ficha marcada por defecto`, JSON.stringify(await estadoFicha(p, 'rep', 0)) === JSON.stringify(['Usa recuperación, vence 18/12', 'true']), await estadoFicha(p, 'rep', 0));
     await guardar(p);
     e = await exc(p, 'i1', 'c1|2026-12-03');
     ok(`${rol} 8 guarda reemp y usaRecup de la reemplazante`, e && e.reemp?.['a-4'] === 'a-1' && JSON.stringify(e.usaRecup) === '{"a-4":"i1|e1|2026-12-03"}' && e.recup?.join() === 'a-1', e);
@@ -161,16 +168,17 @@ async function flujo(b, rol, email) {
     r = await info(p, 'a-4');
     ok(`${rol} 9 la clase de Zoe del 3/12 queda "sin respaldo" (se cobra aparte)`, r.s === 1 && r.u === 0 && r.d === 0, r);
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
-    ok(`${rol} 9 en el diálogo: "⚠ Sin falta que la respalde · se cobra aparte" y sin ficha`, (await textoCaja(p, 'rep', 0)) === '⚠ Sin falta que la respalde · se cobra aparte' && await caja(p, 'rep', 0).locator('button').count() === 0, await textoCaja(p, 'rep', 0));
+    ok(`${rol} 9 en el diálogo: "⚠ Sin falta que la respalde, se cobra aparte" y sin ficha`, (await textoCaja(p, 'rep', 0)) === 'Sin falta que la respalde, se cobra aparte' && await caja(p, 'rep', 0).locator('.rc-aviso svg').count() === 1 && await caja(p, 'rep', 0).locator('button').count() === 0, await textoCaja(p, 'rep', 0));
     await p.keyboard.press('Escape');
     await p.evaluate(() => { location.hash = '#alumnos'; }); await p.waitForTimeout(300);
     await p.click('button[data-a=aluVer][data-id="a-4"]'); await p.waitForTimeout(300);
     const fichaZ = (await p.locator('#aluVer').innerText()).replace(/\s+/g, ' ');
-    ok(`${rol} 9 la ficha de Zoe lo muestra: "⚠ Clase del 3/12 sin falta que la respalde: se cobra aparte"`, fichaZ.includes('⚠ Clase del 3/12 sin falta que la respalde: se cobra aparte'), fichaZ.slice(-200));
+    // 2.0 C4: el ⚠ de la ficha ahora es un ícono (js/iconos.js), así que el texto empieza en "Clase del 3/12"
+    ok(`${rol} 9 la ficha de Zoe lo muestra: "Clase del 3/12 sin falta que la respalde: se cobra aparte" (con ícono de alerta)`, fichaZ.includes('Clase del 3/12 sin falta que la respalde: se cobra aparte') && await p.locator('#aluVer .rc-aviso svg').count() === 1, fichaZ.slice(-200));
     // ---- 10. sin respaldo pero con otra disponible: la ficha la ofrece
     await p.evaluate(() => { window.__DB['agendas/i1'].exc['c9|2026-12-02'] = { ausentes: ['a-4'], recup: ['a-4'] }; window.__fire(); });
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
-    ok(`${rol} 10 con el ⚠ y otra recuperación disponible, la ficha la ofrece (sin marcar)`, (await textoCaja(p, 'rep', 0)).startsWith('⚠ Sin falta que la respalde') && JSON.stringify(await estadoFicha(p, 'rep', 0)) === JSON.stringify(['Usa recuperación · vence 17/12', 'false']), await textoCaja(p, 'rep', 0));
+    ok(`${rol} 10 con el ⚠ y otra recuperación disponible, la ficha la ofrece (sin marcar)`, (await textoCaja(p, 'rep', 0)).startsWith('Sin falta que la respalde') && await caja(p, 'rep', 0).locator('.rc-aviso svg').count() === 1 && JSON.stringify(await estadoFicha(p, 'rep', 0)) === JSON.stringify(['Usa recuperación, vence 17/12', 'false']), await textoCaja(p, 'rep', 0));
     await p.click('#df [data-rc="rep|0"] button'); await guardar(p);
     e = await exc(p, 'i1', 'c1|2026-12-03');
     ok(`${rol} 10 al marcarla, usaRecup pasa a la nueva falta de origen`, JSON.stringify(e.usaRecup) === '{"a-4":"i1|c9|2026-12-02"}', e);
@@ -196,11 +204,10 @@ async function alumnoMis(b, ancho, tag) {
     });
     await p.waitForTimeout(400);
     const t = (await p.locator('#recuperaciones').innerText()).replace(/\s+/g, ' ');
-    ok(`${tag} tarjeta: "Tenés 1 clase para recuperar · vence el vie 11/12 (por tu falta del jue 26/11)"`, t.includes('Tenés 1 clase para recuperar · vence el vie 11/12 (por tu falta del jue 26/11)'), t);
+    ok(`${tag} tarjeta: "Tenés 1 clase para recuperar" con vencimiento y la falta de origen`, t.includes('Tenés 1 clase para recuperar Vence el vie 11/12 Por tu falta del jue 26/11'), t);
     ok(`${tag} tarjeta: "Recuperaste el mié 25/11"`, t.includes('Recuperaste el mié 25/11'), t);
-    const href = decodeURIComponent((await p.locator('#recuperaciones a.wa').getAttribute('href')) || '');
-    ok(`${tag} botón WhatsApp al instructor de la falta con el mensaje armado`, href.startsWith('https://wa.me/3434123456?text=') && href.endsWith('Hola, soy Ana Gómez. Quiero usar mi recuperación (falta del 26/11, vence el 11/12). ¿Qué lugar hay?'), href);
-    ok(`${tag} el botón dice "Quiero usar mi recuperación"`, (await p.locator('#recuperaciones a.wa').innerText()).trim() === 'Quiero usar mi recuperación');
+    await p.click('#recuperaciones [data-a=recUsar]'); await p.waitForTimeout(500);
+    ok(`${tag} "Usarla" lleva a Lugares con el aviso de la recuperación (2.0, C8)`, /Elegí una clase para tu recuperación\. Vence el vie 11\/12/.test(await p.locator('#luRec').innerText()));
     ok(`${tag} no se ven nombres de otros ni de instructores en rc/ru (solo ids)`, !/Juan|Luis|Zoe/.test(t));
     ok(`${tag} sin scroll horizontal`, await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     ok(`${tag} sin errores de página`, errs.length === 0, errs);

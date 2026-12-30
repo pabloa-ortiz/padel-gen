@@ -12,7 +12,7 @@ const W = process.argv[2];
 if (!W) { console.log('Uso: node conjunto.js <carpeta-con-index.html>'); process.exit(2); }
 const M = fs.readFileSync(path.join(__dirname, 'mock-reg.js'), 'utf8');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const V = '?v=1.5.0';
+const V = '?v=2.0.0';
 let total = 0, fails = 0;
 const ok = (n, c, x) => { total++; if (!c) fails++; console.log((c ? 'OK   ' : 'FAIL ') + n + (!c && x !== undefined ? '  → ' + JSON.stringify(x) : '')); };
 async function abrir(b, email, ancho = 1280, hoy = '2026-12-20T10:00:00-03:00') {
@@ -29,9 +29,12 @@ async function abrir(b, email, ancho = 1280, hoy = '2026-12-20T10:00:00-03:00') 
     }
     return q.abort();
   });
+  /* 2.0.0 C0: el CSS nuevo pone botones y títulos en mayúsculas (text-transform) y innerText devuelve el texto ya en mayúsculas; acá se apaga solo en la prueba para comparar el texto real */
+  await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const e = document.createElement('style'); e.textContent = '*{text-transform:none!important}'; document.head.append(e); }));
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.clock.setFixedTime(new Date(hoy));
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(700);
+  await p.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
   return { ctx, p, errs };
 }
 /* datos de las pruebas: Sofía (i3) sin clases, academia vinculada a Pablo, y Martín con una franja que cubre las 18:00 */
@@ -51,7 +54,7 @@ const abrirClase = async (p, inst, idClase, fecha, hora) => {
   /* si el diálogo anterior se está cerrando, se espera a que termine: abrir otro en ese instante no es algo que haga una persona */
   await p.waitForFunction(() => !document.querySelector('#dlg[open]')).catch(() => {});
   await p.waitForTimeout(150);
-  await p.evaluate(async ([i, c, f, h, v]) => { const d = await import('/js/dialogo-clase.js' + v); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f, hora: h }); }, [inst, idClase, fecha, hora, V]);
+  await p.evaluate(async ([i, c, f, h, v]) => { const d = await import('/js/dialogo-clase.js' + v); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f, hora: h }); }, [inst, idClase, fecha, hora, V]);
   await p.waitForTimeout(200);
 };
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } await p.waitForTimeout(250); };
@@ -78,6 +81,8 @@ async function ajustes(b) {
     await p.selectOption('#aV', ''); await p.click('[data-a=saveAcad]'); await p.waitForTimeout(500);
     ok('Ajustes: "Ninguno" no escribe el campo', !('academiaInst' in (await db(p, 'config/main'))), await db(p, 'config/main'));
     await p.selectOption('#aV', 'i3'); await p.click('[data-a=saveAcad]'); await p.waitForTimeout(500);
+    /* 2.0 C3: los instructores están en el tema Equipo */
+    if (await p.locator('[data-a=tema]').count()) { await p.click('[data-a=tema][data-t=equipo]'); await p.waitForTimeout(300); }
     await p.click('.ihead[data-id=i3]'); await p.waitForTimeout(300);
     await p.click('button[data-a=delInst]'); await p.waitForTimeout(300);
     await p.click('button[data-a=delInst]'); await p.waitForTimeout(500);
@@ -200,10 +205,13 @@ async function instructores(b) {
     await ir(p, 'semana');
     const marca = p.locator('.ev .chip.ayc');
     ok('Ayudante: la grilla muestra la clase con la marca "Ayudante"', await marca.count() === 1 && /ayudante/i.test(await marca.innerText()), await marca.count());
-    const stats = await p.$$eval('.st-sem .k', es => es.map(e => e.innerText));
-    ok('Ayudante: la clase no suma a sus estadísticas (3 clases y 3 alumnos: solo las propias)', stats[0] === '3' && stats[1] === '3', stats);
-    const prox = await p.locator('.card.next').innerText();
-    ok('Ayudante: aparece en "Tus próximas clases de hoy" con "· Ayudante"', /Tus próximas clases de hoy/.test(prox) && /Pablo Alejandro Ortiz Fernández · Ayudante/.test(prox) && /18:00/.test(prox), prox);
+    /* las estadísticas y las clases de hoy viven en el Inicio (C5 las sacó del Calendario, C7 las rehízo) */
+    await ir(p, 'inicio');
+    const stats = await p.$$eval('#iniNumHoy b, #iniNumAlu b', es => es.map(e => e.innerText));
+    ok('Ayudante: la clase no suma a sus estadísticas (3 clases hoy y 3 alumnos: solo las propias)', stats[0] === '3' && stats[1] === '3', stats);
+    const fila = await p.locator('.ini-fila', { hasText: '18:00' }).innerText();
+    ok('Ayudante: aparece en "Clases de hoy" con "(ayudante)"', /\(ayudante\)/i.test(fila) && /18:00/.test(fila), fila);
+    await ir(p, 'semana');
     const antes = await escrituras(p);
     await marca.click(); await p.waitForTimeout(300);
     const ficha = await p.locator('#cdet').innerText();
@@ -212,16 +220,16 @@ async function instructores(b) {
     ok('Ayudante: la ficha solo tiene el botón "Cerrar" y no escribe nada', await p.locator('#cdet button').count() === 1 && /Cerrar/.test(await p.locator('#cdet button').innerText()) && await escrituras(p) === antes);
     await p.click('#cdet [data-cdet=x]'); await p.waitForTimeout(200);
     ok('Ayudante: "Cerrar" cierra la ficha', await p.locator('#cdet[open]').count() === 0);
-    /* otro instructor mirando al líder: ve "+ Martín" y no la marca Ayudante */
+    /* otro instructor mirando al líder: ve "con Martín" y no la marca Ayudante */
     await p.evaluate(async v => { const e = await import('/js/estado.js' + v); e.estado.filtros.instructor = 'i1'; }, V);
     await ir(p, 'semana'); await p.evaluate(() => window.__fire()); await p.waitForTimeout(300);
     const chipLider = await p.locator('.ev .chip').allInnerTexts();
-    ok('Filtro = líder: la tarjeta del líder muestra "+ Martín" y no la marca "Ayudante"', chipLider.some(t => /\+ Martín/.test(t)) && await p.locator('.chip.ayc').count() === 0, chipLider);
+    ok('Filtro = líder: la tarjeta del líder muestra "con Martín" y no la marca "Ayudante"', chipLider.some(t => /con Martín/.test(t)) && await p.locator('.chip.ayc').count() === 0, chipLider);
     /* 9. Disponibles: filtrado por el ayudante no muestra la clase del líder */
     const disp = await p.evaluate(async v => {
       const e = await import('/js/estado.js' + v), d = await import('/js/vistas/disponibles.js' + v);
-      e.estado.filtros.instructor = 'i2'; const a = d.lugaresDisponibles('2026-12-31').filter(x => x.kind === 'cupo').map(x => x.iid + x.h);
-      e.estado.filtros.instructor = 'i1'; const c = d.lugaresDisponibles('2026-12-31').filter(x => x.kind === 'cupo').map(x => x.iid + x.h);
+      e.estado.filtros.instructor = 'i2'; const a = d.lugaresDisponibles('2026-12-31').filter(x => x.kind === 'cupo').map(x => x.idInstructor + x.h);
+      e.estado.filtros.instructor = 'i1'; const c = d.lugaresDisponibles('2026-12-31').filter(x => x.kind === 'cupo').map(x => x.idInstructor + x.h);
       return { a, c };
     }, V);
     ok('Disponibles: filtrado por el ayudante no muestra la clase del líder', !disp.a.includes('i118:00') && disp.c.includes('i118:00'), disp);

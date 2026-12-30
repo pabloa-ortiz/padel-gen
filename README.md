@@ -2,9 +2,66 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 1.5.0**
+**Versión actual: 2.0.0**
 
 ## Notas de versión
+
+### [2.0.0] — 2026-12-30
+
+**Cierre de la versión (C9)**
+- `APP_VERSION` pasa a **2.0.0**, sumamos el bloque en Novedades y todos los `?v=` (index, `js/`, CSS, tests) quedan en `2.0.0`.
+- Limpieza: se borraron los apodos viejos de variables CSS (`--bg`, `--ink`, `--lime`…), los estilos y funciones que ya no usaba nadie (tabla vieja, tarjetas viejas, el cuadro "¿Por qué ya no puedo cancelar?", que reemplazó "No puedo ir") y los imports sueltos. Los últimos signos ⚠, ✓ y ✕ de la pantalla son íconos.
+- Sin conexión, todos los botones que guardan se apagan (lista `ACCIONES_QUE_ESCRIBEN` en `js/estados.js`) y la pantalla se actualiza sola cuando vuelve internet.
+- Arreglo: si se cerraba una clase y se abría otra al instante, la ventana nueva podía quedar sin responder.
+- Prueba nueva `tests/cierre-2-0.js` y lista de control en `tests/LEEME.md`.
+- Resumen de la 2.0.0: diseño nuevo con los colores de la academia (C0), navegación (C1), bienvenida y acceso (C2), Ajustes (C3), Alumnos (C4), Calendario (C5), Cobros (C6), Inicio (C7), vista del alumno (C8) y los detalles finales. Detalle abajo.
+
+**2.0.0 · Detalles finales**
+- Correcciones de diseño que Pablo encontró probando: si se cancela la ventana de Google el botón vuelve enseguida, al entrar la pelota vuela hasta el ícono de la academia (compu) o del perfil (celular), la barra del celular tiene vidrio continuo debajo del +, íconos de Ajustes, de ordenar y botones Cerrar centrados, y la casilla "Adeuda" de Cobros con el diseño nuevo.
+- Inicio con la distribución de la ficha: arriba, en una sola tarjeta, el saludo, Mis clases / Academia, una búsqueda decorativa, Nueva clase, la próxima clase y los números (Hoy, Alumnos, Ocupación); abajo, Clases de hoy a la izquierda con su propio desplazamiento, Avisos y Ocupación por día a la derecha, y una fila con Alumnos por categoría, Asistencia y Cobrado. En el celular la próxima clase queda en la tarjeta de arriba.
+- Las listas desplegables de los filtros (ordenar, categoría, sede, horas…) tienen diseño propio: en la compu un panel de vidrio con la opción elegida en una píldora de acento, y en el celular una hoja que sube desde abajo. Código en `js/selector.js`; estilos en la sección "Lista desplegable" de `css/estilos.css`.
+- Calendario como la ficha 5.3: una tarjeta de arriba con el mes, la semana ‹ ›, Hoy, Nueva clase, las sedes como fichas y la leyenda; en la compu grilla más compacta con la cantidad de clases por día, columna de hoy resaltada con la raya roja de ahora y tarjetas chicas (hora, instructor, cupo, nivel y sede) que se levantan al pasar el mouse; en el celular lista de clases del día con la burbuja que se desliza en la tira de días. Código en `js/vistas/semana.js`.
+- Cobros como la ficha 5.5 (lista aprobada por Pablo): en compu, Cancha y Comisiones llevan las tarjetas a la izquierda y el total a la derecha, igual que Alumnos.
+- Cobros, correcciones de Pablo (30-12): en Alumnos ya no está la tabla "Todos los alumnos", quedan solo los que deben (la cuenta de cualquier otro se abre con "Ver la cuenta" desde su ficha); en Cancha las semanas van separadas por líneas dentro de la tarjeta de cada sede; Comisiones de toda la academia usa tarjetas en vez de tabla. En celular el total va primero en las tres pestañas, las otras cifras quedan en "Más números del mes" y Anotar deuda está solo en el + del menú. Se arregló el selector Mis clases / Academia de Cobros, que no respondía. La barra del celular se recorta en una sola pieza (tenía una línea de 1 px al lado de Calendario).
+- Calendario en celular: las clases juntas a la misma hora se pasan deslizando solo la tarjeta, sin volver a dibujar la pantalla, y todas las tarjetas del día miden lo mismo.
+- Alumnos como la ficha 5.4 (lista aprobada por Pablo): barritas de asistencia del mes en cada fila, ficha siempre a la derecha en compu y arreglo del día y la sede encimados en "Sus turnos".
+- Inicio como la ficha 5.2 (lista aprobada por Pablo): en celular la tarjeta de arriba lleva solo Mis clases / Academia y la próxima clase; la búsqueda y Nueva clase quedan en compu (en celular se crea desde el + del menú).
+- Ajustes > Academia como la ficha 5.3: en compu el formulario a la izquierda y "Así va a quedar" a la derecha; el aviso dice "Sin cambios" cuando no hay nada para guardar.
+- Vista del alumno como la ficha 5.5 (parte): en celular "La academia" es su propia sección en la barra (Mis clases, Calendario, Lugares, Academia); en compu sigue al lado de Lugares. Faltan "Cómo llegar" y el aviso naranja de cambio de cancha u hora porque el modelo de datos no tiene dirección ni cancha por clase (2.1).
+- Textos sin el punto separador "·": ahora van con comas (57 textos de la pantalla). Se dejaron los títulos de la pestaña y los mensajes de WhatsApp.
+- Acceso: "Escribir por WhatsApp" ya estaba (aparece si el instructor vinculado a la academia tiene teléfono cargado).
+- Alumnos como la ficha 5.4: arriba, en una tarjeta, el título con la cantidad, Mis alumnos / Academia, Nuevo alumno, la búsqueda y los filtros; los alumnos en tarjetas de varias columnas (nombre grande, nivel en una píldora, días y Fijo). Código en `js/vistas/alumnos.js`.
+- Cobros como la ficha 5.5: una tarjeta de arriba con "Lo tuyo", el título, el mes ‹ ›, "Ver" y las pestañas Alumnos / Cancha / Comisiones en una píldora, igual en las tres pestañas. Código en `selectorDeCobrosHtml` de `js/vistas/cobros.js`.
+- Ajustes como la ficha 5.6 ("Solo el dueño", lista de temas en una tarjeta con nombres en mayúsculas). Inicio: las tarjetas de arriba en verde oscuro, la próxima clase con el detalle al lado de la hora, y la tarjeta de arriba siempre con Mis clases / Academia, la búsqueda y Nueva clase (también en Calendario y Cobros). Los selectores de la tarjeta de arriba son una píldora oscura con la opción elegida rellena de lima.
+- Segunda pasada de fidelidad con la ficha (Inicio, Calendario, Alumnos, Cobros, Vista del alumno): tarjetas de Inicio, menú "Achicar menú", estadísticas en grises con el máximo en lima, clases simultáneas que se abren al pasar el mouse, ayudante como puntito, colores de cupo como en el calendario. Cobros por tarjetas: Alumnos (tarjeta por deudor con "Hace N días"), Cancha (una tarjeta por sede con una fila por semana, círculo de pagada y "¿Se paga la cancha?" Sí / No en las canceladas) y Comisiones (una tarjeta por sede). En el celular, los encabezados de Calendario y Cobros se ordenan como la referencia; el Calendario no tiene búsqueda ni botón Nueva clase (se crea desde el + o tocando un casillero). El alta de alumno pide "Sexo: M / F".
+- Calendario como la ficha 5.3 (lista aprobada por Pablo): sin Mis clases / Academia; en compu vuelve Nueva clase y el encabezado queda con la semana y Hoy a la derecha; en celular, resumen del día ("5 clases y 16 alumnos, 1 cancelada"), Hoy solo cuando se mira otro día y las clases a la misma hora van juntas con "‹ 1/2 ›"; "Usar" en las canceladas; la ventana de la clase en pantalla completa en celular, con hora grande, nivel, cupo con puntitos y "Viene"; Nueva clase con días, Empieza − / +, sede e instructor en fichas y el buscador de alumnos.
+
+**2.0.0 · C0 (base visual)**
+- Base visual nueva: colores, letras, botones y campos del diseño 2.0 (variables en `css/estilos.css`, colores por academia en `js/tema.js`, íconos en `js/iconos.js`, estados de carga/vacío/error y aviso sin conexión en `js/estados.js`). Las pantallas son las mismas; se ven con el estilo nuevo. Muestrario en `tests/muestrario.html` y pruebas en `tests/base-visual.js`.
+
+**2.0.0 · C1 (navegación)**
+- Navegación nueva: barra abajo en el celular y al costado en la compu, con menú de perfil, menú ⋯ y botón + (Nueva clase, Nuevo alumno). Código en `js/navegacion.js`; Semana pasa a llamarse Calendario y el Equipo tiene una pantalla Inicio provisoria.
+
+**2.0.0 · C2 (bienvenida y acceso)**
+- Bienvenida nueva: la pelota de la academia (con sus iniciales) cae y pica la primera vez del día, entrada para alumno y equipo, búsqueda con los días de tus clases, aviso claro si un correo no está habilitado y el ícono de la pestaña con las iniciales de la academia. Código en `js/vistas/bienvenida.js`; estilos en la sección "Bienvenida" de `css/estilos.css`.
+
+**2.0.0 · C3 (Ajustes)**
+- Ajustes nuevo: una lista de ocho temas (Academia, Sedes, Precios, Cancelaciones, Comisiones, Categorías, Equipo y Respaldo) con su panel al lado (compu) o a pantalla completa con "Volver" (celular). Cada tema tiene su botón de guardar, apagado mientras no haya cambios, y al salir con cambios la app pregunta "¿Guardar los cambios?". Los colores de la academia (acento y secundario) se eligen en Academia con una vista previa y se guardan en `config/main`. Código en `js/vistas/ajustes.js`; estilos en la sección "Ajustes" de `css/estilos.css`.
+
+**2.0.0 · C4 (Alumnos)**
+- Alumnos nuevo: lista con buscador, filtros con cantidades, "Ordenar por" y, para quien tiene instructor vinculado, "Mis alumnos / Academia". Al tocar un alumno se abre su ficha (a la derecha en compu, a pantalla completa en celular) con próxima clase, turnos, asistencia del mes, recuperaciones, pagos y categoría; Editar y Eliminar están al pie. El alta y la edición son una hoja (celular) o ventana (compu) con Guardar apagado sin cambios y pregunta al salir. Código en `js/vistas/alumnos.js` y `js/vistas/ficha-alumno.js`; estilos en la sección "Alumnos" de `css/estilos.css`.
+
+**2.0.0 · C5 (Calendario)**
+- Calendario nuevo: en el celular se ve un día por vez con la tira de la semana y las clases de la misma hora apiladas (sin carrusel); en la compu, la semana entera. Cada clase muestra su estado (Con lugar, Confirmada, Llena). La ventana de la clase tiene dos partes: el detalle y "Editar" (el guardado es el de siempre). "Lugares libres" estrena textos y las estadísticas pasan a Inicio. "Sumar a una clase" de la ficha del alumno abre Nueva clase con el alumno ya cargado. Código en `js/vistas/semana.js` y `js/dialogo-clase.js`; estado en `estadoDelTurno()` de `js/comunes.js`.
+
+**2.0.0 · C6 (Cobros)**
+- Cobros nuevo con tres pestañas (Alumnos, Cancha y Comisiones) y el selector "Ver" para el Editor. Alumnos arranca con "Lo que deben" (quién debe, desde cuándo y cuánto, el más viejo primero), "Cobrado" y "Membresías del mes", y abajo sigue "Todos los alumnos" con la tabla de siempre. Nueva ventana "Anotar deuda" (desde el +, desde Cobros y desde la ficha del alumno) que marca lo mismo que la casilla "Adeuda". Sin conexión se apagan las marcas. Las cuentas de plata no cambiaron. Código en `js/vistas/cobros.js`, `js/vistas/anotar-deuda.js`, `cobros-canchas.js` y `cobros-ganancias.js`; estilos en la sección "Cobros" de `css/estilos.css`.
+
+**2.0.0 · C7 (Inicio)**
+- Inicio nuevo: avisos de hoy (clase cancelada, clase sin alumnos, membresías sin cobrar), próxima clase, clases de hoy y estadísticas (hoy, alumnos, ocupación, ocupación por día, alumnos por categoría, asistencia del mes y cobrado hasta hoy con el mes pasado). El Editor vinculado a un instructor elige "Mis clases" o "Academia". En el celular hay dos pestañas, Inicio y Estadísticas. Las cuentas están en `js/estadisticas.js` y la pantalla en `js/vistas/inicio.js`. Las estadísticas y "Tus próximas clases" salieron del Calendario.
+
+**2.0.0 · C8 (Vista del alumno)**
+- Vista del alumno nueva. **Mis clases**: próxima clase con "No puedo ir" (muestra cuánto te toca pagar si avisás ahora, el mensaje de WhatsApp y recuerda en el navegador que ya avisaste), tus recuperaciones con "Usarla", tus turnos fijos y la semana. **Lugares**: "¿Cuándo podés?" (día y momento), "Para vos" (hasta 3 lugares), horarios vacíos con "¿Cuántos van?" y "Ver todas las clases con lugar"; al final, "La academia" (sedes, precios, política y WhatsApp). No cambia ningún dato ni regla de plata. Código en `js/vistas/mis-horarios.js`, `js/vistas/lugares.js` y `js/alumno.js`; estilos en la sección "Alumno (2.0, C8)" de `css/estilos.css`.
 
 ### [1.5.0] — 2026-12-25
 

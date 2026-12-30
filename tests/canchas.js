@@ -24,16 +24,21 @@ async function abrir(b, email, vp = { width: 1280, height: 900 }, cel = false, a
     }
     return q.abort();
   });
+  /* 2.0.0 C0: el CSS nuevo pone botones y títulos en mayúsculas (text-transform) y innerText devuelve el texto ya en mayúsculas; acá se apaga solo en la prueba para comparar el texto real */
+  await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const e = document.createElement('style'); e.textContent = '*{text-transform:none!important}'; document.head.append(e); }));
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await p.clock.setFixedTime(new Date(ahora));
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(700);
+  await p.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
   return { ctx, p, errs };
 }
 const go = async (p, h) => { await p.evaluate(x => location.hash = x, h); await p.waitForTimeout(350); };
 /* vuelve a dibujar la pantalla entera pasando antes por otra pestaña */
 const ir = async (p, h) => { await go(p, '#semana'); await go(p, h); };
 const w = (p, ms = 350) => p.waitForTimeout(ms);
+/* 2.0 C3: Ajustes muestra un tema por vez; esta ayuda abre el pedido (en una versión anterior no hace nada) */
+const tema = async (p, id) => { if (await p.locator('[data-a=tema]').count()) { await p.click(`[data-a=tema][data-t=${id}]`); await p.waitForTimeout(250); } };
 const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
 const db = (p, k) => p.evaluate(x => JSON.parse(JSON.stringify(window.__DB[x] ?? null)), k);
 const escrituras = p => p.evaluate(() => window.__WRITES.length);
@@ -54,9 +59,10 @@ const NUEVE = { desde: '2026-12', ayudante: 30, comisiones: { s1: 10, s2: 0 }, s
 async function editorCanchas(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
   try {
-    await go(p, '#ajustes');
-    ok('Editor: la tarjeta "Canchas y porcentajes" está justo debajo de Precios', await p.evaluate(() => { const t = [...document.querySelectorAll('.set > section')].map(x => x.querySelector('h2')?.textContent); return t.indexOf('Canchas y porcentajes') === t.indexOf('Precios') + 1; }));
-    ok('Editor: "Lista para" arranca en el mes actual y ofrece 13 meses', (await p.locator('#caM option:checked').innerText()) === 'dic 2026 · este mes' && await p.locator('#caM option').count() === 13);
+    await go(p, '#ajustes'); await tema(p, 'comisiones');
+    /* 2.0 C3: "Canchas y porcentajes" pasó a ser el tema Comisiones, después de Precios y Cancelaciones */
+    ok('Editor: el tema Comisiones está después de Precios', await p.evaluate(() => { const t = [...document.querySelectorAll('.aj-tema b')].map(x => x.textContent); return t.indexOf('Comisiones') === t.indexOf('Precios') + 2; }));
+    ok('Editor: "Lista para" arranca en el mes actual y ofrece 13 meses', (await p.locator('#caM option:checked').innerText()) === 'dic 2026, este mes' && await p.locator('#caM option').count() === 13);
     ok('Editor: sin datos avisa que todavía no hay costos ni porcentajes', /Todavía no hay costos ni porcentajes cargados/.test(await card(p)));
     ok('Editor: un bloque por sede (2) y los dos porcentajes con su ayuda', await p.locator('#caCard .prs').count() === 2 && await p.locator('#caCard .ca-ay').count() === 1 && /del neto de la clase, después de la cancha/.test(await card(p)) && /la pagan los instructores no vinculados, sobre lo facturado menos la cancha/.test(await card(p)));
     ok('Editor: la comisión de la academia es una por sede (2 campos) y el ayudante uno general', await p.locator('#caCard .ca-co').count() === 2 && await p.locator('#caCard .ca-ay').count() === 1);
@@ -107,7 +113,7 @@ async function editorCanchas(b) {
     await p.fill(CO('s1'), '20'); await p.click('#caSave'); await w(p, 450);
     const g3 = await db(p, 'privado/main');
     ok('Editor: guardar otro mes crea una segunda lista (dic y mar), sin segundo toque', g3.canchas.length === 2 && g3.canchas[1].desde === '2027-03' && g3.canchas[1].comisiones.s1 === 20 && g3.canchas[0].comisiones.s1 === 10, g3);
-    ok('Editor: el historial marca la lista futura como programada', /Listas: desde dic 2026 · desde mar 2027 \(programada\)/.test(await card(p)), (await card(p)).slice(-100));
+    ok('Editor: el historial marca la lista futura como programada', /Listas: desde dic 2026, desde mar 2027 \(programada\)/.test(await card(p)), (await card(p)).slice(-100));
     // los campos vacíos: costo null, % 0
     await p.selectOption('#caM', '2027-05'); await w(p, 150);
     await p.locator('#caCard .prs[data-s=s2] [data-a=addTramoCancha]').click();
@@ -128,17 +134,17 @@ async function editorCanchas(b) {
 async function respaldo(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
   try {
-    await go(p, '#ajustes'); await capturarRespaldo(p);
+    await go(p, '#ajustes'); await tema(p, 'respaldo'); await capturarRespaldo(p);
     await p.click('[data-a=exportar]'); await w(p, 300);
     ok('Respaldo sin datos privados: no trae el campo "privado"', !('privado' in JSON.parse(await p.evaluate(() => window.__blob))));
     await poner(p, 'privado/main', { canchas: [NUEVE], otro: 1 });
-    await ir(p, '#ajustes'); await capturarRespaldo(p);
+    await ir(p, '#ajustes'); await tema(p, 'respaldo'); await capturarRespaldo(p);
     await p.click('[data-a=exportar]'); await w(p, 300);
     const r = JSON.parse(await p.evaluate(() => window.__blob));
     ok('Respaldo con datos privados: trae privado.main completo', JSON.stringify(r.privado) === JSON.stringify({ main: { canchas: [NUEVE], otro: 1 } }), r.privado);
     // importar un respaldo VIEJO (sin privado): no toca privado/main
     const n0 = (await escribirPrivado(p)).length;
-    const imp = async data => { await p.evaluate(async d => { const e = await import('/js/estado.js?v=1.5.0'); e.estado.confirmarImportacion = { name: 'x.json', data: d }; }, data); await ir(p, '#ajustes'); await p.click('[data-a=importar]'); await w(p, 500); };
+    const imp = async data => { await p.evaluate(async d => { const e = await import('/js/estado.js?v=2.0.0'); e.estado.confirmarImportacion = { name: 'x.json', data: d }; }, data); await ir(p, '#ajustes'); await tema(p, 'respaldo'); await p.click('[data-a=importar]'); await w(p, 500); };
     await imp({ config: { main: { academia: 'CM', horaInicio: 7, horaFin: 23, sedes: [{ id: 's1', nombre: 'Paraná Soccer Club Norte', n: 6 }, { id: 's2', nombre: 'Club', n: 2 }] } } });
     ok('Importar un respaldo VIEJO (sin privado) no toca privado/main', (await escribirPrivado(p)).length === n0 && JSON.stringify((await db(p, 'privado/main')).canchas) === JSON.stringify([NUEVE]));
     // importar uno con privado: lo escribe
@@ -162,10 +168,10 @@ async function instructor(b) {
     await go(p, '#semana');
     ok('Instructor: Semana dibuja la grilla y no hay aviso de error', await p.locator('.gr, .grid, #main').first().isVisible() && !/No hay permiso|conexión|No se pudieron/.test(await p.locator('#main').innerText()));
     // lee: el módulo de reglas ve los datos
-    const ve = await p.evaluate(async () => { const r = await import('/js/reglas.js?v=1.5.0'); return [r.costoDeCancha('s1', '16:00', '2026-12-10'), JSON.stringify(r.porcentajes('2026-12-10', 's1'))]; });
+    const ve = await p.evaluate(async () => { const r = await import('/js/reglas.js?v=2.0.0'); return [r.costoDeCancha('s1', '16:00', '2026-12-10'), JSON.stringify(r.porcentajes('2026-12-10', 's1'))]; });
     ok('Instructor: lee los costos y los % (privado/main)', ve[0] === 15000 && ve[1] === '{"ayudante":30,"comision":10}', ve);
     // no escribe: el simulador rechaza la escritura
-    const res = await p.evaluate(async () => { const f = await import('/js/firebase.js?v=1.5.0'); try { await f.guardarPrivado({ canchas: [] }); return 'guardó'; } catch (e) { return e.code || String(e); } });
+    const res = await p.evaluate(async () => { const f = await import('/js/firebase.js?v=2.0.0'); try { await f.guardarPrivado({ canchas: [] }); return 'guardó'; } catch (e) { return e.code || String(e); } });
     ok('Instructor: no puede escribir privado/main (permission-denied)', res === 'permission-denied' && JSON.stringify((await db(p, 'privado/main')).canchas) === JSON.stringify([NUEVE]), res);
     ok('Instructor: sin errores de JS', errs.length === 0, errs);
   } catch (er) { ok('Instructor canchas: flujo completo', false, String(er.message).split('\n')[0]); }
@@ -177,7 +183,7 @@ async function alumno(b) {
   const { ctx, p, errs } = await abrir(b, null);
   try {
     await poner(p, 'privado/main', { canchas: [NUEVE] });
-    const ve = await p.evaluate(async () => { const r = await import('/js/reglas.js?v=1.5.0'); return [r.costoDeCancha('s1', '16:00', '2026-12-10'), r.porcentajes('2026-12-10')]; });
+    const ve = await p.evaluate(async () => { const r = await import('/js/reglas.js?v=2.0.0'); return [r.costoDeCancha('s1', '16:00', '2026-12-10'), r.porcentajes('2026-12-10')]; });
     ok('Alumno (sin sesión): no lee privado/main (ni siquiera se suscribe)', ve[0] === null && ve[1] === null, ve);
     ok('Alumno: la app carga sin aviso de error ni errores de JS', !/No hay permiso|No se pudieron/.test(await p.locator('body').innerText()) && errs.length === 0, errs);
   } catch (er) { ok('Alumno canchas: flujo completo', false, String(er.message).split('\n')[0]); }
@@ -196,9 +202,10 @@ async function sinRegla(b) {
     try {
       ok(`${quien} (sin la regla): la app carga igual y no muestra el aviso general de permisos`, !/No hay permiso para leer|No se pudieron/.test(await p.locator('body').innerText()) && await p.locator('[data-tab]:visible').count() > 2);
       if (quien === 'Editor') {
-        await go(p, '#ajustes');
+        await go(p, '#ajustes'); await tema(p, 'comisiones');
         const t = await card(p);
         ok('Editor (sin la regla): la tarjeta avisa "Falta publicar la regla de Firebase…" y Guardar está deshabilitado', /Falta publicar la regla de Firebase para estos datos \(ver LEEME\.md\)\./.test(t) && await p.locator('#caSave').isDisabled(), t.slice(0, 160));
+        await tema(p, 'precios');
         ok('Editor (sin la regla): el resto de Ajustes sigue andando (Precios)', await p.locator('#prCard .prs').count() === 2);
         await shot(p, 'canchas-sin-regla');
       }
@@ -213,7 +220,7 @@ async function celular(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com', { width: 375, height: 800 }, true);
   try {
     await poner(p, 'privado/main', { canchas: [NUEVE] });
-    await go(p, '#ajustes');
+    await go(p, '#ajustes'); await tema(p, 'comisiones');
     ok('cel375 Editor: Ajustes con la tarjeta de canchas sin scroll horizontal', await noScroll(p));
     const cab = await p.evaluate(() => { const f = document.querySelector('#caCard .row.pr'); const r = f.getBoundingClientRect(); return [...f.children].every(c => { const x = c.getBoundingClientRect(); return x.left >= r.left - 1 && x.right <= r.right + 1 && x.width >= 30; }); });
     ok('cel375 Editor: cada casillero de la fila entra en la pantalla', cab);

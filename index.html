@@ -2,46 +2,79 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Padel Gen</title>
 <meta name="description" content="Horarios de clases de pádel: turnos, sedes, canchas y lugares disponibles.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%20width%3D%2296%22%20height%3D%2296%22%20role%3D%22img%22%20aria-label%3D%22Padel%20Gen%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2222%22%20fill%3D%22%23BDF500%22/%3E%3Cg%20transform%3D%22translate%2826.5%2020%29%22%3E%3Cpath%20d%3D%22M38%205H15L5%2015V51H38V28H22%22%20fill%3D%22none%22%20stroke%3D%22%23181818%22%20stroke-width%3D%2211%22%20stroke-linejoin%3D%22miter%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link
-  href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600&display=swap"
-  rel="stylesheet">
-<link rel="stylesheet" href="css/estilos.css?v=1.5.0">
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&display=swap">
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/estilos.css?v=2.0.0">
 </head>
 <body>
-<header class="top">
-  <div class="tt">
-    <div class="brand"><svg aria-label="Padel Gen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 451 72"
-      role="img"><rect width="72" height="72" rx="17" fill="#BDF500"/><g
-      transform="translate(19.5 13.5) scale(.75)"><path d="M38 5H15L5 15V51H38V28H22" fill="none" stroke="#181818"
-      stroke-width="11" stroke-linejoin="miter"/></g><g transform="translate(94 8)" fill="none" stroke-width="10"
-      stroke-linejoin="miter"><g stroke="#F4F4F4"><path transform="translate(0 0)" d="M5 51V13L13 5H30V29H5"/><path
-      transform="translate(43 0)" d="M5 51V13L13 5H30V51M5 31H30"/><path transform="translate(86 0)"
-      d="M5 5H22L30 13V43L22 51H5Z"/><path transform="translate(129 0)" d="M30 5H5V51H30M5 28H25"/><path
-      transform="translate(172 0)" d="M5 5V51H30"/></g><g stroke="#BDF500"><path transform="translate(230 0)"
-      d="M30 5H13L5 13V51H30V28H18"/><path transform="translate(273 0)" d="M30 5H5V51H30M5 28H25"/><path
-      transform="translate(316 0)" d="M0 0H10V56H0ZM25 0H35V56H25ZM0 0H11L35 56H24Z" stroke="none"
-      fill="#BDF500"/></g></g></svg><div class="brand-t"><span class="bl">ACADEMY MANAGEMENT</span><p class="ac"
-      id="acad">Academia de pádel</p></div></div>
-    <div class="hdr-r"><span class="pill" id="role">Cargando…</span><button id="login" class="ghost sm"
-      hidden>Ingresar</button><button id="logout" class="ghost sm" hidden>Salir</button></div>
-  </div>
-  <nav class="tabs" aria-label="Secciones">
-    <a href="#mis" data-tab="mis" hidden>Mis horarios</a>
-    <a href="#semana" data-tab="semana">Semana</a>
-    <a href="#disponibles" data-tab="disponibles">Horarios disponibles</a>
-    <a href="#alumnos" data-tab="alumnos" hidden>Alumnos</a>
-    <a href="#cobros" data-tab="cobros" hidden>Cobros</a>
-    <a href="#perfil" data-tab="perfil" hidden>Mi perfil</a>
-    <a href="#ajustes" data-tab="ajustes" hidden>Ajustes</a>
-  </nav>
-</header>
-<main id="main"><p class="muted">Cargando agenda…</p></main>
-<p class="appv" id="appv">Padel Gen</p>
+<!-- ============================================================================================================
+     NAVEGACIÓN (2.0, C1). Una sola barra: abajo en el celular (menos de 900 px) y al costado en la compu.
+     Dónde cambio…
+       · el nombre o el ícono de una sección → su <a data-tab="…"> acá abajo (data-ico = ícono de js/iconos.js);
+       · qué secciones ve cada rol → pestanasPermitidas() en el <script> de abajo, y data-para de cada <a>
+         ("equipo" = Editor e instructores, "alumno" = alumnos, "todos" = todos);
+       · la burbuja, los menús (perfil, ⋯ y +) y sus opciones → js/navegacion.js;
+       · colores, medidas y movimiento de la barra → css/estilos.css, sección "Navegación 2.0" (.barra, .menu).
+     Los <a data-tab> conservan hidden según el rol: js/navegacion.js los muestra u oculta en cada dibujar().
+     ============================================================================================================ -->
+<nav id="barra" class="barra" aria-label="Secciones">
+  <!-- fondo del celular: vidrio con la muesca del + (en la compu no se ve) -->
+  <div class="barra-fondo" aria-hidden="true"><i class="bf-lado bf-izq vidrio"></i><span
+    class="bf-muesca vidrio"></span><svg class="bf-curva" width="108" height="104" viewBox="0 0 108 104"><path
+    d="M0 18 C20 18 20 62 54 62 C88 62 88 18 108 18" fill="none" stroke="currentColor" stroke-width="1"/></svg><i
+    class="bf-lado bf-der vidrio"></i></div>
+  <!-- logo y nombre de la academia (solo compu) -->
+  <div class="barra-marca"><span class="logo" id="logo" aria-hidden="true"></span><span class="barra-nombre"><b
+    id="acad">Academia de pádel</b><small>con Padel Gen</small></span></div>
+  <!-- + en el celular; "Nueva…" en la compu. Abre el menú Nueva clase / Nuevo alumno (solo el equipo) -->
+  <button type="button" class="barra-nueva" data-menu="nueva" aria-haspopup="menu" aria-expanded="false"
+    aria-label="Nueva…" title="Nueva…" hidden><span class="ico"></span><span class="nu-tx">Nueva…</span></button>
+  <span class="burbuja" id="burbuja" aria-hidden="true"></span>
+  <a href="#inicio" data-tab="inicio" data-para="equipo" data-ico="inicio" hidden><span class="icw"></span><span
+    class="et">Inicio</span></a>
+  <a href="#mis" data-tab="mis" data-para="alumno" data-ico="horarios" hidden><span class="icw"></span><span
+    class="et">Mis clases</span></a>
+  <a href="#semana" data-tab="semana" data-para="todos" data-ico="semana"><span class="icw"></span><span
+    class="et">Calendario</span></a>
+  <span class="hueco" data-hueco aria-hidden="true" hidden></span>
+  <a href="#alumnos" data-tab="alumnos" data-para="equipo" data-ico="alumnos" hidden><span class="icw"></span><span
+    class="et">Alumnos</span></a>
+  <a href="#cobros" data-tab="cobros" data-para="equipo" data-ico="pago" hidden><span class="icw"></span><span
+    class="et">Cobros</span></a>
+  <a href="#disponibles" data-tab="disponibles" data-para="alumno" data-ico="lugar"><span class="icw"></span><span
+    class="et">Lugares</span></a>
+  <a href="#academia" data-tab="academia" data-para="alumno" data-ico="info"><span class="icw"></span><span
+    class="et">Academia</span></a>
+  <!-- abajo de la barra de la compu: tu perfil, ⋯ y "Agrandar menú" (compu angosta) -->
+  <div class="barra-pie"><button type="button" class="barra-perfil" data-menu="perfil" aria-haspopup="menu"
+    aria-expanded="false" aria-label="Mi perfil"><span class="avatar" id="yo-avatar"></span><span
+    class="barra-yo"><b id="yo-nombre">Cargando…</b><small id="yo-rol"></small></span></button><button type="button"
+    class="redondo barra-mas" data-menu="mas" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones"
+    hidden></button><button type="button" class="barra-agrandar" id="agrandar" aria-expanded="false"
+    aria-label="Agrandar menú" title="Agrandar menú"></button></div>
+</nav>
+<!-- franja de vidrio con el título, fija arriba cuando se baja (solo celular) -->
+<div id="franja" class="franja vidrio" aria-hidden="true"></div>
+<div class="lienzo">
+<main id="main"><div class="esq" role="status" aria-busy="true">
+<span class="solo-lectores">Cargando agenda…</span><div class="esq-grilla">
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+</div></div></main>
+</div>
+<!-- cuadro de los menús del perfil, ⋯ y + (lo llena js/navegacion.js) -->
+<div id="menu" class="menu vidrio" role="menu" hidden></div>
 <dialog id="nov" aria-labelledby="novT"><div class="wbox"><h2 id="novT">Novedades</h2><div class="vers"
   id="novL"></div><div class="acts"><button type="button" class="ghost"
   data-nov="x">Cerrar</button></div></div></dialog>
@@ -51,12 +84,12 @@
 <dialog id="cdet" aria-labelledby="cdetT"><div class="wbox"><h2 id="cdetT">Clase</h2><ul id="cdetL"></ul><div
   class="acts"><button type="button" class="ghost" data-cdet="x">Cerrar</button></div></div></dialog>
 <dialog id="dlg"><form id="df" novalidate></form></dialog>
-<dialog id="wel" aria-labelledby="welT"><div class="wbox" id="wb"></div></dialog>
-<dialog id="pol" aria-labelledby="polT"><div class="wbox"><h2 id="polT">¿Por qué ya no puedo cancelar?</h2><p
-  class="why" id="polW"></p><h3>Política de cancelaciones</h3><p class="rules" id="polX"></p><div class="acts"><a
-  class="wa" id="polWa" data-pol="wa" target="_blank" rel="noopener">Avisar a mi instructor</a><button type="button"
-  class="ghost" data-pol="x">Entendido</button></div><p class="muted"
-  id="polN">Avisando ahora se abona el 50% en lugar del 100%.</p></div></dialog>
+<!-- bienvenida y acceso (js/vistas/bienvenida.js): pantalla completa con fondo, pelota y el paso actual (#wb) -->
+<dialog id="wel" aria-labelledby="welT"><div class="bv" id="bv"><div class="bv-fondo" id="bvFondo"
+  aria-hidden="true"></div><div class="bv-pos"><div class="bv-onda" aria-hidden="true"></div><div class="bv-lgw"><div
+  class="bv-bola" aria-hidden="true"><span class="bv-ini" id="bvIni"></span></div></div></div><div class="bv-cont"
+  id="wb"></div></div></dialog>
+<dialog id="npi" aria-labelledby="npiT"><div class="wbox mc-npi" id="npiBox"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cxp" role="dialog" aria-label="Cancelar clase" hidden></div>
 <script type="module">
@@ -70,7 +103,6 @@ import {
   hayConfig,
   conectar,
   referencia,
-  salir,
   alCambiarSesion,
   esAdmin,
   leerStaff,
@@ -80,60 +112,78 @@ import {
   guardarLote,
   guardarConfig,
   guardarPrivado
-} from './js/firebase.js?v=1.5.0';
+} from './js/firebase.js?v=2.0.0';
 import {
   $,
-  escaparHtml,
-  conDosDigitos,
   formatearFecha,
   sumarDias,
   diaDeSemana,
   lunesDe,
   crearId,
   copiaProfunda,
-  fechaLarga,
   pluralizar,
   normalizarTexto
-} from './js/util.js?v=1.5.0';
-import { APP_VERSION, NOVEDADES } from './js/version.js?v=1.5.0';
+} from './js/util.js?v=2.0.0';
 import {
   COLORES_CATEGORIA,
   sedePorId,
   esStaff,
   esEditorInstructor,
-  textoPolitica,
-  limiteCancelacion,
-  minutosHastaClase,
   mesDe,
   listasDePrecios,
   listaDePrecios,
   listaDeCanchas,
-  listasDeCanchas,
-  aplicarPago
-} from './js/reglas.js?v=1.5.0';
-import { estado, almacenLocal } from './js/estado.js?v=1.5.0';
+  listasDeCanchas
+} from './js/reglas.js?v=2.0.0';
+import { estado, almacenLocal, CLAVE_EQUIPO_ADENTRO } from './js/estado.js?v=2.0.0';
 import {
   nombreDeInstructor,
   textoFranja,
   nombreCompleto,
-  nombreDeAlumno,
   idAlumnoActual,
   mostrarAviso,
   CAMPO_DE_FILTRO,
   HOY
-} from './js/comunes.js?v=1.5.0';
+} from './js/comunes.js?v=2.0.0';
 import {
   abrirBienvenida,
   cerrarBienvenida,
   iniciarBienvenida,
   bienvenidaAbierta,
-  refrescarBusqueda
-} from './js/vistas/bienvenida.js?v=1.5.0';
-import { dibujarMisHorarios } from './js/vistas/mis-horarios.js?v=1.5.0';
-import { dibujarPerfil } from './js/vistas/perfil.js?v=1.5.0';
-import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=1.5.0';
+  refrescarBusqueda,
+  terminarCarga
+} from './js/vistas/bienvenida.js?v=2.0.0';
+import {
+  dibujarInicio,
+  irDesdeAviso,
+  abrirClaseDeInicio,
+  cambiarPaginaInicio,
+  cambiarVerInicio
+} from './js/vistas/inicio.js?v=2.0.0';
+import { dibujarMisHorarios, abrirNoPuedoIr, noLoMande, usarRecuperacion } from './js/vistas/mis-horarios.js?v=2.0.0';
+import {
+  dibujarLugares,
+  dibujarAcademia,
+  elegirDiaLugares,
+  elegirMomentoLugares,
+  elegirCuantosVan,
+  alternarTodasLasClases,
+  quitarPedido,
+  cancelarRecuperacion
+} from './js/vistas/lugares.js?v=2.0.0';
+import { dibujarPerfil } from './js/vistas/perfil.js?v=2.0.0';
+import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=2.0.0';
 import {
   dibujarAjustes,
+  iniciarAjustes,
+  abrirTema,
+  volverALista,
+  pasoDeCampo,
+  elegirCombinacion,
+  deshacerColores,
+  hayCambios,
+  leerColores,
+  aplicarTemaGuardado,
   filaSede,
   correoDeInstructor,
   guardarBorradorInstructor,
@@ -150,7 +200,7 @@ import {
   actualizarBotonCanchas,
   exportar,
   importar
-} from './js/vistas/ajustes.js?v=1.5.0';
+} from './js/vistas/ajustes.js?v=2.0.0';
 import {
   dibujarSemana,
   cerrarCancelacionRapida,
@@ -158,10 +208,16 @@ import {
   confirmarCancelacionRapida,
   abrirDetalleClase,
   abrirFichaAyudante,
-  iniciarSemana
-} from './js/vistas/semana.js?v=1.5.0';
-import { moverCarrusel, deslizamientoConsumido, CONSULTA_SIN_HOVER, iniciarEfectos } from './js/efectos.js?v=1.5.0';
-import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=1.5.0';
+  iniciarSemana,
+  cambiarDiaDelCalendario,
+  pasarClaseJunta
+} from './js/vistas/semana.js?v=2.0.0';
+import { aplicarTema, calcularTema, TEMA_CM } from './js/tema.js?v=2.0.0';
+import { errorHtml, iniciarAvisoConexion } from './js/estados.js?v=2.0.0';
+import { iniciarSelectores } from './js/selector.js?v=2.0.0';
+import { iniciarNavegacion, dibujarNavegacion, actualizarFranja, cerrarMenus } from './js/navegacion.js?v=2.0.0';
+import { deslizamientoConsumido, iniciarEfectos } from './js/efectos.js?v=2.0.0';
+import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=2.0.0';
 import {
   dibujarAlumnos,
   rellenarTablaAlumnos,
@@ -169,39 +225,63 @@ import {
   colaDeCompletar,
   validarTarjetaCompletar,
   tieneDatosFaltantes,
-  clasesPorAlumno,
   categoriasPorMigrar,
   alumnosSinApellido,
   objetivosSugeridos,
   crearFichasFaltantes,
-  actualizarFormularioPago
-} from './js/vistas/alumnos.js?v=1.5.0';
+  actualizarFormularioPago,
+  iniciarAlumnos,
+  abrirFichaAlumno,
+  cerrarFichaAlumno,
+  nuevoAlumno,
+  editarAlumno,
+  guardarAlumno,
+  cerrarFormulario,
+  responderPregunta,
+  eliminarAlumno,
+  cambiarAmbito,
+  alternarFaltantes,
+  quitarFiltros,
+  invertirOrden
+} from './js/vistas/alumnos.js?v=2.0.0';
 import {
   dibujarCobros,
-  rellenarTablaCobros,
+  rellenarCobros,
   irAlMesDeCobros,
   verCobro,
   cerrarCobro,
-  ordenarCobros,
-  invertirOrdenCobros,
+  verCuentaDeAlumno,
   recalcularCuota,
   cancelarRecalculo,
-  alternarAdeuda,
   alternarAdeudaClase,
-  alternarSoloDeudores,
   volverAMembresia,
   pagarElMes,
   cancelarPagarElMes,
   cancelarVolverAMembresia,
   irAVistaDeCobros
-} from './js/vistas/cobros.js?v=1.5.0';
-import { verCancha, cerrarCancha, alternarPagoCancha } from './js/vistas/cobros-canchas.js?v=1.5.0';
+} from './js/vistas/cobros.js?v=2.0.0';
+import {
+  verCancha,
+  cerrarCancha,
+  alternarPagoCancha,
+  elegirPagoDeCanchaCancelada
+} from './js/vistas/cobros-canchas.js?v=2.0.0';
+import {
+  abrirAnotarDeuda,
+  cerrarAnotarDeuda,
+  buscarDeuda,
+  elegirAlumnoDeuda,
+  cambiarAlumnoDeuda,
+  marcarLineaDeuda,
+  marcarMesDeDeuda,
+  refrescarAnotarDeuda
+} from './js/vistas/anotar-deuda.js?v=2.0.0';
 import {
   verAyudante,
   cerrarAyudante,
   alternarPagoAyudante,
   alternarPagoComision
-} from './js/vistas/cobros-ganancias.js?v=1.5.0';
+} from './js/vistas/cobros-ganancias.js?v=2.0.0';
 
 /* ---------- helpers ---------- */
 const CLAVE_MODO_LOCAL = 'padelGen.modo';
@@ -247,42 +327,6 @@ const guardarDatosPrivados = datos =>
     .catch(() => {});
 
 /* ---------- shared bits ---------- */
-/* diálogo "¿Por qué ya no puedo cancelar?": explica el plazo, muestra la política y, si la clase no empezó, ofrece
-   avisar igual por WhatsApp */
-function abrirPolitica(fechaTexto, hora, idInstructor) {
-  const dialogo = $('#pol'),
-    limite = new Date(limiteCancelacion(fechaTexto, hora)),
-    textoClase = `la clase del ${fechaLarga(fechaTexto)} a las ${hora}`;
-  const tel = String(estado.agendas[idInstructor]?.telefono || '').replace(/\D/g, ''),
-    empezo = minutosHastaClase(fechaTexto, hora) <= 0,
-    puedeWhatsApp = !empezo && tel.length >= 8;
-  $('#polW').textContent = empezo
-    ? `${textoClase[0].toUpperCase() + textoClase.slice(1)} ya empezó, así que ya no se puede avisar la falta.`
-    : `El plazo para avisar que faltás a ${textoClase} venció el ${fechaLarga(formatearFecha(limite))} a las ` +
-      `${conDosDigitos(limite.getHours())}:${conDosDigitos(limite.getMinutes())}.${
-        puedeWhatsApp
-          ? ' Si igual no podés ir, podés avisarle a tu instructor.'
-          : ' Si igual no podés ir, avisale a tu instructor.'
-      }`;
-  $('#polX').textContent = textoPolitica();
-  const enlace = $('#polWa');
-  enlace.hidden = !puedeWhatsApp;
-  $('#polN').hidden = !puedeWhatsApp;
-  if (puedeWhatsApp)
-    enlace.href = `https://wa.me/${tel}?text=${encodeURIComponent(
-      `Hola ${nombreDeInstructor(idInstructor)}, soy ` +
-        `${nombreDeAlumno(idAlumnoActual())}. No voy a poder ir a ${textoClase}. Sé que es fuera de plazo y se abona ` +
-        `el ` +
-        `50%. ` +
-        `¡Gracias!`
-    )}`;
-  try {
-    dialogo.showModal();
-  } catch (e) {
-    dialogo.setAttribute('open', '');
-  }
-}
-
 /* ---------- Semana ---------- (la pantalla, la cancelación rápida y el detalle viven ahora en js/vistas/semana.js; las
    animaciones en js/efectos.js) */
 
@@ -305,8 +349,15 @@ const acciones = {
     estado.diaSeleccionado = diaDeSemana(new Date());
     dibujar();
   },
+  /* "Usar" en una clase cancelada: abre una clase nueva en esa fecha y hora */
+  usarHorario: boton => abrirClase({ fechaTexto: boton.dataset.d, hora: boton.dataset.h }),
   nueva() {
     const now = new Date();
+    /* en el celular, el día que se está mirando */
+    if (matchMedia('(max-width:899px)').matches) {
+      abrirClase({ fechaTexto: formatearFecha(sumarDias(estado.lunesSemana, estado.diaSeleccionado)) });
+      return;
+    }
     abrirClase({
       fechaTexto: formatearFecha(
         sumarDias(
@@ -316,24 +367,44 @@ const acciones = {
       )
     });
   },
+  /* Inicio (2.0, C7): un aviso lleva a su lugar, tocar una clase abre su detalle, pestañas y Mis clases / Academia */
+  inicioIr: boton => irDesdeAviso(boton.dataset.ir),
+  inicioClase: boton => abrirClaseDeInicio(boton),
+  inicioPagina: boton => cambiarPaginaInicio(boton.dataset.p),
+  inicioVer: boton => cambiarVerInicio(boton.dataset.v),
+  /* Mis clases / Academia del Calendario: pone o saca el filtro de instructor propio */
+  calVer: boton => {
+    estado.filtros.instructor = boton.dataset.v === 'mias' ? estado.miIdInstructor : '';
+    dibujar();
+  },
+  /* Mis cuentas / Academia de Cobros */
+  cobMias: boton => {
+    estado.instructorDeCobros = boton.dataset.v === 'mias' ? estado.miIdInstructor : '';
+    estado.cobroAbierto = '';
+    dibujarCobros();
+  },
   cobMes: boton => irAlMesDeCobros(+boton.dataset.p),
   cobVer: boton => verCobro(boton.dataset.k),
   cobCerrar: cerrarCobro,
-  cobSort: boton => ordenarCobros(boton.dataset.c),
-  cobInv: invertirOrdenCobros,
   cobRecalcular: boton => recalcularCuota(boton.dataset.k),
   cobRecalcNo: cancelarRecalculo,
-  cobAde: casilla => alternarAdeuda(casilla.dataset.k),
   cobAdeClase: casilla => alternarAdeudaClase(casilla.dataset.k),
-  cobSoloDeudores: alternarSoloDeudores,
   cobVolver: boton => volverAMembresia(boton.dataset.k),
   cobVolverNo: cancelarVolverAMembresia,
   cobPagoMes: boton => pagarElMes(boton.dataset.k),
   cobPagoMesNo: cancelarPagarElMes,
   cobVista: boton => irAVistaDeCobros(boton.dataset.v),
+  /* "Anotar deuda" (js/vistas/anotar-deuda.js): abrir, cerrar, elegir alumno, volver al buscador y marcar una clase */
+  deuAbrir: () => abrirAnotarDeuda(),
+  deuCerrar: cerrarAnotarDeuda,
+  deuElegir: boton => elegirAlumnoDeuda(boton.dataset.k),
+  deuOtro: cambiarAlumnoDeuda,
+  deuLinea: boton => marcarLineaDeuda(boton.dataset.k),
+  deuMes: boton => marcarMesDeDeuda(boton.dataset.k),
   canVer: boton => verCancha(boton.dataset.k),
   canCerrar: cerrarCancha,
   canPago: boton => alternarPagoCancha(boton.dataset.k),
+  canPaga: boton => elegirPagoDeCanchaCancelada(boton.dataset.k),
   ganVer: boton => verAyudante(boton.dataset.k),
   ganCerrar: cerrarAyudante,
   ganPagoAyu: boton => alternarPagoAyudante(boton.dataset.k),
@@ -344,6 +415,17 @@ const acciones = {
     dibujarCobros();
   },
   copiar: copiarDisponibles,
+  /* vista del alumno (2.0, C8): Mis clases y Lugares */
+  npiAbrir: abrirNoPuedoIr,
+  npiNo: noLoMande,
+  recUsar: usarRecuperacion,
+  verLugares: () => (location.hash = 'disponibles'),
+  luDia: elegirDiaLugares,
+  luMomento: elegirMomentoLugares,
+  luCuantos: elegirCuantosVan,
+  luTodas: alternarTodasLasClases,
+  luNo: quitarPedido,
+  luRecNo: cancelarRecuperacion,
   exportar,
   importar,
   migrar: crearFichasFaltantes,
@@ -362,7 +444,7 @@ const acciones = {
         const sin = ids.filter(i => !categorias[i]).length;
         mostrarAviso(
           `Categorías convertidas en ${pluralizar(ids.length, 'alumno', 'alumnos')}${
-            sin ? ` · ${sin} sin reconocer` : ''
+            sin ? `, ${sin} sin reconocer` : ''
           }`
         );
         dibujarAlumnos();
@@ -404,11 +486,13 @@ const acciones = {
     })();
   },
   cambiar() {
-    abrirBienvenida(estado.conSesion ? 'rol' : 'buscar');
+    abrirBienvenida(estado.conSesion ? 'entrada' : 'buscar', { desdeApp: true });
   },
-  porque(boton) {
-    abrirPolitica(boton.dataset.d, boton.dataset.h, boton.dataset.i);
-  },
+  tema: boton => abrirTema(boton.dataset.t),
+  volver: volverALista,
+  paso: pasoDeCampo,
+  combo: elegirCombinacion,
+  deshacerColores,
   saveCanc() {
     const config = copiaProfunda(estado.config);
     config.cancel = $('#cH').value;
@@ -417,11 +501,11 @@ const acciones = {
   },
   rmRow(boton) {
     boton.closest('.row').remove();
-    estado.cambiosSinGuardar = true;
+    hayCambios();
   },
   addSede() {
     $('#sR').insertAdjacentHTML('beforeend', filaSede({}));
-    estado.cambiosSinGuardar = true;
+    hayCambios();
   },
   saveAcad() {
     const config = copiaProfunda(estado.config);
@@ -431,6 +515,16 @@ const acciones = {
     if (config.horaFin <= config.horaInicio) {
       mostrarAviso('El horario de fin tiene que ser posterior al de inicio');
       return;
+    }
+    /* colores de la academia (2.0 C3): solo se escriben si cambiaron; tienen que ser #RRGGBB */
+    const colores = leerColores();
+    if (!colores.valido) {
+      mostrarAviso('Revisá los colores: tienen que ser #RRGGBB');
+      return;
+    }
+    if (colores.cambio) {
+      config.acento = colores.acento;
+      config.secundario = colores.secundario;
     }
     /* academia vinculada a un instructor (1.5.0): "Ninguno" no escribe el campo */
     const idVinculado = $('#aV').value;
@@ -454,13 +548,13 @@ const acciones = {
   },
   addTramo(boton) {
     agregarTramo(boton);
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     estado.confirmarPrecios = false;
     actualizarBotonPrecios();
   },
   rmTramo(boton) {
     boton.closest('.tramo').remove();
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     estado.confirmarPrecios = false;
     actualizarBotonPrecios();
   },
@@ -488,13 +582,13 @@ const acciones = {
   },
   addTramoCancha(boton) {
     agregarTramoCancha(boton);
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     estado.confirmarCanchas = false;
     actualizarBotonCanchas();
   },
   rmTramoCancha(boton) {
     boton.closest('.tramo').remove();
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     estado.confirmarCanchas = false;
     actualizarBotonCanchas();
   },
@@ -592,7 +686,7 @@ const acciones = {
     if (edicion.i != null) estado.borradorInstructor.fr[edicion.i] = franja;
     else estado.borradorInstructor.fr.push(franja);
     estado.franjaEnEdicion = null;
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     redibujarFichaInstructor();
   },
   frDel() {
@@ -601,7 +695,7 @@ const acciones = {
     if (!edicion || edicion.i == null) return;
     estado.borradorInstructor.fr.splice(edicion.i, 1);
     estado.franjaEnEdicion = null;
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     redibujarFichaInstructor();
   },
   frCancel() {
@@ -629,7 +723,7 @@ const acciones = {
       .filter(z => !dias.includes(+z.dia))
       .concat(...dias.map(k => src.map(z => ({ ...z, dia: k }))));
     estado.franjaCopiando = null;
-    estado.cambiosSinGuardar = true;
+    hayCambios();
     redibujarFichaInstructor();
     mostrarAviso(`Horarios copiados a ${pluralizar(dias.length, 'día', 'días')}`);
   },
@@ -793,29 +887,9 @@ const acciones = {
         validarTarjetaCompletar();
       });
   },
-  aluVer(boton) {
-    estado.completar = null;
-    estado.alumnoEnEdicion = null;
-    estado.alumnoPorBorrar = null;
-    estado.alumnoAbierto = boton.dataset.id;
-    dibujarAlumnos();
-    $('#aluVer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  },
-  aluSort(boton) {
-    const columna = boton.dataset.c;
-    estado.ordenAlumnos =
-      estado.ordenAlumnos.col === columna ? { col: columna, dir: -estado.ordenAlumnos.dir } : { col: columna, dir: 1 };
-    rellenarTablaAlumnos();
-    $('#aluHead [data-c=' + columna + ']')?.focus();
-  },
-  aluInv() {
-    estado.ordenAlumnos = { col: estado.ordenAlumnos.col, dir: -estado.ordenAlumnos.dir };
-    rellenarTablaAlumnos();
-  },
-  aluVerX() {
-    estado.alumnoAbierto = null;
-    dibujarAlumnos();
-  },
+  aluVer: boton => abrirFichaAlumno(boton.dataset.id),
+  aluInv: invertirOrden,
+  aluVerX: cerrarFichaAlumno,
   aluAbrir(boton) {
     if (!estado.agendas[boton.dataset.i]?.clases?.[boton.dataset.c]) {
       mostrarAviso('Esa clase ya no existe');
@@ -824,163 +898,53 @@ const acciones = {
     }
     abrirClase({ idInstructor: boton.dataset.i, idClase: boton.dataset.c, fechaTexto: boton.dataset.d });
   },
-  aluNew() {
-    estado.completar = null;
-    estado.alumnoAbierto = null;
-    estado.alumnoEnEdicion = 'new';
-    estado.alumnoPorBorrar = null;
-    dibujarAlumnos();
-  },
-  aluEdit(boton) {
-    estado.completar = null;
-    estado.alumnoAbierto = null;
-    estado.alumnoEnEdicion = boton.dataset.id;
-    estado.alumnoPorBorrar = null;
-    dibujarAlumnos();
-    $('#aluForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  },
-  aluCancel() {
+  aluNew: nuevoAlumno,
+  aluEdit: boton => editarAlumno(boton.dataset.id),
+  aluCancel: cerrarFormulario,
+  aluSave: guardarAlumno,
+  aluPreg: boton => responderPregunta(boton.dataset.r),
+  aluDel: boton => eliminarAlumno(boton.dataset.id),
+  aluAmbito: boton => cambiarAmbito(boton.dataset.v),
+  aluAcademia: () => cambiarAmbito('academia'),
+  aluFalt: alternarFaltantes,
+  aluLimpiar: quitarFiltros,
+  /* "Ver ficha" del aviso de nombre repetido: cierra el formulario y abre la ficha de ese alumno */
+  aluVerDup(boton) {
     estado.alumnoEnEdicion = null;
-    estado.alumnoPorBorrar = null;
-    dibujarAlumnos();
+    abrirFichaAlumno(boton.dataset.id);
   },
-  aluSave() {
-    const nombre = $('#uN').value.trim().replace(/\s+/g, ' '),
-      apellido = $('#uA').value.trim().replace(/\s+/g, ' ');
-    if (!nombre) {
-      mostrarAviso('Escribí el nombre');
-      return;
-    }
-    const id = estado.alumnoEnEdicion === 'new' ? crearId('a-') : estado.alumnoEnEdicion;
-    const dup = Object.entries(estado.alumnos).find(
-      ([k, a]) => k !== id && normalizarTexto(nombreCompleto(a)) === normalizarTexto(nombre + ' ' + apellido)
-    );
-    if (dup) {
-      mostrarAviso('Ya existe un alumno con ese nombre');
-      return;
-    }
-    const datos = {
-      nombre: nombre,
-      apellido: apellido,
-      telefono: $('#uT').value.trim(),
-      cat: $('#uC').value,
-      genero: document.querySelector('input[name=ug]:checked')?.value || '',
-      obj: document.querySelector('input[name=uo]:checked')?.value || ''
-    };
-    const pago = aplicarPago(
-      estado.alumnos[id]?.membresias,
-      document.querySelector('input[name=up]:checked')?.value || 'clase',
-      $('#uM').value ? $('#uM').value + '-01' : '',
-      HOY
-    );
-    if (pago.error) {
-      mostrarAviso(pago.error);
-      return;
-    }
-    datos.membresias = pago.membresias;
-    guardarLote(b => escribirAlumno(b, id, datos), 'Alumno guardado')
-      .then(() => {
-        estado.alumnoEnEdicion = null;
-        dibujarAlumnos();
-      })
-      .catch(() => {});
+  /* "Sumar a una clase" de la ficha: abre una clase nueva con el alumno ya puesto (no se guarda nada hasta Guardar) */
+  aluSumar(boton) {
+    abrirClase({ fechaTexto: HOY, idAlumno: boton.dataset.id });
   },
-  aluDel() {
-    const id = estado.alumnoEnEdicion,
-      cantidad = clasesPorAlumno()[id] || 0;
-    if (cantidad) {
-      mostrarAviso(
-        `Está anotado en ${pluralizar(cantidad, 'clase', 'clases')}. Quitalo de ${
-          cantidad === 1 ? 'esa clase' : 'esas clases'
-        } primero.`
-      );
-      return;
-    }
-    if (estado.alumnoPorBorrar !== id) {
-      estado.alumnoPorBorrar = id;
-      dibujarAlumnos();
-      return;
-    }
-    guardarLote(b => {
-      b.delete(referencia('alumnos', id));
-      b.delete(referencia('alumnosPub', id));
-    }, 'Alumno eliminado')
-      .then(() => {
-        estado.alumnoEnEdicion = null;
-        estado.alumnoPorBorrar = null;
-        dibujarAlumnos();
-      })
-      .catch(() => {});
-  }
+  /* "+N más" de un casillero del Calendario: muestra todas las tarjetas apiladas, o vuelve a las primeras */
+  calMas(boton) {
+    const clave = boton.dataset.k;
+    if (!estado.calMas.delete(clave)) estado.calMas.add(clave);
+    dibujar();
+  },
+  /* celular: pasa a la clase anterior o siguiente de las que van juntas a la misma hora */
+  juntas: pasarClaseJunta,
+  /* "Ver la cuenta" de la ficha: abre el detalle del mes de ese alumno en Cobros */
+  aluCuenta: boton => verCuentaDeAlumno(boton.dataset.k),
+  /* "Anotar deuda" de la ficha: abre la ventana de js/vistas/anotar-deuda.js con ese alumno ya elegido */
+  aluDeuda: boton => abrirAnotarDeuda(boton.dataset.k)
 };
 
 /* ---------- dibujar y eventos ---------- */
+/* qué secciones puede abrir cada rol (la barra de js/navegacion.js muestra las que corresponden).
+   Editor: Inicio, Calendario (Semana y Lugares libres), Alumnos, Cobros y Ajustes; Mi perfil se abre desde el menú del
+   perfil ("Mis datos") y no está en la barra. Instructor: lo mismo, con Mi perfil en lugar de Ajustes. */
 function pestanasPermitidas() {
-  if (estado.rol === 'admin') return ['semana', 'disponibles', 'alumnos', 'cobros', 'ajustes'];
-  if (estado.rol === 'inst') return ['semana', 'disponibles', 'alumnos', 'cobros', 'perfil'];
-  return idAlumnoActual() ? ['mis', 'semana', 'disponibles'] : ['semana', 'disponibles'];
-}
-/* pie con la versión; para Editor e instructores suma "Novedades" con un puntito hasta que las abren */
-const CLAVE_NOVEDADES_VISTAS = 'padelGen.novedadesVistas';
-/* dibuja el pie con la versión; Editor e instructores ven además 'Novedades' */
-function dibujarPie() {
-  const staff = estado.rol === 'admin' || estado.rol === 'inst',
-    nuevo = staff && almacenLocal.get(CLAVE_NOVEDADES_VISTAS) !== APP_VERSION;
-  $('#appv').innerHTML = `<span>Padel Gen · v${APP_VERSION}</span>${
-    staff
-      ? ` · <button type="button" class="linkb"
-    data-nov="open">Novedades${nuevo ? '<i class="dot" aria-label="nuevo"></i>' : ''}</button>`
-      : ''
-  }`;
-}
-/* abre el diálogo de Novedades y marca la versión actual como vista */
-function abrirNovedades() {
-  $('#novL').innerHTML = NOVEDADES.map(
-    n =>
-      `<section><h3>Versión ${escaparHtml(n.v)}<small>${escaparHtml(n.f)}</small></h3><ul>${n.items
-        .map(i => `<li>${escaparHtml(i)}</li>`)
-        .join('')}</ul></section>`
-  ).join('');
-  const dialogo = $('#nov');
-  try {
-    dialogo.showModal();
-  } catch (e) {
-    dialogo.setAttribute('open', '');
-  }
-  almacenLocal.set(CLAVE_NOVEDADES_VISTAS, APP_VERSION);
-  dibujarPie();
-}
-/* dibuja la etiqueta del rol arriba a la derecha (botón ⇄ si el Editor también es instructor) */
-function dibujarRol() {
-  let rol = $('#role');
-  const dual = estado.datosListos && (estado.rol === 'admin' || estado.rol === 'inst') && esEditorInstructor();
-  if ((rol.tagName === 'BUTTON') !== dual) {
-    const nuevo = document.createElement(dual ? 'button' : 'span');
-    nuevo.id = 'role';
-    nuevo.className = 'pill' + (dual ? ' pillb' : '');
-    if (dual) nuevo.type = 'button';
-    rol.replaceWith(nuevo);
-    rol = nuevo;
-  }
-  if (!estado.datosListos) rol.textContent = 'Cargando…';
-  else if (estado.rol === 'admin') rol.innerHTML = dual ? 'Editor <i aria-hidden="true">⇄</i>' : 'Editor';
-  else if (estado.rol === 'inst')
-    rol.innerHTML = `Instructor · <b>${escaparHtml(nombreDeInstructor(estado.miIdInstructor))}</b>${
-      dual ? '<i aria-hidden="true">⇄</i>' : ''
-    }`;
-  else if (idAlumnoActual() && estado.alumnosPublicos[idAlumnoActual()])
-    rol.innerHTML = `Alumno · <b>${escaparHtml(nombreDeAlumno(idAlumnoActual()))}</b>`;
-  else rol.textContent = 'Vista alumno';
-  if (dual) {
-    const texto = estado.rol === 'admin' ? 'Cambiar a vista de Instructor' : 'Cambiar a vista de Editor';
-    rol.setAttribute('aria-label', texto);
-    rol.title = texto;
-  }
+  if (estado.rol === 'admin') return ['inicio', 'semana', 'disponibles', 'alumnos', 'cobros', 'ajustes', 'perfil'];
+  if (estado.rol === 'inst') return ['inicio', 'semana', 'disponibles', 'alumnos', 'cobros', 'perfil'];
+  return idAlumnoActual() ? ['mis', 'semana', 'disponibles', 'academia'] : ['semana', 'disponibles', 'academia'];
 }
 /* cierra el diálogo de Clase, la cancelación rápida y los diálogos de copiar, detalle y novedades */
 function cerrarTodosLosDialogos() {
   cerrarDialogo();
   cerrarCancelacionRapida();
+  cerrarMenus();
   ['#cpd', '#cdet', '#nov'].forEach(q => {
     const dialogo = $(q);
     if (dialogo.open) {
@@ -1020,13 +984,12 @@ function cambiarVista() {
   if (estado.rol === 'inst') estado.filtros.instructor = estado.miIdInstructor;
   estado.filtrosVisibles.clear();
   if (!pestanasPermitidas().includes(estado.pestana)) {
-    estado.pestana = 'semana';
-    location.hash = 'semana';
+    estado.pestana = 'inicio';
+    location.hash = 'inicio';
   }
   almacenLocal.set(CLAVE_MODO_LOCAL, estado.rol);
   dibujar();
   mostrarAviso(estado.rol === 'inst' ? 'Ahora ves la app como Instructor' : 'Ahora ves la app como Editor');
-  $('#role').focus();
 }
 /* si el instructor al que está vinculado el Editor ya no existe, vuelve a la vista de Editor */
 function revisarDobleRol() {
@@ -1035,60 +998,55 @@ function revisarDobleRol() {
   almacenLocal.set(CLAVE_MODO_LOCAL, 'admin');
   estado.filtros.instructor = '';
   estado.filtrosVisibles.clear();
-  if (!pestanasPermitidas().includes(estado.pestana)) estado.pestana = 'semana';
+  if (!pestanasPermitidas().includes(estado.pestana)) estado.pestana = 'inicio';
   mostrarAviso('Tu correo ya no está vinculado a un instructor');
 }
-/* elige la pestaña que corresponde y dibuja la pantalla (Mis horarios, Semana, Disponibles, Alumnos, Cobros, Perfil o
-   Ajustes) */
+/* elige la pestaña que corresponde y dibuja la barra y la pantalla (Inicio, Mis clases, Calendario = Semana y Lugares
+   libres, Alumnos, Cobros, Mi perfil o Ajustes) */
 function dibujar() {
   const tabs = pestanasPermitidas();
   if (!estado.pestana || !tabs.includes(estado.pestana))
     estado.pestana = tabs.includes(location.hash.slice(1))
       ? location.hash.slice(1)
       : esStaff()
-        ? 'semana'
+        ? 'inicio'
         : idAlumnoActual()
           ? 'mis'
           : 'disponibles';
-  document.querySelectorAll('[data-tab]').forEach(a => {
-    a.hidden = !tabs.includes(a.dataset.tab);
-    a.classList.toggle('on', a.dataset.tab === estado.pestana);
-  });
-  const nombreAcademia = estado.config.academia || 'Academia de pádel';
-  $('#acad').textContent = nombreAcademia;
-  document.title = 'Padel Gen · ' + nombreAcademia;
-  dibujarRol();
-  const botonIngresar = $('#login');
-  botonIngresar.hidden = estado.conSesion || estado.faltaConfigurar;
-  botonIngresar.textContent = idAlumnoActual() ? 'Cambiar' : 'Ingresar';
-  $('#logout').hidden = !estado.conSesion;
-  dibujarPie();
-  if (estado.pestana === 'mis') dibujarMisHorarios();
+  /* la barra (secciones según el rol, burbuja, logo y perfil) vive en js/navegacion.js */
+  dibujarNavegacion();
+  if (estado.pestana === 'inicio') dibujarInicio();
+  else if (estado.pestana === 'mis') dibujarMisHorarios();
   else if (estado.pestana === 'semana') dibujarSemana();
-  else if (estado.pestana === 'disponibles') dibujarDisponibles();
+  else if (estado.pestana === 'disponibles' && esStaff()) dibujarDisponibles();
+  else if (estado.pestana === 'disponibles') dibujarLugares();
+  else if (estado.pestana === 'academia') dibujarAcademia();
   else if (estado.pestana === 'alumnos') dibujarAlumnos();
   else if (estado.pestana === 'cobros') dibujarCobros();
   else if (estado.pestana === 'perfil') dibujarPerfil();
   else dibujarAjustes();
+  /* la franja de arriba (celular) copia el título de la pantalla recién dibujada */
+  actualizarFranja();
+  /* si falló la carga (cartel de error), la pelota se va para dejar ver el aviso */
+  if (estado.datosListos && estado.aviso) terminarCarga();
 }
 /* cuando llegan datos nuevos de Firebase, actualiza la pantalla sin pisar lo que se está escribiendo */
 function refrescar() {
+  aplicarTemaGuardado();
+  refrescarAnotarDeuda();
   refrescarBusqueda();
   if (estado.pestana === 'ajustes' && estado.cambiosSinGuardar) return;
-  if (estado.pestana === 'cobros' && ($('#cobBody') || $('#canBody'))) {
-    rellenarTablaCobros();
+  if (estado.pestana === 'cobros' && ($('#cobDetSlot') || $('#canBody'))) {
+    rellenarCobros();
     return;
   }
   if (estado.pestana === 'alumnos' && $('#aluBody')) {
-    rellenarTablaAlumnos();
-    const ficha = $('#aluVer');
-    if (ficha) {
-      if (estado.alumnoAbierto && estado.alumnos[estado.alumnoAbierto])
-        ficha.outerHTML = dibujarFichaAlumno(estado.alumnoAbierto);
-      else {
-        estado.alumnoAbierto = null;
-        ficha.remove();
-      }
+    /* con un formulario abierto no se redibuja nada: solo se rellena la lista y se actualiza la ficha */
+    if (estado.alumnoAbierto && !estado.alumnos[estado.alumnoAbierto]) dibujarAlumnos();
+    else {
+      rellenarTablaAlumnos();
+      const ficha = $('#aluVer');
+      if (ficha) ficha.outerHTML = dibujarFichaAlumno(estado.alumnoAbierto);
     }
     return;
   }
@@ -1137,6 +1095,12 @@ document.addEventListener('click', e => {
     return;
   }
   if (!e.target.closest('#cxp')) cerrarCancelacionRapida();
+  const chipDeSede = e.target.closest('[data-sedef]');
+  if (chipDeSede) {
+    estado.filtros.sede = chipDeSede.dataset.sedef;
+    dibujar();
+    return;
+  }
   const botonAgregar = e.target.closest('[data-fadd]');
   if (botonAgregar) {
     const clave = botonAgregar.dataset.fadd;
@@ -1177,14 +1141,8 @@ document.addEventListener('click', e => {
     dibujar();
     return;
   }
-  const botonCarrusel = e.target.closest('[data-cv]');
-  if (botonCarrusel) {
-    e.stopPropagation();
-    moverCarrusel(botonCarrusel.closest('.ev.car'), +botonCarrusel.dataset.cv);
-    return;
-  }
   if (deslizamientoConsumido()) return;
-  if (!esStaff() && CONSULTA_SIN_HOVER.matches) {
+  if (!esStaff()) {
     const dc2 = e.target.closest('.ev .chip');
     if (dc2) {
       abrirDetalleClase(dc2);
@@ -1205,25 +1163,9 @@ document.addEventListener('click', e => {
   if (mitad && !e.target.closest('.chip,.cx'))
     abrirClase({ fechaTexto: mitad.closest('.dcol').dataset.ds, hora: mitad.dataset.h });
 });
-document.addEventListener('click', e => {
-  if (e.target.closest('button#role')) cambiarVista();
-});
-$('#appv').addEventListener('click', e => {
-  if (e.target.closest('[data-nov="open"]')) abrirNovedades();
-});
 $('#nov').addEventListener('click', e => {
   const dialogo = $('#nov');
   if (e.target.closest('[data-nov="x"]') || e.target === dialogo) {
-    try {
-      dialogo.close();
-    } catch (x) {
-      dialogo.removeAttribute('open');
-    }
-  }
-});
-$('#pol').addEventListener('click', e => {
-  const dialogo = $('#pol');
-  if (e.target.closest('[data-pol]') || e.target === dialogo) {
     try {
       dialogo.close();
     } catch (x) {
@@ -1281,11 +1223,6 @@ document.addEventListener('change', e => {
     dibujarCobros();
     return;
   }
-  if (e.target.closest('[data-cs]')) {
-    estado.ordenCobros = { col: e.target.value, dir: 1 };
-    rellenarTablaCobros();
-    return;
-  }
   const selectorOrden = e.target.closest('[data-as]');
   if (selectorOrden) {
     estado.ordenAlumnos = { col: selectorOrden.value, dir: 1 };
@@ -1304,7 +1241,7 @@ document.addEventListener('change', e => {
     dibujar();
     return;
   }
-  if (e.target.closest('.set')) estado.cambiosSinGuardar = true;
+  if (e.target.closest('.set')) hayCambios();
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'aq') {
@@ -1312,9 +1249,8 @@ document.addEventListener('input', e => {
     rellenarTablaAlumnos();
     return;
   }
-  if (e.target.id === 'cq') {
-    estado.busquedaCobros = e.target.value;
-    rellenarTablaCobros();
+  if (e.target.id === 'deuQ') {
+    buscarDeuda(e.target.value);
     return;
   }
   if (e.target.closest('#prCard')) {
@@ -1328,27 +1264,28 @@ document.addEventListener('input', e => {
     estado.confirmarCanchas = false;
     actualizarBotonCanchas();
   }
-  if (e.target.closest('.set')) estado.cambiosSinGuardar = true;
+  if (e.target.closest('.set')) hayCambios();
 });
 addEventListener('hashchange', () => {
   estado.pestana = location.hash.slice(1);
   estado.cambiosSinGuardar = false;
+  estado.ajustesAbierto = false;
+  aplicarTemaGuardado();
   dibujar();
 });
-matchMedia('(max-width:760px)').addEventListener('change', () => {
+matchMedia('(max-width:899px)').addEventListener('change', () => {
   if (estado.pestana === 'semana') dibujar();
 });
-$('#login').addEventListener('click', () => abrirBienvenida('rol'));
-$('#logout').addEventListener('click', () => salir());
 
 /* ---------- data ---------- */
 const suscribirDatos = () =>
-  suscribir({ refrescar, armarAgendas, revisarDobleRol, dibujarRol, dibujar, listo: alTenerDatos });
-/* primera vez que llegaron los datos: dibuja y, si no hay alumno ni sesión, abre la bienvenida */
+  suscribir({ refrescar, armarAgendas, revisarDobleRol, dibujarRol: dibujarNavegacion, dibujar, listo: alTenerDatos });
+/* primera vez que llegaron los datos: dibuja y la bienvenida decide: sin alumno ni sesión muestra la entrada; si ya
+   había entrado, la pelota se va hacia la app (js/vistas/bienvenida.js, terminarCarga) */
 function alTenerDatos() {
   revisarDobleRol();
   dibujar();
-  if (!estado.conSesion && !estado.alumnoActual && !bienvenidaAbierta()) abrirBienvenida('rol');
+  terminarCarga();
 }
 /* arranque de la app: sin config.js muestra la guía; si no, conecta con Firebase, detecta el rol (Editor, instructor o
    alumno) al iniciar sesión y empieza a escuchar los datos */
@@ -1359,8 +1296,16 @@ function iniciar() {
     dibujar();
     return;
   }
-  conectar();
+  abrirBienvenida('cargando'); /* la pelota cae mientras llegan la sesión y los datos */
+  try {
+    conectar();
+  } catch (e) {
+    cerrarBienvenida();
+    $('#main').innerHTML = errorHtml();
+    return;
+  }
   alCambiarSesion(async u => {
+    const habiaSesion = estado.conSesion;
     estado.correo = u?.email ? String(u.email).toLowerCase() : null;
     estado.conSesion = !!u;
     estado.rol = 'alumno';
@@ -1381,12 +1326,19 @@ function iniciar() {
             estado.rol = 'inst';
         }
       } catch (e) {}
-      if (estado.rol === 'alumno')
-        estado.aviso =
-          `Tu cuenta (${estado.correo}) no está asociada a ningún instructor. Pedile al administrador que ` +
-          `te ` +
-          `agregue con este correo.`;
-      if (bienvenidaAbierta()) cerrarBienvenida();
+      if (estado.rol === 'alumno') {
+        /* entró con Google pero su correo no es del equipo: pantalla "Este correo no está habilitado" */
+        almacenLocal.set(CLAVE_EQUIPO_ADENTRO, null);
+        abrirBienvenida('sin-permiso');
+      } else {
+        /* ya entró: la pelota espera los datos y se va hacia la app (terminarCarga) */
+        almacenLocal.set(CLAVE_EQUIPO_ADENTRO, '1');
+        if (bienvenidaAbierta()) abrirBienvenida('cargando');
+      }
+    } else if (habiaSesion) {
+      /* cerró la sesión: vuelve a la entrada */
+      almacenLocal.set(CLAVE_EQUIPO_ADENTRO, null);
+      abrirBienvenida('entrada');
     }
     estado.filtros.instructor = estado.rol === 'inst' && estado.miIdInstructor ? estado.miIdInstructor : '';
     estado.filtrosVisibles.clear();
@@ -1395,10 +1347,39 @@ function iniciar() {
     dibujar();
   });
 }
+/* colores de la academia (los de CM hasta que llegue config/main; se eligen en Ajustes, 2.0 C3) y aviso de sin
+   conexión */
+aplicarTema(calcularTema(TEMA_CM.acento, TEMA_CM.secundario));
+iniciarAvisoConexion(refrescar);
+iniciarAjustes();
+iniciarAlumnos();
 usarAvisos(mostrarAviso);
-iniciarEfectos({ cerrarCancelacionRapida: cerrarCancelacionRapida });
+iniciarEfectos({
+  cerrarCancelacionRapida: cerrarCancelacionRapida,
+  /* deslizar el día en el celular: +1 el siguiente, -1 el anterior */
+  cambiarDia(salto) {
+    if (estado.pestana !== 'semana') return;
+    cambiarDiaDelCalendario(salto);
+    dibujar();
+  }
+});
 iniciarSemana();
+iniciarNavegacion({
+  permitidas: pestanasPermitidas,
+  cambiarVista,
+  /* + → Nueva clase: abre el diálogo de clase nueva con la fecha de hoy (la hora y la sede se eligen adentro) */
+  nuevaClase: () => abrirClase({ fechaTexto: HOY }),
+  /* + → Nuevo alumno: va a Alumnos y abre el formulario de alta (lo mismo que el botón "+ Nuevo alumno") */
+  anotarDeuda: () => abrirAnotarDeuda(),
+  nuevoAlumno() {
+    estado.pestana = 'alumnos';
+    acciones.aluNew();
+    if (location.hash === '#alumnos') dibujar();
+    else location.hash = 'alumnos';
+  }
+});
 iniciarDialogoClase();
+iniciarSelectores();
 iniciarBienvenida({ dibujar });
 dibujar();
 iniciar();

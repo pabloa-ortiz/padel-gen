@@ -1,7 +1,8 @@
 /* Vista Disponibles (etapa 5b): los lugares libres de la semana, con "Consultar" por WhatsApp y la lista para copiar.
    Qué exporta: dibujarDisponibles (arma la pantalla en #main), lugaresDisponibles (los lugares libres de un día),
    textoDelDia (texto de WhatsApp de un día, lo usa la grilla de Semana),
-   la tarjeta plegada "Precios" (1.4.0, al final de la pantalla),
+   la tarjeta plegada "Precios" (1.4.0, al final de la pantalla), textoPreciosDeTramo (el texto de un tramo de
+   precios; lo usa Lugares),
    abrirCopiarDia (abre el cuadro "copiar lugares libres del día") y copiarDisponibles (botón "Copiar lista para
    WhatsApp").
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (clasesDelDia, pasaFiltros, cupo, canchas) y js/comunes.js (HOY,
@@ -21,8 +22,8 @@ import {
   colorValido,
   pluralizar,
   formatearPrecio
-} from '../util.js?v=1.5.0';
-import { estado } from '../estado.js?v=1.5.0';
+} from '../util.js?v=2.0.0';
+import { estado } from '../estado.js?v=2.0.0';
 import {
   OBJETIVOS,
   NOMBRES_CATEGORIA,
@@ -39,8 +40,9 @@ import {
   sedePorId,
   listaSedes,
   mesDe,
-  listaDePrecios
-} from '../reglas.js?v=1.5.0';
+  listaDePrecios,
+  esStaff
+} from '../reglas.js?v=2.0.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -51,7 +53,7 @@ import {
   botonesDeSemanaHtml,
   enlaceWhatsAppInstructor,
   filtrosHtml
-} from '../comunes.js?v=1.5.0';
+} from '../comunes.js?v=2.0.0';
 
 /* ---------- Disponibles ---------- */
 export function lugaresDisponibles(fechaTexto) {
@@ -75,9 +77,9 @@ export function lugaresDisponibles(fechaTexto) {
         kind: 'cupo',
         fr: libres,
         ot: porUnicaVez,
-        iid: ocurrencia.idInstructor,
+        idInstructor: ocurrencia.idInstructor,
         sede: ocurrencia.clase.sede,
-        niv: ocurrencia.nivel,
+        nivel: ocurrencia.nivel,
         est: ocurrencia.objetivo
       });
   }
@@ -108,7 +110,7 @@ export function lugaresDisponibles(fechaTexto) {
           )
             continue;
           ofrecidas.push(horaLibre);
-          items.push({ h: horaLibre, kind: 'libre', iid: idInstructor, sede: franja.sede });
+          items.push({ h: horaLibre, kind: 'libre', idInstructor: idInstructor, sede: franja.sede });
         }
       }
     }
@@ -116,10 +118,10 @@ export function lugaresDisponibles(fechaTexto) {
     .filter(x => horaAMinutos(x.h) > nowM)
     .sort((a, b) => a.h.localeCompare(b.h) || (a.kind === 'cupo' ? -1 : 1));
 }
-/* arma los textos de una tarjeta de Disponibles: título ('1 lugar libre', 'por única vez · reemplazo'), nivel, sede
-   e instructor */
+/* arma los textos de una tarjeta de Disponibles: título ('1 lugar libre', '1 lugar por única vez, reemplazo'),
+   nivel, sede e instructor */
 function textoDeLugar(lugar) {
-  const categoria = nivelComoCategoria(lugar.niv),
+  const categoria = nivelComoCategoria(lugar.nivel),
     sede = sedePorId(lugar.sede)?.nombre;
   const libres = lugar.fr ? `${lugar.fr} ${lugar.fr === 1 ? 'lugar libre' : 'lugares libres'}` : '',
     porUnicaVez = lugar.ot ? `${lugar.ot} ${lugar.ot === 1 ? 'lugar' : 'lugares'} por única vez` : '';
@@ -128,17 +130,17 @@ function textoDeLugar(lugar) {
     title:
       lugar.kind === 'cupo'
         ? libres && porUnicaVez
-          ? `${libres} · ${lugar.ot} por única vez`
-          : libres || `${porUnicaVez} · reemplazo`
+          ? `${libres} y ${lugar.ot} por única vez`
+          : libres || `${porUnicaVez}, reemplazo`
         : 'Hora libre para clase nueva',
     once: !lugar.fr && !!lugar.ot,
     cat: categoria,
     place: sede || (lugar.kind === 'libre' ? 'Cualquier sede' : ''),
-    who: nombreDeInstructor(lugar.iid)
+    who: nombreDeInstructor(lugar.idInstructor)
   };
 }
 /* "Individual $30.000 · De a 2 $16.000 c/u": el precio por persona según cuántos van; omite lo que no tiene precio */
-const textoPreciosDeTramo = precios =>
+export const textoPreciosDeTramo = precios =>
   precios
     .map((precio, i) =>
       precio === null || precio === undefined || precio === '' || !(+precio >= 0)
@@ -148,7 +150,7 @@ const textoPreciosDeTramo = precios =>
           : `De a ${i + 1} ${formatearPrecio(precio)} c/u`
     )
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 /* tarjeta plegada "Precios" para todos: por sede y tramo horario, según la lista del mes actual (y el filtro de Sede).
    Es '' si no hay una lista vigente con precios cargados */
 function tarjetaPreciosHtml() {
@@ -166,7 +168,7 @@ function tarjetaPreciosHtml() {
         hasta = tramo.hasta.replace(/^0/, '');
       if (texto)
         filas.push(
-          `<li><b>${escaparHtml(sede.nombre)} · ${desde} a ${hasta}</b><span
+          `<li><b>${escaparHtml(sede.nombre)}, ${desde} a ${hasta}</b><span
           class="sub">${escaparHtml(texto)}</span></li>`
         );
     }
@@ -215,8 +217,12 @@ export function dibujarDisponibles() {
                   : ''
               }<span
               class="sub">${escaparHtml(textos.place)}${
-                textos.place ? ' · ' : ''
-              }con ${escaparHtml(textos.who)}</span></div>${enlaceWhatsAppInstructor(x.iid, msg, 'Consultar')}</li>`;
+                textos.place ? ', ' : ''
+              }con ${escaparHtml(textos.who)}</span></div>${enlaceWhatsAppInstructor(
+                x.idInstructor,
+                msg,
+                'Consultar'
+              )}</li>`;
             })
             .join('')}</ul>`
         : '<p class="empty" style="padding-bottom:14px">Sin lugares disponibles.</p>'
@@ -226,11 +232,11 @@ export function dibujarDisponibles() {
   $('#main').innerHTML =
     avisosHtml() +
     encabezadoPaginaHtml(
-      'Lugares libres',
-      `<b style="color:var(--lime)">${pluralizar(total, 'opción', 'opciones')}</b> · ${textoSemana()}${
+      esStaff() ? 'Lugares libres' : 'Lugares',
+      `<b style="color:var(--acento-texto)">${pluralizar(total, 'opción', 'opciones')}</b>, ${textoSemana()}${
         estado.filtros.categoria || estado.filtros.objetivo
           ? ''
-          : ' · clases armadas y horas libres de los instructores'
+          : '. Clases armadas y horas libres de los instructores'
       }`,
       botonesDeSemanaHtml() + '<button class="ghost" data-a="copiar">Copiar lista para WhatsApp</button>'
     ) +
@@ -259,7 +265,7 @@ export function textoDelDia(fechaTexto) {
   for (const grupo of grupos) {
     lineas.push('');
     if (titulos) lineas.push(`📍 *${grupo.n}*`);
-    const quien = lugar => (noI ? '' : nombreDeInstructor(lugar.iid));
+    const quien = lugar => (noI ? '' : nombreDeInstructor(lugar.idInstructor));
     for (const lugar of grupo.its.filter(lugar => lugar.kind === 'cupo')) {
       const lug =
         lugar.fr && lugar.ot
@@ -270,18 +276,18 @@ export function textoDelDia(fechaTexto) {
       lineas.push(
         `${lugar.fr ? '🟢' : '🟡'} ${[
           lugar.h,
-          lugar.niv ? NOMBRES_CATEGORIA[lugar.niv.cv - 1] : '',
+          lugar.nivel ? NOMBRES_CATEGORIA[lugar.nivel.cv - 1] : '',
           OBJETIVOS[lugar.est] || '',
           lug,
           quien(lugar)
         ]
           .filter(Boolean)
-          .join(' · ')}`
+          .join(', ')}`
       );
     }
     const por = {};
     for (const lugar of grupo.its.filter(lugar => lugar.kind === 'libre'))
-      (por[lugar.iid] = por[lugar.iid] || []).push(lugar.h);
+      (por[lugar.idInstructor] = por[lugar.idInstructor] || []).push(lugar.h);
     for (const [idInstructor, horas] of Object.entries(por))
       lineas.push(
         `🆕 ${[...horas.sort(), 'Clase nueva', noI ? '' : nombreDeInstructor(idInstructor)].filter(Boolean).join(' · ')}`

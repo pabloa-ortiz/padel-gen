@@ -1,5 +1,5 @@
 // js/version.js — el número de versión y el resumen de cambios (Novedades).
-// Qué hace: guarda APP_VERSION (se ve al pie de la app) y NOVEDADES (lo que ven el Editor
+// Qué hace: guarda APP_VERSION (se ve en el menú del perfil) y NOVEDADES (lo que ven el Editor
 //   y los instructores en el cuadro "Novedades", lo más nuevo primero).
 // Qué usa: nada (no importa otros archivos).
 // Quién lo usa: index.html (por ahora; más adelante js/main.js).
@@ -7,11 +7,25 @@
 // Si cambiás el número también hay que actualizar el ?v=… de los imports y del CSS en index.html.
 
 /* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '2.0.0';
 
 /* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá
    y en README.md */
 export const NOVEDADES = [
+  {
+    v: '2.0.0',
+    f: '30 dic 2026',
+    items: [
+      'Diseño nuevo, con los colores de tu academia, y navegación abajo en el celular y al costado en la compu.',
+      'Bienvenida nueva con la pelota, y un acceso más simple para alumnos y equipo.',
+      'Calendario de a un día en el celular; si hay varias clases a la misma hora, se pasan deslizando.',
+      'Alumnos con buscador, filtros y una ficha para cada uno.',
+      'Cobros en tres pestañas (Alumnos, Cancha y Comisiones): primero quién debe, y "Anotar deuda" para marcarlo.',
+      'La cuenta de cada alumno se ve desde su ficha, en Alumnos.',
+      'Inicio con avisos de hoy, la próxima clase y estadísticas.',
+      'Para los alumnos: "Mis clases" y "Lugares" con los horarios que les convienen.'
+    ]
+  },
   {
     v: '1.5.0',
     f: '25 dic 2026',

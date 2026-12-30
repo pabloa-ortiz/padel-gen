@@ -26,6 +26,7 @@ async function abrir(b, email, ancho = 1280, hoy = '2026-12-02T10:00:00-03:00') 
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.clock.setFixedTime(new Date(hoy));
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(700);
+  await p.waitForFunction(() => !document.querySelector('#bv.saliendo'), null, { timeout: 4000 }).catch(() => {}); // 2.0 detalles: la pelota ya llegó
   return { ctx, p, errs };
 }
 /* precios y membresías (el mock no los trae) */
@@ -39,18 +40,22 @@ const preparar = p => p.evaluate(() => {
 });
 const ir = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(700); };
 const abrirClase = async (p, inst, idClase, fecha) => {
-  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=1.5.0'); d.abrirClase({ idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
+  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=2.0.0'); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
   await p.waitForTimeout(150);
 };
+/* la cancelación de la fecha ya no se marca en el formulario de Editar sino en el detalle ("Cancelar esta fecha"); estas
+   pruebas revisan la lógica de guardado, así que mueven el mismo campo del formulario sin pasar por el detalle */
+const cancelarFecha = (p, on) => p.evaluate(on => { const e = document.querySelector('#df [name=cancD]'); e.checked = on; e.dispatchEvent(new Event('change', { bubbles: true })); }, on);
+const elegirCancha = (p, v) => p.evaluate(v => { const e = document.querySelector(`#df [name=pagaCancha][value=${v}]`); e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
 const guardar = async p => { for (let i = 0; i < 3 && await p.locator('#dlg[open]').count(); i++) { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); } };
 const enviar1 = async p => { await p.evaluate(() => document.querySelector('#df').requestSubmit()); await p.waitForTimeout(300); };
 const db = (p, ruta) => p.evaluate(r => JSON.parse(JSON.stringify(window.__DB[r] ?? null)), ruta);
 const exc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].exc[c] ?? null)), [inst, clave]);
 const pubExc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['publico/' + i].exc[c] ?? null)), [inst, clave]);
 const cuotaDe = (p, inst, mes, alumno) => p.evaluate(([i, m, a]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].cobros?.[m]?.cuotas?.[a] ?? null)), [inst, mes, alumno]);
-const info = (p, id, hoy = '2026-12-02') => p.evaluate(async ([x, h]) => { const r = await import('/js/reglas.js?v=1.5.0'); const i = r.recuperacionesDe(x, h); return { d: i.disponibles.map(e => e.origen), u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, [id, hoy]);
-const ocurr = (p, fecha, idClase) => p.evaluate(async ([f, c]) => { const r = await import('/js/reglas.js?v=1.5.0'); const o = r.clasesDelDia(f).find(x => x.idClase === c); return o && { cantidad: o.cantidad, esporadicos: o.esporadicos, reemplazos: o.reemplazos, ausentesExtra: o.ausentesExtra, faltaExtra: o.faltaExtra }; }, [fecha, idClase]);
-const filas = p => p.$$eval('#cobBody tr', r => r.map(x => [...x.cells].map(c => c.innerText.replace(/\s+/g, ' ').trim())));
+const info = (p, id, hoy = '2026-12-02') => p.evaluate(async ([x, h]) => { const r = await import('/js/reglas.js?v=2.0.0'); const i = r.recuperacionesDe(x, h); return { d: i.disponibles.map(e => e.origen), u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, [id, hoy]);
+const ocurr = (p, fecha, idClase) => p.evaluate(async ([f, c]) => { const r = await import('/js/reglas.js?v=2.0.0'); const o = r.clasesDelDia(f).find(x => x.idClase === c); return o && { cantidad: o.cantidad, esporadicos: o.esporadicos, reemplazos: o.reemplazos, ausentesExtra: o.ausentesExtra, faltaExtra: o.faltaExtra }; }, [fecha, idClase]);
+const { filas, abrirDetalle, tarjetas: tarjetasDe } = require('./cobros-filas.js');
 const dinero = t => +String(t).replace(/[^\d]/g, '');
 
 async function editor(b) {
@@ -59,7 +64,8 @@ async function editor(b) {
     await preparar(p);
     // ---- 1. abrir Cobros congela las cuotas (solo en la agenda privada)
     const tabs = await p.evaluate(() => [...document.querySelectorAll('[data-tab]')].filter(a => !a.hidden).map(a => a.dataset.tab));
-    ok('Editor 1 la pestaña Cobros está después de Alumnos', tabs.join() === 'semana,disponibles,alumnos,cobros,ajustes', tabs);
+    // 2.0 C1: la barra trae Inicio, Calendario, Alumnos y Cobros; Ajustes se abre desde el menú ⋯
+    ok('Editor 1 la pestaña Cobros está después de Alumnos', tabs.join() === 'inicio,semana,alumnos,cobros', tabs);
     await ir(p, 'cobros');
     let cuotaAna = await cuotaDe(p, 'i1', '2026-12', 'a-1');
     ok('Editor 1 abrir Cobros congela la cuota de Ana en agendas/i1.cobros["2026-12"]', cuotaAna && cuotaAna.desde === '2026-12-01' && cuotaAna.desc === 20 && cuotaAna.creada === '2026-12-02' && Object.keys(cuotaAna.clases).length === 8, cuotaAna);
@@ -67,20 +73,19 @@ async function editor(b) {
     ok('Editor 1 publico/ NO lleva cobros ni precios de cuotas', !JSON.stringify(await db(p, 'publico/i1')).includes('cobros') && !('cobros' in (await db(p, 'publico/i1'))));
     ok('Editor 1 la agenda de Martín (sin miembros) no recibe cobros', !('cobros' in (await db(p, 'agendas/i2'))));
     const tab = await filas(p);
-    ok('Editor 1 la tabla lista a Ana con la marca M', tab.some(f => /^Ana Gómez M/.test(f[0])), tab);
+    ok('Editor 1 el cálculo trae a Ana como miembro (M)', tab.some(f => /^Ana Gómez M/.test(f[0])), tab);
     const anaFila = tab.find(f => /^Ana Gómez/.test(f[0]));
     ok('Editor 1 el total de Ana = su cuota (los miembros pagan solo la cuota)', anaFila && anaFila[2] === anaFila[5] && dinero(anaFila[2]) > 0, anaFila);
-    const tarjetas = (await p.locator('.bento .stat').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+    const tarjetas = await tarjetasDe(p);
     ok('Editor 1 tarjetas: Total del mes, Hasta hoy, alumnos y Adeudan', /^\$[\d.]+ Total del mes$/.test(tarjetas[0]) && /^\$[\d.]+ Hasta hoy$/.test(tarjetas[1]) && /^\d+ alumnos$/.test(tarjetas[2]) && /^\$ ?0 0 alumnos adeudan$/.test(tarjetas[3]), tarjetas);
-    ok('Editor 1 dice "Cuotas congeladas el 2/12"', (await p.locator('#cobEstado').innerText()).includes('Cuotas congeladas el 2/12'), await p.locator('#cobEstado').innerText());
 
     // ---- 2. la cuota congelada no cambia sola; "Recalcular" pide 2 toques
     await p.evaluate(() => { window.__DB['agendas/i1'].clases.c1.alumnos.push('a-5'); window.__fire(); });
     await p.waitForTimeout(300);
     ok('Editor 2 cambia el grupo del turno y la cuota de Ana NO cambia', JSON.stringify(await cuotaDe(p, 'i1', '2026-12', 'a-1')) === JSON.stringify(cuotaAna));
-    await p.click('button[data-a=cobVer][data-k="i1|a-1"]'); await p.waitForTimeout(300);
+    await abrirDetalle(p, 'Ana Gómez');
     const det = (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
-    ok('Editor 2 el detalle muestra membresía, descuento, turnos, fechas y formas de pago', /Membresía/.test(det) && /−20%/.test(det) && /vence el 10\/12/.test(det) && /En la cuota/.test(det) && /Formas de pago/.test(det) && /Resto del mes sin descuento/.test(det) && /Por clase ·/.test(det), det.slice(0, 600));
+    ok('Editor 2 el detalle muestra membresía, descuento, turnos, fechas y formas de pago', /Membresía/.test(det) && /−20%/.test(det) && /vence el 10\/12/.test(det) && /En la cuota/.test(det) && /Formas de pago/.test(det) && /Resto del mes sin descuento/.test(det) && /Por clase,/.test(det), det.slice(0, 600));
     await p.click('#cobDet button[data-a=cobRecalcular]'); await p.waitForTimeout(250);
     ok('Editor 2 el primer toque de Recalcular pide confirmar y no cambia nada', (await p.locator('#cobDet .warn').innerText()).includes('¿Seguro? Si ya pagó') && JSON.stringify(await cuotaDe(p, 'i1', '2026-12', 'a-1')) === JSON.stringify(cuotaAna));
     await p.click('#cobDet button[data-a=cobRecalcNo]'); await p.waitForTimeout(250);
@@ -91,23 +96,15 @@ async function editor(b) {
     ok('Editor 2 el segundo toque la vuelve a congelar con los datos de hoy (c1 ahora con 3 fijos) y conserva el "desde"', recalculada.clases.c1.n === 3 && recalculada.clases.c1.pp === 13000 && recalculada.desde === cuotaAna.desde, recalculada.clases.c1);
     await p.evaluate(() => { window.__DB['agendas/i1'].clases.c1.alumnos.pop(); window.__fire(); }); await p.waitForTimeout(200);
 
-    // ---- 3. buscar, ordenar, filtro de instructor y meses
-    await p.fill('#cq', 'Juan'); await p.waitForTimeout(250);
-    const buscados = await filas(p);
-    ok('Editor 3 buscar "Juan": una fila por instructor con el que tiene clases (Martín y Pablo)', buscados.length === 2 && buscados.every(f => /^Juan Pérez/.test(f[0])) && /Martín/.test(buscados[0][0] + buscados[1][0]) && /Pablo/.test(buscados[0][0] + buscados[1][0]), buscados);
-    await p.fill('#cq', ''); await p.waitForTimeout(200);
-    await p.click('#cobHead [data-c=tot]'); await p.waitForTimeout(250);
-    const porTotal = (await filas(p)).map(f => dinero(f[4]));
-    ok('Editor 3 ordenar por Total (mayor primero)', porTotal.every((v, i) => i === 0 || porTotal[i - 1] >= v), porTotal);
-    await p.click('#cobHead [data-c=tot]'); await p.waitForTimeout(250);
-    const porTotal2 = (await filas(p)).map(f => dinero(f[4]));
-    ok('Editor 3 el mismo toque invierte el orden', porTotal2.every((v, i) => i === 0 || porTotal2[i - 1] <= v), porTotal2);
+    // ---- 3. filtro de instructor y meses
+    const buscados = (await filas(p)).filter(f => /^Juan Pérez/.test(f[0]));
+    ok('Editor 3 Juan: una fila por instructor con el que tiene clases (Martín y Pablo)', buscados.length === 2 && buscados.every(f => /^Juan Pérez/.test(f[0])) && /Martín/.test(buscados[0][0] + buscados[1][0]) && /Pablo/.test(buscados[0][0] + buscados[1][0]), buscados);
     await p.selectOption('select[data-ci]', 'i2'); await p.waitForTimeout(400);
     const deMartin = await filas(p);
     ok('Editor 3 filtro Instructor = Martín: solo sus alumnos, sin la columna de instructor repetida', deMartin.length >= 1 && deMartin.every(f => !/Pablo/.test(f[0])), deMartin);
     await p.selectOption('select[data-ci]', ''); await p.waitForTimeout(300);
     await p.click('button[data-a=cobMes][data-p="1"]'); await p.waitForTimeout(400);
-    ok('Editor 3 mes siguiente: "Estimado: todavía no empezó el mes" y no se guarda nada', (await p.locator('#cobEstado').innerText()).includes('Estimado: todavía no empezó el mes') && !(await db(p, 'agendas/i1')).cobros?.['2027-01']);
+    ok('Editor 3 mes siguiente: las cuotas son estimadas y no se guarda nada', (await filas(p)).some(f => / est\.$/.test(f[2])) && !(await db(p, 'agendas/i1')).cobros?.['2027-01']);
     ok('Editor 3 no se puede ir más allá del mes que viene', await p.locator('button[data-a=cobMes][data-p="1"]').isDisabled());
     await p.click('button[data-a=cobMes][data-p="-1"]'); await p.waitForTimeout(300);
     await p.click('button[data-a=cobMes][data-p="-1"]'); await p.waitForTimeout(400);
@@ -118,18 +115,18 @@ async function editor(b) {
     await abrirClase(p, 'i1', 'c5', '2026-12-10');
     await p.fill('#df [name=al0]', 'Bruno Vega'); await guardar(p);
     ok('Editor 4 guardar una clase conserva agendas/i1.cobros', !!(await cuotaDe(p, 'i1', '2026-12', 'a-1')) && !('cobros' in (await db(p, 'publico/i1'))));
-    const [descarga] = await Promise.all([p.waitForEvent('download'), p.evaluate(async () => { (await import('/js/vistas/ajustes.js?v=1.5.0')).exportar(); })]);
+    const [descarga] = await Promise.all([p.waitForEvent('download'), p.evaluate(async () => { (await import('/js/vistas/ajustes.js?v=2.0.0')).exportar(); })]);
     const respaldo = JSON.parse(fs.readFileSync(await descarga.path(), 'utf8'));
     ok('Editor 4 el respaldo descargado incluye las cuotas (agendas.i1.cobros) y no las pone donde no hay', !!respaldo.agendas.i1.cobros?.['2026-12']?.cuotas?.['a-1'] && !('cobros' in respaldo.agendas.i2));
     await p.evaluate(() => { delete window.__DB['agendas/i1'].cobros; window.__fire(); });
-    await p.evaluate(async r => { const { estado } = await import('/js/estado.js?v=1.5.0'); estado.confirmarImportacion = { name: 'x', data: r }; await (await import('/js/vistas/ajustes.js?v=1.5.0')).importar(); }, respaldo);
+    await p.evaluate(async r => { const { estado } = await import('/js/estado.js?v=2.0.0'); estado.confirmarImportacion = { name: 'x', data: r }; await (await import('/js/vistas/ajustes.js?v=2.0.0')).importar(); }, respaldo);
     await p.waitForTimeout(500);
     ok('Editor 4 importar el respaldo restaura las cuotas', !!(await cuotaDe(p, 'i1', '2026-12', 'a-1')));
     await p.evaluate(() => { const a = window.__DB['agendas/i1']; delete a.clases.c5.alumnos[0]; a.clases.c5.alumnos = []; delete a.exc['c5|2026-12-10']; window.__fire(); });
 
     // ---- 5. cancelar una fecha de la cuota da recuperación; se ve en la ficha y en publico
     await abrirClase(p, 'i1', 'c9', '2026-12-09');
-    await p.check('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, true); await guardar(p);
     let e = await exc(p, 'i1', 'c9|2026-12-09');
     ok('Editor 5 cancelar el 9/12 (en la cuota de Ana): recup [a-1]', e.cancelada === true && JSON.stringify(e.recup) === '["a-1"]', e);
     let pe = await pubExc(p, 'i1', 'c9|2026-12-09');
@@ -139,12 +136,12 @@ async function editor(b) {
     await ir(p, 'alumnos'); await p.click('button[data-a=aluVer][data-id="a-1"]'); await p.waitForTimeout(300);
     ok('Editor 5 la ficha de Ana la muestra', /Recuperaciones/.test(await p.locator('#aluVer').innerText()) && /9\/12/.test(await p.locator('#aluVer').innerText()));
     await abrirClase(p, 'i1', 'c9', '2026-12-09');
-    await p.uncheck('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, false); await guardar(p);
     e = await exc(p, 'i1', 'c9|2026-12-09');
     ok('Editor 5 reactivar la fecha: sin recup (como en C3, nadie faltó)', e === null || (!e.cancelada && !('recup' in e)), e);
     // cancelación rápida de una clase con cuota
     await abrirClase(p, 'i1', 'c9', '2026-12-16');
-    await p.check('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, true); await guardar(p);
     ok('Editor 5 y el 16/12 también', JSON.stringify((await exc(p, 'i1', 'c9|2026-12-16')).recup) === '["a-1"]');
     // una fecha cancelada ANTES de congelar no está en la cuota (c6|12-03 viene cancelada en el mock)
     ok('Editor 5 la fecha cancelada antes de congelar (c6, 3/12) no entró en la cuota', !(await cuotaDe(p, 'i1', '2026-12', 'a-1')).clases.c6.fechas.includes('2026-12-03'));
@@ -155,7 +152,7 @@ async function editor(b) {
     await guardar(p);
     ok('Editor 6 queda usada', (await info(p, 'a-1')).u === 1);
     await abrirClase(p, 'i1', 'c5', '2026-12-10');
-    await p.check('#df [name=cancD]'); await guardar(p);
+    await cancelarFecha(p, true); await guardar(p);
     r = await info(p, 'a-1');
     ok('Editor 6 si se cancela la clase donde se usaba, la recuperación vuelve a estar libre', r.d.join() === 'i1|c9|2026-12-16' && r.u === 0 && r.s === 0, r);
     await p.evaluate(() => { const a = window.__DB['agendas/i1']; delete a.exc['c5|2026-12-10']; window.__fire(); });
@@ -234,8 +231,8 @@ async function editor(b) {
     ok('Editor 8 (recup) no se ofrece usar la recuperación mientras la falta es a tiempo', await (async () => { await abrirClase(p, 'i1', 'c5', '2026-12-10'); const n = await p.locator('#df [data-rc="al|0"] button').count(); await p.keyboard.press('Escape'); return n === 0; })());
 
     // ---- 9. Cobros con esas faltas
-    await ir(p, 'cobros'); await p.fill('#cq', 'Zoe'); await p.waitForTimeout(250);
-    await p.click('button[data-a=cobVer][data-k="i1|a-4"]'); await p.waitForTimeout(250);
+    await ir(p, 'cobros'); 
+    await abrirDetalle(p, 'Zoe');
     const detZ = (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
     ok('Editor 9 el detalle de Zoe muestra la falta a tiempo de la esporádica ($0) en esa fecha', /jue 10\/12/.test(detZ) && /Falta a tiempo/.test(detZ), detZ.slice(0, 500));
     ok('Editor 9 sin errores de página', errs.length === 0, errs);
@@ -248,13 +245,14 @@ async function instructor(b) {
   try {
     await preparar(p);
     const tabs = await p.evaluate(() => [...document.querySelectorAll('[data-tab]')].filter(a => !a.hidden).map(a => a.dataset.tab));
-    ok('Instructor la pestaña Cobros está entre Alumnos y Mi perfil', tabs.join() === 'semana,disponibles,alumnos,cobros,perfil', tabs);
+    // 2.0 C1: Mi perfil se abre desde el menú del perfil ("Mis datos"), ya no está en la barra
+    ok('Instructor la pestaña Cobros está después de Alumnos', tabs.join() === 'inicio,semana,alumnos,cobros', tabs);
     await ir(p, 'cobros');
     ok('Instructor sin filtro de instructor (ve solo lo suyo)', await p.locator('select[data-ci]').count() === 0);
     const tab = await filas(p);
     ok('Instructor ve a sus alumnos, sin la fila de Juan con Martín', tab.length >= 4 && tab.every(f => !/Martín/.test(f[0])), tab.map(f => f[0]));
     ok('Instructor congela las cuotas de SU agenda', !!(await cuotaDe(p, 'i1', '2026-12', 'a-1')) && !('cobros' in (await db(p, 'agendas/i2'))));
-    await p.click('button[data-a=cobVer][data-k="i1|a-1"]'); await p.waitForTimeout(250);
+    await abrirDetalle(p, 'Ana Gómez');
     ok('Instructor puede recalcular (su agenda)', await p.locator('#cobDet button[data-a=cobRecalcular]').count() === 1);
     ok('Instructor sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('Instructor flujo', false, String(er.message).split('\n')[0]); }
@@ -267,7 +265,7 @@ async function estimadas(b) {
   try {
     await preparar(p);
     await p.evaluate(() => { window.__DB['staff/pablo@x.com'] = { instId: 'i1' }; window.__fire(); }); await p.waitForTimeout(300);
-    await p.evaluate(async () => { const { estado } = await import('/js/estado.js?v=1.5.0'); estado.miIdInstructor = 'i2'; });
+    await p.evaluate(async () => { const { estado } = await import('/js/estado.js?v=2.0.0'); estado.miIdInstructor = 'i2'; });
     await ir(p, 'cobros');
     ok('Editor con ficha de instructor (i2) en vista Editor: ve todos y congela todos los que puede', !!(await cuotaDe(p, 'i1', '2026-12', 'a-1')));
     ok('sin errores de página (estimadas)', errs.length === 0, errs);
@@ -280,11 +278,11 @@ async function vencida(b) {
   try {
     await preparar(p);
     await ir(p, 'cobros');
-    await p.click('button[data-a=cobVer][data-k="i1|a-1"]'); await p.waitForTimeout(250);
+    await abrirDetalle(p, 'Ana Gómez');
     const det = (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
     ok('Vencida el día 11: la membresía se muestra "vencida (vencía el 10)"', /vencida \(vencía el 10\)/.test(det), det.slice(0, 300));
-    ok('Vencida: el "Hasta hoy" incluye las clases sueltas hasta hoy', /Hasta hoy/.test(det));
-    ok('Vencida: formas de pago con el resto del mes sin descuento', /Resto del mes sin descuento · \d+ clases/.test(det));
+    ok('Vencida: el "Debe hasta hoy" incluye las clases sueltas hasta hoy', /Debe hasta hoy/.test(det));
+    ok('Vencida: formas de pago con el resto del mes sin descuento', /Resto del mes sin descuento, \d+ clases/.test(det));
     ok('Vencida sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('vencida flujo', false, String(er.message).split('\n')[0]); }
   await ctx.close();
@@ -297,7 +295,7 @@ async function alumnoVe(b, ancho, tag) {
     const tabs = await p.evaluate(() => [...document.querySelectorAll('[data-tab]')].filter(a => !a.hidden).map(a => a.dataset.tab));
     ok(`${tag} el alumno NO ve la pestaña Cobros`, !tabs.includes('cobros'), tabs);
     await ir(p, 'cobros');
-    ok(`${tag} y si escribe #cobros lo manda a otra pantalla`, await p.locator('#cobBody').count() === 0);
+    ok(`${tag} y si escribe #cobros lo manda a otra pantalla`, await p.locator('#cobDeb').count() === 0);
     await p.evaluate(() => {
       window.__DB['publico/i1'].exc['c5|2026-12-03'] = { cancelada: false, n: 0, aus: [], extra: [], rep: [], ae: ['a-1'] };
       window.__fire();
@@ -316,12 +314,9 @@ async function celular(b) {
   try {
     await preparar(p);
     await ir(p, 'cobros');
-    const vis = await p.evaluate(() => [...document.querySelectorAll('#cobBody tr:first-child td')].map(c => [c.dataset.l, getComputedStyle(c).display !== 'none']));
-    ok('celular la tabla se reduce a Alumno, Adeuda y Total', vis.filter(([, v]) => v).map(([l]) => l).join() === 'Alumno,Adeuda,Total', vis);
+    ok('celular no hay tabla', await p.locator('#main table').count() === 0);
     ok('celular sin scroll horizontal en Cobros', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-    await p.selectOption('select[data-cs]', 'tot'); await p.waitForTimeout(250);
-    ok('celular se puede ordenar con el selector', await p.locator('select[data-cs]').inputValue() === 'tot');
-    await p.click('#cobBody button[data-a=cobVer]'); await p.waitForTimeout(300);
+    await abrirDetalle(p, 'Ana Gómez');
     const caja = await p.locator('#cobDet').boundingBox();
     ok('celular el detalle entra en la pantalla', caja && caja.x >= 0 && caja.x + caja.width <= 376 && await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), caja);
     await abrirClase(p, 'i1', 'c5', '2026-12-17');

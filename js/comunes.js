@@ -1,22 +1,38 @@
 /* Piezas compartidas por varias pantallas (etapas 5a y 5b).
    Qué hay: HOY (la fecha de hoy), el cartel (mostrarAviso), nombres de instructores y alumnos (nombreDeInstructor,
    nombreCompleto, nombreDeAlumno, idAlumnoActual, separarNombre, resolverAlumnos),
-   y trozos de HTML que se repiten (encabezadoPaginaHtml, avisosHtml, botonesDeSemanaHtml, textoSemana,
-   botonFaltaBloqueadoHtml, enlaceWhatsAppInstructor, enlaceWhatsAppAlumno, fichasDeFranjas, filtrosHtml).
-   Usa: js/estado.js (estado), js/util.js y js/reglas.js. No importa ninguna pantalla (así no hay imports en círculo).
+   las iniciales y los datos del perfil (inicialesDe, perfilActual), la tarjeta de encabezado de cada sección
+   (encabezadoSeccionHtml, 2.0 C1) y trozos de HTML que se repiten (encabezadoPaginaHtml, avisosHtml,
+   botonesDeSemanaHtml, textoSemana,
+   enlaceWhatsAppInstructor, enlaceWhatsAppAlumno, fichasDeFranjas, filtrosHtml).
+   Usa: js/estado.js (estado), js/util.js, js/reglas.js, js/version.js e js/iconos.js. No importa ninguna pantalla (así
+   no hay imports en círculo).
    Lo usan: index.html y js/vistas/*.js. */
 import {
   $,
   escaparHtml,
   formatearFecha,
   sumarDias,
+  diaDeSemana,
+  DIAS_LARGOS,
   fechaCorta,
   normalizarTexto,
   opcionHtml,
   crearId
-} from './util.js?v=1.5.0';
-import { estado } from './estado.js?v=1.5.0';
-import { listaSedes, sedePorId, textoHoraFranja, esIdDeAlumno, listaCategorias } from './reglas.js?v=1.5.0';
+} from './util.js?v=2.0.0';
+import { estado, almacenLocal } from './estado.js?v=2.0.0';
+import {
+  listaSedes,
+  sedePorId,
+  textoHoraFranja,
+  esIdDeAlumno,
+  listaCategorias,
+  esStaff,
+  esEditorInstructor,
+  cupoDeClase
+} from './reglas.js?v=2.0.0';
+import { APP_VERSION } from './version.js?v=2.0.0';
+import { icono } from './iconos.js?v=2.0.0';
 
 export const HOY = formatearFecha(new Date());
 /* nombre del instructor con ese id ('Instructor' si no se encuentra) */
@@ -29,7 +45,7 @@ export const colorDeSede = idSede => {
 };
 /* texto de una franja: '18:00–21:00 · Sede' */
 export const textoFranja = franja =>
-  `${textoHoraFranja(franja.desde)}–${textoHoraFranja(franja.hasta)} · ${
+  `${textoHoraFranja(franja.desde)}–${textoHoraFranja(franja.hasta)}, ${
     sedePorId(franja.sede)?.nombre || 'Cualquier sede'
   }`;
 /* las franjas de un día como fichas de color (botones si se pueden editar, texto si no) */
@@ -93,14 +109,168 @@ export function botonesDeSemanaHtml() {
 }
 /* rango de la semana que se ve: '1 dic – 7 dic' */
 export const textoSemana = () => `${fechaCorta(estado.lunesSemana)} – ${fechaCorta(sumarDias(estado.lunesSemana, 6))}`;
-/* encabezado de cada pantalla: título, subtítulo opcional y botones opcionales */
-export const encabezadoPaginaHtml = (titulo, sub, acts) =>
-  `<div class="page-h"><div><h1>${titulo}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${
-    acts
-      ? `<div
-  class="acts">${acts}</div>`
+/* ---------- Encabezado de cada sección y datos del perfil (Navegación 2.0, C1) ---------- */
+/* clave de localStorage donde se guarda la última versión de Novedades que el equipo abrió */
+export const CLAVE_NOVEDADES_VISTAS = 'padelGen.novedadesVistas';
+/* los tres puntitos (⋯) del botón "Más opciones" */
+export const PUNTOS_SVG =
+  '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+  '<circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+const MESES_LARGOS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre'
+];
+/* 'Viernes 25 de diciembre' (la fecha de hoy, para el gris de arriba del título) */
+export const fechaDeHoyLarga = () => {
+  const hoy = new Date();
+  return `${DIAS_LARGOS[diaDeSemana(hoy)]} ${hoy.getDate()} de ${MESES_LARGOS[hoy.getMonth()]}`;
+};
+/* iniciales para el avatar y el logo: 'Pablo Ortiz' → 'PO', 'CM Centro de Entrenamiento' → 'CM', 'Pádel' → 'PÁ'.
+   Si la primera palabra es una sigla (2 o 3 mayúsculas) alcanza con ella; si no, la inicial de las dos primeras
+   palabras que empiezan con mayúscula; si hay una sola, sus dos primeras letras. Sin texto devuelve ''. */
+export function inicialesDe(texto) {
+  const palabras = String(texto || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!palabras.length) return '';
+  if (/^[A-ZÁÉÍÓÚÑ]{2,3}$/.test(palabras[0])) return palabras[0].slice(0, 2);
+  const conMayuscula = palabras.filter(x => /^[A-ZÁÉÍÓÚÑ]/.test(x));
+  const elegidas = conMayuscula.length ? conMayuscula : palabras;
+  const letras = elegidas.length >= 2 ? elegidas[0][0] + elegidas[1][0] : elegidas[0].slice(0, 2);
+  return letras.toUpperCase();
+}
+/* ¿hay Novedades que el equipo todavía no abrió? (puntito lima sobre el avatar) */
+export const hayNovedadesSinVer = () => esStaff() && almacenLocal.get(CLAVE_NOVEDADES_VISTAS) !== APP_VERSION;
+/* quién es la persona que usa la app, para el avatar y el menú del perfil.
+   Devuelve { tipo: 'equipo' | 'alumno' | 'visita', nombre, nombrePila, rol, telefono, iniciales, correo } */
+export function perfilActual() {
+  if (esStaff()) {
+    const agenda = estado.agendas[estado.miIdInstructor],
+      deCorreo = String(estado.correo || '').split('@')[0],
+      nombre = agenda?.nombre || estado.correo || 'Equipo';
+    return {
+      tipo: 'equipo',
+      nombre,
+      nombrePila: String(agenda?.nombre || deCorreo || 'equipo').split(/\s+/)[0],
+      rol: estado.rol === 'admin' ? 'Editor' : 'Instructor',
+      telefono: agenda?.telefono || '',
+      iniciales: inicialesDe(agenda?.nombre) || String(deCorreo).slice(0, 2).toUpperCase(),
+      correo: estado.correo || '',
+      dual: esEditorInstructor()
+    };
+  }
+  const id = idAlumnoActual();
+  if (id && estado.alumnosPublicos[id]) {
+    const nombre = nombreDeAlumno(id);
+    return {
+      tipo: 'alumno',
+      nombre,
+      nombrePila: nombre.split(' ')[0],
+      rol: '',
+      telefono: '',
+      iniciales: inicialesDe(nombre),
+      correo: estado.correo || ''
+    };
+  }
+  return {
+    tipo: 'visita',
+    nombre: '',
+    nombrePila: '',
+    rol: '',
+    telefono: '',
+    iniciales: '',
+    correo: estado.correo || ''
+  };
+}
+/* lo que va dentro del avatar: las iniciales o, si no hay (visita o alumno sin nombre), un ícono de persona */
+export const contenidoDeAvatar = (perfil, tam = 20) =>
+  perfil.iniciales ? escaparHtml(perfil.iniciales) : icono(perfil.tipo === 'visita' ? 'instructor' : 'alumnos', tam);
+/* los dos botones redondos de arriba a la derecha del encabezado (solo en el celular; en la compu van en la barra):
+   las iniciales abren el menú del perfil y los tres puntos el de "Más opciones" (solo el equipo). Los abre
+   js/navegacion.js */
+const botonesDeEncabezadoHtml = () => {
+  const perfil = perfilActual(),
+    contenido = contenidoDeAvatar(perfil),
+    punto = hayNovedadesSinVer() ? '<i class="dot" aria-label="Hay novedades"></i>' : '';
+  return `<div class="enc-botones"><button type="button" class="avatar enc-perfil" data-menu="perfil"
+  aria-haspopup="menu" aria-expanded="false" aria-label="Mi perfil">${contenido}${punto}</button>${
+    esStaff()
+      ? `<button type="button" class="redondo" data-menu="mas" aria-haspopup="menu" aria-expanded="false"
+  aria-label="Más opciones">${PUNTOS_SVG}</button>`
       : ''
   }</div>`;
+};
+/* las dos pestañas de Calendario para el equipo: Semana y Lugares libres (la barra marca Calendario en las dos) */
+const pestanasDeCalendarioHtml = () =>
+  esStaff() && (estado.pestana === 'semana' || estado.pestana === 'disponibles')
+    ? `<nav class="tabs calendario-tabs" aria-label="Calendario">${[
+        ['semana', 'Semana'],
+        ['disponibles', 'Lugares libres']
+      ]
+        .map(
+          ([clave, texto]) =>
+            `<a href="#${clave}" data-sub="${clave}"${
+              estado.pestana === clave ? ' class="on" aria-current="page"' : ''
+            }>${texto}</a>`
+        )
+        .join('')}</nav>`
+    : '';
+/* tarjeta de encabezado de cada sección (ficha 4.3): la fecha de hoy en gris, el título grande y, en el celular, los
+   botones de perfil y ⋯. Debajo, en el equipo, las pestañas Semana / Lugares libres. Inicio le suma cosas en la
+   misma fila (enLaFila) y debajo del título (abajo) para fusionar ahí la próxima clase y los números; Calendario cambia
+   el gris de arriba por el mes (etiqueta). */
+export const encabezadoSeccionHtml = (titulo, { enLaFila = '', abajo = '', clase = '', etiqueta = '' } = {}) =>
+  `<div class="enc${clase ? ' ' + clase : ''}"><div class="enc-fila"><div class="enc-textos"><p
+  class="enc-fecha">${etiqueta || fechaDeHoyLarga()}</p><h1>${titulo}</h1></div>${
+    enLaFila + botonesDeEncabezadoHtml()
+  }</div>${abajo}</div>${pestanasDeCalendarioHtml()}`;
+/* las otras cifras de Cobros (Cobrado y Membresías; Total y Pagado; Facturado, Cancha…). En la compu se ven siempre, al
+   costado; en el celular van en un desplegable debajo del total, para que la lista quede cerca. Si se abrió, sigue
+   abierto al cambiar de pestaña o de mes. */
+const pantallaAncha = matchMedia('(min-width: 900px)');
+let numerosAbiertos = false;
+/* el desplegable de esas cifras: recibe el HTML de las tarjetas */
+export const masNumerosHtml = contenido =>
+  `<details class="cob-info"${pantallaAncha.matches || numerosAbiertos ? ' open' : ''}><summary>Más números del
+  mes${icono('siguiente', 18)}</summary><div class="cob-lados">${contenido}</div></details>`;
+/* recuerda si se abrió en el celular ('toggle' no sube por la página: se escucha en la bajada) */
+document.addEventListener(
+  'toggle',
+  e => {
+    if (e.target.matches?.('.cob-info') && !pantallaAncha.matches) numerosAbiertos = e.target.open;
+  },
+  true
+);
+/* al pasar de celular a compu (o girar una tablet) se abre o vuelve a como estaba */
+pantallaAncha.addEventListener('change', () => {
+  const numeros = document.querySelector('.cob-info');
+  if (numeros) numeros.open = pantallaAncha.matches || numerosAbiertos;
+});
+/* la línea que explica una pestaña de Cobros, debajo de la tarjeta de arriba */
+export const subtituloDeCobrosHtml = texto => `<div class="page-h"><div><p class="sub">${texto}</p></div></div>`;
+/* encabezado de cada pantalla: la tarjeta de título (encabezadoSeccionHtml) y debajo, como siempre, el subtítulo y los
+   botones opcionales de esa pantalla */
+export const encabezadoPaginaHtml = (titulo, sub, acts) =>
+  encabezadoSeccionHtml(titulo) +
+  (sub || acts
+    ? `<div class="page-h"><div>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${
+        acts
+          ? `<div
+  class="acts">${acts}</div>`
+          : ''
+      }</div>`
+    : '');
 /* avisos de arriba de la pantalla: falta configurar Firebase o un error de datos */
 export function avisosHtml() {
   let html = '';
@@ -111,18 +281,44 @@ export function avisosHtml() {
 }
 /* nombre de la sede de un turno ('' si no tiene) */
 export const nombreDeSedeDeClase = clase => sedePorId(clase.sede)?.nombre || '';
-/* botón 'Avisar que falto' tachado, para cuando ya pasó el plazo (al tocarlo explica por qué) */
-export const botonFaltaBloqueadoHtml = (cls, fechaTexto, hora, idInstructor) =>
-  `<button type="button" class="${cls} off" data-a="porque" data-i="${escaparHtml(idInstructor)}" data-d="${fechaTexto}"
-  data-h="${escaparHtml(hora)}" title="¿Por qué ya no puedo cancelar?">Avisar que falto</button>`;
+/* dirección wa.me al WhatsApp del instructor con un mensaje ya escrito ('' si no tiene teléfono) */
+export const urlWhatsAppInstructor = (idInstructor, msg) => {
+  const tel = String(estado.agendas[idInstructor]?.telefono || '').replace(/\D/g, '');
+  return tel.length >= 8 ? `https://wa.me/${tel}?text=${encodeURIComponent(msg)}` : '';
+};
 /* enlace de WhatsApp al instructor con un mensaje ya escrito ('' si no tiene teléfono) */
 export const enlaceWhatsAppInstructor = (idInstructor, msg, label) => {
-  const tel = String(estado.agendas[idInstructor]?.telefono || '').replace(/\D/g, '');
-  return tel.length >= 8
-    ? `<a class="wa" href="https://wa.me/${tel}?text=${escaparHtml(encodeURIComponent(msg))}" target="_blank"
+  const url = urlWhatsAppInstructor(idInstructor, msg);
+  return url
+    ? `<a class="wa" href="${escaparHtml(url)}" target="_blank"
     rel="noopener">${label}</a>`
     : '';
 };
+/* turnos fijos de un alumno vigentes en esa fecha, de todos los instructores: [{ dia, hora }] ordenados por día y
+   hora. Sirve para distinguir alumnos en la búsqueda de la bienvenida (la agenda pública trae los ids de los fijos). */
+export function turnosFijosDeAlumno(idAlumno, fecha = HOY) {
+  const turnos = [];
+  for (const agenda of Object.values(estado.agendas))
+    for (const clase of Object.values(agenda.clases || {})) {
+      if (clase.tipo === 'esp') continue;
+      const fijos = (agenda._pub ? clase.ids : clase.alumnos) || [];
+      if (!fijos.includes(idAlumno)) continue;
+      if ((clase.desde && clase.desde > fecha) || (clase.hasta && clase.hasta < fecha)) continue;
+      turnos.push({ dia: +clase.dia, hora: String(clase.hora || '') });
+    }
+  return turnos.sort((a, b) => a.dia - b.dia || a.hora.localeCompare(b.hora));
+}
+/* los días de una lista de turnos en palabras: 'Lunes, miércoles y sábado' (sin turnos: 'Sin turno fijo').
+   Con conHora, el primer día lleva la hora de su primer turno: 'Martes 18:00, jueves y sábado'. */
+export function textoDiasDeTurnos(turnos, conHora = false) {
+  const dias = [...new Set(turnos.map(t => t.dia))];
+  if (!dias.length) return 'Sin turno fijo';
+  const nombres = dias.map((d, i) => {
+    const nombre = i ? DIAS_LARGOS[d].toLowerCase() : DIAS_LARGOS[d];
+    return conHora && i === 0 ? `${nombre} ${turnos[0].hora}` : nombre;
+  });
+  return nombres.length === 1 ? nombres[0] : nombres.slice(0, -1).join(', ') + ' y ' + nombres[nombres.length - 1];
+}
 /* instructores como [id, datos], ordenados por nombre */
 export const listaInstructores = () =>
   Object.entries(estado.agendas).sort((a, b) => String(a[1].nombre || '').localeCompare(String(b[1].nombre || '')));
@@ -136,7 +332,7 @@ export const CAMPO_DE_FILTRO = {
   estilo: 'objetivo'
 };
 /* la barra de filtros (sede, instructor, categoría, juega en, objetivo) con el menú '+ Filtro' */
-export function filtrosHtml() {
+export function filtrosHtml({ sinSede = false } = {}) {
   /* cada filtro se muestra como ficha si se agregó con "+ Filtro" o si tiene un valor elegido */
   const defs = [
     [
@@ -181,15 +377,16 @@ export function filtrosHtml() {
   const vis = definicion =>
     estado.filtrosVisibles.has(definicion[0]) || !!estado.filtros[CAMPO_DE_FILTRO[definicion[0]]];
   const chips = defs
+    .filter(definicion => !(sinSede && definicion[0] === 'sede'))
     .filter(vis)
     .map(
       ([k, l, o]) =>
         `<span class="fchip${estado.filtros[CAMPO_DE_FILTRO[k]] ? ' on' : ''}"><label>${l}:<select
         data-f="${k}">${o}</select></label><button
-        type="button" class="fx" data-fx="${k}" aria-label="Quitar filtro ${l}">✕</button></span>`
+        type="button" class="fx" data-fx="${k}" aria-label="Quitar filtro ${l}">${icono('quitar', 12)}</button></span>`
     )
     .join('');
-  const rest = defs.filter(d => !vis(d));
+  const rest = defs.filter(d => !vis(d) && !(sinSede && d[0] === 'sede'));
   return (
     chips +
     (rest.length
@@ -256,3 +453,19 @@ export const enlaceWhatsAppAlumno = (id, cls, label) => {
   return `<a class="${cls}" href="https://wa.me/${tel}?text=${escaparHtml(encodeURIComponent(msg))}" target="_blank"
   rel="noopener" aria-label="${escaparHtml(titulo)}" title="${escaparHtml(titulo)}">${label || ICONO_WHATSAPP}</a>`;
 };
+
+/* Estado de un turno en una fecha (2.0, C5). Solo lee: cuenta los que vienen (fijos que no faltan, esporádicos y
+   reemplazos) contra el cupo de ese turno.
+   Devuelve { clave, texto, clase }: clave 'llena' | 'confirmada' | 'lugar' | 'vacia' | 'cancelada';
+   clase es la píldora de C0 (.estado ok | aviso | error | info).
+   Llena = no quedan lugares; Confirmada = 3 o más que vienen y queda lugar; Con lugar = el resto. Sin nadie, el equipo
+   ve "Sin alumnos" y el alumno ve "Con lugar". */
+export function estadoDelTurno(ocurrencia) {
+  if (ocurrencia.cancelada) return { clave: 'cancelada', texto: 'Cancelada', clase: 'info' };
+  const vienen = ocurrencia.cantidad,
+    cupo = cupoDeClase(ocurrencia.clase);
+  if (vienen === 0 && esStaff()) return { clave: 'vacia', texto: 'Sin alumnos', clase: 'info' };
+  if (vienen > 0 && vienen >= cupo) return { clave: 'llena', texto: 'Llena', clase: 'error' };
+  if (vienen >= 3) return { clave: 'confirmada', texto: 'Confirmada', clase: 'ok' };
+  return { clave: 'lugar', texto: 'Con lugar', clase: 'aviso' };
+}
