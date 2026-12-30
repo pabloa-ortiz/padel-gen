@@ -239,7 +239,12 @@ const direccion = async (pag, sel) => decodeURIComponent((await pag.locator(sel)
     await foto(pag, `mis-clases-${ancho}`);
     await pag.evaluate(() => { location.hash = 'disponibles'; });
     await esperar(pag, 700);
-    ok(`14 ${ancho} px: Lugares sin barra horizontal y La academia ${ancho < 900 ? 'al final' : 'al costado'}`, (await sinBarra(pag)) && (await pag.evaluate(m => { const a = document.querySelector('#luAcademia').getBoundingClientRect(), p = document.querySelector('#luParaVos').getBoundingClientRect(); return m ? a.top > p.top : a.left > p.left; }, ancho < 900)));
+    ok(`14 ${ancho} px: Lugares sin barra horizontal y La academia ${ancho < 900 ? 'en su propia sección' : 'al costado'}`, (await sinBarra(pag)) && (await pag.evaluate(m => { const a = document.querySelector('#luAcademia'), p = document.querySelector('#luParaVos').getBoundingClientRect(); return m ? a.getBoundingClientRect().width === 0 : a.getBoundingClientRect().left > p.left; }, ancho < 900)));
+    if (ancho < 900) {
+      await pag.evaluate(() => { location.hash = 'academia'; });
+      await esperar(pag, 700);
+      ok(`14 ${ancho} px: La academia en su sección, sin barra horizontal`, (await sinBarra(pag)) && (await pag.locator('#luAcademia').isVisible()));
+    }
     await foto(pag, `lugares-${ancho}`);
     ok(`14 ${ancho} px: sin errores de página`, errores.length === 0, errores);
     await contexto.close();

@@ -52,6 +52,8 @@
     class="et">Cobros</span></a>
   <a href="#disponibles" data-tab="disponibles" data-para="alumno" data-ico="lugar"><span class="icw"></span><span
     class="et">Lugares</span></a>
+  <a href="#academia" data-tab="academia" data-para="alumno" data-ico="info"><span class="icw"></span><span
+    class="et">Academia</span></a>
   <!-- abajo de la barra de la compu: tu perfil, ⋯ y "Agrandar menú" (compu angosta) -->
   <div class="barra-pie"><button type="button" class="barra-perfil" data-menu="perfil" aria-haspopup="menu"
     aria-expanded="false" aria-label="Mi perfil"><span class="avatar" id="yo-avatar"></span><span
@@ -173,6 +175,7 @@ import {
 import { dibujarMisHorarios, abrirNoPuedoIr, noLoMande, usarRecuperacion } from './js/vistas/mis-horarios.js?v=1.5.0';
 import {
   dibujarLugares,
+  dibujarAcademia,
   elegirDiaLugares,
   elegirMomentoLugares,
   elegirCuantosVan,
@@ -995,7 +998,7 @@ const acciones = {
 function pestanasPermitidas() {
   if (estado.rol === 'admin') return ['inicio', 'semana', 'disponibles', 'alumnos', 'cobros', 'ajustes', 'perfil'];
   if (estado.rol === 'inst') return ['inicio', 'semana', 'disponibles', 'alumnos', 'cobros', 'perfil'];
-  return idAlumnoActual() ? ['mis', 'semana', 'disponibles'] : ['semana', 'disponibles'];
+  return idAlumnoActual() ? ['mis', 'semana', 'disponibles', 'academia'] : ['semana', 'disponibles', 'academia'];
 }
 /* cierra el diálogo de Clase, la cancelación rápida y los diálogos de copiar, detalle y novedades */
 function cerrarTodosLosDialogos() {
@@ -1077,6 +1080,7 @@ function dibujar() {
   else if (estado.pestana === 'semana') dibujarSemana();
   else if (estado.pestana === 'disponibles' && esStaff()) dibujarDisponibles();
   else if (estado.pestana === 'disponibles') dibujarLugares();
+  else if (estado.pestana === 'academia') dibujarAcademia();
   else if (estado.pestana === 'alumnos') dibujarAlumnos();
   else if (estado.pestana === 'cobros') dibujarCobros();
   else if (estado.pestana === 'perfil') dibujarPerfil();

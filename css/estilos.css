@@ -11501,3 +11501,18 @@ button.cal-card:hover {
       grid-template-columns: minmax(0, 1fr)
    }
 }
+
+/* ---- Vista del alumno como la ficha 5.5: en celular, La academia es su propia sección; en compu va al lado de Lugares ---- */
+@media (max-width: 899px) {
+   .lu:not(.lu-sola) > .lu-col:last-child {
+      display: none
+   }
+}
+@media (min-width: 900px) {
+   #barra a[data-tab="academia"] {
+      display: none
+   }
+}
+.lu-sola {
+   display: block
+}
