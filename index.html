@@ -234,6 +234,8 @@ import {
   abrirFichaAlumno,
   cerrarFichaAlumno,
   nuevoAlumno,
+  crearAlumnoDesdeOtra,
+  verRepetido,
   editarAlumno,
   guardarAlumno,
   cerrarFormulario,
@@ -908,11 +910,8 @@ const acciones = {
   aluAcademia: () => cambiarAmbito('academia'),
   aluFalt: alternarFaltantes,
   aluLimpiar: quitarFiltros,
-  /* "Ver ficha" del aviso de nombre repetido: cierra el formulario y abre la ficha de ese alumno */
-  aluVerDup(boton) {
-    estado.alumnoEnEdicion = null;
-    abrirFichaAlumno(boton.dataset.id);
-  },
+  /* aviso de nombre repetido: "Ver ficha" o, si se está creando desde una clase, "Usar ese alumno" */
+  aluVerDup: boton => verRepetido(boton.dataset.id),
   /* "Sumar a una clase" de la ficha: abre una clase nueva con el alumno ya puesto (no se guarda nada hasta Guardar) */
   aluSumar(boton) {
     abrirClase({ fechaTexto: HOY, idAlumno: boton.dataset.id });
@@ -1378,7 +1377,7 @@ iniciarNavegacion({
     else location.hash = 'alumnos';
   }
 });
-iniciarDialogoClase();
+iniciarDialogoClase({ crearAlumno: crearAlumnoDesdeOtra });
 iniciarSelectores();
 iniciarBienvenida({ dibujar });
 dibujar();

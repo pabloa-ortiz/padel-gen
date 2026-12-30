@@ -8,7 +8,8 @@
    lista y el formulario es una ventana.
    Qué exporta: dibujarAlumnos (arma la pantalla en #main), rellenarTablaAlumnos (rellena solo los filtros y la lista,
    sin redibujar todo), dibujarFichaAlumno (la ficha), iniciarAlumnos (escuchas que se arman una sola vez),
-   las acciones de la pantalla (abrirFichaAlumno, cerrarFichaAlumno, nuevoAlumno, editarAlumno, guardarAlumno,
+   las acciones de la pantalla (abrirFichaAlumno, cerrarFichaAlumno, nuevoAlumno, crearAlumnoDesdeOtra (la misma ventana
+   de alta, abierta encima de otra: la usa Nueva clase), verRepetido, editarAlumno, guardarAlumno,
    cerrarFormulario, responderPregunta, eliminarAlumno, cambiarAmbito, alternarFaltantes, quitarFiltros,
    invertirOrden), idsDeMisAlumnos (los alumnos con turno o clase este mes con el instructor del usuario),
    colaDeCompletar y validarTarjetaCompletar (cola y botón de "Completar datos"), tieneDatosFaltantes, clasesPorAlumno,
@@ -639,6 +640,8 @@ export function actualizarFormularioPago() {
   if (desde) desde.disabled = !conMembresia || desde.dataset.fija === '1';
   if (aviso) aviso.hidden = conMembresia || !aviso.textContent;
 }
+/* si el alta se abrió desde otra ventana (Nueva clase), qué hacer con el alumno al terminar; null = alta común */
+let alTerminarAlta = null;
 /* la ventana del formulario (se crea una vez, fuera de #main) */
 function ventanaDelFormulario() {
   let ventana = $('#aluDlg');
@@ -680,16 +683,18 @@ const pildorasHtml = (nombre, legenda, opciones, elegido, extra = '') =>
     )
     .join('')}</fieldset>`;
 /* el HTML del formulario de alta o edición (alumno = null para uno nuevo) */
-function formularioHtml(alumno) {
+function formularioHtml(alumno, inicial = alumno) {
   const categorias = listaCategorias().map(c => [c.id, c.nombre, c.color]);
   return `<form id="aluForm" class="alu-form" novalidate><header class="alu-fh"><h2>${
     alumno ? 'Editar alumno' : 'Nuevo alumno'
   }</h2><button type="button" class="ic" data-a="aluCancel" aria-label="Cerrar">${icono('cerrar', 24)}</button></header>
-  <div class="fg"><label>Nombre<input id="uN" value="${escaparHtml(alumno?.nombre || '')}"
-  autocomplete="off"></label><label>Apellido<input id="uA" value="${escaparHtml(alumno?.apellido || '')}"
+  <div class="fg"><label>Nombre<input id="uN" value="${escaparHtml(inicial?.nombre || '')}"
+  autocomplete="off"></label><label>Apellido<input id="uA" value="${escaparHtml(inicial?.apellido || '')}"
   autocomplete="off"></label>
   <p class="aviso-dup w" id="uDup" role="status" hidden><span>Ya hay alguien con ese nombre.</span><button
-  type="button" class="txt" data-a="aluVerDup" id="uDupVer">Ver ficha</button></p>
+  type="button" class="txt" data-a="aluVerDup" id="uDupVer">${
+    alTerminarAlta ? 'Usar ese alumno' : 'Ver ficha'
+  }</button></p>
   <label class="w">Teléfono (opcional)<input id="uT" type="tel" inputmode="tel" value="${escaparHtml(
     alumno?.telefono || ''
   )}" placeholder="11 2345-6789" autocomplete="off"><span class="ayuda">Con código de área, sin 0 ni 15. Lo ven solo
@@ -769,6 +774,7 @@ function cerrarVentana() {
   const ventana = $('#aluDlg');
   if (ventana?.open) ventana.close();
   estado.alumnoSucio = false;
+  alTerminarAlta = null;
 }
 /* cierra el formulario; con cambios sin guardar primero pregunta "¿Guardar los cambios?" */
 export function cerrarFormulario() {
@@ -830,9 +836,14 @@ export function guardarAlumno() {
   $('#aluGuardar').disabled = true;
   guardarLote(b => escribirAlumno(b, id, datos), 'Alumno guardado')
     .then(() => {
+      const terminar = alTerminarAlta;
       estado.alumnoEnEdicion = null;
       cerrarVentana();
-      dibujarAlumnos();
+      if (terminar) {
+        /* la copia de Firebase puede tardar un instante: la otra ventana ya necesita encontrar la ficha */
+        estado.alumnos[id] ||= datos;
+        terminar(nombreCompleto(datos));
+      } else dibujarAlumnos();
     })
     .catch(() => actualizarFormulario());
 }
@@ -860,6 +871,29 @@ export function nuevoAlumno() {
   estado.alumnoEnEdicion = 'new';
   estado.alumnoPorBorrar = null;
   dibujarAlumnos();
+}
+/* la misma ventana de alta, encima de otra (Nueva clase): `texto` llega como nombre y apellido ya cargados; al guardar
+   llama a `terminar` con el nombre completo y no cambia de pantalla */
+export function crearAlumnoDesdeOtra(texto, terminar) {
+  const ventana = ventanaDelFormulario();
+  alTerminarAlta = terminar;
+  estado.alumnoEnEdicion = 'new';
+  ventana.innerHTML = formularioHtml(null, separarNombre(texto));
+  ventana.dataset.id = 'new';
+  /* se compara contra un formulario vacío: con el nombre ya cargado se puede guardar sin tocar nada más */
+  ventana.dataset.inicial = '';
+  ventana.showModal();
+  actualizarFormulario();
+  /* con nombre y apellido ya puestos, el foco va a lo primero que falta */
+  setTimeout(() => $($('#uA').value ? '#uT' : '#uA')?.focus(), 20);
+}
+/* el botón del aviso "Ya hay alguien con ese nombre": abre su ficha o, si se venía de una clase, usa a ese alumno */
+export function verRepetido(id) {
+  const terminar = alTerminarAlta;
+  estado.alumnoEnEdicion = null;
+  if (!terminar) return abrirFichaAlumno(id);
+  cerrarVentana();
+  terminar(nombreCompleto(estado.alumnos[id]));
 }
 /* abre el formulario para editar a un alumno */
 export function editarAlumno(id) {

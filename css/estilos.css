@@ -77,6 +77,8 @@
    --letra-texto: Barlow, system-ui, sans-serif;
 
    /* 4 · Medidas */
+   /* opaco, para las máscaras que desvanecen un borde */
+   --mascara: #000;
    --esp-1: 4px;
    --esp-2: 8px;
    --esp-3: 12px;
@@ -665,9 +667,11 @@ button:disabled:hover {
    background: var(--degrade)
 }
 
-/* secundario y peligro: el color barre desde la izquierda al pasar el mouse */
+/* secundario y peligro: el color barre desde la izquierda al pasar el mouse. La clase .tinte da el mismo efecto a
+   cualquier otra cosa que se toque (la hora de Nueva clase) */
 .ghost,
-.dang {
+.dang,
+.tinte {
    position: relative;
    overflow: hidden;
    isolation: isolate;
@@ -676,7 +680,8 @@ button:disabled:hover {
 }
 
 .ghost::before,
-.dang::before {
+.dang::before,
+.tinte::before {
    content: "";
    position: absolute;
    left: 0;
@@ -689,7 +694,9 @@ button:disabled:hover {
 }
 
 .ghost:hover::before,
-.dang:hover::before {
+.dang:hover::before,
+.tinte:hover::before,
+.tinte:focus-visible::before {
    width: 100%
 }
 
@@ -702,7 +709,8 @@ button:disabled:hover {
    color: var(--texto)
 }
 
-.ghost::before {
+.ghost::before,
+.tinte::before {
    background: var(--acento-suave)
 }
 
@@ -11608,43 +11616,213 @@ button.cal-card:hover {
    margin: 0
 }
 
-/* la hora de "Empieza" se toca y abre la lista (2.1.0, punto 23): se ve tocable */
-.nc-hora-btn {
-   position: relative;
-   display: inline-flex;
-   align-items: center;
-   gap: 6px;
-   min-height: 40px;
-   padding: 0 12px;
-   border: 1.5px solid transparent;
-   border-radius: var(--radio-pildora);
-   background: transparent;
-   color: var(--texto);
-   text-transform: none;
-   letter-spacing: 0
-}
-
-.nc-hora-btn svg {
-   flex: none;
-   margin: 0;
-   color: var(--texto-3)
-}
-
-.nc-hora-btn:hover,
-.nc-hora-btn:focus-visible {
-   border-color: var(--acento)
-}
-
 #df[data-busq] .al-res {
    align-content: start
 }
 
-.nc-hora-btn {
-   flex: none;
-   padding: 0 6px;
+/* la hora de "Empieza" se toca y abre la lista: píldora gris de − a +, que se tiñe de verde al pasar el mouse (.tinte) */
+.nc-hora {
+   grid-template-columns: 1.5fr 1fr
+}
+
+.nc-paso {
    gap: 4px
+}
+
+.nc .paso {
+   flex: none
+}
+
+.nc-hora-btn {
+   flex: 1;
+   min-width: 0;
+   min-height: 40px;
+   padding: 0;
+   border: 0;
+   border-radius: var(--radio-pildora);
+   color: var(--texto);
+   letter-spacing: 0
+}
+
+.nc-hora-btn:hover,
+.nc-hora-btn:focus-visible {
+   color: var(--acento-texto)
 }
 
 .nc-hora-btn b {
    white-space: nowrap
+}
+
+/* título de la ventana: la coma y la hora se corren juntas (acomodar, js/movimiento.js) */
+.enc-clase-t .t-c,
+.enc-clase-t .t-h {
+   position: relative
+}
+
+/* fila deslizable (js/fila-deslizable.js): una sola fila; se desvanece del lado donde hay más y, con mouse, una flecha
+   sobre ese borde */
+.fila-des {
+   --fila-velo: 70px;
+   position: relative;
+   min-width: 0
+}
+
+.fila-des .fila-pista {
+   --velo-izq: 0px;
+   --velo-der: 0px;
+   display: flex;
+   flex-wrap: nowrap;
+   margin-block: -4px;
+   padding-block: 4px;
+   overflow-x: auto;
+   overscroll-behavior-x: contain;
+   scrollbar-width: none;
+   scroll-padding-inline: var(--fila-velo);
+   -webkit-mask-image: linear-gradient(90deg, transparent, var(--mascara) var(--velo-izq), var(--mascara) calc(100% - var(--velo-der)), transparent);
+   mask-image: linear-gradient(90deg, transparent, var(--mascara) var(--velo-izq), var(--mascara) calc(100% - var(--velo-der)), transparent)
+}
+
+.fila-pista::-webkit-scrollbar {
+   display: none
+}
+
+.fila-pista > * {
+   flex: none;
+   white-space: nowrap
+}
+
+.fila-des.hay-izq .fila-pista {
+   --velo-izq: var(--fila-velo)
+}
+
+.fila-des.hay-der .fila-pista {
+   --velo-der: var(--fila-velo)
+}
+
+.fila-fl {
+   position: absolute;
+   top: 50%;
+   z-index: 2;
+   display: none;
+   align-items: center;
+   justify-content: center;
+   width: 36px;
+   height: 36px;
+   min-height: 0;
+   margin-top: -18px;
+   padding: 0;
+   border: 0;
+   border-radius: 50%;
+   background: var(--boton-plano);
+   color: var(--texto);
+   opacity: 0;
+   visibility: hidden;
+   transition: opacity var(--media) var(--curva), visibility var(--media), background var(--media) var(--curva)
+}
+
+.fila-fl svg {
+   flex: none;
+   margin: 0
+}
+
+.fila-fl.izq {
+   left: 0
+}
+
+.fila-fl.izq svg {
+   transform: scaleX(-1)
+}
+
+.fila-fl.der {
+   right: 0
+}
+
+.fila-fl:hover {
+   background: var(--n500)
+}
+
+.fila-des.hay-izq .fila-fl.izq,
+.fila-des.hay-der .fila-fl.der {
+   opacity: 1;
+   visibility: visible
+}
+
+@media (hover: hover) and (pointer: fine) {
+   .fila-des {
+      --fila-velo: 110px
+   }
+
+   .fila-des .fila-pista {
+      scroll-padding-inline: 48px
+   }
+
+   .fila-fl {
+      display: flex
+   }
+}
+
+@media (max-width: 899px) {
+   /* la fila llega a los dos bordes de la ventana */
+   #df .fila-pista {
+      margin-inline: calc(var(--pad-df) * -1);
+      padding-inline: var(--pad-df)
+   }
+}
+
+/* buscador de alumnos: todo el ancho; en compu, alto fijo de tres resultados y medio que se recorren por dentro */
+.al-busq {
+   width: 100%
+}
+
+@media (min-width: 900px) {
+   .al-busq {
+      scroll-margin-block: 96px 88px
+   }
+
+   .al-res {
+      height: calc(var(--toque) * 3.5 + 6px);
+      align-content: start;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--n500) transparent
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .fila-fl {
+      transition: none
+   }
+}
+
+/* "Crear nuevo alumno": siempre a la vista, al pie de los resultados */
+.al-crear {
+   position: sticky;
+   bottom: 0;
+   padding-top: 2px
+}
+
+.al-res .al-crear button {
+   justify-content: flex-start;
+   background: var(--boton-plano)
+}
+
+.al-crear svg {
+   flex: none;
+   margin: 0
+}
+
+.al-crear span {
+   min-width: 0;
+   overflow-wrap: anywhere
+}
+
+/* el aviso "Ya hay alguien con ese nombre" se veía siempre: su display:flex le ganaba al atributo hidden */
+.aviso-dup[hidden] {
+   display: none
+}
+
+/* en el buscador de la clase la cruz es una sola: la nuestra, que cierra */
+#aluQ::-webkit-search-cancel-button {
+   display: none
 }
