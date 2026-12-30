@@ -396,6 +396,8 @@ const acciones = {
     estado.diaSeleccionado = diaDeSemana(new Date());
     dibujar();
   },
+  /* "Usar" en una clase cancelada: abre una clase nueva en esa fecha y hora */
+  usarHorario: boton => abrirClase({ fechaTexto: boton.dataset.d, hora: boton.dataset.h }),
   nueva() {
     const now = new Date();
     /* en el celular, el día que se está mirando */
@@ -973,6 +975,13 @@ const acciones = {
   calMas(boton) {
     const clave = boton.dataset.k;
     if (!estado.calMas.delete(clave)) estado.calMas.add(clave);
+    dibujar();
+  },
+  /* celular: pasa a la clase anterior o siguiente de las que van juntas a la misma hora */
+  juntas(boton) {
+    const clave = boton.dataset.k,
+      total = +boton.dataset.n;
+    estado.calJuntas[clave] = ((estado.calJuntas[clave] || 0) + +boton.dataset.s + total) % total;
     dibujar();
   },
   /* "Anotar deuda" de la ficha: abre la ventana de js/vistas/anotar-deuda.js con ese alumno ya elegido */

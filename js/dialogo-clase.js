@@ -28,6 +28,7 @@ import {
   $,
   escaparHtml,
   DIAS_LARGOS,
+  DIAS_CORTOS,
   formatearFecha,
   parsearFecha,
   sumarDias,
@@ -424,7 +425,15 @@ function actualizarGuardar() {
   if (!dialogoActual) return;
   const sinRed = navigator.onLine === false,
     apagado = sinRed || (!hayCambios() && !dialogoActual.avisado);
+  /* clase nueva: el botón dice qué falta (Sumá un alumno) o qué hace (Crear clase) */
+  const textoNuevo =
+    !dialogoActual.idClase && !dialogoActual.avisado && dialogoActual.vista !== 'detalle'
+      ? dialogoActual.lugares.some(x => x.on && x.name)
+        ? 'Crear clase'
+        : 'Sumá un alumno'
+      : '';
   formulario.querySelectorAll('[data-guardar]').forEach(b => {
+    if (textoNuevo) b.textContent = textoNuevo;
     b.disabled = apagado;
     b.title = sinRed ? 'Sin conexión: conectate para guardar' : apagado ? 'No hay cambios para guardar' : '';
   });
@@ -498,6 +507,8 @@ function actualizarNivel() {
       campoReemplazo = el.querySelector('[name^=rep]');
     if (campoAlumno && !campoAlumno.disabled) lugares[i].name = campoAlumno.value.trim();
     if (campoReemplazo) lugares[i].rep = campoReemplazo.value.trim();
+    /* el lugar se ve como ocupado en cuanto tiene un nombre (también si se escribió sin pasar por el buscador) */
+    el.classList.toggle('lleno', !!(lugares[i].on && lugares[i].name));
   });
   const cuadro = $('#lvlBox');
   if (cuadro) cuadro.innerHTML = textoNivelDialogo();
@@ -687,7 +698,11 @@ function filaDeAlumnoHtml(i, campo, nombre, falta, puedeFaltar) {
     abierto = dialogoActual.menu === clave,
     pildora =
       rol === 'Fijo' ? '<span class="fijo mini">Fijo</span>' : `<span class="det-rol">${escaparHtml(rol)}</span>`,
-    marca = falta ? `<span class="tag-falta ${falta}">${TEXTO_DE_FALTA[falta]}</span>` : '';
+    marca = falta
+      ? `<span class="tag-falta ${falta}">${TEXTO_DE_FALTA[falta]}</span>`
+      : dialogoActual.canceladaEsaFecha
+        ? ''
+        : '<span class="tag-viene">Viene</span>';
   const opciones = [
     ['vino', 'Vino'],
     ['ok', 'Avisó a tiempo'],
@@ -788,30 +803,218 @@ function detalleHtml() {
     })
     .join('');
   const ayudante = dato.ayudante ? ` con ${escaparHtml(nombreDeInstructor(dato.ayudante))}` : '';
+  /* como la ficha 5.3: estado, fecha, hora grande, nivel, sede e instructor, cupo con puntitos y los alumnos */
+  const presentes = dato.lugares.filter(x => x.on && x.name),
+    fijos = presentes.filter(x => x.fijo).length,
+    esporadicos = presentes.length - fijos,
+    puntos = Array.from(
+      { length: cupo },
+      (_, k) => `<i class="${k < fijos ? 'on' : k < presentes.length ? 'es' : ''}"></i>`
+    ).join('');
+  const nivelGrande = nivelDelGrupo(idsDelDialogo());
   return `<div class="det">
-  <div class="det-cab"><div><h3>${escaparHtml(fechaLarga(fecha))}</h3><p
-  class="det-hora">${escaparHtml(clase.hora)} - ${fin}</p></div><span
-  class="estado ${est.clase}">${escaparHtml(est.texto)}</span></div>
+  <p class="det-estado ${est.clase} est-${est.clave}"><i></i>${escaparHtml(est.texto)}</p>
+  <p class="det-fecha">${escaparHtml(
+    parsearFecha(fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')
+  )}</p>
+  <p class="det-hora"><b>${escaparHtml(clase.hora)}</b><span>– ${fin}</span></p>
+  ${nivelGrande ? `<p class="det-nivel">${escaparHtml(etiquetaDeNivel(nivelGrande))}</p>` : ''}
   <ul class="det-datos"><li><span class="cq" style="--c:${colorValido(colorDeSede(clase.sede))}"></span>${escaparHtml(
     sede?.nombre || 'Sin sede'
-  )}</li><li>${escaparHtml(nombreDeInstructor(dato.idInstructor))}${ayudante}</li><li>${vienen} de ${
-    cupo
-  } lugares</li></ul>
+  )}</li><li>${icono('instructor', 16)}${escaparHtml(nombreDeInstructor(dato.idInstructor))}${ayudante}</li></ul>
+  <div class="det-cupo"><b>${vienen}<small>/${cupo}</small></b><span class="dots">${puntos}</span><small>${
+    pluralizar(fijos, 'fijo', 'fijos')
+  }${esporadicos ? ' y ' + pluralizar(esporadicos, 'esporádico', 'esporádicos') : ''}</small></div>
   <p class="lvl">${nivelHtml}</p>
   <ul class="det-lista">${filas || '<li class="det-vacio">Todavía no hay alumnos en esta clase.</li>'}</ul>
-  ${puedeFaltar && filas ? '<p class="hint">Tocá un alumno para marcar una falta.</p>' : ''}
+  ${
+    puedeFaltar && filas
+      ? '<p class="hint">Tocá para marcar una falta. Mantené apretado para pasarlo a otra clase.</p>'
+      : ''
+  }
   ${dato.cancelando ? cancelarHtml() : ''}${dato.avisarGrupo ? grupoHtml() : ''}
-  <div class="det-botones">
-  <button type="button" class="ghost" data-x="avisarGrupo">${icono('mensaje', 20)}Avisar al grupo</button>
-  <button type="button" class="ghost" data-x="editar">${icono('editar', 20)}Editar</button>
   ${
     dato.canceladaEsaFecha
-      ? '<button type="button" class="ghost" data-x="react">Reactivar esta fecha</button>'
-      : '<button type="button" class="ghost" data-x="canc">Cancelar esta fecha</button>'
+      ? `<p class="det-cancelada">Cancelada${
+          dato.cancha === 'si' ? '. La cancha se paga' : dato.cancha === 'no' ? '. La cancha no se paga' : ''
+        }. Es solo esta fecha: los alumnos fijos conservan su lugar la semana que viene.</p>${
+          fecha >= HOY && esStaff()
+            ? `<button type="button" class="pri det-usar" data-x="usar">${icono(
+                'agregar',
+                20
+              )}Usar este horario</button>`
+            : ''
+        }`
+      : ''
+  }
+  <div class="det-botones">
+  <button type="button" class="ghost" data-x="avisarGrupo">${icono('mensaje', 20)}Avisar al grupo</button>
+  ${
+    dato.canceladaEsaFecha
+      ? '<button type="button" class="txt det-canc" data-x="react">Reactivar esta fecha</button>'
+      : `<button type="button" class="txt det-canc" data-x="canc">${icono('cerrar', 18)}Cancelar esta fecha</button>`
   }</div>
-  <div class="acts det-pie"><button type="button" class="ghost" data-x="close">Cerrar</button><button type="button"
-  class="pri" data-x="detGuardar" data-guardar>Guardar</button></div></div>`;
+  <div class="acts det-pie"><button type="button" class="pri" data-x="detGuardar"
+  data-guardar>Guardar</button></div></div>`;
 }
+/* la categoría de un alumno (por su nombre) con su puntito, para la lista del formulario */
+function categoriaDeAlumnoHtml(nombre) {
+  const alumno = estado.alumnos[idAlumnoPorNombre(nombre)],
+    texto = alumno ? NOMBRES_CATEGORIA[+alumno.cat - 1] || 'Sin categoría' : 'Nuevo';
+  return `<span class="al-cat"><i></i>${escaparHtml(texto)}</span>`;
+}
+/* los alumnos que se pueden sumar y coinciden con lo escrito (sin los que ya están en la clase) */
+function alumnosParaSumar() {
+  const buscadas = normalizarTexto(dialogoActual.busqueda || '').split(' ').filter(Boolean),
+    yaEstan = dialogoActual.lugares.flatMap(x => [x.name, x.rep]).map(normalizarTexto);
+  return Object.values(estado.alumnos)
+    .sort(compararAlumnos)
+    .filter(a => !yaEstan.includes(normalizarTexto(nombreCompleto(a))))
+    .filter(a => buscadas.every(palabra => normalizarTexto(nombreCompleto(a)).includes(palabra)))
+    .slice(0, 8);
+}
+/* la lista de resultados del buscador de alumnos */
+function resultadosDeAlumnosHtml() {
+  const lista = alumnosParaSumar();
+  return lista.length
+    ? lista
+        .map(
+          a => `<li><button type="button" data-x="pick" data-n="${escaparHtml(nombreCompleto(a))}"><span>${escaparHtml(
+            nombreCompleto(a)
+          )}</span>${categoriaDeAlumnoHtml(nombreCompleto(a))}</button></li>`
+        )
+        .join('')
+    : '<li class="al-nada">No hay alumnos con ese nombre.</li>';
+}
+/* "Agregar alumno" (botón con línea de puntos) o, tocado, el buscador con la lista de alumnos */
+function buscadorDeAlumnosHtml() {
+  const hayLugar = dialogoActual.lugares.some(x => x.on && !x.name && !x.aus);
+  if (dialogoActual.vista === 'detalle' || !hayLugar) return '';
+  return dialogoActual.buscando
+    ? `<div class="al-busq"><label class="al-buscar"><input id="aluQ" type="search" placeholder="Buscar alumno"
+      value="${escaparHtml(dialogoActual.busqueda || '')}" autocomplete="off" aria-label="Buscar alumno"><button
+      type="button" class="ic" data-x="cerrarBusq" aria-label="Cerrar la búsqueda">${icono(
+        'cerrar',
+        20
+      )}</button></label><ul class="al-res" id="aluRes">${resultadosDeAlumnosHtml()}</ul></div>`
+    : `<button type="button" class="al-agregar" data-x="addAl">${icono('agregar', 20)}Agregar alumno</button>`;
+}
+/* cerrar o habilitar un lugar (el cupo de la clase), ahora como un enlace chico debajo de los alumnos */
+function cupoHtml() {
+  if (dialogoActual.vista === 'detalle') return '';
+  const lugares = dialogoActual.lugares,
+    vacios = lugares.map((x, i) => [x, i]).filter(([x]) => x.on && !x.name && !x.aus),
+    cerrados = lugares.map((x, i) => [x, i]).filter(([x]) => !x.on),
+    cerrar = vacios.length && lugares.filter(x => x.on).length > 1 ? vacios[vacios.length - 1][1] : -1;
+  return `<p class="al-cupo">${
+    cerrar >= 0 ? `<button type="button" class="linkb" data-x="slot" data-i="${cerrar}">Cerrar un lugar</button>` : ''
+  }${
+    cerrados.length
+      ? `<button type="button" class="linkb" data-x="slot" data-i="${cerrados[0][1]}">Habilitar un lugar</button>`
+      : ''
+  }</p>`;
+}
+/* arma lo que se ve del formulario (días, hora, sede, instructor y el título) sobre los campos de siempre, que quedan
+   ocultos pero siguen siendo los que se leen al guardar */
+function armarCamposVisibles() {
+  const campo = nombre => formulario.querySelector(`[name="${nombre}"]`),
+    fecha = campo('fecha')?.value,
+    selectHora = campo('hora'),
+    hora = selectHora?.value || '',
+    sitio = formulario.querySelector('.fg');
+  if (!sitio || dialogoActual.vista === 'detalle') return;
+  const dia = fecha ? diaDeSemana(parsearFecha(fecha)) : -1,
+    titulo = fecha ? `${DIAS_LARGOS[dia]} ${parsearFecha(fecha).getDate()}${hora ? ', ' + hora : ''}` : '';
+  formulario.querySelector('#tituloClase').textContent = titulo;
+  const lunes = fecha ? sumarDias(parsearFecha(fecha), -dia) : null,
+    dias = lunes
+      ? DIAS_CORTOS.slice(0, dia === 6 ? 7 : 6)
+          .map((nombre, i) => {
+            const fechaDelDia = formatearFecha(sumarDias(lunes, i));
+            return `<button type="button" class="chip${fechaDelDia === fecha ? ' on' : ''}" data-x="dia"
+            data-v="${fechaDelDia}" aria-pressed="${fechaDelDia === fecha}">${nombre}</button>`;
+          })
+          .join('')
+      : '';
+  const horas = [...(selectHora?.options || [])].map(o => o.value).filter(Boolean),
+    pos = horas.indexOf(hora),
+    fin = hora ? minutosAHora(horaAMinutos(hora) + 60) : '',
+    paso = (signo, signoTexto, habilitado) =>
+      `<button type="button" class="ic paso" data-x="hora" data-p="${signo}" aria-label="${
+        signo < 0 ? 'Una hora antes' : 'Una hora después'
+      }"${habilitado ? '' : ' disabled'}>${signoTexto}</button>`,
+    cuadro = (nombre, valor, esSelect) => {
+      const opciones = [...(campo(nombre)?.options || [])].filter(o => o.value || esSelect === 'todas');
+      return opciones.length > 1 || (esSelect === 'todas' && opciones.length)
+        ? `<div class="chips">${opciones
+            .map(
+              o => `<button type="button" class="chip${o.value === valor ? ' on' : ''}" data-x="elegir"
+              data-c="${nombre}" data-v="${escaparHtml(o.value)}" aria-pressed="${o.value === valor}"
+              title="${escaparHtml(o.textContent)}">${escaparHtml(
+                nombre === 'inst' ? o.textContent.split(' ')[0] : o.textContent
+              )}</button>`
+            )
+            .join('')}</div>`
+        : '';
+    },
+    sedes = cuadro('sede', campo('sede')?.value, 'todas'),
+    instructores = campo('inst') ? cuadro('inst', campo('inst').value) : '';
+  const nuevo = document.createElement('div');
+  nuevo.className = 'nc';
+  nuevo.innerHTML = `${
+    dias ? `<div class="nc-b"><span class="et">Día</span><div class="chips dias">${dias}</div></div>` : ''
+  }
+  ${
+    hora
+      ? `<div class="nc-hora"><div class="nc-b"><span class="et">Empieza</span><div class="nc-paso">${paso(
+          -1,
+          '−',
+          pos > 0
+        )}<b>${hora}</b>${paso(1, '+', pos >= 0 && pos < horas.length - 1)}</div></div><div class="nc-b"><span
+        class="et">Termina</span><div class="nc-fin"><b>${fin}</b></div></div></div>`
+      : ''
+  }
+  ${sedes ? `<div class="nc-b"><span class="et">Sede</span>${sedes}</div>` : ''}
+  ${instructores ? `<div class="nc-b"><span class="et">Instructor</span>${instructores}</div>` : ''}`;
+  sitio.prepend(nuevo);
+}
+/* los clics de los campos nuevos (día, hora, sede, instructor) y del buscador de alumnos; devuelve true si atendió */
+function accionDeCampos(accion, boton) {
+  const cambiar = (nombre, valor) => {
+    const control = formulario.querySelector(`[name="${nombre}"]`);
+    if (!control) return;
+    control.value = valor;
+    control.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  if (accion === 'dia') cambiar('fecha', boton.dataset.v);
+  else if (accion === 'elegir') cambiar(boton.dataset.c, boton.dataset.v);
+  else if (accion === 'hora') {
+    const select = formulario.querySelector('[name=hora]'),
+      horas = [...select.options].map(o => o.value).filter(Boolean),
+      destino = horas[horas.indexOf(select.value) + +boton.dataset.p];
+    if (destino) cambiar('hora', destino);
+  } else if (['addAl', 'cerrarBusq', 'pick', 'quitar'].includes(accion)) {
+    leerDialogo();
+    if (accion === 'addAl') {
+      dialogoActual.buscando = true;
+      dialogoActual.busqueda = '';
+    } else if (accion === 'cerrarBusq') dialogoActual.buscando = false;
+    else if (accion === 'pick') {
+      const lugar = dialogoActual.lugares.find(x => x.on && !x.name && !x.aus);
+      if (lugar) lugar.name = boton.dataset.n;
+      dialogoActual.buscando = false;
+    } else {
+      const lugar = dialogoActual.lugares[+boton.dataset.i];
+      lugar.name = '';
+    }
+    dialogoActual.avisado = false;
+    dialogoActual.mensaje = '';
+    dibujarDialogo();
+    if (accion === 'addAl') formulario.querySelector('#aluQ')?.focus();
+  } else return false;
+  return true;
+}
+
 /* arma todo el formulario del diálogo (fecha, hora, sede, cupo, lugares, notas y botones) */
 function dibujarDialogo() {
   const { clase } = dialogoActual,
@@ -823,9 +1026,18 @@ function dibujarDialogo() {
     canAus = !!dialogoActual.idClase && !dialogoActual.legacy && !dialogoActual.canceladaEsaFecha;
   formulario.dataset.vista = dialogoActual.vista;
   formulario.innerHTML =
-    `<header><h2>${
-      dialogoActual.vista === 'detalle' ? 'Clase' : dialogoActual.idClase ? 'Editar clase' : 'Nueva clase'
-    }</h2><button type="button" class="ic" data-x="close" aria-label="Cerrar">${icono('cerrar', 24)}</button></header>
+    (dialogoActual.vista === 'detalle'
+      ? `<header class="det-enc"><button type="button" class="ic" data-x="close"
+        aria-label="Volver"><span class="v-atras">${icono('siguiente', 22)}</span><span
+        class="v-x">${icono('cerrar', 22)}</span></button><div><p class="enc-fecha">Calendario</p><h2>${escaparHtml(
+          DIAS_LARGOS[diaDeSemana(parsearFecha(dialogoActual.fecha || dialogoActual.fechaTexto))]
+        )} ${parsearFecha(dialogoActual.fecha || dialogoActual.fechaTexto).getDate()}</h2></div><button type="button"
+        class="ic" data-x="editar" aria-label="Editar">${icono('editar', 20)}</button></header>`
+      : `<header><div class="enc-clase"><h2>${
+          dialogoActual.idClase ? 'Editar clase' : 'Nueva clase'
+        }</h2><p class="enc-clase-t" id="tituloClase"></p></div><button type="button" class="ic" data-x="close"
+        aria-label="Cerrar">${icono('cerrar', 24)}</button></header>`) +
+    `
   ${dialogoActual.mensaje ? `<p class="warn" role="alert">${escaparHtml(dialogoActual.mensaje)}</p>` : ''}
   ${salidaHtml()}${dialogoActual.vista === 'detalle' ? detalleHtml() : ''}<div class="edt">
   <datalist id="aluList">${Object.values(estado.alumnos)
@@ -846,15 +1058,15 @@ function dibujarDialogo() {
   <div class="fg">
   ${
     adm
-      ? `<label class="w">Instructor<select name="inst">${listaInstructores()
+      ? `<label class="w nat">Instructor<select name="inst">${listaInstructores()
           .map(([id, a]) => opcionHtml(id, a.nombre || 'Instructor', dialogoActual.idInstructor))
           .join('')}</select></label>`
       : `<p class="w muted" style="margin:0">Instructor: <b>${escaparHtml(
           nombreDeInstructor(dialogoActual.idInstructor)
         )}</b></p>`
   }
-  <label>Fecha<input type="date" name="fecha" value="${escaparHtml(dialogoActual.fecha)}"></label>
-  <label>Hora<select name="hora">${(() => {
+  <label class="nat">Fecha<input type="date" name="fecha" value="${escaparHtml(dialogoActual.fecha)}"></label>
+  <label class="nat">Hora<select name="hora">${(() => {
     let horas = adm
       ? horariosPosibles()
       : horasPermitidas(dialogoActual.idInstructor, dialogoActual.fecha || dialogoActual.fechaTexto);
@@ -875,7 +1087,7 @@ function dibujarDialogo() {
       ? 'Clase de un solo día (cargada con la versión ' + 'anterior).'
       : `El turno se repite todos los ${escaparHtml(nombreDia)} a esta hora.`
   }</p>
-  <label>Sede<select name="sede">${
+  <label class="nat">Sede<select name="sede">${
     adm
       ? opcionHtml('', 'Sin sede', clase.sede) +
         listaSedes()
@@ -899,19 +1111,27 @@ function dibujarDialogo() {
             : '<option value="">Sin sedes en ese horario</option>';
         })()
   }</select></label>
-  <fieldset class="w"><legend>Alumnos (máximo 4) · cupo de esta clase: ${nOn}</legend><p class="lvl" id="lvlBox"
+  <fieldset class="w al-grupo"><legend>Alumnos<span class="vh"> (máximo 4) · cupo de esta clase: ${nOn}</span><span
+  class="al-n">${dialogoActual.lugares.filter(x => x.on && x.name).length}/${nOn}<span
+  class="al-pts">${dialogoActual.lugares
+    .filter(x => x.on)
+    .map(x => `<i${x.name ? ' class="on"' : ''}></i>`)
+    .join('')}</span></span></legend><p class="lvl" id="lvlBox"
   aria-live="polite">${textoNivelDialogo()}</p><div class="al">${dialogoActual.lugares
     .map((s, i) => {
       const ausente = canAus && s.aus,
         faltaA = canAus && s.on && !s.fijo && !!s.name && !!s.faltaAl,
         showF = canAus && s.on && s.fijo && s.name,
         showFE = canAus && s.on && !s.fijo && !!s.name;
-      return `<div class="slot${s.on ? '' : ' off'}${ausente || faltaA ? ' aus' : ''}">
+      return `<div class="slot${s.on ? '' : ' off'}${ausente || faltaA ? ' aus' : ''}${
+        s.on && s.name ? ' lleno' : ''
+      }">
     <input name="al${i}" list="aluList" aria-label="Alumno ${i + 1}"
     placeholder="${s.on ? 'Alumno ' + (i + 1) : 'Lugar cerrado'}" value="${s.on ? escaparHtml(s.name) : ''}"
     autocomplete="off"${s.on && !ausente && !faltaA ? '' : ' disabled'}>${
       ausente ? etiquetaDeFalta(s.aviso) : faltaA ? etiquetaDeFalta(s.faltaAl) : ''
     }
+    ${s.on && s.name ? categoriaDeAlumnoHtml(s.name) : ''}
     <p class="nf hint" data-nf="al|${i}" aria-live="polite">${
       s.on && !ausente && !faltaA ? avisoFichaNuevaHtml(s.name, 'al', i) : ''
     }</p>
@@ -946,6 +1166,12 @@ function dibujarDialogo() {
     }">Falta</button>`
         : ''
     }
+    ${
+      s.on && s.name && !ausente && !faltaA
+        ? `<button type="button" class="ic al-q" data-x="quitar" data-i="${i}"
+        aria-label="Sacar a ${escaparHtml(s.name)} de la clase" title="Sacar de la clase">×</button>`
+        : ''
+    }
     <button type="button" class="ic x" data-x="slot" data-i="${i}" aria-pressed="${!s.on}"
     aria-label="${s.on ? 'Cerrar' : 'Habilitar'} el lugar ${i + 1}"
     title="${s.on ? 'Cerrar este lugar' : 'Habilitar este lugar'}"${ausente || faltaA ? ' disabled' : ''}>×</button>
@@ -974,7 +1200,7 @@ function dibujarDialogo() {
     }
     </div>`;
     })
-    .join('')}</div>
+    .join('')}</div>${buscadorDeAlumnosHtml()}${cupoHtml()}
   <p class="hint" style="margin-top:8px">★ fijo: viene todos los ${escaparHtml(nombreDia)}. Sin estrella: ` +
     `esporádico, ` +
     `solo ` +
@@ -1013,6 +1239,7 @@ function dibujarDialogo() {
   }<div class="acts"
   style="margin-left:auto"><button type="button" class="ghost" data-x="close">Cerrar</button><button
   class="pri" data-guardar>${dialogoActual.avisado ? 'Guardar igual' : 'Guardar'}</button></div></footer></div>`;
+  armarCamposVisibles();
   actualizarGuardar();
 }
 /* pasa lo escrito en el formulario a dialogoActual (todavía no guarda nada) */
@@ -1499,6 +1726,11 @@ function accionDeDetalle(accion, boton) {
     dato.avisarGrupo = !dato.avisarGrupo;
     dato.cancelando = false;
     dibujarDialogo();
+  } else if (accion === 'usar') {
+    /* "Usar este horario": cierra el detalle y abre una clase nueva en esa fecha y hora */
+    const { fechaTexto, hora } = { fechaTexto: dato.fecha || dato.fechaTexto, hora: dato.clase.hora };
+    cerrarDialogo();
+    abrirClase({ fechaTexto, hora });
   } else if (accion === 'canc') {
     dato.cancelando = true;
     dato.avisarGrupo = false;
@@ -1541,7 +1773,7 @@ function iniciarDialogoClase() {
     if (!boton || !dialogoActual) return;
     const accion = boton.dataset.x;
     if (accion === 'close') pedirCierre();
-    else if (accionDeDetalle(accion, boton)) return;
+    else if (accionDeDetalle(accion, boton) || accionDeCampos(accion, boton)) return;
     else if (accion === 'del') {
       if (!dialogoActual.dandoDeBaja) {
         leerDialogo();
@@ -1698,6 +1930,11 @@ function iniciarDialogoClase() {
     if (dialogoActual) guardarDialogo();
   });
   formulario.addEventListener('input', e => {
+    if (e.target.id === 'aluQ') {
+      dialogoActual.busqueda = e.target.value;
+      formulario.querySelector('#aluRes').innerHTML = resultadosDeAlumnosHtml();
+      return;
+    }
     if (/^(al|rep)\d$/.test(e.target.name || '')) actualizarNivel();
     if (e.target.matches('[data-repbuscar]')) filtrarReemplazos(e.target.value);
     else actualizarGuardar();

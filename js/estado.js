@@ -71,6 +71,8 @@ export const estado = {
   recuperacionElegida: null,
   alumnoAbierto: null,
   calMas: new Set(),
+  /* celular: qué clase de las que van juntas (misma hora) se está viendo, por casillero */
+  calJuntas: {},
   datosListos: false,
   cambiosSinGuardar: false,
   temaAjustes: '',
