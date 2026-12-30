@@ -221,7 +221,8 @@ import {
   abrirDetalleClase,
   abrirFichaAyudante,
   iniciarSemana,
-  cambiarDiaDelCalendario
+  cambiarDiaDelCalendario,
+  pasarClaseJunta
 } from './js/vistas/semana.js?v=1.5.0';
 import { aplicarTema, calcularTema, TEMA_CM } from './js/tema.js?v=1.5.0';
 import { errorHtml, iniciarAvisoConexion } from './js/estados.js?v=1.5.0';
@@ -974,12 +975,7 @@ const acciones = {
     dibujar();
   },
   /* celular: pasa a la clase anterior o siguiente de las que van juntas a la misma hora */
-  juntas(boton) {
-    const clave = boton.dataset.k,
-      total = +boton.dataset.n;
-    estado.calJuntas[clave] = ((estado.calJuntas[clave] || 0) + +boton.dataset.s + total) % total;
-    dibujar();
-  },
+  juntas: pasarClaseJunta,
   /* "Ver la cuenta" de la ficha: abre el detalle del mes de ese alumno en Cobros */
   aluCuenta: boton => verCuentaDeAlumno(boton.dataset.k),
   /* "Anotar deuda" de la ficha: abre la ventana de js/vistas/anotar-deuda.js con ese alumno ya elegido */
