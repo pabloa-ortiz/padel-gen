@@ -11278,6 +11278,7 @@ button.cal-card:hover {
 
 .rueda-fantasma {
    position: absolute;
+   white-space: nowrap;
    pointer-events: none
 }
 
@@ -11654,8 +11655,9 @@ button.cal-card:hover {
 }
 
 /* título de la ventana: la coma y la hora se corren juntas (acomodar, js/movimiento.js) */
+/* (sin la copia que se apaga: esa va suelta, encima del número nuevo) */
 .enc-clase-t .t-c,
-.enc-clase-t .t-h {
+.enc-clase-t .t-h:not(.rueda-fantasma) {
    position: relative
 }
 
