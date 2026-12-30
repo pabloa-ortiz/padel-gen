@@ -251,16 +251,16 @@ export function dibujarCanchas(selector) {
     avisosHtml() +
     selector +
     subtituloDeCobrosHtml('Lo que se paga de cancha por semana y por sede.') +
-    `<div class="cob-arriba"><section class="card hueso cob-deben"><span class="k">${
+    `<div class="cob-arriba"><div class="cob-izq cob-izq-pleno"><section id="canLista"><p class="note" id="canAviso"
+    hidden>No hay costos de cancha cargados para este mes (Ajustes, Comisiones).</p><div class="can-sedes"
+    id="canBody"></div><details class="ayuda"><summary>¿Cómo se calcula?</summary><p>Cada clase usa el costo de cancha
+    de su sede y su horario, del mes de su fecha. Paga la clase dada, el turno vacío (sirve para reservar) y la clase
+    cancelada sobre la hora. No paga la clase cancelada con tiempo ni la que se queda sin nadie porque todos avisaron a
+    tiempo. Una semana que cruza de mes se cuenta entera en el mes de su lunes. Al tocar "Pagado" queda anotado el total
+    de ese momento: si después cambia, la fila avisa cuánto era antes.</p></details></section></div><section
+    class="card hueso cob-deben"><span class="k">${
       estado.rol === 'admin' && !estado.instructorDeCobros ? 'Falta pagar de cancha' : 'Te falta pagar'
     }</span><span class="cob-gran" id="canFal">$0</span><span class="cob-sub" id="canFalN"></span></section><div
-    class="cob-lados">${stat('canTot', 'Total del mes', true)}${stat('canPag', 'Pagado')}</div></div><section
-    id="canLista"><p class="note" id="canAviso" hidden>No hay costos de cancha cargados para este mes
-    (Ajustes, Comisiones).</p><div class="can-sedes" id="canBody"></div>
-    <details class="ayuda"><summary>¿Cómo se calcula?</summary><p>Cada clase usa el costo de cancha de su sede y su
-    horario, del mes de su fecha. Paga la clase dada, el turno vacío (sirve para reservar) y la clase cancelada sobre
-    la hora. No paga la clase cancelada con tiempo ni la que se queda sin nadie porque todos avisaron a tiempo. Una
-    semana que cruza de mes se cuenta entera en el mes de su lunes. Al tocar "Pagado" queda anotado el total de ese
-    momento: si después cambia, la fila avisa cuánto era antes.</p></details></section>`;
+    class="cob-lados">${stat('canTot', 'Total del mes', true)}${stat('canPag', 'Pagado')}</div></div>`;
   rellenarCanchas();
 }

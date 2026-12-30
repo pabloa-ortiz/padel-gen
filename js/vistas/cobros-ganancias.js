@@ -369,14 +369,8 @@ export function dibujarGanancias(selector) {
       'Lo que facturás, la cancha, las comisiones y lo que te queda. ' +
         'Cada comisión la marca quien la paga, o el Editor.'
     ) +
-    `<div class="cob-arriba"><section class="card hueso cob-deben"><span class="k" id="ganQueEt">Tu ganancia</span><span
-    class="cob-gran" id="ganQue">$0</span></section><div
-    class="cob-lados">${stat('ganFac', 'Facturado', 'ganFacEt')}${stat(
-      'ganCan',
-      'Cancha',
-      'ganCanEt'
-    )}${stat('ganCom', 'Comisión', 'ganComEt')}${stat('ganAyu', 'Ayudantes', 'ganAyuEt')}</div></div><section
-    class="card span4" id="ganLista"><div id="ganCont"></div>
+    `<div class="cob-arriba"><div class="cob-izq cob-izq-pleno"><section class="card span4 gan-lista"
+    id="ganLista"><div id="ganCont"></div>
     <details class="ayuda"><summary>¿Cómo se calcula?</summary><p>Facturado es lo mismo que ves en Alumnos (cuota y
     clases sueltas del mes, sin la deuda anterior), se haya cobrado o no. Cancha es lo mismo que ves en la pestaña
     Cancha. Si una clase tiene ayudante, a lo que factura la clase se le resta su cancha y el ayudante cobra su
@@ -384,6 +378,12 @@ export function dibujarGanancias(selector) {
     (por sede) de lo facturado menos la cancha; el instructor vinculado a la academia no paga, y cobra esas
     comisiones. Mientras el mes no termina, los números son estimados porque cuentan todas las clases agendadas. Al
     tocar "Pagado" queda anotado el monto de ese momento: si después cambia, la fila avisa cuánto era
-    antes.</p></details></section>`;
+    antes.</p></details></section></div><section class="card hueso cob-deben"><span class="k" id="ganQueEt">Tu
+    ganancia</span><span class="cob-gran" id="ganQue">$0</span></section><div
+    class="cob-lados">${stat('ganFac', 'Facturado', 'ganFacEt')}${stat(
+      'ganCan',
+      'Cancha',
+      'ganCanEt'
+    )}${stat('ganCom', 'Comisión', 'ganComEt')}${stat('ganAyu', 'Ayudantes', 'ganAyuEt')}</div></div>`;
   rellenarGanancias();
 }

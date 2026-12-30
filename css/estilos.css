@@ -9630,7 +9630,7 @@ button.pri svg path:last-child {
 }
 
 .cob-izq:empty,
-.cob-izq:not(:has(.cob-deudores)):not(:has(.cob-nadie:not([hidden]))) {
+.cob-izq:not(.cob-izq-pleno):not(:has(.cob-deudores)):not(:has(.cob-nadie:not([hidden]))) {
    display: none
 }
 
@@ -9706,7 +9706,7 @@ button.pri svg path:last-child {
       font-size: 56px
    }
 
-   .cob-izq:not(:has(.cob-deudores)):not(:has(.cob-nadie:not([hidden]))) ~ .cob-deben {
+   .cob-izq:not(.cob-izq-pleno):not(:has(.cob-deudores)):not(:has(.cob-nadie:not([hidden]))) ~ .cob-deben {
       grid-column: 1 / -1
    }
 }
@@ -11389,4 +11389,32 @@ button.cal-card:hover {
 
 .cal-juntas .ic:first-of-type svg {
    transform: scaleX(-1)
+}
+
+/* ---- Cobros, Cancha y Comisiones como la ficha 5.5: las tarjetas a la izquierda y el total a la derecha ---- */
+.cob-izq-pleno {
+   display: grid;
+   gap: var(--esp-3);
+   align-content: start;
+   min-width: 0
+}
+
+.cob-izq-pleno > section {
+   min-width: 0
+}
+
+.cob-izq-pleno .can-sedes {
+   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr))
+}
+
+.cob-izq-pleno .gan-tarjetas {
+   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr))
+}
+
+.gan-sede-t > div {
+   min-width: 0
+}
+
+.gan-monto {
+   white-space: nowrap
 }
