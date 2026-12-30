@@ -26,6 +26,11 @@
    --grafito: #1A1C18;
    --n850: #141612;
    --n700: #24271F;
+   --velo-modal: rgba(14, 15, 12, .55);
+   --vidrio-modal: rgba(26, 28, 24, .82);
+   --repite-apagado: #74786E; /* flechas "se repite" de un alumno esporádico */
+   --velo-busqueda: rgba(14, 15, 12, .88);
+   --boton-plano: #2E3229; /* relleno liso de botones secundarios y de ícono (2.1.0, punto 11) */
    --n600: #2A2D27;
    --n500: #3A3D36;
    --n400: #6B7066;
@@ -100,10 +105,10 @@
    --curva-rebote: cubic-bezier(.34, 1.56, .64, 1);
 
    /* 6 · Relieve y capas (el relieve es solo de los botones) */
-   --relieve-principal: inset 0 1.5px 0 rgba(255, 255, 255, .55), inset 0 -4px 0 rgba(0, 0, 0, .24), 0 8px 18px rgba(0, 0, 0, .4);
-   --relieve-secundario: inset 0 1.5px 0 rgba(255, 255, 255, .14), inset 0 -4px 0 rgba(0, 0, 0, .5), 0 8px 18px rgba(0, 0, 0, .4);
-   --relieve-circulo: inset 0 1.5px 0 rgba(255, 255, 255, .14), inset 0 -3px 0 rgba(0, 0, 0, .5), 0 6px 14px rgba(0, 0, 0, .4);
-   --relieve-presionado: inset 0 3px 8px rgba(0, 0, 0, .4);
+   --relieve-principal: none;
+   --relieve-secundario: none;
+   --relieve-circulo: none;
+   --relieve-presionado: none;
    --sombra-ventana: 0 24px 50px rgba(0, 0, 0, .5);
    --borde-ventana: rgba(245, 247, 242, .14);
    --velo: rgba(14, 15, 12, .72);
@@ -126,8 +131,8 @@
    --fondo-menu: rgba(26, 28, 24, .94);
    --sombra-barra: 0 -8px 20px rgba(0, 0, 0, .45);
    --sombra-barra-lado: 0 20px 50px rgba(0, 0, 0, .45);
-   --sombra-fab: 0 5px 0 rgba(0, 0, 0, .35), 0 14px 26px rgba(0, 0, 0, .45);
-   --sombra-fab-presionado: 0 2px 0 rgba(0, 0, 0, .35), 0 8px 16px rgba(0, 0, 0, .4);
+   --sombra-fab: none;
+   --sombra-fab-presionado: none;
    --sombra-menu: 0 18px 40px rgba(0, 0, 0, .55);
    --velo-grupo: rgba(14, 15, 12, .25);
    --sombra-tarjeta-sube: 0 10px 24px rgba(0, 0, 0, .45);
@@ -600,7 +605,7 @@ button {
    min-height: var(--alto-medio);
    padding: 0 22px;
    border: 1.5px solid transparent;
-   background: var(--n700);
+   background: var(--boton-plano);
    color: var(--texto);
    transition: transform var(--rebote-t) var(--curva-rebote), background var(--rapida) var(--curva), border-color var(--rapida) var(--curva), color var(--rapida) var(--curva), box-shadow var(--media) var(--curva)
 }
@@ -620,7 +625,7 @@ button.cx svg {
 }
 
 button:active:not(:disabled) {
-   transform: translateY(3px);
+   transform: scale(.95);
    transition-duration: var(--rapida)
 }
 
@@ -666,7 +671,7 @@ button:disabled:hover {
    position: relative;
    overflow: hidden;
    isolation: isolate;
-   background: var(--n700);
+   background: var(--boton-plano);
    box-shadow: var(--relieve-secundario)
 }
 
@@ -702,7 +707,7 @@ button:disabled:hover {
 }
 
 .ghost:hover {
-   border-color: var(--n400)
+   border-color: transparent
 }
 
 .dang {
@@ -714,7 +719,7 @@ button:disabled:hover {
 }
 
 .dang:hover {
-   background: var(--n700)
+   background: var(--boton-plano)
 }
 
 /* tamaños: chico 44, mediano 48 (el de siempre), grande 52 */
@@ -740,8 +745,8 @@ button:disabled:hover {
 
 /* solo ícono: círculo de 44 (chico), 48 y 52 */
 .ic {
-   background: var(--n700);
-   border: 1.5px solid var(--n500);
+   background: var(--boton-plano);
+   border: 0;
    color: var(--texto);
    width: var(--alto-chico);
    height: var(--alto-chico);
@@ -763,7 +768,6 @@ button:disabled:hover {
 }
 
 .ic:hover {
-   border-color: var(--acento);
    color: var(--acento-texto)
 }
 
@@ -3333,7 +3337,7 @@ button.avatar[aria-expanded=true] {
 }
 
 .barra-nueva:active:not(:disabled) {
-   transform: translateY(3px);
+   transform: scale(.95);
    box-shadow: var(--sombra-fab-presionado)
 }
 
@@ -9576,8 +9580,8 @@ button.cal-card:hover {
    align-items: center;
    justify-content: center;
    border-radius: 50%;
-   border: 1.5px solid var(--n500);
-   background: var(--n700);
+   border: 0;
+   background: var(--boton-plano);
    color: var(--texto);
    box-shadow: var(--relieve-circulo);
    transition: transform 420ms var(--curva-rebote), border-color var(--rapida) var(--curva)
@@ -9588,7 +9592,7 @@ button.cal-card:hover {
 }
 
 .cal-bar .acts .ic:active {
-   transform: translateY(3px);
+   transform: scale(.95);
    box-shadow: var(--relieve-presionado)
 }
 
@@ -11168,7 +11172,7 @@ button.cal-card:hover {
    border: 0;
    border-radius: 0;
    cursor: default;
-   background: rgba(14, 15, 12, .55)
+   background: var(--velo-modal)
 }
 
 .salida-m .salida {
@@ -11178,8 +11182,8 @@ button.cal-card:hover {
    width: min(360px, 100%);
    padding: var(--esp-4);
    border-radius: 26px;
-   background: rgba(26, 28, 24, .82);
-   border: 1px solid rgba(245, 247, 242, .14);
+   background: var(--vidrio-modal);
+   border: 1px solid var(--borde-ventana);
    -webkit-backdrop-filter: blur(22px);
    backdrop-filter: blur(22px);
    animation: salidaEntra 420ms var(--curva)
@@ -11211,4 +11215,436 @@ button.cal-card:hover {
    .salida-m .salida {
       animation: none
    }
+}
+
+/* ============================================================================
+   2.1.0 · C1 · Nueva clase: botones planos, burbuja del día, números que suben, 4 lugares siempre a la vista,
+   encabezado y botón fijos con vidrio, buscador que sube en el celular y ventanas de ayuda y de "sin alumnos"
+   ============================================================================ */
+/* día: la burbuja verde se desliza (como la de la barra de navegación) */
+.nc .chips.dias {
+   position: relative;
+   gap: 4px
+}
+
+.nc .chips.dias .dia-burb {
+   position: absolute;
+   top: 4px;
+   bottom: 4px;
+   left: calc(4px + var(--i, 0) * ((100% - 8px - (var(--n, 6) - 1) * 4px) / var(--n, 6) + 4px));
+   width: calc((100% - 8px - (var(--n, 6) - 1) * 4px) / var(--n, 6));
+   border-radius: var(--radio-pildora);
+   background: var(--degrade);
+   pointer-events: none
+}
+
+.nc .chips.dias .chip {
+   position: relative;
+   z-index: 1;
+   background: transparent
+}
+
+.nc .chips.dias .chip.on {
+   background: transparent;
+   color: var(--sobre-acento)
+}
+
+/* Empieza / Termina: los signos − y + son íconos, centrados en el círculo */
+.nc .paso svg {
+   display: block;
+   margin: 0
+}
+
+.nc-paso,
+.nc-fin,
+.enc-clase-t {
+   position: relative
+}
+
+.nc-paso b,
+.nc-fin b,
+.enc-clase-t .t-d,
+.enc-clase-t .t-h {
+   display: inline-block
+}
+
+.rueda-fantasma {
+   position: absolute;
+   pointer-events: none
+}
+
+/* título "Alumnos": la misma letra que Sede e Instructor, con el "?" al lado */
+.al-grupo legend {
+   margin-bottom: var(--esp-2)
+}
+
+.al-tit {
+   display: inline-flex;
+   align-items: center;
+   gap: var(--esp-1, 4px)
+}
+
+.al-tit .et {
+   font-size: 12px
+}
+
+.ic.ayuda {
+   position: relative;
+   width: 24px;
+   height: 24px;
+   min-height: 0;
+   background: transparent;
+   color: var(--texto-3)
+}
+
+.ic.ayuda::after {
+   content: "";
+   position: absolute;
+   inset: -10px
+}
+
+/* los 4 lugares: vacío (punteado, con cruz), cerrado (tachado) y con alumno */
+.al-grupo .slot.off {
+   display: block
+}
+
+.al-grupo .slot:not(.lleno):not(.off) {
+   position: static;
+   width: auto;
+   height: auto;
+   overflow: visible;
+   clip: auto
+}
+
+.al-grupo .slot:not(.lleno) > input[name^=al] {
+   position: absolute;
+   width: 1px;
+   height: 1px;
+   min-width: 0;
+   padding: 0;
+   border: 0;
+   overflow: hidden;
+   clip: rect(0, 0, 0, 0)
+}
+
+.al-grupo .slot.off > .x {
+   display: none
+}
+
+.al-vacio {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-2);
+   width: 100%
+}
+
+.al-vacio .al-agregar {
+   flex: 1;
+   margin-top: 0
+}
+
+.al-vacio.cerrado .al-agregar {
+   opacity: .55;
+   color: var(--texto-3)
+}
+
+.al-vacio.cerrado s {
+   text-decoration-thickness: 1.5px
+}
+
+.al-x,
+.al-agregar + .al-x {
+   flex: none;
+   width: var(--alto-chico);
+   height: var(--alto-chico);
+   min-height: 0;
+   padding: 0;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   border: 0;
+   border-radius: 50%;
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto-2)
+}
+
+/* alumno fijo: las dos flechas "se repite", sin fondo (apagadas si es esporádico) */
+.slot .star,
+.slot .star.on {
+   background: transparent;
+   border: 0;
+   color: var(--repite-apagado)
+}
+
+.slot .star svg path {
+   stroke: var(--repite-apagado)
+}
+
+.slot .star.on {
+   color: var(--texto)
+}
+
+.slot .star.on svg path:first-child {
+   stroke: var(--texto)
+}
+
+.slot .star.on svg path:last-child {
+   stroke: var(--acento)
+}
+
+.ayu-i .repite svg path {
+   stroke: var(--repite-apagado)
+}
+
+.ayu-i .repite.on svg path:first-child {
+   stroke: var(--texto)
+}
+
+.ayu-i .repite.on svg path:last-child {
+   stroke: var(--acento)
+}
+
+.al-grupo .al-q {
+   background: transparent;
+   color: var(--texto-2)
+}
+
+/* buscador de alumnos: la X es solo la cruz fina */
+.al-buscar .al-x {
+   margin-right: -4px
+}
+
+.nota-agregar {
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   gap: var(--esp-2)
+}
+
+/* ventana de ayuda y de "sin alumnos" (mismo modal que "¿Guardar los cambios?") */
+.salida-m .salida > p {
+   margin: 0;
+   color: var(--texto-2)
+}
+
+.ayu-enc {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-3)
+}
+
+.ayu-enc > b {
+   font-family: var(--letra-titulo);
+   font-size: 20px
+}
+
+.ayu-lista {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: var(--esp-3)
+}
+
+.ayu-lista li {
+   display: flex;
+   align-items: flex-start;
+   gap: var(--esp-3);
+   color: var(--texto-2);
+   font-size: 15px
+}
+
+.ayu-lista li b {
+   color: var(--texto)
+}
+
+.ayu-i {
+   flex: none;
+   width: 24px;
+   display: inline-flex;
+   justify-content: center;
+   color: var(--texto-2)
+}
+
+.ayu-falta {
+   font: 700 12px/1 var(--letra-etiqueta);
+   text-transform: uppercase;
+   padding: 4px 6px;
+   border-radius: 8px;
+   background: var(--boton-plano);
+   color: var(--texto)
+}
+
+/* encabezado y botón fijos, con el vidrio de la barra de abajo */
+#df {
+   --pad-df: 24px
+}
+
+@media (max-width: 600px) {
+   #df {
+      --pad-df: 18px
+   }
+}
+
+#df > header.enc-fijo {
+   position: sticky;
+   top: 0;
+   z-index: 5;
+   min-height: 88px;
+   margin: calc(var(--pad-df) * -1) calc(var(--pad-df) * -1) 0;
+   padding: var(--pad-df) var(--pad-df) 12px;
+   background: var(--vidrio-fondo);
+   backdrop-filter: blur(22px) saturate(140%);
+   -webkit-backdrop-filter: blur(22px) saturate(140%)
+}
+
+.enc-fijo .enc-clase h2 {
+   transition: opacity var(--media) var(--curva)
+}
+
+.enc-fijo.chico .enc-clase h2 {
+   opacity: 0
+}
+
+.enc-fijo.chico .enc-clase-t {
+   font-size: 22px
+}
+
+.enc-fijo .enc-clase {
+   position: relative
+}
+
+.enc-fijo .enc-clase h2 {
+   position: absolute;
+   top: -14px
+}
+
+.enc-fijo .enc-clase-t {
+   margin-top: 14px;
+   transition: font-size var(--media) var(--curva)
+}
+
+.cerrar-plano {
+   background: var(--boton-plano);
+   color: var(--texto);
+   flex: none
+}
+
+#df .acc-fin {
+   display: flex;
+   flex-wrap: wrap;
+   gap: var(--esp-2)
+}
+
+#df .edt > footer.pie-fijo {
+   position: sticky;
+   bottom: 0;
+   z-index: 5;
+   display: flex;
+   justify-content: flex-end;
+   margin: 0 calc(var(--pad-df) * -1) calc(var(--pad-df) * -1);
+   padding: 12px var(--pad-df) calc(12px + env(safe-area-inset-bottom, 0px));
+   border-top: 0;
+   background: var(--vidrio-fondo);
+   backdrop-filter: blur(22px) saturate(140%);
+   -webkit-backdrop-filter: blur(22px) saturate(140%)
+}
+
+@media (max-width: 899px) {
+   #df .edt > footer.pie-fijo .pri {
+      width: 100%
+   }
+
+   /* buscador de alumnos en el celular: el campo sube al borde de arriba y la lista queda sobre el teclado */
+   #df[data-busq] > header.enc-fijo,
+   #df[data-busq] .edt > footer.pie-fijo {
+      visibility: hidden
+   }
+
+   #df[data-busq] .al-busq {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: var(--vv-top, 0px);
+      height: var(--vv-alto, 100dvh);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: var(--esp-2);
+      margin: 0;
+      padding: 12px 16px;
+      background: var(--velo-busqueda);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px)
+   }
+
+   #df[data-busq] .al-res {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .enc-fijo .enc-clase h2,
+   .enc-fijo .enc-clase-t {
+      transition: none
+   }
+}
+
+/* un lugar sin alumno solo muestra su fila "Agregar alumno" (sin el "se repite", la cruz ni los demás botones) */
+.al-grupo .slot:not(.lleno) > :not(.al-vacio):not(.al-busq):not(input[name^=al]) {
+   display: none
+}
+
+.ic.ayuda {
+   padding: 0
+}
+
+.ic.ayuda svg {
+   flex: none;
+   margin: 0
+}
+
+/* la hora de "Empieza" se toca y abre la lista (2.1.0, punto 23): se ve tocable */
+.nc-hora-btn {
+   position: relative;
+   display: inline-flex;
+   align-items: center;
+   gap: 6px;
+   min-height: 40px;
+   padding: 0 12px;
+   border: 1.5px solid transparent;
+   border-radius: var(--radio-pildora);
+   background: transparent;
+   color: var(--texto);
+   text-transform: none;
+   letter-spacing: 0
+}
+
+.nc-hora-btn svg {
+   flex: none;
+   margin: 0;
+   color: var(--texto-3)
+}
+
+.nc-hora-btn:hover,
+.nc-hora-btn:focus-visible {
+   border-color: var(--acento)
+}
+
+#df[data-busq] .al-res {
+   align-content: start
+}
+
+.nc-hora-btn {
+   flex: none;
+   padding: 0 6px;
+   gap: 4px
+}
+
+.nc-hora-btn b {
+   white-space: nowrap
 }

@@ -64,8 +64,8 @@ function elegir(select, indice) {
   select.dispatchEvent(new Event('change', { bubbles: true }));
 }
 /* ubica el panel de la compu pegado al campo: abajo si entra, si no arriba */
-function ubicarPanel(panel, select) {
-  const campo = select.getBoundingClientRect();
+function ubicarPanel(panel, select, ancla = select) {
+  const campo = ancla.getBoundingClientRect();
   panel.style.minWidth = Math.max(campo.width, 200) + 'px';
   panel.style.left = Math.min(campo.left, innerWidth - panel.offsetWidth - 8) + 'px';
   const alto = panel.offsetHeight,
@@ -103,10 +103,10 @@ function alTeclearEnLista(e, select, lista) {
   } else if (e.key === 'Tab') cerrarLista(false);
 }
 /* abre la lista del <select>: panel en la compu, hoja en el celular */
-function abrirLista(select) {
+function abrirLista(select, ancla = select, tituloPropio = '') {
   cerrarLista(false);
   const celular = esCelular(),
-    titulo = tituloDelCampo(select),
+    titulo = tituloPropio || tituloDelCampo(select),
     opciones = [...select.options].map(opcionHtml).join('');
   const caja = document.createElement('div');
   caja.className = 'sel-caja ' + (celular ? 'sel-celu' : 'sel-compu');
@@ -116,7 +116,7 @@ function abrirLista(select) {
     }<div class="sel-ops">${opciones}</div></div>`;
   (select.closest('dialog[open]') || document.body).appendChild(caja);
   const lista = caja.querySelector('.sel-lista');
-  if (!celular) ubicarPanel(lista, select);
+  if (!celular) ubicarPanel(lista, select, ancla);
   select.setAttribute('aria-expanded', 'true');
   abierta = { select, caja };
   caja.addEventListener('click', e => {
@@ -129,6 +129,9 @@ function abrirLista(select) {
   elegida?.focus({ preventScroll: true });
   elegida?.scrollIntoView({ block: 'center' });
 }
+/* abre la lista de un <select> desde otro elemento visible (`ancla`), por ejemplo la hora de "Nueva clase" cuando el
+   <select> está oculto */
+export const abrirSelectorDesde = (select, ancla, titulo) => usaListaPropia(select) && abrirLista(select, ancla, titulo);
 /* iniciarSelectores: conecta los toques y el teclado de todos los <select> de la página */
 export function iniciarSelectores() {
   let ultimoToque = 0; // un toque en el celular dispara touchend y después mousedown: se abre una sola vez

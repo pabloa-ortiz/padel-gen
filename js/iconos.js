@@ -34,6 +34,10 @@ export const ICONOS = {
    mas: '<path d="M12 6 V18 M6 12 H18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
    menos: '<path d="M6 12 H18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
    quitar: '<path d="M7 7 L17 17 M17 7 L7 17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+   /* Se repite (2.1.0): las dos flechas en círculo de "fijo"; apagadas (gris) si es esporádico, prendidas si es fijo */
+   repite: '<path d="M4.5 11 A7.6 7.6 0 0 1 18 7.2 M18.4 3.8 V7.6 H14.6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 13 A7.6 7.6 0 0 1 6 16.8 M5.6 20.2 V16.4 H9.4" fill="none" stroke="var(--acento)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
+   /* Ayuda: "?" en un círculo (2.1.0) */
+   ayuda: '<path d="M20.5 12 A8.5 8.5 0 1 1 3.5 12 A8.5 8.5 0 1 1 20.5 12 Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.6 9.6 A2.4 2.4 0 1 1 12.8 11.8 C12.2 12.2 12 12.6 12 13.4" fill="none" stroke="var(--acento)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="16.6" r="1.01" fill="var(--acento)"/>',
    /* Estados */
    listo: '<path d="M20.5 12 A8.5 8.5 0 1 1 3.5 12 A8.5 8.5 0 1 1 20.5 12 Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.3 12.4 L10.9 15 L15.9 9.6" fill="none" stroke="var(--acento)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
    alerta: '<path d="M10.2 4.9 A2.1 2.1 0 0 1 13.8 4.9 L20.6 16.9 A2.1 2.1 0 0 1 18.8 20 H5.2 A2.1 2.1 0 0 1 3.4 16.9 Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9.5 V13.4" fill="none" stroke="var(--acento)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="16.6" r="1.01" fill="var(--acento)"/>',

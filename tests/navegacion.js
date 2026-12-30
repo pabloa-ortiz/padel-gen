@@ -435,6 +435,8 @@ const sinBarraHorizontal = pag => pag.evaluate(() => document.documentElement.sc
       await pag.click('#menu [data-m=clase]');
       await pag.waitForTimeout(400);
       await pag.evaluate(() => document.querySelector('#df').requestSubmit());
+      await pag.waitForTimeout(400);
+      await pag.click('.salida [data-x=vacioGuardar]'); // 2.1.0: sin alumnos pregunta antes de guardar
       await pag.waitForTimeout(600);
       const despues = await pag.evaluate(() => Object.keys(window.__DB['agendas/i1'].clases || {}).length);
       ok('extra Instructor: crear una clase desde el + y guardarla suma una clase a su agenda', despues === antes + 1, { antes, despues, errores });
