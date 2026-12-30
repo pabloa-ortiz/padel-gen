@@ -56,23 +56,11 @@ const pubExc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.string
 const cuotaDe = (p, inst, mes, alumno) => p.evaluate(([i, m, a]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].cobros?.[m]?.cuotas?.[a] ?? null)), [inst, mes, alumno]);
 const info = (p, id, hoy = '2026-12-20') => p.evaluate(async ([x, h]) => { const r = await import('/js/reglas.js?v=1.5.0'); const i = r.recuperacionesDe(x, h); return { d: i.disponibles.map(e => e.origen), u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, [id, hoy]);
 const ocurr = (p, fecha, idClase) => p.evaluate(async ([f, c]) => { const r = await import('/js/reglas.js?v=1.5.0'); const o = r.clasesDelDia(f).find(x => x.idClase === c); return o && { cantidad: o.cantidad, esporadicos: o.esporadicos, reemplazos: o.reemplazos, ausentesExtra: o.ausentesExtra, faltaExtra: o.faltaExtra }; }, [fecha, idClase]);
-const filas = p => p.$$eval('#cobBody tr', r => r.map(x => [...x.cells].map(c => c.innerText.replace(/\s+/g, ' ').trim())));
+const { filas, filaDe, deudores, tocar, abrirDetalle, tarjetas } = require('./cobros-filas.js');
 const dinero = t => +String(t).replace(/[^\d]/g, '');
 
 const marca = (p, inst, mes) => p.evaluate(([i, m]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].cobros?.[m] ?? null)), [inst, mes]);
-/* 2.0 C6: las cuatro "tarjetas" de 1.5.0 (Total del mes, Hasta hoy, alumnos, Adeudan) ahora son #cobTot, #cobAlf, #cobAlu y la
-   tarjeta "Lo que deben" (#cobDeb y #cobDebN). Se arma el mismo texto de antes con esos datos: los números no cambian. */
-const tarjetas = async p => {
-  const txt = async id => (await p.locator(id).innerText()).replace(/\s+/g, ' ').trim(),
-    n = +((await txt('#cobDebN')).match(/^(\d+) alumno/) || [0, 0])[1],
-    cuantos = +((await txt('#cobAlu')).match(/^(\d+)/) || [0, 0])[1];
-  return [`${await txt('#cobTot')} Total del mes`, `${await txt('#cobAlf')} Hasta hoy`, `${cuantos} alumnos`, `${await txt('#cobDeb')} ${n} ${n === 1 ? 'alumno adeuda' : 'alumnos adeudan'}`];
-};
-const casilla = (p, texto) => p.locator('#cobBody tr', { hasText: texto }).locator('input[data-a=cobAde]');
-const filaDe = (p, texto) => p.locator('#cobBody tr', { hasText: texto });
 const detalle = async p => (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
-const abrirDetalle = async (p, texto) => { await p.locator('#cobBody tr', { hasText: texto }).locator('button[data-a=cobVer]').click(); await p.waitForTimeout(250); };
-const tocar = async (p, texto) => { await casilla(p, texto).click(); await p.waitForTimeout(350); };
 const prepararDeudas = p => p.evaluate(() => {
   const D = window.__DB;
   D['config/main'].precios = [{ desde: '2026-12', desc: [10, 15, 20], sedes: {
@@ -99,7 +87,7 @@ async function editor(b) {
     ok('Editor: el detalle tiene casillas "Adeuda" por clase', await casillasClase(p).count() > 0, await casillasClase(p).count());
     ok('Editor: la clase a venir (24/12) no tiene casilla', await lineaDe(p, L24).count() === 1 && await lineaDe(p, L24).locator('input').count() === 0);
     ok('Editor: la clase pasada (3/12) sí y sin tildar', await lineaDe(p, L3).locator('input[data-a=cobAdeClase]:not(:checked):not(:disabled)').count() === 1);
-    ok('Editor: sin marcas no hay "Adeuda $…" ni etiqueta', !/Adeuda \$/.test(await detalle(p)) && await p.locator('.tag-deuda').count() === 0);
+    ok('Editor: sin marcas no hay "Adeuda $…" ni etiqueta', !/Adeuda \$/.test(await detalle(p)) && (await deudores(p)).length === 0);
     await tocarClase(p, L3);
     await tocarClase(p, L10);
     const m = await deudaClases(p, 'i1', '2026-12', 'a-2');
@@ -111,13 +99,13 @@ async function editor(b) {
     ok('Editor: las clases marcadas quedan tildadas y con el importe en rojo', await casillasClase(p).evaluateAll(c => c.filter(x => x.checked).length) === 2 && await lineaDe(p, L3).evaluate(li => li.classList.contains('marcada')));
     const fila = (await filas(p)).find(f => JUAN.test(f[0]));
     ok('Editor: la fila muestra "2 clases" en Adeuda y la etiqueta roja', fila && /2 clases/.test(fila[1]) && /Adeuda/.test(fila[0]), fila);
-    ok('Editor: la casilla del mes sigue sin tildar', !(await casilla(p, JUAN).isChecked()));
+    ok('Editor: la casilla del mes sigue sin tildar', !((await filaDe(p, JUAN)).marcada));
     const t = await tarjetas(p);
     ok('Editor: la tarjeta Adeudan suma $32.000, 1 alumno', t[3] === '$32.000 1 alumno adeuda', t);
     await p.locator('#cobDet button[data-a=cobCerrar]').click(); await p.waitForTimeout(200);
-    await p.click('button[data-a=cobSoloDeudores]'); await p.waitForTimeout(250);
-    ok('Editor: "Solo deudores" deja a Juan', (await filas(p)).length === 1 && JUAN.test((await filas(p))[0][0]), await filas(p));
-    await p.click('button[data-a=cobSoloDeudores]'); await p.waitForTimeout(250);
+    
+    ok('Editor: "Lo que deben" muestra solo a Juan', (await deudores(p)).join() === 'Juan Pérez', await deudores(p));
+    
     /* sin tocar la recuperación: la marca de clase no cambia el paso a por clase ni lo que se publica */
     ok('Editor: la marca de clase no anota porClase', !(await marca(p, 'i1', '2026-12')).porClase);
     /* mes marcado gana */
@@ -150,7 +138,7 @@ async function editor(b) {
     await p.locator('#cobDet button[data-a=cobPagoMes]').click(); await p.waitForTimeout(400);
     const mp = await marca(p, 'i1', '2026-12');
     ok('Pagó el mes: el segundo toque borra adeudaClase del alumno (con la huérfana) y no queda vacío', mp && !('adeudaClase' in mp) && !mp.adeuda && Object.keys(mp.cuotas || {}).length === 3, mp);
-    ok('Pagó el mes: el detalle sigue abierto, sin deuda y sin botón; la fila ya no figura como deudor', await p.locator('#cobDet').count() === 1 && await p.locator('#cobDet button[data-a=cobPagoMes]').count() === 0 && !/Adeuda \$/.test(await detalle(p)) && await p.locator('#cobBody tr', { hasText: JUAN }).locator('.tag-deuda').count() === 0);
+    ok('Pagó el mes: el detalle sigue abierto, sin deuda y sin botón; la fila ya no figura como deudor', await p.locator('#cobDet').count() === 1 && await p.locator('#cobDet button[data-a=cobPagoMes]').count() === 0 && !/Adeuda \$/.test(await detalle(p)) && (await deudores(p)).length === 0);
     /* con la marca del mes puesta también aparece, y saca la marca del mes */
     await tocar(p, JUAN);
     ok('Pagó el mes: con el mes marcado también está el botón', await p.locator('#cobDet button[data-a=cobPagoMes]').count() === 1);
@@ -163,7 +151,7 @@ async function editor(b) {
     const dh = await detalle(p);
     ok('Editor: la marca huérfana se muestra "Clase marcada que ya no figura (9/12)" con su casilla tildada', dh.includes('Clase marcada que ya no figura (9/12)') && await p.locator('#cobDet li.huerfana input:checked').count() === 1, dh);
     const th = await tarjetas(p);
-    ok('Editor: la huérfana no suma ($0) pero cuenta como deudor y figura la etiqueta', th[3] === '$0 1 alumno adeuda' && await p.locator('#cobBody tr', { hasText: JUAN }).locator('.tag-deuda').count() === 1, th);
+    ok('Editor: la huérfana no suma ($0) pero cuenta como deudor y figura la etiqueta', th[3] === '$0 1 alumno adeuda' && (await deudores(p)).join() === 'Juan Pérez', th);
     await p.locator('#cobDet li.huerfana input').click(); await p.waitForTimeout(350);
     ok('Editor: sacar la huérfana la borra', !('adeudaClase' in (await marca(p, 'i1', '2026-12'))) && await p.locator('#cobDet li.huerfana').count() === 0);
     /* línea que pasó a $0 (falta a tiempo) sigue mostrada y tildada */
@@ -220,7 +208,7 @@ async function anterior(b) {
     await ir(p, 'cobros');
     const fila = (await filas(p)).find(f => JUAN.test(f[0]));
     ok('Deuda anterior: las clases marcadas de diciembre suman a "Deuda anterior" en enero ($32.000 + $32.000... c2 = 2 fijos a $16.000)', fila && dinero(fila[7]) === 32000, fila);
-    ok('Deuda anterior: la fila lleva la etiqueta Adeuda aunque la casilla del mes no esté tildada', fila && /Adeuda/.test(fila[0]) && !(await casilla(p, JUAN).isChecked()), fila);
+    ok('Deuda anterior: la fila lleva la etiqueta Adeuda aunque la casilla del mes no esté tildada', fila && /Adeuda/.test(fila[0]) && !((await filaDe(p, JUAN)).marcada), fila);
     ok('Deuda anterior: la tarjeta Adeudan la incluye', (await tarjetas(p))[3].startsWith('$32.000'), await tarjetas(p));
     await p.click('button[data-a=cobMes][data-p="-1"]'); await p.waitForTimeout(500);
     await abrirDetalle(p, JUAN);
@@ -271,8 +259,8 @@ async function celular(b) {
     ok('Celular: la casilla de la clase es fácil de tocar (≥ 32 px) y entra en la pantalla', caja && caja.x >= 0 && caja.x + caja.width <= 376 && caja.height >= 32 && caja.width >= 32, caja);
     const cd = await p.locator('#cobDet').boundingBox();
     ok('Celular: el detalle con clases marcadas entra en la pantalla, sin scroll horizontal', cd && cd.x >= 0 && cd.x + cd.width <= 376 && await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), cd);
-    const texto = await p.locator('#cobBody tr', { hasText: JUAN }).locator('td.ade').innerText();
-    ok('Celular: la fila muestra "2 clases" junto a la casilla', /2 clases/.test(texto), texto);
+    const texto = await p.locator('#cobDeudores .cob-deudor').innerText();
+    ok('Celular: la tarjeta de Juan dice "2 clases"', /2 clases/.test(texto), texto);
     ok('Celular: sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('Celular flujo', false, String(er.message).split('\n')[0]); }
   await ctx.close();

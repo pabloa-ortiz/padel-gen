@@ -445,7 +445,7 @@ const sinBarraHorizontal = pag => pag.evaluate(() => document.documentElement.sc
       const { contexto, pag, errores } = await abrir(navegador, { rol: 'editor', ancho: 1280 });
       await pag.click('#barra [data-tab=cobros]');
       await pag.waitForTimeout(600);
-      const cobros = await pag.evaluate(() => ({ h1: document.querySelector('#main h1').textContent, tabla: !!document.querySelector('#cobBody'), marcada: document.querySelector('#barra [aria-current]')?.dataset.tab }));
+      const cobros = await pag.evaluate(() => ({ h1: document.querySelector('#main h1').textContent, tabla: !!document.querySelector('#cobDeb'), marcada: document.querySelector('#barra [aria-current]')?.dataset.tab }));
       await abrirMenu(pag, 'mas');
       await pag.click('#menu [data-m=ajustes]');
       await pag.waitForTimeout(600);

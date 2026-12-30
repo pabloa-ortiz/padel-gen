@@ -179,8 +179,8 @@ const botonAbrir = (idInstructor, idClase, fecha) =>
   puedeEditar(idInstructor)
     ? `<button type="button" class="ghost sm" data-a="aluAbrir" data-i="${escaparHtml(idInstructor)}"
     data-c="${escaparHtml(idClase)}" data-d="${escaparHtml(fecha)}" title="Abrir la clase del ${escaparHtml(
-        fechaLarga(fecha)
-      )}">Abrir</button>`
+      fechaLarga(fecha)
+    )}">Abrir</button>`
     : '';
 /* sección "Próxima clase": la tarjeta hueso, o "No tiene ninguna clase asignada." con "Sumar a una clase" */
 function secProxima(id) {
@@ -241,9 +241,7 @@ function secAsistencia(id) {
     asistencia.total,
     'clase',
     'clases'
-  )}</b></span></div>${
-    faltas ? `<div class="acts">${faltas}</div>` : ''
-  }</section>`;
+  )}</b></span></div>${faltas ? `<div class="acts">${faltas}</div>` : ''}</section>`;
 }
 /* días hacia atrás que se muestran de las recuperaciones usadas o vencidas en la ficha (para no llenarla de
    historia) */
@@ -261,9 +259,7 @@ function secRecuperaciones(id) {
         .filter(r => r.usadaEn.fecha >= desde)
         .map(r => `Usada el ${fechaDiaMes(r.usadaEn.fecha)} (falta del ${fechaDiaMes(r.fecha)})`),
       ...info.vencidas.filter(r => r.vence >= desde).map(r => `Vencida el ${fechaDiaMes(r.vence)}${deLaFalta(r)}`),
-      ...info.enEspera
-        .filter(r => r.vence >= desde)
-        .map(r => `En espera hasta que pague la cuota${deLaFalta(r)}`)
+      ...info.enEspera.filter(r => r.vence >= desde).map(r => `En espera hasta que pague la cuota${deLaFalta(r)}`)
     ].map(texto => `<li>${escaparHtml(texto)}</li>`);
   const motivoSinRespaldo = {
     espera: ': recuperación en espera (adeuda la cuota), se cobra aparte',
@@ -285,25 +281,33 @@ function secRecuperaciones(id) {
 function secPagos(id) {
   const { filas, total } = pagosDeAlumno(id);
   if (!filas.length) return '';
-  const editable = filas.find(fila => puedeEditar(fila.idInstructor));
+  const editable = filas.find(fila => puedeEditar(fila.idInstructor)),
+    cuentas = filas
+      .map(
+        fila =>
+          `<button type="button" class="ghost sm" data-a="aluCuenta" data-k="${escaparHtml(
+            fila.idInstructor + '|' + id
+          )}">Ver la cuenta${
+            filas.length > 1 ? ' con ' + escaparHtml(nombreDeInstructor(fila.idInstructor)) : ''
+          }</button>`
+      )
+      .join('');
   return `<section class="alu-sec"><h3>Pagos</h3><p class="alu-deuda ${total ? 'debe' : 'aldia'}">${icono(
     total ? 'pago' : 'listo',
     20
-  )}<span>${total ? 'Debe ' + formatearPrecio(total) : 'Al día'}</span></p>${
+  )}<span>${total ? 'Debe ' + formatearPrecio(total) : 'Al día'}</span></p><div class="acts">${
     editable
-      ? `<div class="acts"><button type="button" class="ghost sm" data-a="aluDeuda" data-k="${escaparHtml(
+      ? `<button type="button" class="ghost sm" data-a="aluDeuda" data-k="${escaparHtml(
           editable.idInstructor + '|' + id
-        )}">Anotar deuda</button></div>`
+        )}">Anotar deuda</button>`
       : ''
-  }</section>`;
+  }${cuentas}</div></section>`;
 }
 /* sección "Categoría": la actual con su color y "Cambiar" (abre la edición) */
 function secCategoria(id, alumno) {
   const categoria = categoriaPorId(alumno.cat);
   return `<section class="alu-sec"><h3>Categoría</h3><div class="alu-cat-fila"><span class="alu-cat">${
-    categoria
-      ? `<i style="--c:${colorValido(categoria.color)}"></i>${escaparHtml(categoria.nombre)}`
-      : 'Sin categoría'
+    categoria ? `<i style="--c:${colorValido(categoria.color)}"></i>${escaparHtml(categoria.nombre)}` : 'Sin categoría'
   }</span><button type="button" class="ghost sm" data-a="aluEdit" data-id="${escaparHtml(
     id
   )}">Cambiar</button></div></section>`;

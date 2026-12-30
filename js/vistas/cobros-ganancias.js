@@ -8,16 +8,29 @@
    Las cuentas están en js/ganancias.js; acá solo se dibuja y se guarda.
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (puedeEditar, mesDe), js/ganancias.js (el cálculo),
    js/firebase.js (guardarLote, escribirAgenda) y js/comunes.js (HOY, encabezado, nombres).
-   Lo llama: js/vistas/cobros.js (dibujarCobros y rellenarTablaCobros). Los clics (ganVer, ganCerrar, ganPagoAyu,
+   Lo llama: js/vistas/cobros.js (dibujarCobros y rellenarCobros). Los clics (ganVer, ganCerrar, ganPagoAyu,
    ganPagoCom y ganInst son claves de la tabla "acciones") siguen en index.html. Usa el mismo mes y el mismo
    instructor que las otras vistas de Cobros (estado.mesDeCobros, estado.instructorDeCobros). */
 import { $, escaparHtml, copiaProfunda, fechaConDia, formatearPrecio, pluralizar } from '../util.js?v=1.5.0';
 import { estado } from '../estado.js?v=1.5.0';
 import { icono } from '../iconos.js?v=1.5.0';
 import { mesDe, puedeEditar } from '../reglas.js?v=1.5.0';
-import { academiaDelMes, ayudantesDelLider, comisionDelMes, gananciasDelMes } from '../ganancias.js?v=1.5.0';
+import {
+  academiaDelMes,
+  ayudantesDelLider,
+  comisionDelMes,
+  gananciasDelMes,
+  instructorVinculado
+} from '../ganancias.js?v=1.5.0';
 import { guardarLote, escribirAgenda } from '../firebase.js?v=1.5.0';
-import { HOY, avisosHtml, subtituloDeCobrosHtml, listaInstructores, nombreDeInstructor } from '../comunes.js?v=1.5.0';
+import {
+  HOY,
+  avisosHtml,
+  masNumerosHtml,
+  subtituloDeCobrosHtml,
+  listaInstructores,
+  nombreDeInstructor
+} from '../comunes.js?v=1.5.0';
 
 /* aviso cuando falta la lista de % del mes */
 const TEXTO_SIN_PORCENTAJES = 'No hay porcentajes cargados para este mes (Ajustes → Canchas y porcentajes).';
@@ -34,14 +47,15 @@ const instructorElegido = () =>
       : '';
 /* un monto como $12.345 */
 const precio = monto => formatearPrecio(monto);
-/* una celda de la tabla (la etiqueta se ve en el celular) */
-const celda = (etiqueta, contenido, clase = '') =>
-  `<td${clase ? ` class="${clase}"` : ''} data-l="${etiqueta}">${contenido}</td>`;
-/* una tabla: 'columnas' = [[título, ¿número?]] y 'filas' = el HTML de las filas */
-const tabla = (columnas, filas) =>
-  `<div class="scroll"><table class="tbl stack cobros"><thead><tr>${columnas
-    .map(([titulo, numero]) => `<th${numero ? ' class="num"' : ''}>${titulo}</th>`)
-    .join('')}</tr></thead><tbody>${filas}</tbody></table></div>`;
+/* cómo se nombra a un instructor en una tarjeta: el nombre de pila, o el entero si hay otro que se llama igual */
+function nombreCorto(idInstructor) {
+  const pila = id => nombreDeInstructor(id).split(' ')[0],
+    repetido = listaInstructores().some(([id]) => id !== idInstructor && pila(id) === pila(idInstructor));
+  return escaparHtml(repetido ? nombreDeInstructor(idInstructor) : pila(idInstructor));
+}
+/* un grupo de tarjetas con su título arriba ('' = sin título) */
+const grupoDeTarjetas = (titulo, tarjetas) =>
+  `${titulo ? `<h2 class="gan-titulo">${titulo}</h2>` : ''}<div class="gan-tarjetas">${tarjetas}</div>`;
 /* "Antes $X, ahora $Y" si cambió el monto después de marcar */
 const avisoDeCambio = (pago, total) =>
   pago.cambio ? `<span class="sub cob-ncl">Antes ${precio(pago.montoPagado)}, ahora ${precio(total)}</span>` : '';
@@ -124,94 +138,111 @@ function detalleHtml(idLider, ayudante) {
 }
 /* una línea de la cuenta de una tarjeta: texto a la izquierda y monto a la derecha */
 const lineaDeCuenta = (texto, monto) => `<li><span>${texto}</span><b>${monto}</b></li>`;
-/* las tarjetas de sedes de un instructor: lo facturado, la cancha y, si paga comisión, el porcentaje y lo que paga */
-function tablaDeSedes(datos) {
-  const paga = !!datos.comision,
-    propio = datos.idInstructor === estado.miIdInstructor,
-    nombre = escaparHtml(nombreDeInstructor(datos.idInstructor)),
-    cierre =
-      (datos.mes === mesDe(HOY) ? 'Va hasta hoy. ' : '') + 'Se paga cuando termina el mes.';
-  return `<div class="gan-tarjetas">${datos.porSede
+/* una tarjeta: título y aclaración a la izquierda, el monto grande a la derecha, la cuenta línea por línea y una nota.
+   'signo' = 'suma' (verde, con +), 'resta' (rojo, con −) o '' (sin color) */
+function tarjetaHtml({ titulo, sub, monto, signo = '', cuenta = '', nota = '', boton = '' }) {
+  const delante = { suma: '+ ', resta: '− ' }[signo] || '';
+  return `<section class="card gan-sede"><div class="gan-sede-t"><div><b>${titulo}</b><small>${sub}</small></div
+  ><span class="gan-monto ${signo}">${delante}${precio(monto)}</span></div>${cuenta ? `<ul>${cuenta}</ul>` : ''}${
+    nota ? `<small class="gan-nota">${nota}</small>` : ''
+  }${boton}</section>`;
+}
+/* la nota de un mes que todavía no terminó: los números cuentan también las clases que faltan dar */
+const notaDelMes = mes => (mes >= mesDe(HOY) ? 'Estimado con todo el mes. Se paga cuando termina.' : '');
+/* las tarjetas de la comisión de un instructor, una por sede: quién le paga a quién, cuánto y cómo sale la cuenta.
+   'neutro' = nombra a los dos, sin + ni − (la vista de toda la academia); 'estado' = texto extra de la nota */
+function tarjetasDeComision(idPaga, comision, mes, neutro = false, textoDeEstado = '') {
+  const idCobra = instructorVinculado(),
+    pagoYo = !neutro && idPaga === estado.miIdInstructor,
+    cobroYo = !neutro && !!idCobra && idCobra === estado.miIdInstructor,
+    cobra = idCobra ? nombreCorto(idCobra) : 'la academia',
+    titulo = pagoYo
+      ? `Le pagás a ${cobra}`
+      : cobroYo
+        ? `Te paga ${nombreCorto(idPaga)}`
+        : `${nombreCorto(idPaga)} le paga a ${cobra}`;
+  return comision.porSede
     .map(fila => {
       const sede = escaparHtml(fila.sede),
-        conCancha = fila.cancha > 0,
-        cuenta =
+        conCancha = fila.cancha > 0;
+      return tarjetaHtml({
+        titulo,
+        sub: `${fila.porcentaje}% de ${conCancha ? 'la ganancia' : 'lo cobrado'} en ${sede}`,
+        monto: fila.comision,
+        signo: pagoYo ? 'resta' : cobroYo ? 'suma' : '',
+        cuenta:
           lineaDeCuenta(`Cobrado en ${sede}`, precio(fila.facturado)) +
           (conCancha
             ? lineaDeCuenta('Menos la cancha', '− ' + precio(fila.cancha)) +
               lineaDeCuenta('Ganancia', precio(fila.base))
             : '') +
-          (paga ? lineaDeCuenta(`El ${fila.porcentaje}%`, `<b>${precio(fila.comision)}</b>`) : '');
-      const titulo = paga ? (propio ? 'Le pagás a la academia' : `Te paga ${nombre}`) : sede,
-        sub = paga
-          ? `${fila.porcentaje}% de ${conCancha ? 'la ganancia' : 'lo cobrado'} en ${sede}`
-          : `Lo que te queda en ${sede}`,
-        monto = paga ? (propio ? '− ' : '+ ') + precio(fila.comision) : precio(fila.base);
-      return `<section class="card gan-sede"><div class="gan-sede-t"><div><b>${titulo}</b><small>${sub}</small></div
-      ><span class="gan-monto${paga ? (propio ? ' resta' : ' suma') : ''}">${monto}</span></div><ul>${cuenta}</ul><small
-      class="gan-nota">${cierre}</small></section>`;
+          lineaDeCuenta(`El ${fila.porcentaje}%`, precio(fila.comision)),
+        nota: [textoDeEstado, notaDelMes(mes)].filter(Boolean).join(' ')
+      });
     })
-    .join('')}</div>`;
+    .join('');
 }
+/* las tarjetas de sedes de quien no paga comisión (el vinculado): lo facturado, la cancha y lo que queda */
+const tarjetasDeSedes = datos =>
+  datos.porSede
+    .map(fila =>
+      tarjetaHtml({
+        titulo: escaparHtml(fila.sede),
+        sub: 'Lo cobrado menos la cancha',
+        monto: fila.base,
+        cuenta:
+          lineaDeCuenta('Cobrado', precio(fila.facturado)) +
+          (fila.cancha > 0 ? lineaDeCuenta('Menos la cancha', '− ' + precio(fila.cancha)) : '')
+      })
+    )
+    .join('');
 /* lo que cobra el instructor vinculado: la comisión de cada uno de los demás y si ya la pagó */
 function comisionesQueCobra(mes) {
   const academia = academiaDelMes(mes, HOY),
-    filas = academia.instructores
-      .map(fila => {
-        const comision = fila.comision;
-        return (
-          '<tr>' +
-          celda('Instructor', escaparHtml(nombreDeInstructor(fila.idInstructor))) +
-          celda('Comisión', `<b>${precio(comision.total)}</b>`, 'num') +
-          celda(
-            'Estado',
-            comision.pago.pagado ? '✓ Pagada' + avisoDeCambio(comision.pago, comision.total) : 'Sin pagar'
-          ) +
-          '</tr>'
+    tarjetas = academia.instructores
+      .map(({ idInstructor, comision }) => {
+        const { pago, total } = comision;
+        return tarjetasDeComision(
+          idInstructor,
+          comision,
+          mes,
+          false,
+          pago.pagado ? `✓ Pagada. ${avisoDeCambio(pago, total)}` : 'Sin pagar.'
         );
       })
       .join('');
-  return (
-    '<div class="ch"><h2>Comisiones que cobrás</h2></div>' +
-    (academia.instructores.length
-      ? tabla([['Instructor'], ['Comisión', 1], ['Estado']], filas)
-      : '<p class="muted">No hay otros instructores.</p>')
-  );
+  return tarjetas
+    ? grupoDeTarjetas('Comisiones que cobrás', tarjetas)
+    : '<h2 class="gan-titulo">Comisiones que cobrás</h2><p class="muted">No hay comisiones en este mes.</p>';
 }
-/* los ayudantes de un líder: una fila por ayudante con su total y el botón Pagado */
-function tablaDeAyudantes(datos, sePuede) {
-  const filas = datos.ayudantes
+/* los ayudantes de un líder: una tarjeta por ayudante con su total y el botón Pagado */
+const tarjetasDeAyudantes = (datos, sePuede) =>
+  datos.ayudantes
     .map(ayudante => {
-      const clave = datos.idInstructor + '|' + ayudante.idAyudante,
-        nombre = escaparHtml(nombreDeInstructor(ayudante.idAyudante));
-      return (
-        `<tr${clave === estado.gananciaAbierta ? ' class="abierta"' : ''}>` +
-        celda('Ayudante', `<button class="linkb" data-a="ganVer" data-k="${escaparHtml(clave)}">${nombre}</button>`) +
-        celda('Clases', pluralizar(ayudante.clases.length, 'clase', 'clases')) +
-        celda('Total', `<b>${precio(ayudante.total)}</b>${avisoDeCambio(ayudante.pago, ayudante.total)}`, 'num') +
-        celda('Pagado', botonDePago('ganPagoAyu', clave, ayudante.pago, 'Pagado', sePuede), 'can-pago') +
-        '</tr>'
-      );
+      const clave = datos.idInstructor + '|' + ayudante.idAyudante;
+      return tarjetaHtml({
+        titulo: `<button class="linkb" data-a="ganVer" data-k="${escaparHtml(clave)}">${escaparHtml(
+          nombreDeInstructor(ayudante.idAyudante)
+        )}</button>`,
+        sub: pluralizar(ayudante.clases.length, 'clase', 'clases') + ' como ayudante',
+        monto: ayudante.total,
+        nota: avisoDeCambio(ayudante.pago, ayudante.total),
+        boton: botonDePago('ganPagoAyu', clave, ayudante.pago, 'Pagado', sePuede)
+      });
     })
     .join('');
-  const columnas = [['Ayudante'], ['Clases'], ['Total', 1], ['Pagado']];
-  return '<div class="ch"><h2>Ayudantes</h2></div>' + tabla(columnas, filas);
-}
 /* lo que ganó como ayudante de otros (solo lectura) */
-function tablaComoAyudante(datos) {
-  const filas = datos.comoAyudante
-    .map(
-      ayuda =>
-        '<tr>' +
-        celda('De', escaparHtml(nombreDeInstructor(ayuda.idLider))) +
-        celda('Clases', pluralizar(ayuda.clases.length, 'clase', 'clases')) +
-        celda('Total', `<b>${precio(ayuda.total)}</b>`, 'num') +
-        celda('Estado', ayuda.pago.pagado ? '✓ Pagado' + avisoDeCambio(ayuda.pago, ayuda.total) : 'Sin pagar') +
-        '</tr>'
+const tarjetasComoAyudante = datos =>
+  datos.comoAyudante
+    .map(ayuda =>
+      tarjetaHtml({
+        titulo: `De ${escaparHtml(nombreDeInstructor(ayuda.idLider))}`,
+        sub: pluralizar(ayuda.clases.length, 'clase', 'clases') + ' como ayudante',
+        monto: ayuda.total,
+        nota: ayuda.pago.pagado ? `✓ Pagado. ${avisoDeCambio(ayuda.pago, ayuda.total)}` : 'Sin pagar.'
+      })
     )
     .join('');
-  return '<div class="ch"><h2>Como ayudante</h2></div>' + tabla([['De'], ['Clases'], ['Total', 1], ['Estado']], filas);
-}
 /* el cuerpo de un instructor */
 function cuerpoDeUno(datos) {
   const sePuede = puedeEditar(datos.idInstructor),
@@ -221,71 +252,58 @@ function cuerpoDeUno(datos) {
       datos.sinPorcentajes ? TEXTO_SIN_PORCENTAJES : ''
     ].filter(Boolean);
   let html = avisos.map(texto => `<p class="note">${escaparHtml(texto)}</p>`).join('');
-  html += datos.porSede.length ? tablaDeSedes(datos) : '<p class="muted">No hay clases en este mes.</p>';
+  if (!datos.porSede.length) html += '<p class="muted">No hay clases en este mes.</p>';
   if (datos.comision) {
     const { total, pago } = datos.comision,
       puede = sePuede && (total > 0 || pago.pagado),
-      boton = botonDePago('ganPagoCom', datos.idInstructor, pago, 'Comisión pagada', puede);
-    html += `<div class="ch"><h2>Comisión del mes<span class="sub"> ${precio(total)}</span>${avisoDeCambio(
-      pago,
-      total
-    )}</h2>${boton}</div>`;
-  } else html += comisionesQueCobra(datos.mes);
-  if (datos.ayudantes.length) html += tablaDeAyudantes(datos, sePuede);
-  if (datos.comoAyudante.length) html += tablaComoAyudante(datos);
+      deLaComision = tarjetaHtml({
+        titulo: 'Comisión del mes',
+        sub: 'La suma de todas las sedes',
+        monto: total,
+        nota: avisoDeCambio(pago, total),
+        boton: botonDePago('ganPagoCom', datos.idInstructor, pago, 'Comisión pagada', puede)
+      });
+    html += grupoDeTarjetas('', tarjetasDeComision(datos.idInstructor, datos.comision, datos.mes) + deLaComision);
+  } else html += grupoDeTarjetas('', tarjetasDeSedes(datos)) + comisionesQueCobra(datos.mes);
+  if (datos.ayudantes.length) html += grupoDeTarjetas('Ayudantes', tarjetasDeAyudantes(datos, sePuede));
+  if (datos.comoAyudante.length) html += grupoDeTarjetas('Como ayudante', tarjetasComoAyudante(datos));
   return html;
 }
-/* la tabla "Academia": la comisión de cada instructor por sede y el total */
-function tablaDeAcademia(academia) {
-  const fila = (instructor, sede, monto) =>
-      '<tr>' + celda('Instructor', instructor) + celda('Sede', sede) + celda('Comisión', monto, 'num') + '</tr>',
-    filas = academia.instructores
-      .flatMap(item => {
-        const nombre = escaparHtml(nombreDeInstructor(item.idInstructor));
-        return item.comision.porSede.length
-          ? item.comision.porSede.map(sede => fila(nombre, escaparHtml(sede.sede), precio(sede.comision)))
-          : [fila(nombre, '—', precio(0))];
-      })
-      .join('');
-  return (
-    `<div class="ch"><h2>Academia<span class="sub"> ${precio(academia.total)}</span></h2></div>` +
-    tabla(
-      [['Instructor'], ['Sede'], ['Comisión', 1]],
-      filas + fila('<b>Total</b>', '', `<b>${precio(academia.total)}</b>`)
-    )
-  );
+/* la tarjeta de un instructor en "Academia": lo que le queda y cómo sale; tocar el nombre abre lo suyo */
+function tarjetaDeInstructor(datos) {
+  const nombre = escaparHtml(nombreDeInstructor(datos.idInstructor)),
+    linea = (texto, monto, signo) => (monto ? lineaDeCuenta(texto, signo + precio(monto)) : '');
+  return tarjetaHtml({
+    titulo: `<button class="linkb" data-a="ganInst" data-k="${escaparHtml(datos.idInstructor)}">${nombre}</button>`,
+    sub: 'Lo que le queda',
+    monto: datos.queda,
+    cuenta:
+      lineaDeCuenta('Facturado', precio(datos.facturado)) +
+      linea('Menos la cancha', datos.cancha, '− ') +
+      linea('Comisión que paga', datos.comision?.total, '− ') +
+      linea('Comisiones que recibe', datos.comisionesRecibidas, '+ ') +
+      linea('Ayudantes', datos.totalAyudantes, '− ') +
+      linea('Como ayudante', datos.totalComoAyudante, '+ ')
+  });
 }
-/* la comisión de una fila de "Todos": lo que paga, o con un + lo que cobra el vinculado */
-const textoDeComision = datos =>
-  datos.comision ? precio(datos.comision.total) : '+' + precio(datos.comisionesRecibidas);
-/* el cuerpo de "Todos" (Editor): una fila por instructor y, si la academia no está vinculada, la tarjeta Academia */
-function cuerpoDeTodos(lista, academia) {
-  const filas = lista
-    .map(
-      datos =>
-        '<tr>' +
-        celda(
-          'Instructor',
-          `<button class="linkb" data-a="ganInst" data-k="${escaparHtml(datos.idInstructor)}">${escaparHtml(
-            nombreDeInstructor(datos.idInstructor)
-          )}</button>`
-        ) +
-        celda('Facturado', precio(datos.facturado), 'num') +
-        celda('Cancha', precio(datos.cancha), 'num') +
-        celda(
-          'Comisión',
-          datos.comision ? precio(datos.comision.total) : '+' + precio(datos.comisionesRecibidas),
-          'num'
-        ) +
-        celda('Ayudantes', precio(datos.totalAyudantes), 'num') +
-        celda('Le queda', `<b>${precio(datos.queda)}</b>`, 'num') +
-        '</tr>'
-    )
+/* el cuerpo de "Academia" (Editor): las comisiones (quién le paga a quién) y lo que le queda a cada instructor */
+function cuerpoDeTodos(lista, academia, mes) {
+  const comisiones = academia.instructores
+    .map(({ idInstructor, comision }) => {
+      const { pago, total } = comision;
+      return tarjetasDeComision(
+        idInstructor,
+        comision,
+        mes,
+        true,
+        pago.pagado ? `✓ Pagada. ${avisoDeCambio(pago, total)}` : 'Sin pagar.'
+      );
+    })
     .join('');
-  const columnas = [['Instructor'], ['Facturado', 1], ['Cancha', 1], ['Comisión', 1], ['Ayudantes', 1]].concat([
-    ['Le queda', 1]
-  ]);
-  return tabla(columnas, filas) + (academia.vinculado ? '' : tablaDeAcademia(academia));
+  return (
+    (comisiones ? grupoDeTarjetas('Comisiones', comisiones) : '') +
+    grupoDeTarjetas('Lo que le queda a cada uno', lista.map(tarjetaDeInstructor).join(''))
+  );
 }
 /* llena las tarjetas y el cuerpo sin redibujar toda la pantalla */
 export function rellenarGanancias() {
@@ -348,7 +366,7 @@ export function rellenarGanancias() {
       lista.some(datos => datos.sinPorcentajes) ? TEXTO_SIN_PORCENTAJES : ''
     ].filter(Boolean);
     cuerpo.innerHTML =
-      avisos.map(texto => `<p class="note">${escaparHtml(texto)}</p>`).join('') + cuerpoDeTodos(lista, academia);
+      avisos.map(texto => `<p class="note">${escaparHtml(texto)}</p>`).join('') + cuerpoDeTodos(lista, academia, mes);
     estado.gananciaAbierta = '';
   }
   ponerTexto('ganQueEt', estimado ? 'Tu ganancia, estimada' : 'Tu ganancia');
@@ -369,7 +387,7 @@ export function dibujarGanancias(selector) {
       'Lo que facturás, la cancha, las comisiones y lo que te queda. ' +
         'Cada comisión la marca quien la paga, o el Editor.'
     ) +
-    `<div class="cob-arriba"><div class="cob-izq cob-izq-pleno"><section class="card span4 gan-lista"
+    `<div class="cob-arriba"><div class="cob-izq cob-izq-pleno"><section class="gan-lista"
     id="ganLista"><div id="ganCont"></div>
     <details class="ayuda"><summary>¿Cómo se calcula?</summary><p>Facturado es lo mismo que ves en Alumnos (cuota y
     clases sueltas del mes, sin la deuda anterior), se haya cobrado o no. Cancha es lo mismo que ves en la pestaña
@@ -379,11 +397,11 @@ export function dibujarGanancias(selector) {
     comisiones. Mientras el mes no termina, los números son estimados porque cuentan todas las clases agendadas. Al
     tocar "Pagado" queda anotado el monto de ese momento: si después cambia, la fila avisa cuánto era
     antes.</p></details></section></div><section class="card hueso cob-deben"><span class="k" id="ganQueEt">Tu
-    ganancia</span><span class="cob-gran" id="ganQue">$0</span></section><div
-    class="cob-lados">${stat('ganFac', 'Facturado', 'ganFacEt')}${stat(
-      'ganCan',
-      'Cancha',
-      'ganCanEt'
-    )}${stat('ganCom', 'Comisión', 'ganComEt')}${stat('ganAyu', 'Ayudantes', 'ganAyuEt')}</div></div>`;
+    ganancia</span><span class="cob-gran" id="ganQue">$0</span></section>${masNumerosHtml(
+      stat('ganFac', 'Facturado', 'ganFacEt') +
+        stat('ganCan', 'Cancha', 'ganCanEt') +
+        stat('ganCom', 'Comisión', 'ganComEt') +
+        stat('ganAyu', 'Ayudantes', 'ganAyuEt')
+    )}</div>`;
   rellenarGanancias();
 }

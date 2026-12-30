@@ -89,8 +89,6 @@ export const estado = {
   confirmarCanchas: false,
   mesDeCobros: '',
   instructorDeCobros: '',
-  busquedaCobros: '',
-  ordenCobros: { col: 'nom', dir: 1 },
   cobroAbierto: '',
   vistaDeCobros: 'alumnos',
   canchaAbierta: '',
@@ -98,7 +96,6 @@ export const estado = {
   recalcularCuota: '',
   volverAMembresia: '',
   pagarMes: '',
-  soloDeudoresCobros: false,
   aviso: '',
   faltaConfigurar: false
 };

@@ -71,13 +71,13 @@ async function editor(b) {
     await escenario(p); await ir(p, 'cobros');
     ok('Selector: aparece "Alumnos | Cancha | Comisiones"', (await p.locator('.cob-vista button').allTextContents()).join('|') === 'Alumnos|Cancha|Comisiones');
     await p.click('[data-a=cobVista][data-v=ganancias]'); await p.waitForTimeout(400);
-    ok('Ganancias: Ganancias queda activo y las otras vistas no se dibujan', await p.getAttribute('[data-v=ganancias]', 'aria-pressed') === 'true' && await p.locator('#cobBody').count() === 0 && await p.locator('#canBody').count() === 0);
+    ok('Ganancias: Ganancias queda activo y las otras vistas no se dibujan', await p.getAttribute('[data-v=ganancias]', 'aria-pressed') === 'true' && await p.locator('#cobDeb').count() === 0 && await p.locator('#canBody').count() === 0);
     ok('Todos: el Editor ve el selector de instructor y una fila por instructor', await p.locator('select[data-ci]').count() === 1 && await p.locator('[data-a=ganInst]').count() === 2);
     const [fac, can, com, ayu, que, queEt] = [await texto(p, '#ganFac'), await texto(p, '#ganCan'), await texto(p, '#ganCom'), await texto(p, '#ganAyu'), await texto(p, '#ganQue'), await texto(p, '#ganQueEt')];
     ok('Todos: tarjetas Facturado $250.000, Cancha $60.000, Comisiones $6.000, Ayudantes $9.000, Queda $190.000', [fac, can, com, ayu, que].join('|') === '$250.000|$60.000|$6.000|$9.000|$190.000', [fac, can, com, ayu, que]);
     ok('Todos: el mes en curso se marca "estimado"', /estimada/.test(queEt), queEt);
-    const f1 = await texto(p, 'tr:has([data-k=i1][data-a=ganInst])'), f2 = await texto(p, 'tr:has([data-k=i2][data-a=ganInst])');
-    ok('Todos: fila de Pablo (vinculado) = 200.000, 40.000, +6.000, 9.000, 157.000', /\$200\.000/.test(f1) && /\$40\.000/.test(f1) && /\+\$6\.000/.test(f1) && /\$9\.000/.test(f1) && /\$157\.000/.test(f1), f1);
+    const f1 = await texto(p, '.gan-sede:has([data-k=i1][data-a=ganInst])'), f2 = await texto(p, '.gan-sede:has([data-k=i2][data-a=ganInst])');
+    ok('Todos: fila de Pablo (vinculado) = 200.000, 40.000, +6.000, 9.000, 157.000', /\$200\.000/.test(f1) && /\$40\.000/.test(f1) && /\+ \$6\.000/.test(f1) && /\$9\.000/.test(f1) && /\$157\.000/.test(f1), f1);
     ok('Todos: fila de Martín (autónomo) = 50.000, 20.000, 6.000, 0, 33.000', /\$50\.000/.test(f2) && /\$20\.000/.test(f2) && /\$6\.000/.test(f2) && /\$33\.000/.test(f2), f2);
     ok('Todos: con la academia vinculada no hay tarjeta "Academia"', !/Academia/.test(await texto(p, '#ganCont')));
     /* un instructor: tocar su nombre */
@@ -113,12 +113,12 @@ async function marcas(b) {
     ok('Pagado al ayudante: el botón queda "✓ Pagado" y los datos de la agenda se conservan', /✓ Pagado/.test(await botonAyu(p).innerText()) && !!(await db(p, 'agendas/i1')).clases.c1 && !!(await db(p, 'agendas/i1')).exc['c1|2026-12-10']);
     /* cambia el costo de cancha: 9.000 pasa a 8.400 */
     await poner(p, "D['privado/main'].canchas[0].sedes.s1[0].c=12000");
-    const fAyu = await texto(p, 'tr:has([data-a=ganPagoAyu])');
+    const fAyu = await texto(p, '.gan-sede:has([data-a=ganPagoAyu])');
     ok('Antes/ahora: "Antes $9.000, ahora $8.400" y sigue marcado', /Antes \$9\.000, ahora \$8\.400/.test(fAyu) && /✓ Pagado/.test(fAyu), fAyu);
     await botonAyu(p).click(); await p.waitForTimeout(500);
     ok('Desmarcar: tocar de nuevo lo saca y sin marcas el campo no queda en la agenda', !('pagoAyudante' in (await db(p, 'agendas/i1'))), (await db(p, 'agendas/i1')).pagoAyudante);
     await botonAyu(p).click(); await p.waitForTimeout(500);
-    ok('Marcar otra vez guarda el monto nuevo (8.400) y sin aviso de cambio', (await db(p, 'agendas/i1')).pagoAyudante['2026-12|i2'].m === 8400 && !/Antes/.test(await texto(p, 'tr:has([data-a=ganPagoAyu])')));
+    ok('Marcar otra vez guarda el monto nuevo (8.400) y sin aviso de cambio', (await db(p, 'agendas/i1')).pagoAyudante['2026-12|i2'].m === 8400 && !/Antes/.test(await texto(p, '.gan-sede:has([data-a=ganPagoAyu])')));
     await poner(p, "D['privado/main'].canchas[0].sedes.s1[0].c=10000");
     /* comisión de Martín */
     await p.selectOption('select[data-ci]', 'i2'); await p.waitForTimeout(300);
@@ -185,7 +185,7 @@ async function variantes(b) {
   try {
     await escenario(p, false); await irAGanancias(p);
     const cont = await texto(p, '#ganCont');
-    ok('Sin vincular: aparece la tarjeta "Academia" con la comisión de cada instructor y el total ($22.000)', /Academia/.test(cont) && /\$16\.000/.test(cont) && /\$6\.000/.test(cont) && /\$22\.000/.test(cont), cont);
+    ok('Sin vincular: cada instructor le paga su comisión a la academia ($16.000 y $6.000)', /le paga a la academia/.test(cont) && /\$16\.000/.test(cont) && /\$6\.000/.test(cont), cont);
     ok('Sin vincular: Comisiones $22.000 (la pagan los dos)', await texto(p, '#ganCom') === '$22.000');
     await p.selectOption('select[data-ci]', 'i1'); await p.waitForTimeout(300);
     ok('Sin vincular: Pablo también paga comisión (s1: (200.000 − 40.000) × 10 % = $16.000) y tiene su botón', /Comisión del mes/.test(await texto(p, '#ganCont')) && await botonCom(p, 'i1').isEnabled() && await texto(p, '#ganQue') === '$135.000', [await texto(p, '#ganQue')]);
@@ -200,7 +200,7 @@ async function variantes(b) {
     await p.click('[data-a=cobMes][data-p="1"]'); await p.waitForTimeout(300);
     ok('Mes actual: vuelve diciembre con los mismos números', await texto(p, '#ganFac') === '$250.000');
     await p.click('[data-a=cobVista][data-v=alumnos]'); await p.waitForTimeout(300);
-    ok('Selector: volver a Alumnos dibuja la tabla de alumnos', await p.locator('#cobBody').count() === 1);
+    ok('Selector: volver a Alumnos dibuja "Lo que deben"', await p.locator('#cobDeb').count() === 1);
     ok('Variantes: sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('Variantes flujo', false, String(er.message).split('\n')[0]); }
   await ctx.close();

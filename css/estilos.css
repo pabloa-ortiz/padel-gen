@@ -2671,10 +2671,6 @@ input[type=radio] {
       display: none
    }
 
-   .cobros .ocm {
-      display: none
-   }
-
    .stat.din {
       grid-column: 1/-1
    }
@@ -2686,16 +2682,6 @@ input[type=radio] {
    text-align: center;
    font: 800 16px/1 var(--letra-titulo);
    text-transform: capitalize
-}
-
-.cobros tr.abierta td {
-   background: var(--n700)
-}
-
-.cobros .linkb {
-   font-weight: 700;
-   color: var(--texto);
-   text-align: left
 }
 
 .tag-estim {
@@ -2722,26 +2708,6 @@ input[type=radio] {
 .stat[hidden] {
    display: none
 }
-
-.tag-deuda {
-   display: inline-block;
-   padding: 1px 6px;
-   border: 1px solid var(--error-texto);
-   border-radius: 6px;
-   font-size: 12px;
-   font-weight: 700;
-   color: var(--error-texto)
-}
-
-.tag-paso {
-   font-size: 13px;
-   color: var(--texto-2)
-}
-
-.cobros td.ade {
-   text-align: center
-}
-
 
 .cob-deuda {
    margin: 0 0 8px
@@ -2781,7 +2747,6 @@ input[type=radio] {
 
 /* la casilla "Adeuda" (ficha 5.5, .ck): círculo de 26 px con borde de 1,5 px; al marcarse se llena con el acento y muestra
    la tilde. La zona de toque es de 44 px (el ::before). Sigue siendo un <input type="checkbox"> común. */
-.cobros td.ade input,
 .cob-adeuda input {
    appearance: none;
    -webkit-appearance: none;
@@ -2798,14 +2763,12 @@ input[type=radio] {
    transition: background var(--media) var(--curva), border-color var(--media) var(--curva)
 }
 
-.cobros td.ade input::before,
 .cob-adeuda input::before {
    content: "";
    position: absolute;
    inset: -9px
 }
 
-.cobros td.ade input::after,
 .cob-adeuda input::after {
    content: "";
    position: absolute;
@@ -2820,25 +2783,21 @@ input[type=radio] {
    transition: opacity 160ms var(--curva), transform 320ms var(--curva-rebote)
 }
 
-.cobros td.ade input:checked,
 .cob-adeuda input:checked {
    background: var(--acento);
    border-color: var(--acento)
 }
 
-.cobros td.ade input:checked::after,
 .cob-adeuda input:checked::after {
    opacity: 1;
    transform: rotate(45deg)
 }
 
-.cobros td.ade input:focus-visible,
 .cob-adeuda input:focus-visible {
    outline: 2px solid var(--acento-texto);
    outline-offset: 3px
 }
 
-.cobros td.ade input:disabled,
 .cob-adeuda input:disabled {
    cursor: not-allowed;
    opacity: .4
@@ -2848,19 +2807,9 @@ input[type=radio] {
    color: var(--error-texto)
 }
 
-.cob-ncl {
-   display: block;
-   font-size: 12px
-}
-
 .cob-paso {
    margin: 8px 0 0;
    color: var(--texto-2)
-}
-
-button[data-a=cobSoloDeudores][aria-pressed=true] {
-   border-color: var(--error-texto);
-   color: var(--error-texto)
 }
 
 #cobDet h3 {
@@ -3631,13 +3580,11 @@ button.avatar[aria-expanded=true] {
       background: var(--vidrio-fondo);
       backdrop-filter: blur(22px) saturate(140%);
       -webkit-backdrop-filter: blur(22px) saturate(140%);
-      --muesca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='108' height='600'%3E%3Cpath d='M0 0 C20 0 20 44 54 44 C88 44 88 0 108 0 V600 H0 Z'/%3E%3C/svg%3E");
-      -webkit-mask: linear-gradient(var(--carbon), var(--carbon)) left top / calc(50% - 54px) 100% no-repeat,
-         linear-gradient(var(--carbon), var(--carbon)) right top / calc(50% - 54px) 100% no-repeat,
-         var(--muesca) center top / 108px 100% no-repeat;
-      mask: linear-gradient(var(--carbon), var(--carbon)) left top / calc(50% - 54px) 100% no-repeat,
-         linear-gradient(var(--carbon), var(--carbon)) right top / calc(50% - 54px) 100% no-repeat,
-         var(--muesca) center top / 108px 100% no-repeat
+      /* todo el fondo menos la muesca del +: una sola pieza, así no queda una línea donde antes se unían tres partes */
+      --muesca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='108' height='44'%3E%3Cpath d='M0 0 C20 0 20 44 54 44 C88 44 88 0 108 0 Z'/%3E%3C/svg%3E");
+      -webkit-mask: var(--muesca) center top / 108px 44px no-repeat, linear-gradient(var(--carbon), var(--carbon));
+      -webkit-mask-composite: xor;
+      mask: var(--muesca) center top / 108px 44px no-repeat exclude, linear-gradient(var(--carbon), var(--carbon))
    }
 
    .barra.sin-mas .barra-fondo::before {
@@ -6411,7 +6358,6 @@ main.entra {
    margin: 0
 }
 
-
 /* ============================================================================
    Calendario (2.0 · C5) — la grilla, las tarjetas de turno y la ventana de la clase (ficha 5.3 del lienzo)
    Las dibujan js/vistas/semana.js (grilla y tarjetas) y js/dialogo-clase.js (ventana en dos partes).
@@ -7488,7 +7434,6 @@ span.det-btn {
      la tarjeta hueso de arriba (Lo que deben, Falta pagar, Tu ganancia) .. .cob-deben, .cob-gran, .cob-sub
      quién debe (cada fila de la lista) ................ .cob-deudor
      Cobrado y Membresías (tarjetas de al lado) ........ .cob-lados, .cob-fila, .cob-cifra, .cob-barra
-     la línea de totales de "Todos los alumnos" ........ .cob-resumen
      la ventana "Anotar deuda" ......................... .deu-ventana, .deu-linea, .deu-alumno, .deu-pie
    Celular (menos de 900 px): todo en una columna. Compu: la tarjeta hueso y las dos de al lado, una junto a la otra.
    ============================================================================ */
@@ -7692,11 +7637,6 @@ button[data-a=cobMes][data-p="-1"] svg {
    font-variant-numeric: tabular-nums
 }
 
-.cob-mas {
-   align-self: flex-start;
-   color: var(--carbon)
-}
-
 .cob-nadie {
    display: grid;
    justify-items: center;
@@ -7791,39 +7731,6 @@ button[data-a=cobMes][data-p="-1"] svg {
 
 .cob-memb .sub {
    display: block
-}
-
-.cob-todos .ch {
-   margin-bottom: var(--esp-2)
-}
-
-.cob-resumen {
-   display: flex;
-   flex-wrap: wrap;
-   align-items: center;
-   gap: var(--esp-2) var(--esp-5);
-   margin: 0 0 var(--esp-3);
-   font-size: 14px;
-   color: var(--texto-3)
-}
-
-.cob-resumen b {
-   font-family: var(--letra-titulo);
-   font-weight: 900;
-   font-size: 22px;
-   color: var(--texto);
-   font-variant-numeric: tabular-nums
-}
-
-.cob-sinprecio {
-   display: inline-flex;
-   align-items: center;
-   gap: var(--esp-1);
-   color: var(--error-texto)
-}
-
-.cob-sinprecio[hidden] {
-   display: none
 }
 
 #cobDetSlot:empty {
@@ -9155,7 +9062,6 @@ button[data-a=cobMes][data-p="-1"] svg {
    }
 }
 
-
 /* ============================================================================
    Lista desplegable (2.0 · detalles finales) — la lista propia de los <select> (js/selector.js)
    ¿Dónde cambio…?  el panel de la compu → .sel-compu · la hoja del celular → .sel-celu · la opción elegida → .sel-op.on
@@ -9687,6 +9593,7 @@ button.pri svg path:last-child {
    .cob-arriba {
       grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
       grid-template-areas: "izq deben" "izq lados";
+      grid-template-rows: auto 1fr;
       align-items: start
    }
 
@@ -9698,7 +9605,7 @@ button.pri svg path:last-child {
       grid-area: deben
    }
 
-   .cob-arriba > .cob-lados {
+   .cob-arriba > .cob-info {
       grid-area: lados
    }
 
@@ -10342,7 +10249,8 @@ button.cal-card:hover {
 }
 
 .gan-monto {
-   font: 800 34px/1 var(--letra-titulo);
+   flex: none;
+   font: 800 30px/1 var(--letra-titulo);
    font-variant-numeric: tabular-nums;
    white-space: nowrap
 }
@@ -10416,8 +10324,7 @@ button.cal-card:hover {
    list-style: none;
    margin: 0;
    padding: 0;
-   display: grid;
-   gap: var(--esp-2)
+   display: grid
 }
 
 .can-fila {
@@ -10425,15 +10332,26 @@ button.cal-card:hover {
    grid-template-columns: auto minmax(0, 1fr) auto;
    align-items: center;
    gap: var(--esp-2) var(--esp-3);
-   padding: var(--esp-2) var(--esp-3);
-   border-radius: var(--radio-fila);
-   background: var(--n700)
+   padding: var(--esp-3) 0
 }
 
-.can-fila.futura,
-.can-fila.curso {
-   background: transparent;
-   border: 1px solid var(--n600)
+/* las semanas se separan solo con una línea: sin tarjeta ni otro gris adentro de la tarjeta de la sede */
+.can-fila + .can-fila {
+   border-top: 1px solid var(--n600)
+}
+
+.can-fila:last-child {
+   padding-bottom: 0
+}
+
+.can-fila.futura .can-chk[aria-pressed=false],
+.can-fila.curso .can-chk {
+   opacity: .5
+}
+
+.can-fila.futura .can-sem b,
+.can-fila.curso .can-sem b {
+   color: var(--n300)
 }
 
 .can-chk {
@@ -10441,6 +10359,7 @@ button.cal-card:hover {
    height: 26px;
    min-height: 0;
    padding: 0;
+   flex: none;
    border-radius: 50%;
    border: 1.5px solid var(--n400);
    background: transparent;
@@ -10454,6 +10373,10 @@ button.cal-card:hover {
 .can-chk[aria-pressed=true] {
    background: var(--acento);
    border-color: var(--acento)
+}
+
+.can-chk svg:first-child {
+   margin: 0
 }
 
 .can-chk svg path {
@@ -10481,11 +10404,24 @@ button.cal-card:hover {
 
 .can-sem small {
    font-size: 13px;
+   font-weight: 400;
    color: var(--texto-3)
 }
 
 .can-sem small.falta {
    color: var(--aviso-texto)
+}
+
+.can-sem small.can-sin {
+   display: flex;
+   align-items: center;
+   gap: 4px;
+   color: var(--error-texto)
+}
+
+.can-sem small.can-sin svg {
+   flex: none;
+   margin: 0
 }
 
 .can-monto {
@@ -10505,14 +10441,14 @@ button.cal-card:hover {
 }
 
 .can-notas {
-   grid-column: 1 / -1;
+   grid-column: 2 / -1;
    list-style: none;
    margin: 0;
-   padding: var(--esp-2) 0 0;
+   padding: 0;
    display: grid;
-   gap: var(--esp-2);
-   border-top: 1px solid var(--n600);
+   gap: var(--esp-3);
    font-size: 13px;
+   line-height: 1.35;
    color: var(--texto-2)
 }
 
@@ -10541,8 +10477,8 @@ button.cal-card:hover {
 }
 
 .can-sn.on {
-   background: var(--acento);
-   color: var(--sobre-acento)
+   background: var(--acento-suave);
+   color: var(--acento-texto)
 }
 
 /* ---- celular: las píldoras de la tarjeta de arriba (Mis clases / Academia, pestañas) ocupan todo el ancho que sobra ---- */
@@ -11404,7 +11340,8 @@ button.cal-card:hover {
 }
 
 .cob-izq-pleno .can-sedes {
-   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr))
+   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+   margin: 0
 }
 
 .cob-izq-pleno .gan-tarjetas {
@@ -11515,4 +11452,89 @@ button.cal-card:hover {
 }
 .lu-sola {
    display: block
+}
+
+/* ---- Cobros, Comisiones: tarjetas sueltas sobre el fondo (sin una tarjeta gris que las englobe) ---- */
+.gan-titulo {
+   margin: var(--esp-4) 0 var(--esp-3);
+   font: 800 22px/1.1 var(--letra-titulo);
+   text-transform: uppercase
+}
+
+.gan-lista > div > .gan-titulo:first-child {
+   margin-top: 0
+}
+
+.gan-sede ul {
+   padding-top: var(--esp-3);
+   border-top: 1px solid var(--n600)
+}
+
+.gan-sede .linkb {
+   min-height: 0;
+   padding: 0;
+   font: inherit;
+   text-align: left;
+   color: inherit
+}
+
+.gan-nota .cob-ncl {
+   display: inline
+}
+
+.gan-sede > .ghost {
+   justify-self: start;
+   align-self: start
+}
+
+/* ---- Cobros, Alumnos en celular: primero "Lo que deben" (solo información) y abajo las tarjetas de cada uno; las otras cifras van en un
+   desplegable (también en Cancha y Comisiones). "Anotar
+   deuda" está en el + de la barra, así que acá no se repite ---- */
+.cob-info > summary {
+   display: none
+}
+
+@media (max-width: 899px) {
+   .cob-arriba > .cob-deben {
+      order: -2
+   }
+
+   .cob-arriba > .cob-info {
+      order: -1
+   }
+
+   .cob-info > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: var(--toque);
+      padding: 0 var(--esp-4);
+      border: 1px solid var(--n600);
+      border-radius: var(--radio-pildora);
+      font-size: 14px;
+      color: var(--texto-2);
+      list-style: none;
+      cursor: pointer
+   }
+
+   .cob-info > summary::-webkit-details-marker {
+      display: none
+   }
+
+   .cob-info > summary svg {
+      transform: rotate(90deg);
+      transition: transform 200ms ease
+   }
+
+   .cob-info[open] > summary svg {
+      transform: rotate(-90deg)
+   }
+
+   .cob-info[open] > .cob-lados {
+      margin-top: var(--esp-3)
+   }
+
+   .cob-deben > .cob-anotar {
+      display: none
+   }
 }

@@ -1,15 +1,17 @@
 /* Vista Cobros (1.4.0 · C4, rehecha en 2.0 · C6): cuánto debe cada alumno en el mes: la cuota de la membresía y las
    clases sueltas. Tiene tres pestañas (Alumnos, Cancha y Comisiones). La de Alumnos arma, de arriba a abajo: "Lo que
-   deben" (la tarjeta hueso con quién debe y desde cuándo), "Cobrado hasta hoy", "Membresías del mes" y "Todos los
-   alumnos" (la tabla de siempre). La ventana "Anotar deuda" está en js/vistas/anotar-deuda.js.
-   ¿Dónde cambio…? el texto de una tarjeta de arriba → deudoresHtml / cobradoHtml / membresiasHtml; las columnas de la
-   tabla → COLUMNAS_COBROS; el orden de "Lo que deben" → fechaDeDeuda; las pestañas → selectorDeCobrosHtml.
-   Qué exporta: dibujarCobros (arma la pantalla en #main), rellenarTablaCobros (rellena solo las tarjetas, la tabla y el
+   deben" (la tarjeta hueso con el total), una tarjeta por alumno que debe, "Cobrado hasta hoy" y "Membresías del mes".
+   La tabla "Todos los alumnos" se sacó (30-12-2026, pedido de Pablo): la cuenta de un alumno que no debe se abre desde
+   su ficha, en Alumnos ("Ver la cuenta", verCuentaDeAlumno). La ventana "Anotar deuda" está en
+   js/vistas/anotar-deuda.js.
+   ¿Dónde cambio…? el texto de una tarjeta → tarjetaDeDeudorHtml / membresiasHtml; el orden de "Lo que deben" →
+   fechaDeDeuda; el detalle de un alumno → detalleHtml; las pestañas → selectorDeCobrosHtml.
+   Qué exporta: dibujarCobros (arma la pantalla en #main), rellenarCobros (rellena solo las tarjetas y el
    detalle, sin redibujar todo), irAlMesDeCobros (‹ ›), verCobro / cerrarCobro (abrir y cerrar el detalle de un alumno),
-   ordenarCobros / invertirOrdenCobros, recalcularCuota (vuelve a congelar la cuota de un alumno, con doble toque),
+   verCuentaDeAlumno (lo mismo, desde la ficha), recalcularCuota (vuelve a congelar la cuota, con doble toque),
    alternarAdeuda (la casilla "Adeuda" del mes), alternarAdeudaClase (la casilla "Adeuda" de una clase puntual, en el
    detalle), pagarElMes (el botón "Pagó el mes", doble toque: saca la marca del mes y todas las clases marcadas),
-   alternarSoloDeudores (el filtro) y volverAMembresia (doble toque).
+   y volverAMembresia (doble toque).
    Canchas y Ganancias (1.5.0, C3 y C4): arriba va el selector "Alumnos | Canchas | Ganancias" (irAVistaDeCobros,
    estado.vistaDeCobros); "Canchas" la dibuja js/vistas/cobros-canchas.js y "Ganancias" js/vistas/cobros-ganancias.js,
    con el mismo mes y el mismo instructor.
@@ -18,7 +20,7 @@
    "estimadas" o calculadas. No toca nada más.
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (permisos, sedes), js/cobros.js (el cálculo),
    js/firebase.js (guardarLote, escribirAgenda) y js/comunes.js (HOY, encabezadoSeccionHtml, nombres…).
-   Lo llama: dibujar() y refrescar() en index.html cuando la pestaña es "cobros"; los clics (cobVer, cobSort… son claves
+   Lo llama: dibujar() y refrescar() en index.html cuando la pestaña es "cobros"; los clics (cobVer, cobMes… son claves
    de la tabla "acciones", no nombres de funciones) siguen en index.html y usan estas funciones. */
 import {
   $,
@@ -29,7 +31,6 @@ import {
   fechaDiaMes,
   formatearPrecio,
   nombreDeMes,
-  normalizarTexto,
   parsearFecha,
   opcionHtml,
   pluralizar,
@@ -53,8 +54,8 @@ import { dibujarGanancias, rellenarGanancias } from './cobros-ganancias.js?v=1.5
 import {
   HOY,
   avisosHtml,
-  compararAlumnos,
   encabezadoSeccionHtml,
+  masNumerosHtml,
   subtituloDeCobrosHtml,
   listaInstructores,
   mostrarAviso,
@@ -62,19 +63,6 @@ import {
   nombreDeInstructor
 } from '../comunes.js?v=1.5.0';
 
-/* columnas de la tabla: [clave, título, ¿es número?]. En el celular solo se ven Alumno, Adeuda y Total. */
-const COLUMNAS_COBROS = [
-  ['nom', 'Alumno', false],
-  ['ade', 'Adeuda', false],
-  ['cuo', 'Cuota', true],
-  ['cla', 'Clases sueltas', true],
-  ['fal', 'Faltas', true],
-  ['tot', 'Total del mes', true],
-  ['alf', 'Debe hasta hoy', true],
-  ['dan', 'Deuda anterior', true]
-];
-/* columnas que se ven también en el celular */
-const COLUMNAS_DEL_CELULAR = ['nom', 'ade', 'tot'];
 /* qué cuotas ya se intentaron guardar en esta sesión (así una escritura que falla no se repite sin parar) */
 const cuotasIntentadas = new Set();
 /* mes que se está viendo ('AAAA-MM'): el que eligió el usuario o el mes en curso */
@@ -100,31 +88,6 @@ export const sinConexion = () => navigator.onLine === false;
 /* todas las filas del mes de los instructores que se ven: una por alumno y por instructor, sin filtrar */
 export const filasSinFiltrar = () =>
   instructoresVisibles().flatMap(idInstructor => cobrosDelMes(mesVisible(), idInstructor, HOY));
-/* las filas del mes, filtradas por el buscador y "Solo deudores" y ordenadas */
-function filasDelMes(todas) {
-  const palabras = normalizarTexto(estado.busquedaCobros).split(' ').filter(Boolean),
-    filas = todas;
-  const { col, dir } = estado.ordenCobros,
-    valor = fila =>
-      ({
-        cuo: fila.cuota ? fila.cuota.total : 0,
-        cla: fila.clasesSueltas,
-        fal: fila.faltas,
-        tot: fila.total,
-        alf: fila.aLaFecha,
-        dan: fila.deudaAnterior,
-        ade: fila.adeuda ? 2 : fila.clasesAdeudadas > 0 ? 1 : 0
-      })[col];
-  return filas
-    .filter(fila => !estado.soloDeudoresCobros || tieneDeuda(fila))
-    .filter(fila => palabras.every(palabra => normalizarTexto(nombreDeFila(fila)).includes(palabra)))
-    .sort((filaA, filaB) => {
-      const porNombre = fila => (fila.sinFicha ? { nombre: fila.idAlumno } : estado.alumnos[fila.idAlumno] || {});
-      const nombres = compararAlumnos(porNombre(filaA), porNombre(filaB));
-      return col === 'nom' ? nombres * dir : (valor(filaB) - valor(filaA)) * dir || nombres;
-    });
-}
-const MARCA_MEMBRESIA = ' <span class="mb" title="Tiene membresía" aria-label="Tiene membresía">M</span>';
 /* ---------- guardar lo que falte: cuotas y pasos a por clase ---------- */
 /* la entrada de un mes en agenda.cobros (la crea si no existe) */
 const entradaDelMes = (agenda, mes) => {
@@ -239,7 +202,7 @@ export function alternarAdeudaClase(clave) {
 export function pagarElMes(clave) {
   if (estado.pagarMes !== clave) {
     estado.pagarMes = clave;
-    rellenarTablaCobros();
+    rellenarCobros();
     return;
   }
   const [idInstructor, idAlumno] = clave.split('|'),
@@ -262,20 +225,14 @@ export function pagarElMes(clave) {
 /* "Cancelar" de "Pagó el mes": deja el detalle abierto y saca el pedido de confirmación */
 export function cancelarPagarElMes() {
   estado.pagarMes = '';
-  rellenarTablaCobros();
-}
-/* el filtro "Solo deudores" (prende y apaga) */
-export function alternarSoloDeudores() {
-  estado.soloDeudoresCobros = !estado.soloDeudoresCobros;
-  estado.cobroAbierto = '';
-  rellenarTablaCobros();
+  rellenarCobros();
 }
 /* "Volver a membresía": el primer toque pide confirmar; el segundo borra porClase de ese alumno en ese mes y vuelve a
    valer la cuota (la marca "Adeuda" queda como esté) */
 export function volverAMembresia(clave) {
   if (estado.volverAMembresia !== clave) {
     estado.volverAMembresia = clave;
-    rellenarTablaCobros();
+    rellenarCobros();
     return;
   }
   const [idInstructor, idAlumno] = clave.split('|'),
@@ -291,14 +248,14 @@ export function volverAMembresia(clave) {
 /* "Cancelar" de volver a membresía: deja el detalle abierto y saca el pedido de confirmación */
 export function cancelarVolverAMembresia() {
   estado.volverAMembresia = '';
-  rellenarTablaCobros();
+  rellenarCobros();
 }
 /* "Recalcular cuota": el primer toque pide confirmar; el segundo la vuelve a congelar con los datos de hoy (conserva el
    "desde") */
 export function recalcularCuota(clave) {
   if (estado.recalcularCuota !== clave) {
     estado.recalcularCuota = clave;
-    rellenarTablaCobros();
+    rellenarCobros();
     return;
   }
   const [idInstructor, idAlumno] = clave.split('|'),
@@ -310,7 +267,7 @@ export function recalcularCuota(clave) {
   const nueva = congelarCuota(idInstructor, idAlumno, mes, HOY, vieja.desde);
   if (!nueva) {
     mostrarAviso('No hay turnos fijos para calcular la cuota de este mes');
-    rellenarTablaCobros();
+    rellenarCobros();
     return;
   }
   const copia = copiaProfunda(agenda);
@@ -342,26 +299,25 @@ export function verCobro(clave) {
   estado.recalcularCuota = '';
   estado.volverAMembresia = '';
   estado.pagarMes = '';
-  rellenarTablaCobros();
+  rellenarCobros();
   if (estado.cobroAbierto) $('#cobDet')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 /* "Cancelar" del recálculo: deja el detalle abierto y saca el pedido de confirmación */
 export function cancelarRecalculo() {
   estado.recalcularCuota = '';
-  rellenarTablaCobros();
+  rellenarCobros();
 }
 /* cierra el detalle abierto (tocar la misma fila otra vez lo cierra) */
 export const cerrarCobro = () => verCobro(estado.cobroAbierto);
-/* ordena por una columna: el mismo toque invierte el sentido */
-export function ordenarCobros(columna) {
-  const mismo = estado.ordenCobros.col === columna;
-  estado.ordenCobros = { col: columna, dir: mismo ? -estado.ordenCobros.dir : 1 };
-  rellenarTablaCobros();
-}
-/* invierte el sentido del orden actual (el botón ⇅ del celular) */
-export function invertirOrdenCobros() {
-  estado.ordenCobros = { ...estado.ordenCobros, dir: -estado.ordenCobros.dir };
-  rellenarTablaCobros();
+/* abre la cuenta del mes de un alumno desde su ficha (clave 'idInstructor|idAlumno'): va a Cobros, mes en curso */
+export function verCuentaDeAlumno(clave) {
+  estado.vistaDeCobros = 'alumnos';
+  estado.mesDeCobros = '';
+  estado.instructorDeCobros = '';
+  estado.cobroAbierto = '';
+  location.hash = 'cobros';
+  /* espera a que se dibuje Cobros (el cambio de sección se dibuja con el cambio de dirección) */
+  setTimeout(() => verCobro(clave), 0);
 }
 /* ---------- dibujo ---------- */
 /* nombre de un turno para el detalle: 'Mar 18:00 · Sede' */
@@ -542,122 +498,20 @@ function detalleHtml(fila) {
     }</div>`;
   return html + '</section>';
 }
-/* encabezado de la tabla: las columnas ordenables son botones con aria-sort */
-const encabezadoTablaCobros = () =>
-  COLUMNAS_COBROS.map(([columna, titulo, numerica]) => {
-    const ordenada = estado.ordenCobros.col === columna,
-      asc = columna === 'nom' ? estado.ordenCobros.dir === 1 : estado.ordenCobros.dir === -1;
-    return `<th class="${numerica ? 'num' : ''}${COLUMNAS_DEL_CELULAR.includes(columna) ? '' : ' ocm'}" aria-sort="${
-      ordenada ? (asc ? 'ascending' : 'descending') : 'none'
-    }"><button class="thb${ordenada ? ' on' : ''}" data-a="cobSort" data-c="${columna}"
-    title="Ordenar por ${titulo.toLowerCase()}">${titulo}${
-      ordenada ? ` <span class="ar" aria-hidden="true">${asc ? '▲' : '▼'}</span>` : ''
-    }</button></th>`;
-  }).join('');
-/* llena las tarjetas, la tabla y el detalle sin redibujar toda la pantalla (así el buscador no pierde el foco) */
-export function rellenarTablaCobros() {
+/* llena las tarjetas y el detalle sin redibujar toda la pantalla */
+export function rellenarCobros() {
   if (estado.vistaDeCobros === 'canchas') return rellenarCanchas();
   if (estado.vistaDeCobros === 'ganancias') return rellenarGanancias();
-  const body = $('#cobBody');
-  if (!body) return;
-  const mes = mesVisible(),
-    todas = filasSinFiltrar(),
-    filas = filasDelMes(todas),
-    ponerTexto = (id, valor) => {
-      const elemento = $('#' + id);
-      if (elemento) elemento.innerHTML = valor;
-    },
-    cuotasEstimadas = filas.filter(fila => fila.cuota?.estimada).length,
-    congeladas = filas.filter(fila => fila.cuota && !fila.cuota.estimada),
-    sinPrecio = filas.reduce((suma, fila) => suma + fila.sinPrecio, 0);
-  ponerTexto('cobTot', formatearPrecio(filas.reduce((suma, fila) => suma + fila.total, 0)));
-  ponerTexto('cobAlf', formatearPrecio(filas.reduce((suma, fila) => suma + fila.aLaFecha, 0)));
-  ponerTexto('cobAlu', pluralizar(filas.length, 'alumno', 'alumnos'));
-  rellenarTarjetasDeArriba(todas);
-  const botonSoloDeudores = $('[data-a=cobSoloDeudores]');
-  if (botonSoloDeudores) botonSoloDeudores.setAttribute('aria-pressed', String(!!estado.soloDeudoresCobros));
-  ponerTexto(
-    'cobSin',
-    sinPrecio
-      ? `${icono('alerta', 16)}<span>${sinPrecio === 1 ? '1 clase sin precio' : sinPrecio + ' clases sin precio'}: no
-      suma al total</span>`
-      : ''
-  );
-  $('#cobSin').hidden = !sinPrecio;
-  const primeraCuota = congeladas.map(fila => fila.cuota.creada).sort()[0];
-  ponerTexto(
-    'cobEstado',
-    mes > mesDe(HOY)
-      ? 'Estimado: todavía no empezó el mes.'
-      : cuotasEstimadas
-        ? `${pluralizar(cuotasEstimadas, 'cuota estimada', 'cuotas estimadas')} (todavía sin congelar).${
-            primeraCuota ? ' Las demás se congelaron el ' + fechaDiaMes(primeraCuota) + '.' : ''
-          }`
-        : congeladas.length
-          ? `Cuotas congeladas el ${fechaDiaMes(primeraCuota)}.`
-          : ''
-  );
-  const encabezado = $('#cobHead');
-  if (encabezado) encabezado.innerHTML = encabezadoTablaCobros();
-  const botonInvertir = $('.inv[data-a=cobInv]'),
-    selectorOrden = $('select[data-cs]');
-  if (botonInvertir) botonInvertir.setAttribute('aria-pressed', estado.ordenCobros.dir === -1);
-  if (selectorOrden) selectorOrden.value = estado.ordenCobros.col;
-  const varios = instructoresVisibles().length > 1,
-    sePuedeMarcar = fila => mes <= mesDe(HOY) && puedeEditar(fila.idInstructor) && !sinConexion(),
-    textoCuota = fila =>
-      fila.pasoAPorClase
-        ? `<span class="tag-paso">Por clase desde el ${+fila.pasoAPorClase.slice(8)}</span>`
-        : fila.cuota
-          ? formatearPrecio(fila.cuota.total) + (fila.cuota.estimada ? ' <span class="tag-estim">est.</span>' : '')
-          : '—';
-  body.innerHTML = filas.length
-    ? filas
-        .map(
-          fila => `<tr${claveDeFila(fila) === estado.cobroAbierto ? ' class="abierta"' : ''}><td data-l="Alumno"><button
-          class="linkb" data-a="cobVer" data-k="${escaparHtml(claveDeFila(fila))}"
-          aria-label="Ver el detalle de ${escaparHtml(nombreDeFila(fila))}">${escaparHtml(
-            nombreDeFila(fila)
-          )}</button>${
-            fila.esMiembro ? MARCA_MEMBRESIA : ''
-          }${tieneDeuda(fila) ? ' <span class="tag-deuda">Adeuda</span>' : ''}${
-            fila.sinFicha ? ' <span class="sub">(sin ficha)</span>' : ''
-          }${
-            varios ? `<span class="sub"> ${escaparHtml(nombreDeInstructor(fila.idInstructor))}</span>` : ''
-          }</td><td class="ade" data-l="Adeuda"><input type="checkbox" data-a="cobAde" data-k="${escaparHtml(
-            claveDeFila(fila)
-          )}" aria-label="Adeuda: ${escaparHtml(nombreDeFila(fila))}"${fila.adeuda ? ' checked' : ''}${
-            sePuedeMarcar(fila) ? '' : ' disabled'
-          }>${
-            !fila.adeuda && fila.clasesAdeudadas
-              ? `<span class="sub cob-ncl">${pluralizar(fila.clasesAdeudadas, 'clase', 'clases')}</span>`
-              : ''
-          }</td><td class="num ocm" data-l="Cuota">${textoCuota(fila)}</td><td class="num ocm"
-          data-l="Clases sueltas">${formatearPrecio(fila.clasesSueltas)}</td><td
-          class="num ocm" data-l="Faltas">${formatearPrecio(fila.faltas)}</td><td class="num"
-          data-l="Total del mes"><b>${formatearPrecio(
-            fila.total
-          )}</b>${
-            fila.sinPrecio
-              ? ` <span class="sin-precio" title="Hay clases sin precio">${icono('alerta', 16)}</span>`
-              : ''
-          }</td><td
-          class="num ocm" data-l="Debe hasta hoy">${formatearPrecio(fila.aLaFecha)}</td><td class="num ocm"
-          data-l="Deuda anterior">${fila.deudaAnterior > 0 ? formatearPrecio(fila.deudaAnterior) : ''}</td></tr>`
-        )
-        .join('')
-    : `<tr><td colspan="${COLUMNAS_COBROS.length}" class="muted">${
-        estado.busquedaCobros || estado.soloDeudoresCobros
-          ? 'Ningún alumno coincide con la búsqueda.'
-          : 'No hay clases ni cuotas en este mes.'
-      }</td></tr>`;
-  const sinAlumnos = $('#cobVacio');
-  if (sinAlumnos) sinAlumnos.hidden = filas.length > 0 || !!estado.busquedaCobros || !!estado.soloDeudoresCobros;
-  const abierta = filas.find(fila => claveDeFila(fila) === estado.cobroAbierto),
-    detalle = $('#cobDet');
-  if (detalle) detalle.remove();
-  if (abierta) ($('#cobDetSlot') || $('#cobLista')).insertAdjacentHTML('beforeend', detalleHtml(abierta));
-  else estado.cobroAbierto = '';
+  if (!$('#cobDetSlot')) return;
+  const filas = filasSinFiltrar(),
+    sinPrecio = filas.reduce((suma, fila) => suma + fila.sinPrecio, 0),
+    abierta = filas.find(fila => claveDeFila(fila) === estado.cobroAbierto),
+    aviso = $('#cobSin');
+  rellenarTarjetasDeArriba(filas);
+  aviso.hidden = !sinPrecio;
+  aviso.textContent = `${sinPrecio === 1 ? '1 clase sin precio' : sinPrecio + ' clases sin precio'}: no suma al total.`;
+  $('#cobDetSlot').innerHTML = abierta ? detalleHtml(abierta) : '';
+  if (!abierta) estado.cobroAbierto = '';
 }
 /* ---------- las tarjetas de arriba de la pestaña Alumnos ---------- */
 const MESES_LARGOS = [
@@ -706,7 +560,6 @@ export function deudoresOrdenados(todas) {
     .map(fila => ({ fila, desde: fechaDeDeuda(fila), monto: fila.debe + fila.deudaAnterior }))
     .sort((a, b) => a.desde.localeCompare(b.desde) || b.monto - a.monto);
 }
-const MAX_DEUDORES = 6;
 /* la tarjeta de un deudor: nombre, qué debe, desde qué mes, hace cuántos días y el monto */
 function tarjetaDeDeudorHtml({ fila, monto, desde }, varios) {
   const que = queDebe(fila) + (varios ? ' con ' + nombreDeInstructor(fila.idInstructor) : '');
@@ -721,17 +574,8 @@ function tarjetaDeDeudorHtml({ fila, monto, desde }, varios) {
 /* la lista de "Lo que deben" (cada uno se toca y abre su detalle) */
 function deudoresHtml(deudores) {
   const varios = instructoresVisibles().length > 1,
-    items = deudores
-      .slice(0, MAX_DEUDORES)
-      .map(deudor => tarjetaDeDeudorHtml(deudor, varios))
-      .join(''),
-    mas =
-      deudores.length > MAX_DEUDORES
-        ? `<button type="button" class="txt cob-mas" data-a="cobSoloDeudores">Ver los ${
-            deudores.length
-          } en la tabla</button>`
-        : '';
-  return items ? `<ul class="cob-deudores">${items}</ul>${mas}` : '';
+    items = deudores.map(deudor => tarjetaDeDeudorHtml(deudor, varios)).join('');
+  return items ? `<ul class="cob-deudores">${items}</ul>` : '';
 }
 /* "Cobrado hasta hoy": lo facturado hasta hoy menos lo que figura adeudado (sin marca = pagado). Usa solo los números
    de cobrosDelMes: aLaFecha y debe. */
@@ -791,12 +635,7 @@ function rellenarTarjetasDeArriba(todas) {
   const vacio = $('#cobNadie');
   if (vacio) {
     vacio.hidden = deudores.length > 0;
-    poner(
-      'cobNadieT',
-      mes === mesDe(HOY)
-        ? ''
-        : 'No quedó nada pendiente de ' + nombreLargoDeMes(mes) + '.'
-    );
+    poner('cobNadieT', mes === mesDe(HOY) ? '' : 'No quedó nada pendiente de ' + nombreLargoDeMes(mes) + '.');
   }
   poner('cobCob', formatearPrecio(cobradoHasta(todas)));
   poner(
@@ -834,7 +673,7 @@ const verDeCobrosHtml = () =>
       ]
         .map(
           ([clave, texto, activo]) =>
-            `<button type="button" class="ghost" data-a="cobVer" data-v="${clave}"
+            `<button type="button" class="ghost" data-a="cobMias" data-v="${clave}"
             aria-pressed="${activo}">${texto}</button>`
         )
         .join('')}</div>`
@@ -857,7 +696,7 @@ export const selectorDeCobrosHtml = accionesMes =>
   });
 /* ¿cambió la conexión? Se vuelven a dibujar las marcas y botones de la pestaña que se ve */
 function alCambiarLaConexion() {
-  if ($('#cobBody') || $('#canBody') || $('#ganCont')) rellenarTablaCobros();
+  if ($('#cobDetSlot') || $('#canBody') || $('#ganCont')) rellenarCobros();
   const botonDeuda = $('[data-a=deuAbrir]');
   if (botonDeuda) botonDeuda.disabled = sinConexion();
 }
@@ -887,40 +726,27 @@ export function dibujarCobros() {
     avisosHtml() +
     selectorDeCobrosHtml(accionesMes) +
     subtituloDeCobrosHtml('Quién debe, qué membresías faltan y cuánto va cobrado en el mes.') +
-    `<div class="cob-arriba"><div class="cob-izq"><div id="cobDeudores"></div><div
-    class="cob-nadie" id="cobNadie" hidden><span class="vacio-ic">${icono('listo', 32)}</span><b>Nadie debe
+    `<p class="note" id="cobSin" hidden></p><div class="cob-arriba"><div class="cob-izq"><div id="cobDeudores"></div>
+    <div class="cob-nadie" id="cobNadie" hidden><span class="vacio-ic">${icono('listo', 32)}</span><b>Nadie debe
     nada</b><span id="cobNadieT"></span></div></div><section class="card hueso cob-deben" id="cobDebCard"><span
     class="k">Lo que deben</span><span class="cob-gran" id="cobDeb">$0</span><span class="cob-sub"
     id="cobDebN"></span><button type="button" class="pri lg cob-anotar"
-    data-a="deuAbrir">${icono('agregar', 22)}Anotar deuda</button></section><div
-    class="cob-lados"><section class="card cob-cobrado"><div class="cob-fila"><span class="k">Cobrado</span><b
+    data-a="deuAbrir">${icono('agregar', 22)}Anotar deuda</button></section>${masNumerosHtml(`<section
+    class="card cob-cobrado"><div class="cob-fila"><span class="k">Cobrado</span><b
     class="cob-cifra" id="cobCob">$0</b></div><span class="sub"
-    id="cobCobS"></span></section><section class="card cob-memb" id="cobMemb"></section></div></div><div
+    id="cobCobS"></span></section><section class="card cob-memb" id="cobMemb"></section>`)}</div><div
     id="cobDetSlot"></div>
-    <section class="card cob-todos" id="cobLista"><div class="ch"><h2>Todos los alumnos</h2></div><div
-    class="cob-resumen"><span><b id="cobTot">$0</b> Total del mes</span><span><b id="cobAlf">$0</b> Debe hasta
-    hoy</span><span id="cobAlu"></span><span class="cob-sinprecio" id="cobSin" hidden></span></div><div class="fl"
-    style="margin:0"><label style="flex:2 1 260px">Buscar<input id="cq" value="${escaparHtml(
-      estado.busquedaCobros
-    )}" placeholder="Nombre o apellido" autocomplete="off"></label><button class="ghost" data-a="cobSoloDeudores"
-    aria-pressed="${!!estado.soloDeudoresCobros}">Solo deudores</button><label class="osel">Ordenar por<select
-    data-cs>${COLUMNAS_COBROS.map(([columna, titulo]) => opcionHtml(columna, titulo, estado.ordenCobros.col)).join(
-      ''
-    )}</select></label><button class="ghost inv ic" data-a="cobInv" aria-label="Invertir el orden"
-    title="Invertir el orden" aria-pressed="${estado.ordenCobros.dir === -1}">${icono('cambiar', 20)}</button></div>
-    <p class="sub" id="cobEstado"></p>
-    <div class="scroll"><table class="tbl stack cobros"><thead><tr id="cobHead"></tr></thead><tbody
-    id="cobBody"></tbody></table></div>
     <details class="ayuda"><summary>¿Cómo se calcula?</summary><p>La cuota de la membresía se congela la primera vez
     que se
     abre el mes: no cambia sola, porque una vez cobrada no hay devoluciones (podés recalcularla desde el detalle). Si un
     miembro entra a un turno fijo nuevo a mitad de mes, ese mes paga esas clases por clase. Las clases sueltas se pagan
     según el precio de la sede y el horario, con cuántos van ese día. Faltas: a tiempo no se cobra, tarde 50 %, sin
-    aviso 100 %. Tocá la casilla "Adeuda" para marcar a quien no pagó (sin marca figura pagado). En el detalle podés
-    marcar "Adeuda" en una clase puntual (si el mes no está marcado). Si un miembro sigue
+    aviso 100 %. Quien no pagó se marca con "Anotar deuda" (sin marca figura pagado); en el detalle también podés
+    marcar "Adeuda" en una clase puntual (si el mes no está marcado). La cuenta de alguien que no debe se abre desde su
+    ficha, en Alumnos, con "Ver la cuenta". Si un miembro sigue
     sin pagar la cuota pasado el día ${DIA_LIMITE_MEMBRESIA}, ese mes pasa a cobrarse por clase y queda así aunque
-    después pague; si hace falta, "Volver a membresía" lo devuelve a la cuota. La deuda de meses anteriores se suma en
-    "Deuda anterior". "Cobrado" es lo facturado hasta hoy menos lo que figura adeudado.</p></details></section>`;
-  rellenarTablaCobros();
+    después pague; si hace falta, "Volver a membresía" lo devuelve a la cuota. "Cobrado" es lo facturado
+    hasta hoy menos lo que figura adeudado.</p></details>`;
+  rellenarCobros();
   guardarPendientes(mes);
 }

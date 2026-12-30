@@ -257,17 +257,14 @@ import {
 } from './js/vistas/alumnos.js?v=1.5.0';
 import {
   dibujarCobros,
-  rellenarTablaCobros,
+  rellenarCobros,
   irAlMesDeCobros,
   verCobro,
   cerrarCobro,
-  ordenarCobros,
-  invertirOrdenCobros,
+  verCuentaDeAlumno,
   recalcularCuota,
   cancelarRecalculo,
-  alternarAdeuda,
   alternarAdeudaClase,
-  alternarSoloDeudores,
   volverAMembresia,
   pagarElMes,
   cancelarPagarElMes,
@@ -428,7 +425,7 @@ const acciones = {
     dibujar();
   },
   /* Mis cuentas / Academia de Cobros */
-  cobVer: boton => {
+  cobMias: boton => {
     estado.instructorDeCobros = boton.dataset.v === 'mias' ? estado.miIdInstructor : '';
     estado.cobroAbierto = '';
     dibujarCobros();
@@ -436,13 +433,9 @@ const acciones = {
   cobMes: boton => irAlMesDeCobros(+boton.dataset.p),
   cobVer: boton => verCobro(boton.dataset.k),
   cobCerrar: cerrarCobro,
-  cobSort: boton => ordenarCobros(boton.dataset.c),
-  cobInv: invertirOrdenCobros,
   cobRecalcular: boton => recalcularCuota(boton.dataset.k),
   cobRecalcNo: cancelarRecalculo,
-  cobAde: casilla => alternarAdeuda(casilla.dataset.k),
   cobAdeClase: casilla => alternarAdeudaClase(casilla.dataset.k),
-  cobSoloDeudores: alternarSoloDeudores,
   cobVolver: boton => volverAMembresia(boton.dataset.k),
   cobVolverNo: cancelarVolverAMembresia,
   cobPagoMes: boton => pagarElMes(boton.dataset.k),
@@ -987,6 +980,8 @@ const acciones = {
     estado.calJuntas[clave] = ((estado.calJuntas[clave] || 0) + +boton.dataset.s + total) % total;
     dibujar();
   },
+  /* "Ver la cuenta" de la ficha: abre el detalle del mes de ese alumno en Cobros */
+  aluCuenta: boton => verCuentaDeAlumno(boton.dataset.k),
   /* "Anotar deuda" de la ficha: abre la ventana de js/vistas/anotar-deuda.js con ese alumno ya elegido */
   aluDeuda: boton => abrirAnotarDeuda(boton.dataset.k)
 };
@@ -1096,8 +1091,8 @@ function refrescar() {
   refrescarAnotarDeuda();
   refrescarBusqueda();
   if (estado.pestana === 'ajustes' && estado.cambiosSinGuardar) return;
-  if (estado.pestana === 'cobros' && ($('#cobBody') || $('#canBody'))) {
-    rellenarTablaCobros();
+  if (estado.pestana === 'cobros' && ($('#cobDetSlot') || $('#canBody'))) {
+    rellenarCobros();
     return;
   }
   if (estado.pestana === 'alumnos' && $('#aluBody')) {
@@ -1293,11 +1288,6 @@ document.addEventListener('change', e => {
     dibujarCobros();
     return;
   }
-  if (e.target.closest('[data-cs]')) {
-    estado.ordenCobros = { col: e.target.value, dir: 1 };
-    rellenarTablaCobros();
-    return;
-  }
   const selectorOrden = e.target.closest('[data-as]');
   if (selectorOrden) {
     estado.ordenAlumnos = { col: selectorOrden.value, dir: 1 };
@@ -1326,11 +1316,6 @@ document.addEventListener('input', e => {
   }
   if (e.target.id === 'deuQ') {
     buscarDeuda(e.target.value);
-    return;
-  }
-  if (e.target.id === 'cq') {
-    estado.busquedaCobros = e.target.value;
-    rellenarTablaCobros();
     return;
   }
   if (e.target.closest('#prCard')) {
