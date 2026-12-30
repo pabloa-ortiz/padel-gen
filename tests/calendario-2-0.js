@@ -412,10 +412,19 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     const pm = cel.pag;
     const antes = await pm.locator('.cal-juntas').count();
     ok('F4 celular: las clases de la misma hora van juntas con "‹ 1/2 ›"', antes >= 1 && /1\/2/.test(await pm.locator('.cal-juntas b').first().innerText()));
-    const cual = () => pm.locator('.cal-pila:has(.cal-juntas) .chip').first().evaluate(e => e.dataset.i + '|' + e.dataset.c);
+    const cual = () => pm.locator('.cal-carril > .activa .chip').first().evaluate(e => e.dataset.i + '|' + e.dataset.c);
     const claseAntes = await cual();
+    /* el tamaño no cambia y no se vuelve a dibujar nada: el mismo casillero, marcado antes de tocar */
+    const alto = () => pm.locator('.cal-pila:has(.cal-juntas)').first().evaluate(e => e.getBoundingClientRect().height);
+    const altoAntes = await alto();
+    await pm.evaluate(() => (document.querySelector('.cal-grid').dataset.prueba = 'igual'));
     await pm.locator('.cal-juntas [data-s="1"]').first().click();
-    await esperar(pm, 300);
+    ok('F4 celular: se deslizan solo las dos tarjetas', (await pm.evaluate(() => document.getAnimations().filter(a => a.effect.target.matches('.cal-carril > .ev')).length)) === 2);
+    await esperar(pm, 400);
+    ok('F4 celular: el Calendario no se vuelve a dibujar', (await pm.evaluate(() => document.querySelector('.cal-grid').dataset.prueba)) === 'igual');
+    ok('F4 celular: el casillero mide lo mismo con cualquiera de las clases', altoAntes === (await alto()), [altoAntes, await alto()]);
+    ok('F4 celular: todas las tarjetas del día miden lo mismo', new Set(await pm.$$eval('.cal-card', c => c.map(t => t.offsetHeight))).size === 1, await pm.$$eval('.cal-card', c => c.map(t => t.offsetHeight)));
+    ok('F4 celular: las tarjetas juntas miden lo mismo entre sí', await pm.$$eval('.cal-carril', c => c.every(x => new Set([...x.querySelectorAll('.cal-card')].map(t => t.offsetHeight)).size === 1)));
     ok('F4 celular: la flecha pasa a la otra clase (2/2) y cambia la tarjeta', /2\/2/.test(await pm.locator('.cal-juntas b').first().innerText()) && claseAntes !== (await cual()));
     ok('F4 celular: sin barra horizontal', await sinBarra(pm));
     ok('sin errores de JS (segunda pasada celular)', cel.errores.length === 0, cel.errores);

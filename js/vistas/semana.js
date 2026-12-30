@@ -294,6 +294,34 @@ export function cambiarDiaDelCalendario(salto) {
   }
   estado.diaSeleccionado = dia;
 }
+/* cuánto tarda en deslizarse una clase cuando hay varias juntas (milisegundos) */
+const MS_DE_DESLIZ = 280;
+/* celular, clases juntas: pasa a la anterior (-1) o a la siguiente (+1). Solo se deslizan la tarjeta que sale y la que
+   entra, y cambia el "1/2": no se vuelve a dibujar el Calendario. Después de la última sigue la primera. */
+export function pasarClaseJunta(boton) {
+  const pila = boton.closest('.cal-pila'),
+    fichas = [...pila.querySelectorAll('.cal-carril > .ev')],
+    sentido = +boton.dataset.s,
+    desde = fichas.findIndex(ficha => ficha.classList.contains('activa')),
+    hasta = (desde + sentido + fichas.length) % fichas.length,
+    sale = fichas[desde],
+    entra = fichas[hasta];
+  estado.calJuntas[boton.dataset.k] = hasta;
+  fichas.forEach(ficha => ficha.getAnimations().forEach(animacion => animacion.cancel()));
+  sale.classList.remove('activa');
+  entra.classList.add('activa');
+  pila.querySelector('.cal-juntas b').textContent = `${hasta + 1}/${fichas.length}`;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const opciones = { duration: MS_DE_DESLIZ, easing: 'cubic-bezier(.22, .8, .3, 1)' };
+  sale.animate(
+    [
+      { transform: 'none', visibility: 'visible' },
+      { transform: `translateX(${-sentido * 100}%)`, visibility: 'visible' }
+    ],
+    opciones
+  );
+  entra.animate([{ transform: `translateX(${sentido * 100}%)` }, { transform: 'none' }], opciones);
+}
 /* el casillero de un día y una hora: el fondo para crear (mitades) y las tarjetas apiladas encima */
 function celdaHtml(fechaTexto, fila, lista, { celular, puedeCrearTurno }) {
   const mediaHora = minutosAHora(horaAMinutos(fila) + 30),
@@ -318,19 +346,24 @@ function celdaHtml(fechaTexto, fila, lista, { celular, puedeCrearTurno }) {
   const agrupa = !celular && lista.length > 1,
     columna = Math.round((parsearFecha(fechaTexto) - parsearFecha(formatearFecha(estado.lunesSemana))) / 86400000),
     primera = Math.max(-columna, Math.min(DIAS_VISIBLES - 1 - columna - (lista.length - 1), -(lista.length - 1) / 2));
-  /* celular, dos o más a la misma hora: se ve una por vez con "‹ 1/2 ›" (como la ficha) */
+  /* celular, dos o más a la misma hora: se ve una por vez con "‹ 1/2 ›" (como la ficha). Van todas dibujadas una sobre
+     otra, así ocupan lo mismo que la más alta y al pasar de una a otra no se mueve el resto (pasarClaseJunta) */
   const juntas = celular && lista.length > 1,
     activa = juntas ? Math.min(estado.calJuntas[clave] || 0, lista.length - 1) : 0;
-  const tarjetas = (juntas ? [lista[activa]] : agrupa ? lista : visibles)
-    .map((o, k) => `<div class="ev"${agrupa ? ` style="--k:${k}"` : ''}>${tarjetaDeClaseHtml(o)}</div>`)
+  const fichas = (juntas || agrupa ? lista : visibles)
+    .map((o, k) => {
+      const clases = juntas && k === activa ? 'ev activa' : 'ev';
+      return `<div class="${clases}"${agrupa ? ` style="--k:${k}"` : ''}>${tarjetaDeClaseHtml(o)}</div>`;
+    })
     .join('');
+  const tarjetas = juntas ? `<div class="cal-carril">${fichas}</div>` : fichas;
   const control = juntas
     ? `<div class="cal-juntas"><span>${lista.length} clases juntas</span><button type="button" class="ic"
-      data-a="juntas" data-k="${clave}" data-n="${lista.length}" data-s="-1" aria-label="Clase anterior">${icono(
+      data-a="juntas" data-k="${clave}" data-s="-1" aria-label="Clase anterior">${icono(
         'siguiente',
         18
-      )}</button><b>${activa + 1}/${lista.length}</b><button type="button" class="ic" data-a="juntas"
-      data-k="${clave}" data-n="${lista.length}" data-s="1" aria-label="Clase siguiente">${icono(
+      )}</button><b aria-live="polite">${activa + 1}/${lista.length}</b><button type="button" class="ic" data-a="juntas"
+      data-k="${clave}" data-s="1" aria-label="Clase siguiente">${icono(
         'siguiente',
         18
       )}</button></div>`

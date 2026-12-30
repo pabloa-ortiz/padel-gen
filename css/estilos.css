@@ -7060,6 +7060,9 @@ button.cal-card:active {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas: "hora estado" "sede puntos" "quienes quienes";
       padding: 12px 14px 12px 20px;
+      /* todas miden lo mismo, vengan o no alumnos (96 px = las tres líneas) */
+      min-height: 96px;
+      align-content: start;
       gap: 4px 10px;
       border-radius: var(--radio-fila)
    }
@@ -11296,7 +11299,25 @@ button.cal-card:hover {
    }
 }
 
-/* ---- Calendario en celular: clases a la misma hora, una por vez con "‹ 1/2 ›" ---- */
+/* ---- Calendario en celular: clases a la misma hora, una por vez con "‹ 1/2 ›" ----
+   Las tarjetas van una sobre otra en el mismo lugar (así todas miden lo mismo) y se ve solo la .activa. Al tocar una
+   flecha se deslizan ellas, dentro del recorte: pasarClaseJunta en js/vistas/semana.js. */
+.cal-carril {
+   display: grid;
+   overflow: hidden;
+   border-radius: var(--radio-fila)
+}
+
+.cal-carril > .ev {
+   grid-area: 1 / 1;
+   display: grid;
+   visibility: hidden
+}
+
+.cal-carril > .ev.activa {
+   visibility: visible
+}
+
 .cal-juntas {
    display: flex;
    align-items: center;
