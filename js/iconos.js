@@ -1,5 +1,5 @@
 /* ============================================================================
-   js/iconos.js — Los 31 íconos (más tres signos sueltos: mas, menos, quitar) de Padel Gen 2.0 (grosor 1,75, en un cuadro de 24 px).
+   js/iconos.js — Los 31 íconos (más cuatro signos sueltos: mas, menos, quitar, flecha) de Padel Gen 2.0 (grosor 1,75, en un cuadro de 24 px).
 
    Qué hace: guarda cada ícono como el interior de un SVG y arma el SVG completo con icono().
    Qué exporta: ICONOS (objeto nombre → dibujo) e icono(nombre, tam = 24).
@@ -33,6 +33,7 @@ export const ICONOS = {
    /* Solo el signo, para los botones redondos (más, menos, quitar): centrados en el cuadro de 24 px */
    mas: '<path d="M12 6 V18 M6 12 H18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
    menos: '<path d="M6 12 H18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+   flecha: '<path d="M10 7 L15 12 L10 17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
    quitar: '<path d="M7 7 L17 17 M17 7 L7 17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
    /* Se repite (2.1.0): las dos flechas en círculo de "fijo"; apagadas (gris) si es esporádico, prendidas si es fijo */
    repite: '<path d="M4.5 11 A7.6 7.6 0 0 1 18 7.2 M18.4 3.8 V7.6 H14.6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 13 A7.6 7.6 0 0 1 6 16.8 M5.6 20.2 V16.4 H9.4" fill="none" stroke="var(--acento)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
