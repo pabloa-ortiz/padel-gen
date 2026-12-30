@@ -10681,3 +10681,712 @@ button.cal-card:hover {
    margin: 0;
    display: block
 }
+
+/* ---- Calendario como la ficha 5.3 (2.0, segunda pasada): encabezado, Nueva clase en compu, resumen del día, Usar ---- */
+@media (min-width: 900px) {
+   .cal-enc .enc-fila {
+      flex-wrap: nowrap;
+      align-items: center
+   }
+
+   .cal-enc .cal-bar {
+      width: auto;
+      order: 2;
+      flex: none;
+      margin-left: auto;
+      flex-wrap: nowrap
+   }
+
+   .cal-enc .cal-bar .acts {
+      flex-wrap: nowrap
+   }
+
+   .cal-enc .cal-nueva {
+      flex: none;
+      white-space: nowrap
+   }
+}
+
+.cal-resumen {
+   margin: 0 0 var(--esp-3);
+   color: var(--texto-2);
+   font-size: 14px
+}
+
+.chw>.chip.canc~.usar {
+   position: absolute;
+   top: 6px;
+   right: 6px;
+   display: inline-flex;
+   align-items: center;
+   gap: 4px;
+   min-height: 28px;
+   padding: 0 8px;
+   font-size: 12px;
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto-2);
+   letter-spacing: .06em;
+   text-transform: uppercase
+}
+
+.chw>.chip.canc~.usar svg {
+   margin: 0;
+   width: 14px;
+   height: 14px
+}
+
+.chw>.chip.canc~.usar:hover {
+   color: var(--ink)
+}
+
+.chw.con-usar>.chip .dots,
+.chw.con-usar>.chip .estado {
+   display: none
+}
+
+/* ---- Ventana de la clase como la ficha 5.3 (2.0, segunda pasada): pantalla completa en celular, ventana en compu ---- */
+#dlg:has(#df[data-vista=detalle]) {
+   max-height: none
+}
+
+@media (max-width: 899px) {
+   #dlg:has(#df[data-vista=detalle]) {
+      height: 100dvh;
+      max-height: none;
+      margin: 0;
+      border-radius: 0
+   }
+}
+
+#df[data-vista=detalle]>header.det-enc {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3);
+   margin-bottom: var(--esp-3)
+}
+
+.det-enc>div {
+   flex: 1;
+   min-width: 0
+}
+
+.det-enc .enc-fecha {
+   margin: 0;
+   font: 700 12px/1.2 var(--letra-etiqueta);
+   letter-spacing: .12em;
+   text-transform: uppercase;
+   color: var(--texto-2)
+}
+
+.det-enc h2 {
+   margin: 0;
+   font: 800 28px/1.1 var(--letra-titulo);
+   text-transform: uppercase
+}
+
+.det-enc .ic svg {
+   margin: 0
+}
+
+.det-enc [data-x=close] .v-x,
+.det-enc [data-x=close] .v-atras {
+   display: grid;
+   place-items: center
+}
+
+.det-enc [data-x=close] .v-atras svg {
+   transform: scaleX(-1)
+}
+
+.det-enc [data-x=close] .v-x {
+   display: none
+}
+
+@media (min-width: 900px) {
+   #df[data-vista=detalle]>header.det-enc {
+      flex-direction: row-reverse
+   }
+
+   .det-enc>div {
+      display: none
+   }
+
+   .det-enc [data-x=close] .v-atras {
+      display: none
+   }
+
+   .det-enc [data-x=close] .v-x {
+      display: grid
+   }
+
+   .det-enc [data-x=editar] {
+      margin-right: auto
+   }
+}
+
+.det-estado {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+   margin: 0;
+   font: 700 15px/1 var(--letra-texto)
+}
+
+.det-estado i {
+   width: 8px;
+   height: 8px;
+   border-radius: 50%;
+   background: currentColor
+}
+
+.det-fecha {
+   margin: var(--esp-2) 0 0;
+   font: 700 13px/1.2 var(--letra-etiqueta);
+   letter-spacing: .1em;
+   text-transform: uppercase;
+   color: var(--texto-2)
+}
+
+.det-hora {
+   display: flex;
+   align-items: baseline;
+   gap: 10px;
+   margin: 0;
+   font-family: var(--letra-titulo);
+   color: var(--texto)
+}
+
+.det-hora b {
+   font-weight: 800;
+   font-size: clamp(56px, 18vw, 76px);
+   line-height: .95;
+   font-variant-numeric: tabular-nums
+}
+
+.det-hora span {
+   font-size: 24px;
+   font-weight: 700;
+   color: var(--texto-2)
+}
+
+.det-nivel {
+   margin: 0;
+   font: 800 30px/1 var(--letra-titulo);
+   text-transform: uppercase
+}
+
+.det-datos li {
+   display: inline-flex;
+   align-items: center;
+   gap: 6px;
+   min-height: 32px;
+   padding: 0 12px;
+   border-radius: var(--radio-pildora);
+   background: var(--n700);
+   color: var(--texto-2);
+   font: 700 13px/1 var(--letra-texto)
+}
+
+.det-datos li svg {
+   margin: 0
+}
+
+.det-cupo {
+   display: grid;
+   grid-template-columns: auto auto 1fr;
+   grid-template-rows: auto auto;
+   align-items: center;
+   column-gap: 10px;
+   padding: var(--esp-3) 0;
+   border-top: 1px solid var(--n600);
+   border-bottom: 1px solid var(--n600)
+}
+
+.det-cupo b {
+   grid-row: 1 / 3;
+   font: 800 40px/1 var(--letra-titulo)
+}
+
+.det-cupo b small {
+   font-size: 40px;
+   color: var(--texto-3)
+}
+
+.det-cupo>small {
+   color: var(--texto-2);
+   font-size: 13px
+}
+
+.det .lvl {
+   margin: 0;
+   font-size: 13px;
+   color: var(--texto-2)
+}
+
+.det-btn .tag-viene {
+   margin-left: 8px;
+   padding: 2px 10px;
+   border-radius: var(--radio-pildora);
+   background: var(--exito-suave);
+   color: var(--exito-texto, var(--acento-texto));
+   font-size: 12px;
+   font-weight: 700
+}
+
+.det-btn .fijo,
+.det-btn .det-rol {
+   margin-left: auto
+}
+
+.det-btn .fijo~.tag-viene,
+.det-btn .fijo~.tag-falta {
+   margin-left: 8px
+}
+
+.det-nom {
+   font: 800 18px/1.1 var(--letra-titulo);
+   text-transform: uppercase
+}
+
+.det-cancelada {
+   margin: 0;
+   color: var(--texto);
+   line-height: 1.5
+}
+
+.det-usar {
+   width: 100%
+}
+
+.det-botones {
+   display: grid
+}
+
+.det-botones .det-canc {
+   justify-self: start;
+   display: inline-flex;
+   align-items: center;
+   gap: 8px;
+   color: var(--error-texto);
+   background: transparent;
+   box-shadow: none
+}
+
+.det-botones .det-canc svg {
+   margin: 0
+}
+
+.det-pie {
+   border-top: 0;
+   padding-top: 0
+}
+
+.det-estado.ok {
+   color: var(--exito-texto)
+}
+
+.det-estado.aviso {
+   color: var(--aviso-texto)
+}
+
+.det-estado.est-llena {
+   color: var(--acento-texto)
+}
+
+.det-estado.est-cancelada {
+   color: var(--error-texto)
+}
+
+.det-estado.info {
+   color: var(--texto-2)
+}
+
+.det-estado.est-llena {
+   color: var(--acento-texto)
+}
+
+.det-estado.est-cancelada {
+   color: var(--error-texto)
+}
+
+/* ============================================================================
+   Ventana de la clase como la ficha 5.3 (Nueva clase / Editar clase): título grande con el día y la hora, días,
+   Empieza / Termina, sede e instructor en fichas, y los alumnos con "Agregar alumno" y su buscador.
+   Los campos de siempre (fecha, hora, sede, instructor) quedan ocultos y siguen siendo los que se leen al guardar.
+   ============================================================================ */
+.vh,
+.nat {
+   position: absolute;
+   width: 1px;
+   height: 1px;
+   margin: -1px;
+   padding: 0;
+   border: 0;
+   overflow: hidden;
+   clip: rect(0, 0, 0, 0);
+   white-space: nowrap
+}
+
+#df .fg {
+   position: relative
+}
+
+.enc-clase {
+   min-width: 0
+}
+
+.enc-clase h2 {
+   margin: 0;
+   font: 700 12px/1 var(--letra-etiqueta);
+   letter-spacing: .08em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.enc-clase-t {
+   margin: var(--esp-2) 0 0;
+   font: 800 28px/1.05 var(--letra-titulo);
+   text-transform: uppercase;
+   overflow-wrap: anywhere
+}
+
+.enc-clase-t:empty {
+   display: none
+}
+
+.nc {
+   grid-column: 1 / -1;
+   display: grid;
+   gap: var(--esp-4)
+}
+
+.nc-b {
+   display: grid;
+   gap: var(--esp-2);
+   min-width: 0
+}
+
+.nc-b > .et {
+   font-size: 12px
+}
+
+.nc .chips {
+   display: flex;
+   flex-wrap: wrap;
+   gap: var(--esp-2)
+}
+
+.nc .chips.dias {
+   flex-wrap: nowrap;
+   padding: 4px;
+   gap: 4px;
+   border-radius: var(--radio-pildora);
+   background: var(--n850);
+   border: 1.5px solid var(--n600)
+}
+
+.nc .chip {
+   min-height: var(--alto-chico);
+   padding: 0 var(--esp-4);
+   border-radius: var(--radio-pildora);
+   border: 1.5px solid var(--n500);
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto);
+   font-size: 13px;
+   text-transform: uppercase;
+   letter-spacing: .04em
+}
+
+.nc .chips.dias .chip {
+   flex: 1 1 0;
+   min-width: 0;
+   padding: 0;
+   border-color: transparent;
+   color: var(--texto-2)
+}
+
+.nc .chip.on {
+   background: var(--degrade);
+   border-color: transparent;
+   color: var(--sobre-acento)
+}
+
+.nc .chips:not(.dias) .chip.on {
+   background: var(--acento-suave);
+   border-color: var(--acento);
+   color: var(--acento-texto)
+}
+
+.nc-hora {
+   display: grid;
+   grid-template-columns: 1fr 1fr;
+   gap: var(--esp-3)
+}
+
+.nc-paso,
+.nc-fin {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-2);
+   min-height: var(--alto-medio);
+   padding: 4px;
+   border-radius: var(--radio-pildora);
+   background: var(--n850);
+   border: 1.5px solid var(--n600)
+}
+
+.nc-fin {
+   justify-content: center;
+   color: var(--texto-3)
+}
+
+.nc-paso b,
+.nc-fin b {
+   font: 800 22px/1 var(--letra-titulo);
+   font-variant-numeric: tabular-nums
+}
+
+.nc .paso {
+   width: 40px;
+   height: 40px;
+   min-height: 0;
+   border-radius: 50%;
+   font-size: 22px;
+   line-height: 1
+}
+
+.al-grupo legend {
+   display: flex;
+   width: 100%;
+   align-items: center;
+   justify-content: space-between
+}
+
+.al-n {
+   display: inline-flex;
+   align-items: center;
+   gap: var(--esp-2);
+   font-size: 13px;
+   color: var(--texto-3)
+}
+
+.al-pts {
+   display: inline-flex;
+   gap: 4px
+}
+
+.al-pts i {
+   width: 10px;
+   height: 10px;
+   border-radius: 50%;
+   border: 1.5px solid var(--n400)
+}
+
+.al-pts i.on {
+   background: var(--texto);
+   border-color: var(--texto)
+}
+
+.al-grupo .lvl {
+   font-size: 13px;
+   color: var(--texto-3);
+   margin: 0 0 var(--esp-2)
+}
+
+.al-grupo .al {
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.al-grupo .slot:not(.lleno):not(.off) {
+   position: absolute;
+   width: 1px;
+   height: 1px;
+   overflow: hidden;
+   clip: rect(0, 0, 0, 0)
+}
+
+.al-grupo .slot.lleno {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: var(--esp-2);
+   padding: var(--esp-2) var(--esp-3);
+   border-radius: var(--radio-fila);
+   background: var(--n850);
+   border: 1px solid var(--n600)
+}
+
+.al-grupo .slot.lleno > input[name^=al] {
+   flex: 1 1 120px;
+   min-width: 0;
+   min-height: 0;
+   padding: 0;
+   border: 0;
+   background: transparent;
+   box-shadow: none;
+   font-weight: 700
+}
+
+.al-cat {
+   display: inline-flex;
+   align-items: center;
+   gap: 6px;
+   font-size: 13px;
+   color: var(--texto-2)
+}
+
+.al-cat i {
+   width: 8px;
+   height: 8px;
+   border-radius: 50%;
+   background: var(--texto-2)
+}
+
+.al-grupo .slot.lleno .x {
+   display: none
+}
+
+.al-grupo .al-q {
+   width: 32px;
+   height: 32px;
+   min-height: 0
+}
+
+.al-agregar {
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   gap: var(--esp-2);
+   width: 100%;
+   min-height: var(--alto-medio);
+   margin-top: var(--esp-2);
+   border: 1.5px dashed var(--n500);
+   border-radius: var(--radio-fila);
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto-2);
+   text-transform: none;
+   letter-spacing: 0
+}
+
+.al-busq {
+   display: grid;
+   gap: var(--esp-2);
+   margin-top: var(--esp-2)
+}
+
+.al-buscar {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-2);
+   min-height: var(--alto-medio);
+   padding: 0 var(--esp-2) 0 var(--esp-4);
+   border-radius: var(--radio-pildora);
+   border: 1.5px solid var(--acento);
+   background: var(--n850)
+}
+
+.al-buscar input {
+   flex: 1;
+   min-width: 0;
+   border: 0;
+   background: transparent;
+   box-shadow: none;
+   padding: 0
+}
+
+.al-res {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: 2px
+}
+
+.al-res button {
+   width: 100%;
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-3);
+   min-height: var(--toque);
+   padding: 0 var(--esp-3);
+   border: 0;
+   border-radius: var(--radio-fila);
+   background: transparent;
+   box-shadow: none;
+   color: var(--texto);
+   font-weight: 600;
+   text-transform: none;
+   letter-spacing: 0;
+   text-align: left
+}
+
+.al-res button:hover,
+.al-res button:focus-visible {
+   background: var(--n700)
+}
+
+.al-nada {
+   padding: var(--esp-3);
+   color: var(--texto-3);
+   font-size: 14px
+}
+
+.al-cupo {
+   margin: var(--esp-2) 0 0;
+   display: flex;
+   gap: var(--esp-4)
+}
+
+.al-cupo:empty {
+   display: none
+}
+
+.al-grupo > .hint {
+   font-size: 13px
+}
+
+@media (max-width: 899px) {
+   #dlg:has(#df[data-vista=editar]) {
+      height: 100dvh;
+      max-height: none;
+      margin: 0;
+      border-radius: 0
+   }
+}
+
+/* ---- Calendario en celular: clases a la misma hora, una por vez con "‹ 1/2 ›" ---- */
+.cal-juntas {
+   display: flex;
+   align-items: center;
+   justify-content: flex-end;
+   gap: var(--esp-2);
+   color: var(--texto-2);
+   font-size: 13px
+}
+
+.cal-juntas b {
+   min-width: 36px;
+   text-align: center;
+   color: var(--texto)
+}
+
+.cal-juntas .ic {
+   width: 40px;
+   min-height: 40px;
+   height: 40px;
+   padding: 0
+}
+
+.cal-juntas .ic svg {
+   margin: 0
+}
+
+.cal-juntas .ic:first-of-type svg {
+   transform: scaleX(-1)
+}

@@ -183,6 +183,14 @@ function tarjetaDeClaseHtml(ocurrencia) {
     }${OBJETIVOS[ocurrencia.objetivo] ? `<span class="tg">${OBJETIVOS[ocurrencia.objetivo]}</span>` : ''}</span>` +
     (quienes ? `<span class="cal-quienes"><span class="cal-txt">${quienes}</span></span>` : '') +
     `</${tag}>`;
+  /* cancelada y a futuro: "Usar" abre una clase nueva en ese mismo horario (el lugar quedó libre) */
+  const usable = ocurrencia.cancelada && esStaff() && puedeCrear() && ocurrencia.fechaTexto >= HOY;
+  if (usable)
+    return (
+      `<div class="chw con-usar">${cuerpo}<button type="button" class="usar" data-a="usarHorario" ` +
+      `data-d="${ocurrencia.fechaTexto}" data-h="${escaparHtml(ocurrencia.hora)}" ` +
+      `title="Usar este horario para una clase nueva">${icono('agregar', 16)}Usar</button></div>`
+    );
   if (!cancelableRapido) return cuerpo;
   return (
     `<div class="chw">${cuerpo}<button type="button" class="cx" data-cx data-i="${escaparHtml(ocurrencia.idInstructor)}"
@@ -310,10 +318,24 @@ function celdaHtml(fechaTexto, fila, lista, { celular, puedeCrearTurno }) {
   const agrupa = !celular && lista.length > 1,
     columna = Math.round((parsearFecha(fechaTexto) - parsearFecha(formatearFecha(estado.lunesSemana))) / 86400000),
     primera = Math.max(-columna, Math.min(DIAS_VISIBLES - 1 - columna - (lista.length - 1), -(lista.length - 1) / 2));
-  const tarjetas = (agrupa ? lista : visibles)
+  /* celular, dos o más a la misma hora: se ve una por vez con "‹ 1/2 ›" (como la ficha) */
+  const juntas = celular && lista.length > 1,
+    activa = juntas ? Math.min(estado.calJuntas[clave] || 0, lista.length - 1) : 0;
+  const tarjetas = (juntas ? [lista[activa]] : agrupa ? lista : visibles)
     .map((o, k) => `<div class="ev"${agrupa ? ` style="--k:${k}"` : ''}>${tarjetaDeClaseHtml(o)}</div>`)
     .join('');
-  const mas = agrupa ? '' :
+  const control = juntas
+    ? `<div class="cal-juntas"><span>${lista.length} clases juntas</span><button type="button" class="ic"
+      data-a="juntas" data-k="${clave}" data-n="${lista.length}" data-s="-1" aria-label="Clase anterior">${icono(
+        'siguiente',
+        18
+      )}</button><b>${activa + 1}/${lista.length}</b><button type="button" class="ic" data-a="juntas"
+      data-k="${clave}" data-n="${lista.length}" data-s="1" aria-label="Clase siguiente">${icono(
+        'siguiente',
+        18
+      )}</button></div>`
+    : '';
+  const mas = agrupa || juntas ? '' :
     resto > 0
       ? `<button type="button" class="cal-mas" data-a="calMas" data-k="${clave}">+${resto} más</button>`
       : abierta && lista.length > MAX_APILADAS
@@ -335,7 +357,7 @@ function celdaHtml(fechaTexto, fila, lista, { celular, puedeCrearTurno }) {
   data-fila="${fila}"><div class="cal-fondo">${mitad(fila, 't')}${mitad(mediaHora, 'b')}</div>${raya}<div
   class="cal-pila${agrupa ? ' grupo' : ''}"${
     agrupa ? ` style="--n:${lista.length};--p0:${primera}"` : ''
-  }>${tarjetas}${agrupa ? `<span class="cal-cuenta">${lista.length}</span>` : ''}${mas}</div></div>`;
+  }>${tarjetas}${agrupa ? `<span class="cal-cuenta">${lista.length}</span>` : ''}${mas}${control}</div></div>`;
 }
 /* el aviso de arriba si no hay horarios asignados o instructores */
 function avisoDeCalendarioHtml() {
@@ -433,35 +455,46 @@ export function dibujarSemana() {
     .toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
     .replace(/^./, c => c.toUpperCase());
   const hayClases = todas.length > 0;
+  /* celular: "5 clases y 16 alumnos, 1 cancelada" del día elegido (los alumnos solo los cuenta el equipo) */
+  const delDia = todas.filter(o => o.fechaTexto === formatearFecha(dias[estado.diaSeleccionado]));
+  const vivas = delDia.filter(o => !o.cancelada),
+    canceladas = delDia.length - vivas.length;
+  const resumen =
+    celular && delDia.length
+      ? `<p class="cal-resumen">${[
+          pluralizar(vivas.length, 'clase', 'clases') +
+            (esStaff() ? ' y ' + pluralizar(vivas.reduce((suma, o) => suma + o.cantidad, 0), 'alumno', 'alumnos') : ''),
+          canceladas ? pluralizar(canceladas, 'cancelada', 'canceladas') : ''
+        ]
+          .filter(Boolean)
+          .join(', ')}</p>`
+      : '';
   const vacio =
     celular && !cuentaDelDia[estado.diaSeleccionado]
       ? `<p class="cal-vacio">Sin clases este día.${puedeCrearTurno ? ' Tocá el + para crear una.' : ''}</p>`
       : !celular && !hayClases
         ? `<p class="cal-vacio">Sin clases esta semana.${puedeCrearTurno ? ' Tocá el + para crear una.' : ''}</p>`
         : '';
-  const etiquetaMes = mes.toUpperCase().replace(' DE ', ' ');
-  const vinculado = esStaff() && !!estado.miIdInstructor && !!estado.agendas[estado.miIdInstructor];
-  const quien = estado.filtros.instructor;
-  const ver = vinculado
-    ? `<div class="cal-ver" role="group" aria-label="Qué ver">${[
-        ['mias', 'Mis clases', quien === estado.miIdInstructor],
-        ['academia', 'Academia', !quien]
-      ]
-        .map(
-          ([clave, texto, activo]) =>
-            `<button type="button" class="ghost" data-a="calVer" data-v="${clave}"
-            aria-pressed="${activo}">${texto}</button>`
-        )
-        .join('')}</div>`
-    : '';
+  /* la etiqueta de arriba: el mes del día elegido (celular) o de la mitad de la semana (compu) */
+  const mesDeLaEtiqueta = celular ? mes : dias[3].toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+  const etiquetaMes = mesDeLaEtiqueta.toUpperCase().replace(' DE ', ' ');
   const etiquetaSemana = celular ? 'Semana del ' + textoSemana().replace(' – ', ' al ') : textoSemana();
-  const nav = `<div class="cal-bar">${ver}<div class="acts"><button class="ic" data-a="prev"
+  /* "Hoy" en el celular solo aparece cuando se está mirando otro día */
+  const hoyVisible = celular
+    ? formatearFecha(dias[estado.diaSeleccionado]) !== HOY
+    : true;
+  const botonHoy = hoyVisible ? '<button class="ghost cal-hoy" data-a="hoy">Hoy</button>' : '';
+  const botonNueva =
+    !celular && puedeCrearTurno
+      ? `<button class="pri cal-nueva" data-a="nueva"${
+          navigator.onLine === false ? ' disabled title="Sin conexión"' : ''
+        }>${icono('agregar', 22)}Nueva clase</button>`
+      : '';
+  const nav = `<div class="cal-bar"><div class="acts"><button class="ic" data-a="prev"
   aria-label="Semana anterior">${icono('siguiente', 20)}<span
   class="solo-lectores">‹</span></button><span class="wl">${etiquetaSemana}</span><button class="ic" data-a="next"
   aria-label="Semana siguiente">${icono('siguiente', 20)}<span
-  class="solo-lectores">›</span></button>${
-    celular ? '' : '<button class="ghost" data-a="hoy">Hoy</button>'
-  }</div>${celular ? '<button class="ghost cal-hoy" data-a="hoy">Hoy</button>' : ''}</div>`;
+  class="solo-lectores">›</span></button>${botonHoy}</div>${botonNueva}</div>`;
   const sedes = [{ id: '', nombre: 'Todas' }, ...listaSedes()]
     .map(
       sede => `<button type="button" class="cal-sede-chip${estado.filtros.sede === sede.id ? ' on' : ''}"
@@ -495,7 +528,7 @@ export function dibujarSemana() {
         }</div>`
       : ''
   }
-  ${vacio}
+  ${vacio}${resumen}
   <div class="scroll"${celular ? ' data-desliza' : ''}><div class="cal-grid${celular ? ' dia' : ''}" style="--n:${
     mostrar.length
   }">${grilla}</div></div></section>`;
