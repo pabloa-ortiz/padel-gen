@@ -11460,3 +11460,12 @@ button.cal-card:hover {
       display: none
    }
 }
+
+/* ---- Inicio en celular como la ficha 5.2: arriba solo Mis clases / Academia y la próxima clase (sin búsqueda ni Nueva
+   clase: se crea desde el + del menú) ---- */
+@media (max-width: 899px) {
+   .ini-enc .ini-buscar,
+   .ini-enc .ini-nueva {
+      display: none
+   }
+}
