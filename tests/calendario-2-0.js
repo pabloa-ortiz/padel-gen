@@ -296,9 +296,10 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     ok('8 Editar: sin campo Cancha', (await pag.locator('#df [name=cancha], #df label:has-text("Cancha")').count()) === 0 && !(await pag.locator('#df [name=pagaCancha]').count()));
     ok('8 Editar: abajo "Eliminar turno" y "Dar de baja desde esta fecha"', (await pag.locator('[data-x=del]').isVisible()) && (await pag.locator('[data-x=fin]').isVisible()));
     ok('12 Editar: Guardar apagado sin cambios', await pag.locator('.edt footer [data-guardar]').isDisabled());
+    if (!(await pag.locator('textarea[name=notas]').count())) await pag.click('[data-x=addNota]'); // 2.1.0: sin notas hay que tocar "Agregar nota"
     await pag.fill('textarea[name=notas]', 'prueba');
     ok('12 Editar: al escribir se prende Guardar', await pag.locator('.edt footer [data-guardar]').isEnabled());
-    await pag.click('.edt footer [data-x=close]');
+    await pag.click('#df > header [data-x=close]');
     await esperar(pag, 150);
     ok('12 Editar: al salir con cambios pregunta', await pag.locator('.salida').isVisible());
     await pag.click('[data-x=salirDescartar]');
@@ -323,7 +324,7 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     await esperar(pag, 400);
     const aviso2 = await pag.locator('#df .warn').innerText();
     ok('8 instructor superpuesto: avisa y ofrece "Guardar igual" (no bloquea)', /ya tiene otra clase/.test(aviso2) && (await pag.locator('.edt footer [data-guardar]').textContent()) === 'Guardar igual', aviso2);
-    await pag.click('.edt footer [data-x=close]');
+    await pag.click('#df > header [data-x=close]');
     await pag.click('[data-x=salirDescartar]');
     await esperar(pag, 150);
     /* desde un casillero */
@@ -331,7 +332,7 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     await esperar(pag, 250);
     ok('9 Nueva clase desde un casillero: fecha y hora del casillero', (await pag.inputValue('input[name=fecha]')) === '2026-12-04' && (await pag.inputValue('select[name=hora]')) === '10:00', [await pag.inputValue('input[name=fecha]'), await pag.inputValue('select[name=hora]')]);
     await foto(pag, 'calendario-nueva-clase');
-    await pag.click('.edt footer [data-x=close]');
+    await pag.click('#df > header [data-x=close]');
     await esperar(pag, 150);
     ok('12 Nueva clase sin cambios: cierra directo', (await pag.locator('#dlg[open]').count()) === 0);
     ok('sin errores de JS (editar)', errores.length === 0, errores);
@@ -517,6 +518,7 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     await pag.evaluate(() => window.dispatchEvent(new Event('offline')));
     await abrirDetalle(pag, 'c1');
     await pag.click('[data-x=editar]');
+    if (!(await pag.locator('textarea[name=notas]').count())) await pag.click('[data-x=addNota]'); // 2.1.0: sin notas hay que tocar "Agregar nota"
     await pag.fill('textarea[name=notas]', 'x');
     await esperar(pag, 100);
     ok('sin conexión: Guardar apagado con aviso corto', (await pag.locator('.edt footer [data-guardar]').isDisabled()) && /Sin conexión/.test((await pag.locator('.edt footer [data-guardar]').getAttribute('title')) || ''));
