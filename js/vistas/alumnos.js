@@ -36,21 +36,17 @@
 import {
   $,
   escaparHtml,
-  sumarDias,
-  parsearFecha,
-  formatearFecha,
   nombreDeMes,
   sumarMeses,
   ultimoDiaDelMes,
-  fechaDiaMes,
   colorValido,
   opcionHtml,
   pluralizar,
   normalizarTexto,
   copiaProfunda,
   crearId
-} from '../util.js?v=1.5.0';
-import { estado } from '../estado.js?v=1.5.0';
+} from '../util.js?v=2.0.0';
+import { estado } from '../estado.js?v=2.0.0';
 import {
   categoriaPorId,
   listaCategorias,
@@ -61,11 +57,11 @@ import {
   mesesParaMembresia,
   membresiaVigente,
   aplicarPago
-} from '../reglas.js?v=1.5.0';
-import { guardarLote, escribirAlumno, escribirAgenda, referencia } from '../firebase.js?v=1.5.0';
-import { cargandoHtml, vacioHtml } from '../estados.js?v=1.5.0';
-import { icono } from '../iconos.js?v=1.5.0';
-import { dibujarFichaAlumno, membresiaEnCurso, turnosDeAlumno, asistenciaDelMes } from './ficha-alumno.js?v=1.5.0';
+} from '../reglas.js?v=2.0.0';
+import { guardarLote, escribirAlumno, escribirAgenda, referencia } from '../firebase.js?v=2.0.0';
+import { cargandoHtml, vacioHtml } from '../estados.js?v=2.0.0';
+import { icono } from '../iconos.js?v=2.0.0';
+import { dibujarFichaAlumno, membresiaEnCurso, turnosDeAlumno, asistenciaDelMes } from './ficha-alumno.js?v=2.0.0';
 import {
   HOY,
   compararAlumnos,
@@ -77,7 +73,7 @@ import {
   mostrarAviso,
   resolverAlumnos,
   textoDiasDeTurnos
-} from '../comunes.js?v=1.5.0';
+} from '../comunes.js?v=2.0.0';
 
 export { dibujarFichaAlumno };
 

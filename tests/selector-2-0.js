@@ -106,22 +106,21 @@ const listaAbierta = pag => pag.locator('.sel-caja:not(.saliendo)').count();
     await pag.keyboard.press('Escape');
     await contexto.close();
   }
-  /* 9 · dentro de un diálogo (Nuevo alumno no tiene selects de lista; se usa el diálogo de clase vía +) */
+  /* 9 · dentro de una ventana: Nuevo alumno con membresía (la de Nueva clase ya no tiene listas: usa botones) */
   {
     const { contexto, pag } = await abrir(navegador, 1280);
-    await pag.evaluate(() => document.querySelector('[data-menu="nueva"]')?.click());
+    await pag.click('[data-a=aluNew]');
+    await pag.waitForTimeout(400);
+    await pag.evaluate(() => document.querySelector('input[name=up][value=membresia]').click());
+    const campo = pag.locator('dialog[open] #uM');
+    await campo.scrollIntoViewIfNeeded(); // la lista se cierra si la ventana se mueve: primero se baja y después se toca
     await pag.waitForTimeout(250);
-    await pag.evaluate(() => document.querySelector('#menu [data-m="clase"]')?.click());
-    await pag.waitForTimeout(500);
-    const hay = await pag.locator('#dlg[open] select[name=hora]').count();
-    if (hay) {
-      await pag.locator('#dlg[open] select[name=hora]').click();
-      await pag.waitForTimeout(250);
-      ok('9 en un diálogo, la lista se abre adentro y se puede elegir', (await pag.locator('#dlg[open] .sel-caja').count()) === 1);
-      await pag.locator('#dlg[open] .sel-op').nth(1).click();
-      await pag.waitForTimeout(250);
-      ok('9 elegir en el diálogo no lo cierra', (await pag.locator('#dlg[open]').count()) === 1);
-    } else ok('9 el diálogo de clase tiene el campo Hora', false);
+    await campo.click();
+    await pag.waitForTimeout(250);
+    ok('9 en una ventana, la lista se abre adentro y se puede elegir', (await pag.locator('dialog[open] .sel-caja').count()) === 1);
+    await pag.locator('dialog[open] .sel-op').nth(1).click();
+    await pag.waitForTimeout(250);
+    ok('9 elegir en la ventana no la cierra', (await pag.locator('dialog[open]').count()) === 1);
     await contexto.close();
   }
   await navegador.close();

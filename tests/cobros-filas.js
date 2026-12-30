@@ -5,7 +5,7 @@
    Columnas: 0 Alumno, 1 Adeuda, 2 Cuota, 3 Clases sueltas, 4 Faltas, 5 Total del mes, 6 Debe hasta hoy, 7 Deuda anterior */
 const filasConClave = p =>
   p.evaluate(async () => {
-    const v = '?v=1.5.0',
+    const v = '?v=2.0.0',
       cobros = await import('/js/vistas/cobros.js' + v),
       { formatearPrecio } = await import('/js/util.js' + v),
       { nombreDeInstructor } = await import('/js/comunes.js' + v),
@@ -50,7 +50,7 @@ const deudores = p => p.locator('#cobDeudores .cob-deudor-n b').allTextContents(
 /* marca o desmarca el mes entero */
 const tocar = async (p, texto) => {
   const { clave } = await filaDe(p, texto);
-  await p.evaluate(async c => (await import('/js/vistas/cobros.js?v=1.5.0')).alternarAdeuda(c), clave);
+  await p.evaluate(async c => (await import('/js/vistas/cobros.js?v=2.0.0')).alternarAdeuda(c), clave);
   await p.waitForTimeout(350);
 };
 /* abre el detalle: tocando su tarjeta si debe, o como lo abre su ficha si no debe */
@@ -58,7 +58,7 @@ const abrirDetalle = async (p, texto) => {
   const { clave } = await filaDe(p, texto),
     tarjeta = p.locator(`#cobDeudores [data-a=cobVer][data-k="${clave}"]`);
   if (await tarjeta.count()) await tarjeta.click();
-  else await p.evaluate(async c => (await import('/js/vistas/cobros.js?v=1.5.0')).verCobro(c), clave);
+  else await p.evaluate(async c => (await import('/js/vistas/cobros.js?v=2.0.0')).verCobro(c), clave);
   await p.waitForTimeout(250);
 };
 /* total del mes, hasta hoy, cantidad de alumnos (del cálculo) y "Lo que deben" (de la pantalla) */

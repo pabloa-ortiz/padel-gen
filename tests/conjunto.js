@@ -12,7 +12,7 @@ const W = process.argv[2];
 if (!W) { console.log('Uso: node conjunto.js <carpeta-con-index.html>'); process.exit(2); }
 const M = fs.readFileSync(path.join(__dirname, 'mock-reg.js'), 'utf8');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const V = '?v=1.5.0';
+const V = '?v=2.0.0';
 let total = 0, fails = 0;
 const ok = (n, c, x) => { total++; if (!c) fails++; console.log((c ? 'OK   ' : 'FAIL ') + n + (!c && x !== undefined ? '  → ' + JSON.stringify(x) : '')); };
 async function abrir(b, email, ancho = 1280, hoy = '2026-12-20T10:00:00-03:00') {
@@ -228,8 +228,8 @@ async function instructores(b) {
     /* 9. Disponibles: filtrado por el ayudante no muestra la clase del líder */
     const disp = await p.evaluate(async v => {
       const e = await import('/js/estado.js' + v), d = await import('/js/vistas/disponibles.js' + v);
-      e.estado.filtros.instructor = 'i2'; const a = d.lugaresDisponibles('2026-12-31').filter(x => x.kind === 'cupo').map(x => x.iid + x.h);
-      e.estado.filtros.instructor = 'i1'; const c = d.lugaresDisponibles('2026-12-31').filter(x => x.kind === 'cupo').map(x => x.iid + x.h);
+      e.estado.filtros.instructor = 'i2'; const a = d.lugaresDisponibles('2026-12-31').filter(x => x.kind === 'cupo').map(x => x.idInstructor + x.h);
+      e.estado.filtros.instructor = 'i1'; const c = d.lugaresDisponibles('2026-12-31').filter(x => x.kind === 'cupo').map(x => x.idInstructor + x.h);
       return { a, c };
     }, V);
     ok('Disponibles: filtrado por el ayudante no muestra la clase del líder', !disp.a.includes('i118:00') && disp.c.includes('i118:00'), disp);

@@ -17,8 +17,8 @@
      el orden de "Para vos" ........................ paraVos
      cuánto se cobra al avisar tarde ............... cargoPorAvisar (los porcentajes están en PORCENTAJE_DE_TIPO)
      los textos de WhatsApp ........................ mensajeDeFalta y mensajeDePedido */
-import { estado, almacenLocal } from './estado.js?v=1.5.0';
-import { formatearFecha, parsearFecha, sumarDias, diaDeSemana, fechaLarga, fechaDiaMes } from './util.js?v=1.5.0';
+import { estado, almacenLocal } from './estado.js?v=2.0.0';
+import { formatearFecha, parsearFecha, sumarDias, diaDeSemana, fechaLarga, fechaDiaMes } from './util.js?v=2.0.0';
 import {
   OBJETIVOS,
   horaAMinutos,
@@ -28,9 +28,9 @@ import {
   limiteCancelacion,
   precioDeClase,
   nivelComoCategoria
-} from './reglas.js?v=1.5.0';
-import { HOY, nombreDeInstructor, nombreDeAlumno, turnosFijosDeAlumno } from './comunes.js?v=1.5.0';
-import { lugaresDisponibles } from './vistas/disponibles.js?v=1.5.0';
+} from './reglas.js?v=2.0.0';
+import { HOY, nombreDeInstructor, nombreDeAlumno, turnosFijosDeAlumno } from './comunes.js?v=2.0.0';
+import { lugaresDisponibles } from './vistas/disponibles.js?v=2.0.0';
 
 /* ---------- Cuánto se paga al avisar ---------- */
 /* a tiempo 0 %, tarde 50 %, sin aviso o clase empezada 100 % (los mismos de js/cobros.js) */
@@ -95,7 +95,9 @@ export function lugaresDeLaSemana(idAlumno) {
         );
       for (const lugar of lugaresDisponibles(fecha)) {
         if (suyas.some((o) => seSuperponen(o.hora, lugar.h))) continue;
-        const ocurrencia = ocurrencias.find((o) => o.idInstructor === lugar.iid && o.hora === lugar.h && !o.cancelada);
+        const ocurrencia = ocurrencias.find(
+          (o) => o.idInstructor === lugar.idInstructor && o.hora === lugar.h && !o.cancelada
+        );
         (lugar.kind === 'cupo' ? cupos : libres).push({ ...lugar, fecha, n: ocurrencia ? ocurrencia.cantidad : 0 });
       }
     }
@@ -108,7 +110,7 @@ export function lugaresDeLaSemana(idAlumno) {
 /* cuántas categorías se aleja el turno del alumno (escala caballeros). Sin dato de alguno de los dos: 1. */
 function distanciaDeCategoria(lugar, idAlumno) {
   const suya = +estado.alumnosPublicos[idAlumno]?.nv || 0,
-    delTurno = lugar.niv?.cv || 0;
+    delTurno = lugar.nivel?.cv || 0;
   return suya && delTurno ? Math.abs(suya - delTurno) : 1;
 }
 /* minutos entre el horario del lugar y el turno fijo más cercano del alumno (sin importar el día) */
@@ -183,9 +185,9 @@ export const mensajeDeFalta = (idInstructor, idAlumno, fechaTexto, hora) =>
 /* el pedido de un lugar en una clase armada (el "Consultar" de siempre) o, con una recuperación elegida, el de la
    recuperación. `recuperacion` es { fecha, vence } o null. */
 export function mensajeDePedido(lugar, idAlumno, recuperacion) {
-  const quien = nombreDeInstructor(lugar.iid),
+  const quien = nombreDeInstructor(lugar.idInstructor),
     soy = idAlumno ? ` Soy ${nombreDeAlumno(idAlumno)}.` : '';
-  const categoria = nivelComoCategoria(lugar.niv),
+  const categoria = nivelComoCategoria(lugar.nivel),
     detalle = [categoria?.nombre, OBJETIVOS[lugar.est]].filter(Boolean).join(', ');
   const base =
     lugar.kind === 'libre'

@@ -353,7 +353,7 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     } else {
       /* la ficha del alumno con turnos no ofrece "Sumar a una clase": se prueba abriendo la clase con idAlumno */
       await pag.evaluate(async () => {
-        const d = await import('/js/dialogo-clase.js?v=1.5.0');
+        const d = await import('/js/dialogo-clase.js?v=2.0.0');
         d.abrirClase({ fechaTexto: '2026-12-03', idAlumno: 'a-5' });
       });
       await esperar(pag, 300);

@@ -23,15 +23,14 @@ import {
   escaparHtml,
   DIAS_CORTOS,
   DIAS_LARGOS,
-  formatearFecha,
   parsearFecha,
   diaDeSemana,
   fechaConDia,
   colorValido,
   pluralizar,
   formatearPrecio
-} from '../util.js?v=1.5.0';
-import { estado } from '../estado.js?v=1.5.0';
+} from '../util.js?v=2.0.0';
+import { estado } from '../estado.js?v=2.0.0';
 import {
   OBJETIVOS,
   nivelComoCategoria,
@@ -45,7 +44,7 @@ import {
   reglaCancelacion,
   textoReglaCancelacion,
   textoPolitica
-} from '../reglas.js?v=1.5.0';
+} from '../reglas.js?v=2.0.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -54,7 +53,7 @@ import {
   encabezadoPaginaHtml,
   colorDeSede,
   urlWhatsAppInstructor
-} from '../comunes.js?v=1.5.0';
+} from '../comunes.js?v=2.0.0';
 import {
   MOMENTOS,
   CLAVE_PEDIDOS,
@@ -68,10 +67,10 @@ import {
   marcaPoner,
   marcaQuitar,
   mensajeDePedido
-} from '../alumno.js?v=1.5.0';
-import { textoPreciosDeTramo } from './disponibles.js?v=1.5.0';
-import { cargandoHtml, vacioHtml } from '../estados.js?v=1.5.0';
-import { icono } from '../iconos.js?v=1.5.0';
+} from '../alumno.js?v=2.0.0';
+import { textoPreciosDeTramo } from './disponibles.js?v=2.0.0';
+import { cargandoHtml, vacioHtml } from '../estados.js?v=2.0.0';
+import { icono } from '../iconos.js?v=2.0.0';
 
 /* lo que se muestra "tal cual" hasta que el alumno cambie algo */
 let cuantosVan = 1,
@@ -79,7 +78,7 @@ let cuantosVan = 1,
 /* cuántas horas libres se muestran por día antes de pedirle que elija un momento */
 const MAXIMO_DE_VACIOS_POR_DIA = 8;
 /* clave de un lugar, para recordar "ya pedí" */
-const claveDeLugar = (lugar) => `${lugar.fecha}|${lugar.iid}|${lugar.h}`;
+const claveDeLugar = (lugar) => `${lugar.fecha}|${lugar.idInstructor}|${lugar.h}`;
 /* "Jue 26" */
 const diaCorto = (fechaTexto) => {
   const fecha = parsearFecha(fechaTexto);
@@ -112,7 +111,7 @@ function pedirHtml(lugar, mensaje, texto) {
     return `<span class="lu-hecho">Lo pediste. Te responden por WhatsApp.</span><button type="button" class="ghost"
     data-a="luNo"
     data-k="${escaparHtml(clave)}">No lo mandé</button>`;
-  const url = urlWhatsAppInstructor(lugar.iid, mensaje);
+  const url = urlWhatsAppInstructor(lugar.idInstructor, mensaje);
   return url
     ? `<a class="wa lu-pedir" data-lu="pedir" data-k="${escaparHtml(clave)}" href="${escaparHtml(
         url
@@ -127,7 +126,7 @@ function tituloDeLugar(lugar) {
 }
 /* una fila de una clase armada: hora y día, cuántos lugares, nivel, objetivo, sede, instructor y precio */
 function filaDeLugarHtml(lugar, id) {
-  const categoria = nivelComoCategoria(lugar.niv),
+  const categoria = nivelComoCategoria(lugar.nivel),
     precio = precioPorPersona(lugar),
     sede = sedePorId(lugar.sede)?.nombre || 'Cualquier sede',
     recuperacion = estado.recuperacionElegida;
@@ -141,7 +140,7 @@ function filaDeLugarHtml(lugar, id) {
   class="lu-hh">${escaparHtml(lugar.h)}<small>${diaCorto(lugar.fecha)}</small></span><span
   class="lu-info"><b>${escaparHtml(tituloDeLugar(lugar))}</b>${
     insignias ? `<span class="lu-bd">${insignias}</span>` : ''
-  }<small>${escaparHtml(sede)} con ${escaparHtml(nombreDeInstructor(lugar.iid))}${
+  }<small>${escaparHtml(sede)} con ${escaparHtml(nombreDeInstructor(lugar.idInstructor))}${
     precio === null ? '' : `, ${formatearPrecio(precio)} por persona`
   }</small></span><span class="lu-acc">${pedirHtml(
     lugar,
@@ -192,7 +191,7 @@ function filaVaciaHtml(lugar, id) {
     mensaje = mensajeDePedido(lugar, id, null) + (cuantosVan > 1 ? ` Seríamos ${cuantosVan}.` : '');
   return `<li class="lu-fila"><span class="lu-hh">${escaparHtml(lugar.h)}</span><span class="lu-info"><b>${escaparHtml(
     sede
-  )}</b><small>Con ${escaparHtml(nombreDeInstructor(lugar.iid))}${
+  )}</b><small>Con ${escaparHtml(nombreDeInstructor(lugar.idInstructor))}${
     precio === null ? '' : `, ${formatearPrecio(precio)} por persona`
   }</small></span><span class="lu-acc">${pedirHtml(lugar, mensaje, 'Pedir')}</span></li>`;
 }

@@ -11,18 +11,18 @@
    Lo llama: js/vistas/cobros.js (dibujarCobros y rellenarCobros). Los clics (ganVer, ganCerrar, ganPagoAyu,
    ganPagoCom y ganInst son claves de la tabla "acciones") siguen en index.html. Usa el mismo mes y el mismo
    instructor que las otras vistas de Cobros (estado.mesDeCobros, estado.instructorDeCobros). */
-import { $, escaparHtml, copiaProfunda, fechaConDia, formatearPrecio, pluralizar } from '../util.js?v=1.5.0';
-import { estado } from '../estado.js?v=1.5.0';
-import { icono } from '../iconos.js?v=1.5.0';
-import { mesDe, puedeEditar } from '../reglas.js?v=1.5.0';
+import { $, escaparHtml, copiaProfunda, fechaConDia, formatearPrecio, pluralizar } from '../util.js?v=2.0.0';
+import { estado } from '../estado.js?v=2.0.0';
+import { icono } from '../iconos.js?v=2.0.0';
+import { mesDe, puedeEditar } from '../reglas.js?v=2.0.0';
 import {
   academiaDelMes,
   ayudantesDelLider,
   comisionDelMes,
   gananciasDelMes,
   instructorVinculado
-} from '../ganancias.js?v=1.5.0';
-import { guardarLote, escribirAgenda } from '../firebase.js?v=1.5.0';
+} from '../ganancias.js?v=2.0.0';
+import { guardarLote, escribirAgenda } from '../firebase.js?v=2.0.0';
 import {
   HOY,
   avisosHtml,
@@ -30,7 +30,7 @@ import {
   subtituloDeCobrosHtml,
   listaInstructores,
   nombreDeInstructor
-} from '../comunes.js?v=1.5.0';
+} from '../comunes.js?v=2.0.0';
 
 /* aviso cuando falta la lista de % del mes */
 const TEXTO_SIN_PORCENTAJES = 'No hay porcentajes cargados para este mes (Ajustes → Canchas y porcentajes).';
@@ -114,11 +114,13 @@ export function alternarPagoComision(idInstructor) {
 }
 
 /* ---------- dibujo ---------- */
+/* el ícono que va antes de "Pagado" o "Pagada" en la nota de una tarjeta */
+const PAGO_LISTO = `<span class="pagado-ok">${icono('listo', 14)}</span>`;
 /* botón "Pagado" (o la marca sola, sin botón, para quien solo mira) */
 function botonDePago(accion, clave, pago, texto, sePuede) {
   return `<button class="ghost" data-a="${accion}" data-k="${escaparHtml(clave)}" aria-pressed="${pago.pagado}"${
     sePuede && navigator.onLine !== false ? '' : ' disabled'
-  }>${pago.pagado ? '✓ ' + texto : texto}</button>`;
+  }>${pago.pagado ? `${icono('listo', 14)} ${texto}` : texto}</button>`;
 }
 /* detalle de un ayudante: cada clase con valor, cancha, neto y monto; las de $0, en gris con su motivo */
 function detalleHtml(idLider, ayudante) {
@@ -207,7 +209,7 @@ function comisionesQueCobra(mes) {
           comision,
           mes,
           false,
-          pago.pagado ? `✓ Pagada. ${avisoDeCambio(pago, total)}` : 'Sin pagar.'
+          pago.pagado ? `${PAGO_LISTO} Pagada. ${avisoDeCambio(pago, total)}` : 'Sin pagar.'
         );
       })
       .join('');
@@ -239,7 +241,7 @@ const tarjetasComoAyudante = datos =>
         titulo: `De ${escaparHtml(nombreDeInstructor(ayuda.idLider))}`,
         sub: pluralizar(ayuda.clases.length, 'clase', 'clases') + ' como ayudante',
         monto: ayuda.total,
-        nota: ayuda.pago.pagado ? `✓ Pagado. ${avisoDeCambio(ayuda.pago, ayuda.total)}` : 'Sin pagar.'
+        nota: ayuda.pago.pagado ? `${PAGO_LISTO} Pagado. ${avisoDeCambio(ayuda.pago, ayuda.total)}` : 'Sin pagar.'
       })
     )
     .join('');
@@ -296,7 +298,7 @@ function cuerpoDeTodos(lista, academia, mes) {
         comision,
         mes,
         true,
-        pago.pagado ? `✓ Pagada. ${avisoDeCambio(pago, total)}` : 'Sin pagar.'
+        pago.pagado ? `${PAGO_LISTO} Pagada. ${avisoDeCambio(pago, total)}` : 'Sin pagar.'
       );
     })
     .join('');

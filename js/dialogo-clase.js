@@ -43,8 +43,8 @@ import {
   fechaConDia,
   fechaDiaMes,
   colorValido
-} from './util.js?v=1.5.0';
-import { estado } from './estado.js?v=1.5.0';
+} from './util.js?v=2.0.0';
+import { estado } from './estado.js?v=2.0.0';
 import {
   OBJETIVOS,
   GENEROS,
@@ -80,9 +80,9 @@ import {
   recuperacionRetenida,
   respaldoDeRecuperacion,
   recuperacionParaUsar
-} from './reglas.js?v=1.5.0';
-import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=1.5.0';
-import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=1.5.0';
+} from './reglas.js?v=2.0.0';
+import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.0.0';
+import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.0.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -94,10 +94,9 @@ import {
   resolverAlumnos,
   enlaceWhatsAppAlumno,
   estadoDelTurno,
-  colorDeSede,
-  textoFranja
-} from './comunes.js?v=1.5.0';
-import { icono } from './iconos.js?v=1.5.0';
+  colorDeSede
+} from './comunes.js?v=2.0.0';
+import { icono } from './iconos.js?v=2.0.0';
 
 let dialogoActual = null;
 const dialogo = $('#dlg'),
@@ -194,7 +193,7 @@ function recuperacionHtml(lugar, i, campo) {
   if (!opcion) return '';
   return (
     (opcion.roto
-      ? `<span class="rc-aviso">⚠ ${
+      ? `<span class="rc-aviso">${icono('alerta', 14)} ${
           opcion.retenida === 'espera'
             ? 'Recuperación en espera: adeuda la cuota'
             : opcion.retenida === 'porClase'
@@ -475,7 +474,9 @@ function textoNivelDialogo() {
     dispersion = dispersionDelGrupo(ids);
   /* detalle de niveles dispares: de mayor a menor nivel; las damas con su categoría y el valor ajustado */
   const detalleDispersion = dispersion
-    ? `<span class="dsp">⚠ Niveles dispares (diferencia ${dispersion.dif}): ${[...new Set(dispersion.xs)]
+    ? `<span class="dsp">${icono('alerta', 14)} Niveles dispares (diferencia ${dispersion.dif}): ${[
+        ...new Set(dispersion.xs)
+      ]
         .sort((a, b) => valorDeAlumno(estado.alumnos[a]) - valorDeAlumno(estado.alumnos[b]))
         .map(x => {
           const alumno = estado.alumnos[x],
@@ -1945,8 +1946,9 @@ function iniciarDialogoClase() {
     e.preventDefault();
     pedirCierre();
   });
+  /* el aviso "close" llega un instante después de cerrar: si en el medio ya se abrió otra clase, no se borra */
   dialogo.addEventListener('close', () => {
-    dialogoActual = null;
+    if (!dialogo.open) dialogoActual = null;
   });
 }
 /* true si el elemento está dentro del formulario del diálogo (index.html lo usa para no tratar sus botones como botones

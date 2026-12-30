@@ -35,8 +35,8 @@ import {
   opcionHtml,
   pluralizar,
   sumarMeses
-} from '../util.js?v=1.5.0';
-import { estado } from '../estado.js?v=1.5.0';
+} from '../util.js?v=2.0.0';
+import { estado } from '../estado.js?v=2.0.0';
 import {
   DIA_LIMITE_MEMBRESIA,
   diaDePasoAPorClase,
@@ -45,12 +45,12 @@ import {
   puedeEditar,
   recuperacionesDe,
   sedePorId
-} from '../reglas.js?v=1.5.0';
-import { cobrosDelMes, congelarCuota, cuotasPendientesDeCongelar } from '../cobros.js?v=1.5.0';
-import { guardarLote, escribirAgenda } from '../firebase.js?v=1.5.0';
-import { icono } from '../iconos.js?v=1.5.0';
-import { dibujarCanchas, rellenarCanchas } from './cobros-canchas.js?v=1.5.0';
-import { dibujarGanancias, rellenarGanancias } from './cobros-ganancias.js?v=1.5.0';
+} from '../reglas.js?v=2.0.0';
+import { cobrosDelMes, congelarCuota, cuotasPendientesDeCongelar } from '../cobros.js?v=2.0.0';
+import { guardarLote, escribirAgenda } from '../firebase.js?v=2.0.0';
+import { icono } from '../iconos.js?v=2.0.0';
+import { dibujarCanchas, rellenarCanchas } from './cobros-canchas.js?v=2.0.0';
+import { dibujarGanancias, rellenarGanancias } from './cobros-ganancias.js?v=2.0.0';
 import {
   HOY,
   avisosHtml,
@@ -61,7 +61,7 @@ import {
   mostrarAviso,
   nombreCompleto,
   nombreDeInstructor
-} from '../comunes.js?v=1.5.0';
+} from '../comunes.js?v=2.0.0';
 
 /* qué cuotas ya se intentaron guardar en esta sesión (así una escritura que falla no se repite sin parar) */
 const cuotasIntentadas = new Set();
@@ -88,6 +88,10 @@ export const sinConexion = () => navigator.onLine === false;
 /* todas las filas del mes de los instructores que se ven: una por alumno y por instructor, sin filtrar */
 export const filasSinFiltrar = () =>
   instructoresVisibles().flatMap(idInstructor => cobrosDelMes(mesVisible(), idInstructor, HOY));
+/* aviso "sin precio" con el ícono de alerta; con n dice cuántas clases son */
+function sinPrecioHtml(n) {
+  return `<span class="sin-precio">${icono('alerta', 14)} ${n ? n + ' ' : ''}sin precio</span>`;
+}
 /* ---------- guardar lo que falte: cuotas y pasos a por clase ---------- */
 /* la entrada de un mes en agenda.cobros (la crea si no existe) */
 const entradaDelMes = (agenda, mes) => {
@@ -378,7 +382,7 @@ function detalleHtml(fila) {
               'clase',
               'clases'
             )}${
-              fila.sinPrecioMarcadas ? `, <span class="sin-precio">⚠ ${fila.sinPrecioMarcadas} sin precio</span>` : ''
+              fila.sinPrecioMarcadas ? ', ' + sinPrecioHtml(fila.sinPrecioMarcadas) : ''
             }</p>`
           : ''
     }${fila.deudaAnterior > 0 ? `<p>Deuda anterior <b>${formatearPrecio(fila.deudaAnterior)}</b></p>` : ''}${
@@ -417,13 +421,13 @@ function detalleHtml(fila) {
       cuota.vencida
         ? '<span class="vencida">vencida (vencía el ' + DIA_LIMITE_MEMBRESIA + ')</span>'
         : 'vence el ' + DIA_LIMITE_MEMBRESIA + '/' + Number(mes.slice(5))
-    }${cuota.sinPrecio ? ', <span class="sin-precio">⚠ sin precio</span>' : ''}</p><ul
+    }${cuota.sinPrecio ? ', ' + sinPrecioHtml() : ''}</p><ul
     class="cob-turnos">${cuota.turnos
       .map(
         turno =>
           `<li>${escaparHtml(textoDeTurno(fila.idInstructor, turno.idClase))}, ${
             turno.pp === null || turno.pp === undefined
-              ? '<span class="sin-precio">⚠ sin precio</span>'
+              ? sinPrecioHtml()
               : `${turno.fechas.length} × ${formatearPrecio(turno.pp)}`
           }</li>`
       )
@@ -444,7 +448,7 @@ function detalleHtml(fila) {
               }${linea.aVenir ? ', a venir' : ''}${
                 linea.marcada && fila.adeuda ? ', Incluida en el mes adeudado' : ''
               }</span><b>${
-                linea.sinPrecio ? '<span class="sin-precio">⚠ sin precio</span>' : formatearPrecio(linea.importe)
+                linea.sinPrecio ? sinPrecioHtml() : formatearPrecio(linea.importe)
               }</b></li>`
           )
           .join('')}</ul>`
@@ -476,13 +480,13 @@ function detalleHtml(fila) {
           )}</b></li>`
         : ''
     }<li><span>Resto del mes sin descuento, ${pluralizar(resto.clases, 'clase', 'clases')}</span><b>${
-      resto.sinPrecio ? '<span class="sin-precio">⚠ sin precio</span> ' : ''
+      resto.sinPrecio ? sinPrecioHtml() + ' ' : ''
     }${formatearPrecio(resto.total)}</b></li>${fila.alternativas.porClase
       .map(
         turno =>
           `<li><span>Por clase, ${escaparHtml(textoDeTurno(fila.idInstructor, turno.idClase))}</span><b>${
             turno.porPersona === null
-              ? '<span class="sin-precio">⚠ sin precio</span>'
+              ? sinPrecioHtml()
               : formatearPrecio(turno.porPersona)
           } c/u</b></li>`
       )

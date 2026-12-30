@@ -13,7 +13,7 @@
   href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet"
   href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="css/estilos.css?v=1.5.0">
+<link rel="stylesheet" href="css/estilos.css?v=2.0.0">
 </head>
 <body>
 <!-- ============================================================================================================
@@ -90,11 +90,6 @@
   class="bv-bola" aria-hidden="true"><span class="bv-ini" id="bvIni"></span></div></div></div><div class="bv-cont"
   id="wb"></div></div></dialog>
 <dialog id="npi" aria-labelledby="npiT"><div class="wbox mc-npi" id="npiBox"></div></dialog>
-<dialog id="pol" aria-labelledby="polT"><div class="wbox"><h2 id="polT">¿Por qué ya no puedo cancelar?</h2><p
-  class="why" id="polW"></p><h3>Política de cancelaciones</h3><p class="rules" id="polX"></p><div class="acts"><a
-  class="wa" id="polWa" data-pol="wa" target="_blank" rel="noopener">Avisar a mi instructor</a><button type="button"
-  class="ghost" data-pol="x">Entendido</button></div><p class="muted"
-  id="polN">Avisando ahora se abona el 50% en lugar del 100%.</p></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cxp" role="dialog" aria-label="Cancelar clase" hidden></div>
 <script type="module">
@@ -117,46 +112,39 @@ import {
   guardarLote,
   guardarConfig,
   guardarPrivado
-} from './js/firebase.js?v=1.5.0';
+} from './js/firebase.js?v=2.0.0';
 import {
   $,
-  escaparHtml,
-  conDosDigitos,
   formatearFecha,
   sumarDias,
   diaDeSemana,
   lunesDe,
   crearId,
   copiaProfunda,
-  fechaLarga,
   pluralizar,
   normalizarTexto
-} from './js/util.js?v=1.5.0';
+} from './js/util.js?v=2.0.0';
 import {
   COLORES_CATEGORIA,
   sedePorId,
   esStaff,
   esEditorInstructor,
-  textoPolitica,
-  limiteCancelacion,
-  minutosHastaClase,
   mesDe,
   listasDePrecios,
   listaDePrecios,
   listaDeCanchas,
   listasDeCanchas
-} from './js/reglas.js?v=1.5.0';
-import { estado, almacenLocal, CLAVE_EQUIPO_ADENTRO } from './js/estado.js?v=1.5.0';
+} from './js/reglas.js?v=2.0.0';
+import { estado, almacenLocal, CLAVE_EQUIPO_ADENTRO } from './js/estado.js?v=2.0.0';
 import {
   nombreDeInstructor,
   textoFranja,
   nombreCompleto,
-  nombreDeAlumno,
   idAlumnoActual,
   mostrarAviso,
   CAMPO_DE_FILTRO,
   HOY
-} from './js/comunes.js?v=1.5.0';
+} from './js/comunes.js?v=2.0.0';
 import {
   abrirBienvenida,
   cerrarBienvenida,
@@ -164,15 +152,15 @@ import {
   bienvenidaAbierta,
   refrescarBusqueda,
   terminarCarga
-} from './js/vistas/bienvenida.js?v=1.5.0';
+} from './js/vistas/bienvenida.js?v=2.0.0';
 import {
   dibujarInicio,
   irDesdeAviso,
   abrirClaseDeInicio,
   cambiarPaginaInicio,
   cambiarVerInicio
-} from './js/vistas/inicio.js?v=1.5.0';
-import { dibujarMisHorarios, abrirNoPuedoIr, noLoMande, usarRecuperacion } from './js/vistas/mis-horarios.js?v=1.5.0';
+} from './js/vistas/inicio.js?v=2.0.0';
+import { dibujarMisHorarios, abrirNoPuedoIr, noLoMande, usarRecuperacion } from './js/vistas/mis-horarios.js?v=2.0.0';
 import {
   dibujarLugares,
   dibujarAcademia,
@@ -182,9 +170,9 @@ import {
   alternarTodasLasClases,
   quitarPedido,
   cancelarRecuperacion
-} from './js/vistas/lugares.js?v=1.5.0';
-import { dibujarPerfil } from './js/vistas/perfil.js?v=1.5.0';
-import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=1.5.0';
+} from './js/vistas/lugares.js?v=2.0.0';
+import { dibujarPerfil } from './js/vistas/perfil.js?v=2.0.0';
+import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=2.0.0';
 import {
   dibujarAjustes,
   iniciarAjustes,
@@ -212,7 +200,7 @@ import {
   actualizarBotonCanchas,
   exportar,
   importar
-} from './js/vistas/ajustes.js?v=1.5.0';
+} from './js/vistas/ajustes.js?v=2.0.0';
 import {
   dibujarSemana,
   cerrarCancelacionRapida,
@@ -223,13 +211,13 @@ import {
   iniciarSemana,
   cambiarDiaDelCalendario,
   pasarClaseJunta
-} from './js/vistas/semana.js?v=1.5.0';
-import { aplicarTema, calcularTema, TEMA_CM } from './js/tema.js?v=1.5.0';
-import { errorHtml, iniciarAvisoConexion } from './js/estados.js?v=1.5.0';
-import { iniciarSelectores } from './js/selector.js?v=1.5.0';
-import { iniciarNavegacion, dibujarNavegacion, actualizarFranja, cerrarMenus } from './js/navegacion.js?v=1.5.0';
-import { deslizamientoConsumido, iniciarEfectos } from './js/efectos.js?v=1.5.0';
-import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=1.5.0';
+} from './js/vistas/semana.js?v=2.0.0';
+import { aplicarTema, calcularTema, TEMA_CM } from './js/tema.js?v=2.0.0';
+import { errorHtml, iniciarAvisoConexion } from './js/estados.js?v=2.0.0';
+import { iniciarSelectores } from './js/selector.js?v=2.0.0';
+import { iniciarNavegacion, dibujarNavegacion, actualizarFranja, cerrarMenus } from './js/navegacion.js?v=2.0.0';
+import { deslizamientoConsumido, iniciarEfectos } from './js/efectos.js?v=2.0.0';
+import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=2.0.0';
 import {
   dibujarAlumnos,
   rellenarTablaAlumnos,
@@ -255,7 +243,7 @@ import {
   alternarFaltantes,
   quitarFiltros,
   invertirOrden
-} from './js/vistas/alumnos.js?v=1.5.0';
+} from './js/vistas/alumnos.js?v=2.0.0';
 import {
   dibujarCobros,
   rellenarCobros,
@@ -271,13 +259,13 @@ import {
   cancelarPagarElMes,
   cancelarVolverAMembresia,
   irAVistaDeCobros
-} from './js/vistas/cobros.js?v=1.5.0';
+} from './js/vistas/cobros.js?v=2.0.0';
 import {
   verCancha,
   cerrarCancha,
   alternarPagoCancha,
   elegirPagoDeCanchaCancelada
-} from './js/vistas/cobros-canchas.js?v=1.5.0';
+} from './js/vistas/cobros-canchas.js?v=2.0.0';
 import {
   abrirAnotarDeuda,
   cerrarAnotarDeuda,
@@ -287,13 +275,13 @@ import {
   marcarLineaDeuda,
   marcarMesDeDeuda,
   refrescarAnotarDeuda
-} from './js/vistas/anotar-deuda.js?v=1.5.0';
+} from './js/vistas/anotar-deuda.js?v=2.0.0';
 import {
   verAyudante,
   cerrarAyudante,
   alternarPagoAyudante,
   alternarPagoComision
-} from './js/vistas/cobros-ganancias.js?v=1.5.0';
+} from './js/vistas/cobros-ganancias.js?v=2.0.0';
 
 /* ---------- helpers ---------- */
 const CLAVE_MODO_LOCAL = 'padelGen.modo';
@@ -339,42 +327,6 @@ const guardarDatosPrivados = datos =>
     .catch(() => {});
 
 /* ---------- shared bits ---------- */
-/* diálogo "¿Por qué ya no puedo cancelar?": explica el plazo, muestra la política y, si la clase no empezó, ofrece
-   avisar igual por WhatsApp */
-function abrirPolitica(fechaTexto, hora, idInstructor) {
-  const dialogo = $('#pol'),
-    limite = new Date(limiteCancelacion(fechaTexto, hora)),
-    textoClase = `la clase del ${fechaLarga(fechaTexto)} a las ${hora}`;
-  const tel = String(estado.agendas[idInstructor]?.telefono || '').replace(/\D/g, ''),
-    empezo = minutosHastaClase(fechaTexto, hora) <= 0,
-    puedeWhatsApp = !empezo && tel.length >= 8;
-  $('#polW').textContent = empezo
-    ? `${textoClase[0].toUpperCase() + textoClase.slice(1)} ya empezó, así que ya no se puede avisar la falta.`
-    : `El plazo para avisar que faltás a ${textoClase} venció el ${fechaLarga(formatearFecha(limite))} a las ` +
-      `${conDosDigitos(limite.getHours())}:${conDosDigitos(limite.getMinutes())}.${
-        puedeWhatsApp
-          ? ' Si igual no podés ir, podés avisarle a tu instructor.'
-          : ' Si igual no podés ir, avisale a tu instructor.'
-      }`;
-  $('#polX').textContent = textoPolitica();
-  const enlace = $('#polWa');
-  enlace.hidden = !puedeWhatsApp;
-  $('#polN').hidden = !puedeWhatsApp;
-  if (puedeWhatsApp)
-    enlace.href = `https://wa.me/${tel}?text=${encodeURIComponent(
-      `Hola ${nombreDeInstructor(idInstructor)}, soy ` +
-        `${nombreDeAlumno(idAlumnoActual())}. No voy a poder ir a ${textoClase}. Sé que es fuera de plazo y se abona ` +
-        `el ` +
-        `50%. ` +
-        `¡Gracias!`
-    )}`;
-  try {
-    dialogo.showModal();
-  } catch (e) {
-    dialogo.setAttribute('open', '');
-  }
-}
-
 /* ---------- Semana ---------- (la pantalla, la cancelación rápida y el detalle viven ahora en js/vistas/semana.js; las
    animaciones en js/efectos.js) */
 
@@ -535,9 +487,6 @@ const acciones = {
   },
   cambiar() {
     abrirBienvenida(estado.conSesion ? 'entrada' : 'buscar', { desdeApp: true });
-  },
-  porque(boton) {
-    abrirPolitica(boton.dataset.d, boton.dataset.h, boton.dataset.i);
   },
   tema: boton => abrirTema(boton.dataset.t),
   volver: volverALista,
@@ -1224,16 +1173,6 @@ $('#nov').addEventListener('click', e => {
     }
   }
 });
-$('#pol').addEventListener('click', e => {
-  const dialogo = $('#pol');
-  if (e.target.closest('[data-pol]') || e.target === dialogo) {
-    try {
-      dialogo.close();
-    } catch (x) {
-      dialogo.removeAttribute('open');
-    }
-  }
-});
 document.addEventListener('change', e => {
   if (e.target.id === 'impF') {
     const archivo = e.target.files?.[0];
@@ -1411,7 +1350,7 @@ function iniciar() {
 /* colores de la academia (los de CM hasta que llegue config/main; se eligen en Ajustes, 2.0 C3) y aviso de sin
    conexión */
 aplicarTema(calcularTema(TEMA_CM.acento, TEMA_CM.secundario));
-iniciarAvisoConexion();
+iniciarAvisoConexion(refrescar);
 iniciarAjustes();
 iniciarAlumnos();
 usarAvisos(mostrarAviso);

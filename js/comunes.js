@@ -4,7 +4,7 @@
    las iniciales y los datos del perfil (inicialesDe, perfilActual), la tarjeta de encabezado de cada sección
    (encabezadoSeccionHtml, 2.0 C1) y trozos de HTML que se repiten (encabezadoPaginaHtml, avisosHtml,
    botonesDeSemanaHtml, textoSemana,
-   botonFaltaBloqueadoHtml, enlaceWhatsAppInstructor, enlaceWhatsAppAlumno, fichasDeFranjas, filtrosHtml).
+   enlaceWhatsAppInstructor, enlaceWhatsAppAlumno, fichasDeFranjas, filtrosHtml).
    Usa: js/estado.js (estado), js/util.js, js/reglas.js, js/version.js e js/iconos.js. No importa ninguna pantalla (así
    no hay imports en círculo).
    Lo usan: index.html y js/vistas/*.js. */
@@ -19,8 +19,8 @@ import {
   normalizarTexto,
   opcionHtml,
   crearId
-} from './util.js?v=1.5.0';
-import { estado, almacenLocal } from './estado.js?v=1.5.0';
+} from './util.js?v=2.0.0';
+import { estado, almacenLocal } from './estado.js?v=2.0.0';
 import {
   listaSedes,
   sedePorId,
@@ -30,9 +30,9 @@ import {
   esStaff,
   esEditorInstructor,
   cupoDeClase
-} from './reglas.js?v=1.5.0';
-import { APP_VERSION } from './version.js?v=1.5.0';
-import { icono } from './iconos.js?v=1.5.0';
+} from './reglas.js?v=2.0.0';
+import { APP_VERSION } from './version.js?v=2.0.0';
+import { icono } from './iconos.js?v=2.0.0';
 
 export const HOY = formatearFecha(new Date());
 /* nombre del instructor con ese id ('Instructor' si no se encuentra) */
@@ -281,10 +281,6 @@ export function avisosHtml() {
 }
 /* nombre de la sede de un turno ('' si no tiene) */
 export const nombreDeSedeDeClase = clase => sedePorId(clase.sede)?.nombre || '';
-/* botón 'Avisar que falto' tachado, para cuando ya pasó el plazo (al tocarlo explica por qué) */
-export const botonFaltaBloqueadoHtml = (cls, fechaTexto, hora, idInstructor) =>
-  `<button type="button" class="${cls} off" data-a="porque" data-i="${escaparHtml(idInstructor)}" data-d="${fechaTexto}"
-  data-h="${escaparHtml(hora)}" title="¿Por qué ya no puedo cancelar?">Avisar que falto</button>`;
 /* dirección wa.me al WhatsApp del instructor con un mensaje ya escrito ('' si no tiene teléfono) */
 export const urlWhatsAppInstructor = (idInstructor, msg) => {
   const tel = String(estado.agendas[idInstructor]?.telefono || '').replace(/\D/g, '');
@@ -387,7 +383,7 @@ export function filtrosHtml({ sinSede = false } = {}) {
       ([k, l, o]) =>
         `<span class="fchip${estado.filtros[CAMPO_DE_FILTRO[k]] ? ' on' : ''}"><label>${l}:<select
         data-f="${k}">${o}</select></label><button
-        type="button" class="fx" data-fx="${k}" aria-label="Quitar filtro ${l}">✕</button></span>`
+        type="button" class="fx" data-fx="${k}" aria-label="Quitar filtro ${l}">${icono('quitar', 12)}</button></span>`
     )
     .join('');
   const rest = defs.filter(d => !vis(d) && !(sinSede && d[0] === 'sede'));
