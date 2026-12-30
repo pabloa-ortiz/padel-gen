@@ -100,7 +100,7 @@ async function flujo(b, rol, email) {
     await abrirClase(p, 'i1', 'c5', '2026-12-10');
     ok(`${rol} 5 sin alumno escrito no hay ficha`, (await textoCaja(p, 'al', 0)) === '');
     await p.fill('#df [name=al0]', 'Ana Gómez'); await p.waitForTimeout(150);
-    ok(`${rol} 5 al agregar a Ana (otra clase, otra fecha) aparece "Usa recuperación · vence 18/12" MARCADA`, JSON.stringify(await estadoFicha(p, 'al', 0)) === JSON.stringify(['Usa recuperación · vence 18/12', 'true']), await estadoFicha(p, 'al', 0));
+    ok(`${rol} 5 al agregar a Ana (otra clase, otra fecha) aparece "Usa recuperación, vence 18/12" MARCADA`, JSON.stringify(await estadoFicha(p, 'al', 0)) === JSON.stringify(['Usa recuperación, vence 18/12', 'true']), await estadoFicha(p, 'al', 0));
     await p.click('#df [data-rc="al|0"] button'); await p.waitForTimeout(100);
     ok(`${rol} 5 se puede destildar (paga aparte)`, (await estadoFicha(p, 'al', 0))?.[1] === 'false');
     await guardar(p);
@@ -136,7 +136,7 @@ async function flujo(b, rol, email) {
     if (rol === 'Editor') {
       await abrirClase(p, 'i2', 'd1', '2026-12-10');
       await p.fill('#df [name=al1]', 'Luis Díaz'); await p.waitForTimeout(150);
-      ok(`${rol} 7 Luis en la clase de OTRO instructor: ficha marcada, vence 18/12`, JSON.stringify(await estadoFicha(p, 'al', 1)) === JSON.stringify(['Usa recuperación · vence 18/12', 'true']), await estadoFicha(p, 'al', 1));
+      ok(`${rol} 7 Luis en la clase de OTRO instructor: ficha marcada, vence 18/12`, JSON.stringify(await estadoFicha(p, 'al', 1)) === JSON.stringify(['Usa recuperación, vence 18/12', 'true']), await estadoFicha(p, 'al', 1));
       await guardar(p);
       e = await exc(p, 'i2', 'd1|2026-12-10');
       ok(`${rol} 7 guarda usaRecup en la agenda del otro instructor`, e && JSON.stringify(e.usaRecup) === '{"a-3":"i1|c3|2026-12-03"}' && e.extra.join() === 'a-3', e);
@@ -152,7 +152,7 @@ async function flujo(b, rol, email) {
     ok(`${rol} 8 Zoe (miembro) falta a tiempo en e1: recup ['a-4']`, e && e.ausentes.join() === 'a-4' && e.recup?.join() === 'a-4', e);
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
     await p.fill('#df [name=rep0]', 'Zoe Acosta'); await p.waitForTimeout(150);
-    ok(`${rol} 8 Zoe como REEMPLAZO de Ana: ficha marcada por defecto`, JSON.stringify(await estadoFicha(p, 'rep', 0)) === JSON.stringify(['Usa recuperación · vence 18/12', 'true']), await estadoFicha(p, 'rep', 0));
+    ok(`${rol} 8 Zoe como REEMPLAZO de Ana: ficha marcada por defecto`, JSON.stringify(await estadoFicha(p, 'rep', 0)) === JSON.stringify(['Usa recuperación, vence 18/12', 'true']), await estadoFicha(p, 'rep', 0));
     await guardar(p);
     e = await exc(p, 'i1', 'c1|2026-12-03');
     ok(`${rol} 8 guarda reemp y usaRecup de la reemplazante`, e && e.reemp?.['a-4'] === 'a-1' && JSON.stringify(e.usaRecup) === '{"a-4":"i1|e1|2026-12-03"}' && e.recup?.join() === 'a-1', e);
@@ -168,7 +168,7 @@ async function flujo(b, rol, email) {
     r = await info(p, 'a-4');
     ok(`${rol} 9 la clase de Zoe del 3/12 queda "sin respaldo" (se cobra aparte)`, r.s === 1 && r.u === 0 && r.d === 0, r);
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
-    ok(`${rol} 9 en el diálogo: "⚠ Sin falta que la respalde · se cobra aparte" y sin ficha`, (await textoCaja(p, 'rep', 0)) === '⚠ Sin falta que la respalde · se cobra aparte' && await caja(p, 'rep', 0).locator('button').count() === 0, await textoCaja(p, 'rep', 0));
+    ok(`${rol} 9 en el diálogo: "⚠ Sin falta que la respalde, se cobra aparte" y sin ficha`, (await textoCaja(p, 'rep', 0)) === '⚠ Sin falta que la respalde, se cobra aparte' && await caja(p, 'rep', 0).locator('button').count() === 0, await textoCaja(p, 'rep', 0));
     await p.keyboard.press('Escape');
     await p.evaluate(() => { location.hash = '#alumnos'; }); await p.waitForTimeout(300);
     await p.click('button[data-a=aluVer][data-id="a-4"]'); await p.waitForTimeout(300);
@@ -178,7 +178,7 @@ async function flujo(b, rol, email) {
     // ---- 10. sin respaldo pero con otra disponible: la ficha la ofrece
     await p.evaluate(() => { window.__DB['agendas/i1'].exc['c9|2026-12-02'] = { ausentes: ['a-4'], recup: ['a-4'] }; window.__fire(); });
     await abrirClase(p, 'i1', 'c1', '2026-12-03');
-    ok(`${rol} 10 con el ⚠ y otra recuperación disponible, la ficha la ofrece (sin marcar)`, (await textoCaja(p, 'rep', 0)).startsWith('⚠ Sin falta que la respalde') && JSON.stringify(await estadoFicha(p, 'rep', 0)) === JSON.stringify(['Usa recuperación · vence 17/12', 'false']), await textoCaja(p, 'rep', 0));
+    ok(`${rol} 10 con el ⚠ y otra recuperación disponible, la ficha la ofrece (sin marcar)`, (await textoCaja(p, 'rep', 0)).startsWith('⚠ Sin falta que la respalde') && JSON.stringify(await estadoFicha(p, 'rep', 0)) === JSON.stringify(['Usa recuperación, vence 17/12', 'false']), await textoCaja(p, 'rep', 0));
     await p.click('#df [data-rc="rep|0"] button'); await guardar(p);
     e = await exc(p, 'i1', 'c1|2026-12-03');
     ok(`${rol} 10 al marcarla, usaRecup pasa a la nueva falta de origen`, JSON.stringify(e.usaRecup) === '{"a-4":"i1|c9|2026-12-02"}', e);

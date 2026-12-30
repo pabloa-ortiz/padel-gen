@@ -152,7 +152,7 @@ const textoTotalesTramo = precios =>
       const precio = precios[cantidad - 1];
       return precio === null || precio === undefined || precio === '' ? '—' : formatearPrecio(+precio * cantidad);
     })
-    .join(' · ');
+    .join(', ');
 /* una fila de precios de una sede: desde, hasta y el precio POR PERSONA con 1, 2, 3 y 4 alumnos, más su total */
 const filaTramo = tramo => {
   const horaInicio = +estado.config.horaInicio || 7,
@@ -195,7 +195,7 @@ function tarjetaPreciosHtml() {
     listas = listasDePrecios();
   if (!meses.includes(mes)) meses.push(mes);
   const opcionesMes = meses
-    .map(opcion => opcionHtml(opcion, nombreDeMes(opcion) + (opcion === hoyMes ? ' · este mes' : ''), mes))
+    .map(opcion => opcionHtml(opcion, nombreDeMes(opcion) + (opcion === hoyMes ? ', este mes' : ''), mes))
     .join('');
   const aviso = propia
     ? ''
@@ -235,7 +235,7 @@ function tarjetaPreciosHtml() {
     listas.length
       ? `<p class="sub">Listas: ${listas
           .map(lista => 'desde ' + nombreDeMes(lista.desde) + (lista.desde > hoyMes ? ' (programada)' : ''))
-          .join(' · ')}</p>`
+          .join(', ')}</p>`
       : ''
   }`;
 }
@@ -337,7 +337,7 @@ function tarjetaCanchasHtml() {
     sinRegla = estado.privadoError === 'reglas';
   if (!meses.includes(mes)) meses.push(mes);
   const opcionesMes = meses
-    .map(opcion => opcionHtml(opcion, nombreDeMes(opcion) + (opcion === hoyMes ? ' · este mes' : ''), mes))
+    .map(opcion => opcionHtml(opcion, nombreDeMes(opcion) + (opcion === hoyMes ? ', este mes' : ''), mes))
     .join('');
   const aviso = sinRegla
     ? '<p class="warn" role="alert">Falta publicar la regla de Firebase para estos datos (ver LEEME.md).</p>'
@@ -378,7 +378,7 @@ function tarjetaCanchasHtml() {
     listas.length
       ? `<p class="sub">Listas: ${listas
           .map(lista => 'desde ' + nombreDeMes(lista.desde) + (lista.desde > hoyMes ? ' (programada)' : ''))
-          .join(' · ')}</p>`
+          .join(', ')}</p>`
       : ''
   }`;
 }

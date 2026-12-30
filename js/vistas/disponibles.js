@@ -150,7 +150,7 @@ export const textoPreciosDeTramo = precios =>
           : `De a ${i + 1} ${formatearPrecio(precio)} c/u`
     )
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 /* tarjeta plegada "Precios" para todos: por sede y tramo horario, según la lista del mes actual (y el filtro de Sede).
    Es '' si no hay una lista vigente con precios cargados */
 function tarjetaPreciosHtml() {
@@ -168,7 +168,7 @@ function tarjetaPreciosHtml() {
         hasta = tramo.hasta.replace(/^0/, '');
       if (texto)
         filas.push(
-          `<li><b>${escaparHtml(sede.nombre)} · ${desde} a ${hasta}</b><span
+          `<li><b>${escaparHtml(sede.nombre)}, ${desde} a ${hasta}</b><span
           class="sub">${escaparHtml(texto)}</span></li>`
         );
     }
@@ -278,7 +278,7 @@ export function textoDelDia(fechaTexto) {
           quien(lugar)
         ]
           .filter(Boolean)
-          .join(' · ')}`
+          .join(', ')}`
       );
     }
     const por = {};

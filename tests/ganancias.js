@@ -77,8 +77,8 @@ async function editor(b) {
     ok('Todos: tarjetas Facturado $250.000, Cancha $60.000, Comisiones $6.000, Ayudantes $9.000, Queda $190.000', [fac, can, com, ayu, que].join('|') === '$250.000|$60.000|$6.000|$9.000|$190.000', [fac, can, com, ayu, que]);
     ok('Todos: el mes en curso se marca "estimado"', /estimada/.test(queEt), queEt);
     const f1 = await texto(p, 'tr:has([data-k=i1][data-a=ganInst])'), f2 = await texto(p, 'tr:has([data-k=i2][data-a=ganInst])');
-    ok('Todos: fila de Pablo (vinculado) = 200.000 · 40.000 · +6.000 · 9.000 · 157.000', /\$200\.000/.test(f1) && /\$40\.000/.test(f1) && /\+\$6\.000/.test(f1) && /\$9\.000/.test(f1) && /\$157\.000/.test(f1), f1);
-    ok('Todos: fila de Martín (autónomo) = 50.000 · 20.000 · 6.000 · 0 · 33.000', /\$50\.000/.test(f2) && /\$20\.000/.test(f2) && /\$6\.000/.test(f2) && /\$33\.000/.test(f2), f2);
+    ok('Todos: fila de Pablo (vinculado) = 200.000, 40.000, +6.000, 9.000, 157.000', /\$200\.000/.test(f1) && /\$40\.000/.test(f1) && /\+\$6\.000/.test(f1) && /\$9\.000/.test(f1) && /\$157\.000/.test(f1), f1);
+    ok('Todos: fila de Martín (autónomo) = 50.000, 20.000, 6.000, 0, 33.000', /\$50\.000/.test(f2) && /\$20\.000/.test(f2) && /\$6\.000/.test(f2) && /\$33\.000/.test(f2), f2);
     ok('Todos: con la academia vinculada no hay tarjeta "Academia"', !/Academia/.test(await texto(p, '#ganCont')));
     /* un instructor: tocar su nombre */
     await p.click('[data-a=ganInst][data-k=i1]'); await p.waitForTimeout(300);
@@ -92,7 +92,7 @@ async function editor(b) {
     /* detalle del ayudante */
     await p.click('[data-a=ganVer][data-k="i1|i2"]'); await p.waitForTimeout(250);
     const det = await texto(p, '#ganDet');
-    ok('Detalle: la clase del 10-dic con valor $40.000 − cancha $10.000 = $30.000 (30%) y monto $9.000', /jue 10\/12 · 18:00/.test(det) && /Clase \$40\.000 − cancha \$10\.000 = \$30\.000 \(30%\)/.test(det) && /\$9\.000/.test(det), det);
+    ok('Detalle: la clase del 10-dic con valor $40.000 − cancha $10.000 = $30.000 (30%) y monto $9.000', /jue 10\/12, 18:00/.test(det) && /Clase \$40\.000 − cancha \$10\.000 = \$30\.000 \(30%\)/.test(det) && /\$9\.000/.test(det), det);
     await p.click('[data-a=ganCerrar]'); await p.waitForTimeout(200);
     ok('Detalle: "Cerrar" lo cierra', await p.locator('#ganDet').count() === 0);
     ok('Ganancias: sin errores de página', errs.length === 0, errs);

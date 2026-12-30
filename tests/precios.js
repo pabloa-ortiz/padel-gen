@@ -52,7 +52,7 @@ async function editorPrecios(b) {
   try {
     await go(p, '#ajustes'); await tema(p, 'precios');
     const mesTxt = await p.locator('#prM option:checked').innerText();
-    ok('Editor: "Lista para" arranca en el mes actual (dic 2026 · este mes)', mesTxt === 'dic 2026 · este mes', mesTxt);
+    ok('Editor: "Lista para" arranca en el mes actual (dic 2026, este mes)', mesTxt === 'dic 2026, este mes', mesTxt);
     ok('Editor: el selector ofrece el mes actual y 12 más (13 opciones)', await p.locator('#prM option').count() === 13);
     ok('Editor: sin listas, avisa que todavía no hay precios', /Todavía no hay precios cargados/.test(await p.locator('#prCard').innerText()));
     ok('Editor: un bloque por sede (2) y descuentos 10 / 15 / 20 por defecto', await p.locator('#prCard .prs').count() === 2 && (await p.locator('#prCard .pd').evaluateAll(e => e.map(x => x.value).join())) === '10,15,20');
@@ -66,14 +66,14 @@ async function editorPrecios(b) {
     const pp = p.locator('#prCard .prs[data-s=s1] .tramo .pp');
     await pp.nth(0).fill('25'); await pp.nth(1).fill('15'); await pp.nth(2).fill('13'); await w(p, 100);
     const tot = await p.locator('#prCard .prs[data-s=s1] .tramo .tot').innerText();
-    ok('Editor: "Total clase" se calcula al escribir (precio por persona × cantidad)', tot === 'Total clase: $25 · $30 · $39 · —', tot);
+    ok('Editor: "Total clase" se calcula al escribir (precio por persona × cantidad)', tot === 'Total clase: $25, $30, $39, —', tot);
     // segundo tramo pegado
     await p.click('#prCard .prs[data-s=s1] [data-a=addTramo]'); await w(p, 150);
     const d2 = await p.evaluate(() => { const f = document.querySelectorAll('#prCard .prs[data-s=s1] .tramo')[1]; return [f.querySelector('.tr-desde').value, f.querySelector('.tr-hasta').value]; });
     ok('Editor: el segundo tramo arranca donde termina el anterior (15:00)', d2[0] === '15:00' && d2[1] === '23:00', d2);
     const pp2 = p.locator('#prCard .prs[data-s=s1] .tramo').nth(1).locator('.pp');
     await pp2.nth(0).fill('30'); await pp2.nth(3).fill('12'); await w(p, 100);
-    ok('Editor: total con 4 personas = precio × 4', (await p.locator('#prCard .prs[data-s=s1] .tramo').nth(1).locator('.tot').innerText()) === 'Total clase: $30 · — · — · $48');
+    ok('Editor: total con 4 personas = precio × 4', (await p.locator('#prCard .prs[data-s=s1] .tramo').nth(1).locator('.tot').innerText()) === 'Total clase: $30, —, —, $48');
     await shot(p, 'precios-editor-pc');
     // tramos superpuestos → error y no escribe
     await tramoDe(p, 's1', 0).locator('.tr-hasta').selectOption('16:00'); await w(p, 100);
@@ -134,7 +134,7 @@ async function editorPrecios(b) {
     ok('Editor: guardar un mes futuro crea una lista nueva (sin pedir confirmación) y deja la anterior', cfg.precios.length === 2 && cfg.precios[0].desde === '2026-12' && cfg.precios[1].desde === '2027-01'
       && cfg.precios[0].sedes.s1[0].p[0] === 29 && cfg.precios[1].sedes.s1[0].p[0] === 35 && cfg.precios[1].desc[2] === 25, cfg.precios);
     const hist = await p.locator('#prCard').innerText();
-    ok('Editor: el historial marca la lista futura como programada', /Listas: desde dic 2026 · desde ene 2027 \(programada\)/.test(hist), hist.slice(-120));
+    ok('Editor: el historial marca la lista futura como programada', /Listas: desde dic 2026, desde ene 2027 \(programada\)/.test(hist), hist.slice(-120));
     ok('Editor: la lista futura no cambia el precio del mes en curso (la de dic sigue con 29 y 20%)', await p.evaluate(async () => { const r = await import('/js/reglas.js?v=1.5.0'); return r.precioDeClase('s1', '09:00', 1, '2026-12-20').total === 29 && r.descuentoMembresia(3, '2026-12-20') === 20 && r.precioDeClase('s1', '09:00', 1, '2027-01-02').total === 35; }));
     // volver al mes actual muestra la lista propia, sin aviso de "rige"
     await p.selectOption('#prM', '2026-12'); await w(p, 250);
@@ -190,7 +190,7 @@ async function editorMembresia(b) {
     // ficha
     await p.evaluate(id => document.querySelector(`#aluBody [data-a=aluVer][data-id="${id}"]`).click(), idEditado); await w(p, 250);
     const fichaTxt = await p.locator('#aluVer .pago').first().innerText();
-    ok('Editor: la ficha dice "Membresía desde dic 2026 · N turnos fijos por semana → X%"', /^Membresía desde dic 2026 · \d+ turnos? fijos? por semana → (\d+%|sin descuento)$/.test(fichaTxt), fichaTxt);
+    ok('Editor: la ficha dice "Membresía desde dic 2026, N turnos fijos por semana → X%"', /^Membresía desde dic 2026, \d+ turnos? fijos? por semana → (\d+%|sin descuento)$/.test(fichaTxt), fichaTxt);
     const turnos = await p.evaluate(async id => { const r = await import('/js/reglas.js?v=1.5.0'); return [r.turnosFijosPorSemana(id), r.descuentoMembresia(r.turnosFijosPorSemana(id))]; }, idEditado);
     ok('Editor: el número y el % de la ficha coinciden con las reglas', fichaTxt.includes(`${turnos[0]} turno`) && (turnos[1] ? fichaTxt.endsWith(turnos[1] + '%') : fichaTxt.endsWith('sin descuento')), [fichaTxt, turnos]);
     await shot(p, 'membresia-ficha-pc');
@@ -207,7 +207,7 @@ async function editorMembresia(b) {
     ok('Editor: desactivar cierra el período al último día del mes (hasta "2026-12-31")', JSON.stringify(f2.membresias) === '[{"desde":"2026-12-01","hasta":"2026-12-31"}]', f2.membresias);
     ok('Editor: tras desactivar sigue la "M" (continúa hasta fin de mes)', await p.locator('#aluBody .mb').count() === 1);
     await p.evaluate(id => document.querySelector(`#aluBody [data-a=aluVer][data-id="${id}"]`).click(), idEditado); await w(p, 250);
-    ok('Editor: la ficha dice "· hasta dic 2026"', /hasta dic 2026/.test(await p.locator('#aluVer .pago').first().innerText()));
+    ok('Editor: la ficha dice ", hasta dic 2026"', /hasta dic 2026/.test(await p.locator('#aluVer .pago').first().innerText()));
     // reactivar en el mismo mes: borra el hasta
     await p.evaluate(id => document.querySelector(`#aluVer [data-a=aluEdit][data-id="${id}"]`).click(), idEditado); await w(p, 250);
     ok('Editor: con la membresía cerrada pero vigente, el formulario viene en "Por clase" y avisa hasta cuándo sigue', await p.locator('#aluForm input[name=up][value=clase]').isChecked() && !(await p.locator('#uPH').isHidden()));
@@ -305,7 +305,7 @@ async function instructor(b) {
     ok('Instructor: ve la "M" y puede filtrar por Pago', await p.locator('#aluBody .mb').count() === 1);
     await p.evaluate(() => document.querySelector('#aluBody [data-a=aluVer][data-id="a-3"]').click()); await w(p, 250);
     const t = await p.locator('#aluVer .pago').first().innerText();
-    ok('Instructor: la ficha cuenta SUS turnos y los de los demás (a-3 está en c3 de i1)', /^Membresía desde dic 2026 · 1 turno fijo por semana → 10%$/.test(t), t);
+    ok('Instructor: la ficha cuenta SUS turnos y los de los demás (a-3 está en c3 de i1)', /^Membresía desde dic 2026, 1 turno fijo por semana → 10%$/.test(t), t);
     // Disponibles también muestra la tarjeta
     await go(p, '#disponibles');
     ok('Instructor: Disponibles muestra la tarjeta Precios plegada', await p.locator('details.prc').count() === 1 && !(await p.locator('details.prc').evaluate(e => e.open)));
@@ -319,16 +319,16 @@ async function alumno(b, cel) {
   const tag = cel ? 'cel375 Alumno' : 'pc Alumno';
   const { ctx, p, errs } = await abrir(b, null, cel ? { width: 375, height: 812 } : { width: 1280, height: 900 }, cel, 'a-1');
   try {
-    await go(p, '#disponibles');
+    await go(p, cel ? '#academia' : '#disponibles');
     ok(`${tag}: sin lista de precios, Disponibles no muestra la tarjeta`, await p.locator('details.prc').count() === 0);
     const cfg = await db(p, 'config/main'); cfg.precios = [{ desde: '2027-01', desc: [10, 15, 20], sedes: { s1: [{ desde: '07:00', hasta: '23:00', p: [1, 2, 3, 4] }] } }]; await poner(p, 'config/main', cfg);
-    await go(p, '#disponibles');
+    await go(p, cel ? '#academia' : '#disponibles');
     ok(`${tag}: con una lista que todavía no rige (enero) tampoco`, await p.locator('details.prc').count() === 0);
-    cfg.precios = [LISTA_DIC]; await poner(p, 'config/main', cfg); await go(p, '#disponibles');
+    cfg.precios = [LISTA_DIC]; await poner(p, 'config/main', cfg); await go(p, cel ? '#academia' : '#disponibles');
     ok(`${tag}: con la lista vigente aparece, plegada, dentro de "La academia" (2.0, C8)`, await p.locator('details.prc').count() === 1 && !(await p.locator('details.prc').evaluate(e => e.open)) && await p.locator('#luAcademia details.prc').count() === 1);
     await p.click('details.prc summary'); await w(p, 150);
     const txt = await p.locator('details.prc').innerText();
-    ok(`${tag}: el texto trae sede, tramo, "Individual" y "De a 2 … c/u"`, /Paraná Soccer Club Norte, 7:00 a 15:00\s+Individual \$30\.000 · De a 2 \$16\.000 c\/u · De a 3 \$13\.000 c\/u\n/.test(txt + '\n') && /15:00 a 23:00\s+Individual \$35\.000 · De a 2 \$19\.000 c\/u · De a 3 \$15\.000 c\/u · De a 4 \$12\.000 c\/u/.test(txt), txt);
+    ok(`${tag}: el texto trae sede, tramo, "Individual" y "De a 2 … c/u"`, /Paraná Soccer Club Norte, 7:00 a 15:00\s+Individual \$30\.000, De a 2 \$16\.000 c\/u, De a 3 \$13\.000 c\/u\n/.test(txt + '\n') && /15:00 a 23:00\s+Individual \$35\.000, De a 2 \$19\.000 c\/u, De a 3 \$15\.000 c\/u, De a 4 \$12\.000 c\/u/.test(txt), txt);
     ok(`${tag}: omite las cantidades sin precio (sede "Club": solo Individual)`, /Club, 7:00 a 23:00\s+Individual \$20\.000(\n|$)/.test(txt) && !/Club,[^\n]*\n[^\n]*De a 2 \$20/.test(txt), txt);
     ok(`${tag}: sin totales (no aparece "Total")`, !/Total/i.test(txt));
     ok(`${tag}: la nota de membresía`, txt.includes('Membresía mensual: 10% con 1 turno fijo por semana, 15% con 2, 20% con 3 o más.'), txt);

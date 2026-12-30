@@ -89,7 +89,7 @@ async function editor(b) {
     ok('Editor 2 cambia el grupo del turno y la cuota de Ana NO cambia', JSON.stringify(await cuotaDe(p, 'i1', '2026-12', 'a-1')) === JSON.stringify(cuotaAna));
     await p.click('button[data-a=cobVer][data-k="i1|a-1"]'); await p.waitForTimeout(300);
     const det = (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
-    ok('Editor 2 el detalle muestra membresía, descuento, turnos, fechas y formas de pago', /Membresía/.test(det) && /−20%/.test(det) && /vence el 10\/12/.test(det) && /En la cuota/.test(det) && /Formas de pago/.test(det) && /Resto del mes sin descuento/.test(det) && /Por clase ·/.test(det), det.slice(0, 600));
+    ok('Editor 2 el detalle muestra membresía, descuento, turnos, fechas y formas de pago', /Membresía/.test(det) && /−20%/.test(det) && /vence el 10\/12/.test(det) && /En la cuota/.test(det) && /Formas de pago/.test(det) && /Resto del mes sin descuento/.test(det) && /Por clase,/.test(det), det.slice(0, 600));
     await p.click('#cobDet button[data-a=cobRecalcular]'); await p.waitForTimeout(250);
     ok('Editor 2 el primer toque de Recalcular pide confirmar y no cambia nada', (await p.locator('#cobDet .warn').innerText()).includes('¿Seguro? Si ya pagó') && JSON.stringify(await cuotaDe(p, 'i1', '2026-12', 'a-1')) === JSON.stringify(cuotaAna));
     await p.click('#cobDet button[data-a=cobRecalcNo]'); await p.waitForTimeout(250);
@@ -294,7 +294,7 @@ async function vencida(b) {
     const det = (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
     ok('Vencida el día 11: la membresía se muestra "vencida (vencía el 10)"', /vencida \(vencía el 10\)/.test(det), det.slice(0, 300));
     ok('Vencida: el "Debe hasta hoy" incluye las clases sueltas hasta hoy', /Debe hasta hoy/.test(det));
-    ok('Vencida: formas de pago con el resto del mes sin descuento', /Resto del mes sin descuento · \d+ clases/.test(det));
+    ok('Vencida: formas de pago con el resto del mes sin descuento', /Resto del mes sin descuento, \d+ clases/.test(det));
     ok('Vencida sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('vencida flujo', false, String(er.message).split('\n')[0]); }
   await ctx.close();

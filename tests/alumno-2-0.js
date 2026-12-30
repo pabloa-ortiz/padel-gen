@@ -201,7 +201,7 @@ const direccion = async (pag, sel) => decodeURIComponent((await pag.locator(sel)
     await pag.click('#luAcademia details.prc summary');
     const precios = await texto(pag, '#luAcademia details.prc');
     ok('11 La academia: sedes, política, regla de cancelación y recuperación', /Paraná Soccer Club Norte/.test(aca) && /Club/.test(aca) && /Si no podés ir/i.test(aca) && /Hasta las 17:00 del día anterior/.test(aca) && /se abona el 50%/i.test(aca) && /15 días para recuperar/.test(aca), aca);
-    ok('11 los precios por sede y la membresía con el día límite', /Individual \$30\.000 · De a 2 \$16\.000 c\/u/.test(precios) && /Membresía mensual: 10% con 1 turno fijo por semana, 15% con 2, 20% con 3 o más\./.test(precios) && /día 10/.test(precios), precios);
+    ok('11 los precios por sede y la membresía con el día límite', /Individual \$30\.000, De a 2 \$16\.000 c\/u/.test(precios) && /Membresía mensual: 10% con 1 turno fijo por semana, 15% con 2, 20% con 3 o más\./.test(precios) && /día 10/.test(precios), precios);
     ok('11 "Escribir a la academia" abre WhatsApp al instructor vinculado', (await direccion(pag, '#luAcademia a.wa')).startsWith('https://wa.me/3434123456'));
     /* 13 privacidad */
     const priv = await pag.evaluate(async () => {

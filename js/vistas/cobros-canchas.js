@@ -101,16 +101,16 @@ export function elegirPagoDeCanchaCancelada(clave) {
 /* detalle de una fila: cada clase con día, hora, costo y motivo; las que no pagan, en gris */
 function detalleHtml(fila) {
   return `<section class="card span4" id="canDet"><div class="ch"><h2>${escaparHtml(textoDeSemana(fila.lunes))}<span
-  class="sub"> · ${escaparHtml(fila.sede)} · ${escaparHtml(
+  class="sub"> ${escaparHtml(fila.sede)}, ${escaparHtml(
     nombreDeInstructor(fila.idInstructor)
   )}</span></h2><button class="ghost" data-a="canCerrar">Cerrar</button></div><ul
   class="cob-lineas can-lineas">${fila.clases
     .map(
       clase =>
-        `<li class="${clase.paga ? '' : 'no-paga'}"><span>${escaparHtml(fechaConDia(clase.fecha))} · ${escaparHtml(
+        `<li class="${clase.paga ? '' : 'no-paga'}"><span>${escaparHtml(fechaConDia(clase.fecha))}, ${escaparHtml(
           clase.hora
-        )} · ${escaparHtml(clase.motivo)}${
-          clase.sinCosto ? ` · <span class="sin-precio">${icono('alerta', 16)} sin costo cargado</span>` : ''
+        )}, ${escaparHtml(clase.motivo)}${
+          clase.sinCosto ? `, <span class="sin-precio">${icono('alerta', 16)} sin costo cargado</span>` : ''
         }</span><b>${clase.paga ? formatearPrecio(clase.costo) : 'No paga'}</b></li>`
     )
     .join('')}</ul></section>`;
@@ -136,7 +136,7 @@ function notasDeFila(fila) {
     .map(clase => {
       const cancelada = /^Cancelada/.test(clase.motivo),
         cuando = `${escaparHtml(fechaConDia(clase.fecha))}, ${escaparHtml(clase.hora)}`,
-        cabecera = `${cuando} · ${escaparHtml(clase.motivo)}`,
+        cabecera = `${cuando}, ${escaparHtml(clase.motivo)}`,
         base = valor =>
           `data-a="canPaga" data-k="${escaparHtml(fila.idInstructor)}|${clase.fecha}|${clase.idClase}|${valor}"`,
         opcion = (valor, texto) =>
@@ -144,7 +144,7 @@ function notasDeFila(fila) {
             puede ? '' : ' disabled'
           } aria-pressed="${(clase.paga ? 'si' : 'no') === valor}">${texto}</button>`;
       return `<li class="can-nota"><span>${cabecera}${
-        cancelada ? ' · ¿Se paga la cancha?' : clase.paga ? ' · la cancha se paga' : ' · no se paga'
+        cancelada ? ', ¿Se paga la cancha?' : clase.paga ? ', la cancha se paga' : ', no se paga'
       }</span>${cancelada ? `<span class="can-sn-g">${opcion('si', 'Sí')}${opcion('no', 'No')}</span>` : ''}</li>`;
     })
     .join('');
@@ -173,7 +173,7 @@ function filaDeSemanaHtml(fila, mes, varios) {
     fila.lunes,
     mes
   )}</b><small class="${falta ? 'falta' : ''}">${estadoTexto}${
-    varios ? ' · ' + escaparHtml(nombreDeInstructor(fila.idInstructor)) : ''
+    varios ? ', ' + escaparHtml(nombreDeInstructor(fila.idInstructor)) : ''
   }</small></button><span class="can-monto"><b>${formatearPrecio(fila.total)}</b>${
     fila.sinCosto
       ? `<span class="sin-precio" title="${TEXTO_SIN_COSTO}">${icono('alerta', 16)} sin costo cargado</span>`

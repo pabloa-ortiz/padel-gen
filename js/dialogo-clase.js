@@ -200,11 +200,11 @@ function recuperacionHtml(lugar, i, campo) {
             : opcion.retenida === 'porClase'
               ? 'Recuperación perdida: el mes pasó a por clase'
               : 'Sin falta que la respalde'
-        } · se cobra aparte</span>`
+        }, se cobra aparte</span>`
       : '') +
     (opcion.origen
       ? `<button type="button" class="tf rc${lugar.rc[campo].on ? ' on' : ''}" data-x="recup" data-f="${campo}"
-    data-i="${i}" aria-pressed="${lugar.rc[campo].on}">Usa recuperación · vence ${fechaDiaMes(opcion.vence)}</button>`
+    data-i="${i}" aria-pressed="${lugar.rc[campo].on}">Usa recuperación, vence ${fechaDiaMes(opcion.vence)}</button>`
       : '')
   );
 }
@@ -488,7 +488,7 @@ function textoNivelDialogo() {
               : `${NOMBRES_CATEGORIA[valor - 1]} cab`)
           );
         })
-        .join(' · ')}</span>`
+        .join(', ')}</span>`
     : '';
   return (
     (nivel
@@ -585,7 +585,7 @@ function listaDeReemplazos(omitir, objetivo, nivel) {
         etiqueta:
           [categoriaPorId(a.cat)?.nombre || 'Sin categoría', GENEROS[a.genero] || '', OBJETIVOS[a.obj] || '']
             .filter(Boolean)
-            .join(' · ') + (sameC && sameO ? ' · mismo nivel y objetivo' : sameC ? ' · mismo nivel' : '')
+            .join(', ') + (sameC && sameO ? ', mismo nivel y objetivo' : sameC ? ', mismo nivel' : '')
       };
     });
 }
@@ -1111,7 +1111,7 @@ function dibujarDialogo() {
             : '<option value="">Sin sedes en ese horario</option>';
         })()
   }</select></label>
-  <fieldset class="w al-grupo"><legend>Alumnos<span class="vh"> (máximo 4) · cupo de esta clase: ${nOn}</span><span
+  <fieldset class="w al-grupo"><legend>Alumnos<span class="vh"> (máximo 4), cupo de esta clase: ${nOn}</span><span
   class="al-n">${dialogoActual.lugares.filter(x => x.on && x.name).length}/${nOn}<span
   class="al-pts">${dialogoActual.lugares
     .filter(x => x.on)
@@ -1608,7 +1608,7 @@ async function guardarDialogo() {
       for (const [id, agenda] of jobs) escribirAgenda(b, id, agenda);
     },
     resolucion.creates.length
-      ? `Clase guardada · ${pluralizar(resolucion.creates.length, 'ficha nueva', 'fichas nuevas')} de alumno`
+      ? `Clase guardada, ${pluralizar(resolucion.creates.length, 'ficha nueva', 'fichas nuevas')} de alumno`
       : 'Clase guardada'
   ).catch(() => {});
 }

@@ -368,7 +368,7 @@ export function invertirOrdenCobros() {
 function textoDeTurno(idInstructor, idClase) {
   const clase = estado.agendas[idInstructor]?.clases?.[idClase];
   return clase
-    ? `${DIAS_CORTOS[+clase.dia]} ${clase.hora}${sedePorId(clase.sede) ? ' · ' + sedePorId(clase.sede).nombre : ''}`
+    ? `${DIAS_CORTOS[+clase.dia]} ${clase.hora}${sedePorId(clase.sede) ? ', ' + sedePorId(clase.sede).nombre : ''}`
     : 'Turno dado de baja';
 }
 /* la casilla "Adeuda" de una línea del detalle (1.4.0 · C6), o '' si la línea no se puede marcar. Si el mes entero
@@ -407,7 +407,7 @@ function detalleHtml(fila) {
           recuperacion => recuperacion.idInstructor === fila.idInstructor && mesDe(recuperacion.fecha) === mes
         ).length;
   let html = `<section class="card span4" id="cobDet"><div class="ch"><h2>${escaparHtml(nombreDeFila(fila))}<span
-  class="sub"> · ${escaparHtml(nombreDeMes(mes))} · con ${escaparHtml(
+  class="sub"> ${escaparHtml(nombreDeMes(mes))}, con ${escaparHtml(
     nombreDeInstructor(fila.idInstructor)
   )}</span></h2><button
   class="ghost" data-a="cobCerrar">Cerrar</button></div>`;
@@ -417,12 +417,12 @@ function detalleHtml(fila) {
       fila.adeuda
         ? `<p>Adeuda <b>${formatearPrecio(fila.debe)}</b> de este mes</p>`
         : fila.clasesAdeudadas
-          ? `<p>Adeuda <b>${formatearPrecio(fila.debe)}</b> de este mes · ${pluralizar(
+          ? `<p>Adeuda <b>${formatearPrecio(fila.debe)}</b> de este mes, ${pluralizar(
               fila.clasesAdeudadas,
               'clase',
               'clases'
             )}${
-              fila.sinPrecioMarcadas ? ` · <span class="sin-precio">⚠ ${fila.sinPrecioMarcadas} sin precio</span>` : ''
+              fila.sinPrecioMarcadas ? `, <span class="sin-precio">⚠ ${fila.sinPrecioMarcadas} sin precio</span>` : ''
             }</p>`
           : ''
     }${fila.deudaAnterior > 0 ? `<p>Deuda anterior <b>${formatearPrecio(fila.deudaAnterior)}</b></p>` : ''}${
@@ -432,7 +432,7 @@ function detalleHtml(fila) {
     }</div>`;
   if (paso) {
     const confirmando = estado.volverAMembresia === clave;
-    html += `<p class="cob-paso">${fila.adeuda ? '' : 'Pagado por clase · '}Pasó a por clase el ${escaparHtml(
+    html += `<p class="cob-paso">${fila.adeuda ? '' : 'Pagado por clase, '}Pasó a por clase el ${escaparHtml(
       fechaDiaMes(paso)
     )} (no pagó la membresía)</p>${
       puedeEditar(fila.idInstructor) && !fila.adeuda && !sinConexion()
@@ -457,15 +457,15 @@ function detalleHtml(fila) {
       cuota.clases,
       'clase',
       'clases'
-    )}${cuota.desc ? ` · −${cuota.desc}%` : ''} · <b>${formatearPrecio(cuota.total)}</b> · ${
+    )}${cuota.desc ? `, −${cuota.desc}%` : ''}, <b>${formatearPrecio(cuota.total)}</b>, ${
       cuota.vencida
         ? '<span class="vencida">vencida (vencía el ' + DIA_LIMITE_MEMBRESIA + ')</span>'
         : 'vence el ' + DIA_LIMITE_MEMBRESIA + '/' + Number(mes.slice(5))
-    }${cuota.sinPrecio ? ' · <span class="sin-precio">⚠ sin precio</span>' : ''}</p><ul
+    }${cuota.sinPrecio ? ', <span class="sin-precio">⚠ sin precio</span>' : ''}</p><ul
     class="cob-turnos">${cuota.turnos
       .map(
         turno =>
-          `<li>${escaparHtml(textoDeTurno(fila.idInstructor, turno.idClase))} · ${
+          `<li>${escaparHtml(textoDeTurno(fila.idInstructor, turno.idClase))}, ${
             turno.pp === null || turno.pp === undefined
               ? '<span class="sin-precio">⚠ sin precio</span>'
               : `${turno.fechas.length} × ${formatearPrecio(turno.pp)}`
@@ -481,12 +481,12 @@ function detalleHtml(fila) {
               `<li class="${linea.aVenir ? 'a-venir' : ''}${linea.marcada ? ' marcada' : ''}">${casillaDeClase(
                 fila,
                 linea
-              )}<span>${escaparHtml(fechaConDia(linea.fecha))} · ${escaparHtml(
+              )}<span>${escaparHtml(fechaConDia(linea.fecha))}, ${escaparHtml(
                 textoDeTurno(fila.idInstructor, linea.idClase)
-              )} · ${escaparHtml(linea.concepto)}${linea.factor && linea.cantidad ? ` · van ${linea.cantidad}` : ''}${
-                linea.factor > 0 && linea.factor < 1 ? ' · ' + linea.factor * 100 + '%' : ''
-              }${linea.aVenir ? ' · a venir' : ''}${
-                linea.marcada && fila.adeuda ? ' · Incluida en el mes adeudado' : ''
+              )}, ${escaparHtml(linea.concepto)}${linea.factor && linea.cantidad ? `, van ${linea.cantidad}` : ''}${
+                linea.factor > 0 && linea.factor < 1 ? ', ' + linea.factor * 100 + '%' : ''
+              }${linea.aVenir ? ', a venir' : ''}${
+                linea.marcada && fila.adeuda ? ', Incluida en el mes adeudado' : ''
               }</span><b>${
                 linea.sinPrecio ? '<span class="sin-precio">⚠ sin precio</span>' : formatearPrecio(linea.importe)
               }</b></li>`
@@ -503,12 +503,12 @@ function detalleHtml(fila) {
                 puedeEditar(fila.idInstructor) && !fila.adeuda && !sinConexion() ? '' : ' disabled'
               } aria-label="Adeuda: clase marcada que ya no figura">Adeuda</label><span>Clase marcada que ya no
               figura (${escaparHtml(fechaDiaMes(marca.fecha))})${
-                fila.adeuda ? ' · Incluida en el mes adeudado' : ''
+                fila.adeuda ? ', Incluida en el mes adeudado' : ''
               }</span><b>$ 0</b></li>`
           )
           .join('')}</ul>`
       : ''
-  }<p class="cob-total">Total del mes <b>${formatearPrecio(fila.total)}</b> · Debe hasta hoy <b>${formatearPrecio(
+  }<p class="cob-total">Total del mes <b>${formatearPrecio(fila.total)}</b>, Debe hasta hoy <b>${formatearPrecio(
     fila.aLaFecha
   )}</b></p>`;
   if (fila.alternativas) {
@@ -519,12 +519,12 @@ function detalleHtml(fila) {
             cuota.total
           )}</b></li>`
         : ''
-    }<li><span>Resto del mes sin descuento · ${pluralizar(resto.clases, 'clase', 'clases')}</span><b>${
+    }<li><span>Resto del mes sin descuento, ${pluralizar(resto.clases, 'clase', 'clases')}</span><b>${
       resto.sinPrecio ? '<span class="sin-precio">⚠ sin precio</span> ' : ''
     }${formatearPrecio(resto.total)}</b></li>${fila.alternativas.porClase
       .map(
         turno =>
-          `<li><span>Por clase · ${escaparHtml(textoDeTurno(fila.idInstructor, turno.idClase))}</span><b>${
+          `<li><span>Por clase, ${escaparHtml(textoDeTurno(fila.idInstructor, turno.idClase))}</span><b>${
             turno.porPersona === null
               ? '<span class="sin-precio">⚠ sin precio</span>'
               : formatearPrecio(turno.porPersona)
@@ -623,7 +623,7 @@ export function rellenarTablaCobros() {
           }${tieneDeuda(fila) ? ' <span class="tag-deuda">Adeuda</span>' : ''}${
             fila.sinFicha ? ' <span class="sub">(sin ficha)</span>' : ''
           }${
-            varios ? `<span class="sub"> · ${escaparHtml(nombreDeInstructor(fila.idInstructor))}</span>` : ''
+            varios ? `<span class="sub"> ${escaparHtml(nombreDeInstructor(fila.idInstructor))}</span>` : ''
           }</td><td class="ade" data-l="Adeuda"><input type="checkbox" data-a="cobAde" data-k="${escaparHtml(
             claveDeFila(fila)
           )}" aria-label="Adeuda: ${escaparHtml(nombreDeFila(fila))}"${fila.adeuda ? ' checked' : ''}${

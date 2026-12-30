@@ -110,15 +110,15 @@ function botonDePago(accion, clave, pago, texto, sePuede) {
 function detalleHtml(idLider, ayudante) {
   return `<section class="card span4" id="ganDet"><div class="ch"><h2>${escaparHtml(
     nombreDeInstructor(ayudante.idAyudante)
-  )}<span class="sub"> · ayudante de ${escaparHtml(nombreDeInstructor(idLider))}</span></h2><button class="ghost"
+  )}<span class="sub"> ayudante de ${escaparHtml(nombreDeInstructor(idLider))}</span></h2><button class="ghost"
   data-a="ganCerrar">Cerrar</button></div><ul class="cob-lineas can-lineas">${ayudante.clases
     .map(
       clase =>
-        `<li class="${clase.monto > 0 ? '' : 'no-paga'}"><span>${escaparHtml(fechaConDia(clase.fecha))} · ${escaparHtml(
+        `<li class="${clase.monto > 0 ? '' : 'no-paga'}"><span>${escaparHtml(fechaConDia(clase.fecha))}, ${escaparHtml(
           clase.hora
-        )} · Clase ${precio(clase.valor)} − cancha ${precio(clase.cancha)} = ${precio(clase.neto)}${
+        )}, Clase ${precio(clase.valor)} − cancha ${precio(clase.cancha)} = ${precio(clase.neto)}${
           clase.porcentaje ? ` (${clase.porcentaje}%)` : ''
-        }${clase.motivo ? ' · ' + escaparHtml(clase.motivo) : ''}</span><b>${precio(clase.monto)}</b></li>`
+        }${clase.motivo ? ', ' + escaparHtml(clase.motivo) : ''}</span><b>${precio(clase.monto)}</b></li>`
     )
     .join('')}</ul></section>`;
 }
@@ -226,7 +226,7 @@ function cuerpoDeUno(datos) {
     const { total, pago } = datos.comision,
       puede = sePuede && (total > 0 || pago.pagado),
       boton = botonDePago('ganPagoCom', datos.idInstructor, pago, 'Comisión pagada', puede);
-    html += `<div class="ch"><h2>Comisión del mes<span class="sub"> · ${precio(total)}</span>${avisoDeCambio(
+    html += `<div class="ch"><h2>Comisión del mes<span class="sub"> ${precio(total)}</span>${avisoDeCambio(
       pago,
       total
     )}</h2>${boton}</div>`;
@@ -248,7 +248,7 @@ function tablaDeAcademia(academia) {
       })
       .join('');
   return (
-    `<div class="ch"><h2>Academia<span class="sub"> · ${precio(academia.total)}</span></h2></div>` +
+    `<div class="ch"><h2>Academia<span class="sub"> ${precio(academia.total)}</span></h2></div>` +
     tabla(
       [['Instructor'], ['Sede'], ['Comisión', 1]],
       filas + fila('<b>Total</b>', '', `<b>${precio(academia.total)}</b>`)

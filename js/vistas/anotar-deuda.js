@@ -71,7 +71,7 @@ function lineasDeDeuda(fila) {
 /* el turno de una clase en texto corto: 'mar 15/12 18:00' */
 function textoDeLinea(fila, linea) {
   const clase = estado.agendas[fila.idInstructor]?.clases?.[linea.idClase],
-    sede = clase && sedePorId(clase.sede) ? ' · ' + sedePorId(clase.sede).nombre : '';
+    sede = clase && sedePorId(clase.sede) ? ', ' + sedePorId(clase.sede).nombre : '';
   return `${fechaConDia(linea.fecha)}${clase ? ' ' + clase.hora : ''}${sede}`;
 }
 /* una clase tocable: casilla + cuándo + cuánto */

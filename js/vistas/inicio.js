@@ -111,7 +111,7 @@ function proximaHtml(alcance) {
     categoria = nivelComoCategoria(o.nivel),
     detalle = [hoy ? '' : fechaConDia(o.fechaTexto), categoria ? `${categoria.nombre} en ${sede}` : sede]
       .filter(Boolean)
-      .join(' · ');
+      .join(', ');
   return `<button type="button" class="card ini-prox" id="iniProx" ${datosDeClase(o, esAyudante)}><span
   class="k">Próxima clase</span><span class="ini-prox-h">${escaparHtml(o.hora)}</span><span
   class="ini-prox-s">${escaparHtml(detalle)}</span></button>`;
