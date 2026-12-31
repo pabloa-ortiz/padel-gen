@@ -13,11 +13,11 @@ const W = process.argv[2];
 if (!W) { console.log('Uso: node pago-canchas.js <carpeta-con-index.html>'); process.exit(2); }
 const M = fs.readFileSync(path.join(__dirname, 'mock-reg.js'), 'utf8');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const V = '?v=2.1.1';
+const V = '?v=2.2.0';
 let total = 0, fails = 0;
 const ok = (n, c, x) => { total++; if (!c) fails++; console.log((c ? 'OK   ' : 'FAIL ') + n + (!c && x !== undefined ? '  → ' + JSON.stringify(x) : '')); };
 /* lo que cuesta la cancha de una semana de Pablo, según el cálculo (la fila de una semana que no empezó no lo muestra) */
-const montoDe = (p, lunes, sede) => p.evaluate(async ([l, s]) => (await import('/js/canchas.js?v=2.1.1')).canchasDelMes('i1', l.slice(0, 7)).find(f => f.lunes === l && f.idSede === s)?.total, [lunes, sede]);
+const montoDe = (p, lunes, sede) => p.evaluate(async ([l, s]) => (await import('/js/canchas.js?v=2.2.0')).canchasDelMes('i1', l.slice(0, 7)).find(f => f.lunes === l && f.idSede === s)?.total, [lunes, sede]);
 async function abrir(b, email, ancho = 1280, hoy = '2026-12-10T10:00:00-03:00') {
   const ctx = await b.newContext({ viewport: { width: ancho, height: 900 }, timezoneId: 'America/Argentina/Buenos_Aires', acceptDownloads: true });
   ctx.setDefaultTimeout(4000);
@@ -64,9 +64,32 @@ const cerrarDlg = async p => {
 };
 const db = (p, ruta) => p.evaluate(r => JSON.parse(JSON.stringify(window.__DB[r] ?? null)), ruta);
 const exc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].exc[c] ?? null)), [inst, clave]);
-const texto = (p, sel) => p.locator(sel).innerText();
+const texto = async (p, sel) => (await p.locator(sel).first().textContent()).replace(/\s+/g, ' ').trim();
 const escrituras = p => p.evaluate(() => window.__WRITES.length);
-const fila = (p, lunes, sede) => p.locator('#canBody .can-fila', { has: p.locator(`[data-k="i1|${lunes}|${sede}"]`) }).first();
+/* 2.2.0: cada semana y sede es una tarjeta; tocarla abre su cuenta, con una fila por instructor y "Guardar cambios" */
+const fila = (p, lunes, sede) => p.locator(`#canBody .ctar[data-k="${lunes}|${sede}"]`);
+const tarjetas = p => p.locator('#canBody .ctar');
+const abrirSemana = async (p, lunes, sede) => {
+  await p.click(`#canBody .ctar[data-k="${lunes}|${sede}"] .ctar-abre`, { position: { x: 20, y: 20 } });
+  await p.waitForTimeout(350);
+};
+const filaDePago = (p, inst = 'i1') => p.locator(`#cobm .mk-fila[data-k="${inst}"]`);
+const textoDeCuenta = async p => (await p.locator('#cobm').innerText()).replace(/\s+/g, ' ');
+const verClases = async p => { await p.click('#cobm [data-mc=clases]'); await p.waitForTimeout(350); };
+const cerrarCuenta = async p => { await p.click('#cobm [data-mc=cerrar]'); await p.waitForTimeout(300); };
+const estaPagada = async (p, lunes, sede) => {
+  await abrirSemana(p, lunes, sede);
+  const pagada = (await filaDePago(p).getAttribute('aria-pressed')) === 'true';
+  await cerrarCuenta(p);
+  return pagada;
+};
+/* toca la fila del instructor y guarda (la ventana se cierra) */
+const marcar = async (p, lunes, sede) => {
+  await abrirSemana(p, lunes, sede);
+  await filaDePago(p).click();
+  await p.click('#cobm [data-mc=guardar]');
+  await p.waitForTimeout(500);
+};
 const radio = (p, valor) => p.locator(`input[name=pagaCancha][value=${valor}]`);
 
 /* 1. Editor: pantalla, tarjetas, filas, detalle, mes anterior y selector */
@@ -81,35 +104,35 @@ async function pantalla(b) {
     ok('Canchas: el Editor ve el selector de instructor (Todos)', await p.locator('select[data-ci]').count() === 1);
     await p.selectOption('select[data-ci]', 'i1'); await p.waitForTimeout(300);
     ok('Canchas: elegir el instructor mantiene la vista Canchas', await p.locator('#canBody').count() === 1);
-    const filas = await p.locator('#canBody .can-fila').count();
+    const filas = await tarjetas(p).count();
     ok('Canchas: diciembre = 4 semanas × 2 sedes (s1 y s2)', filas === 8, filas);
-    const f7 = await texto(fila(p, '2026-12-07', 's1'), ':scope');
+    const f7 = await fila(p, '2026-12-07', 's1').textContent();
     ok('Canchas: semana 7–13 dic, sede, 8 clases, $80.000', /Del 7 al 13/.test(f7) && /8 horas/.test(f7) && /\$80\.000/.test(f7), f7);
-    const f7b = await texto(fila(p, '2026-12-07', 's2'), ':scope');
+    const f7b = await fila(p, '2026-12-07', 's2').textContent();
     ok('Canchas: la sede s2 (turno vacío y clase dada) = 2 clases, $10.000', /2 horas/.test(f7b) && /\$10\.000/.test(f7b), f7b);
-    const f28 = await texto(fila(p, '2026-12-28', 's1'), ':scope');
-    ok('Canchas: la semana 28 dic–3 ene va entera a diciembre (8 clases, $80.000)', /Del 28 al 31/.test(f28) && /Todavía no empezó/.test(f28) && !/\$/.test(f28) && (await montoDe(p, '2026-12-28', 's1')) === 80000, [f28, await montoDe(p, '2026-12-28', 's1')]);
+    const f28 = await fila(p, '2026-12-28', 's1').textContent();
+    ok('Canchas: la semana 28 dic–3 ene va entera a diciembre (8 clases, $80.000)', /Del 28 al 31/.test(f28) && /No empezó/.test(f28) && /\$80\.000/.test(f28) && (await montoDe(p, '2026-12-28', 's1')) === 80000, [f28, await montoDe(p, '2026-12-28', 's1')]);
     await poner(p, "D['agendas/i1'].clases.kF={dia:4,desde:'2026-11-30',hora:'12:30',sede:'s1',cupo:4,alumnos:['a-1'],notas:''}");
     const [f21, f28b] = [await montoDe(p, '2026-12-21', 's1'), await montoDe(p, '2026-12-28', 's1')];
     ok('Canchas: cada clase usa el costo del mes de su fecha (viernes 25-dic $10.000; viernes 1-ene $20.000)', f21 === 90000 && f28b === 100000, [f21, f28b]);
     await poner(p, "delete D['agendas/i1'].clases.kF");
     const tot = await texto(p, '#canTot'), pag = await texto(p, '#canPag'), fal = await texto(p, '#canFal');
     ok('Tarjetas: Total = Falta pagar y Pagado = $0', pag === '$0' && tot === fal && /^\$\d/.test(tot), [tot, pag, fal]);
-    ok('Canchas: sin aviso de costos (están cargados)', await p.locator('#canAviso').isHidden());
+    ok('Canchas: sin aviso de costos (están cargados)', await p.locator('#cobAviso').isHidden());
     /* detalle */
-    await p.click('[data-a=canVer][data-k="i1|2026-12-07|s1"]'); await p.waitForTimeout(200);
-    const det = await texto(p, '#canDet');
-    ok('Detalle: lista cada clase con día, hora, motivo y costo', await p.locator('#canDet li').count() === 8 && /jue 10\/12, 18:00, Clase dada/.test(det) && /mié 9\/12, 18:00/.test(det) && /\$10\.000/.test(det), det);
-    await p.click('[data-a=canCerrar]'); await p.waitForTimeout(200);
-    ok('Detalle: "Cerrar" lo cierra', await p.locator('#canDet').count() === 0);
+    await abrirSemana(p, '2026-12-07', 's1'); await verClases(p);
+    const det = await textoDeCuenta(p);
+    ok('Detalle: lista cada clase con día, hora y costo', await p.locator('#cobm .ccl').count() === 8 && /Jue 10\/12 18:00/i.test(det) && /Mié 9\/12 18:00/i.test(det) && /\$10\.000/.test(det), det);
+    await cerrarCuenta(p);
+    ok('Detalle: la cruz lo cierra', await p.locator('#cobm[open]').count() === 0);
     /* mes anterior: la semana del 30-nov (lunes de noviembre) trae la cancelada del 3-dic sin pagar cancha */
     await p.click('[data-a=cobMes][data-p="-1"]'); await p.waitForTimeout(300);
     const nov = await texto(p, '#canBody');
-    ok('Mes anterior: la semana 30 nov–6 dic va a noviembre y la clase cancelada con tiempo no paga', /El 30/.test(nov) && /7 horas/.test(nov) && /cancelada con tiempo/i.test(nov) && /\$70\.000/.test(nov), nov);
-    await p.click('[data-a=canVer][data-k="i1|2026-11-30|s1"]'); await p.waitForTimeout(200);
-    ok('Mes anterior: el detalle muestra "Cancelada con tiempo" y "No paga"', /Cancelada con tiempo/.test(await texto(p, '#canDet')) && /No paga/.test(await texto(p, '#canDet')));
+    ok('Mes anterior: la semana 30 nov–6 dic va a noviembre y la clase cancelada no suma', /El 30/.test(nov) && /7 horas/.test(nov) && /\$70\.000/.test(nov), nov);
+    await abrirSemana(p, '2026-11-30', 's1'); await verClases(p);
+    ok('Mes anterior: el detalle muestra la cancelada con "No paga"', /cancelada/i.test(await textoDeCuenta(p)) && /No paga/.test(await textoDeCuenta(p)));
+    await cerrarCuenta(p);
     await p.click('[data-a=cobMes][data-p="1"]'); await p.waitForTimeout(300);
-    ok('Canchas: volver al mes actual cierra el detalle', await p.locator('#canDet').count() === 0);
     /* Alumnos y Canchas comparten mes: pasar a Alumnos mantiene diciembre */
     await p.click('[data-a=cobVista][data-v=alumnos]'); await p.waitForTimeout(300);
     ok('Selector: volver a Alumnos dibuja "Lo que deben"', await p.locator('#cobDeb').count() === 1 && /dic 2026/i.test(await texto(p, '.mes-actual')));
@@ -124,12 +147,15 @@ async function pagoYDialogo(b) {
   try {
     await preparar(p); await irACanchas(p); await p.selectOption('select[data-ci]', 'i1'); await p.waitForTimeout(300);
     const antes = await escrituras(p);
-    await p.click('[data-a=canPago][data-k="i1|2026-12-07|s1"]'); await p.waitForTimeout(500);
+    await abrirSemana(p, '2026-12-07', 's1');
+    await filaDePago(p).click(); await p.waitForTimeout(300);
+    ok('Pagado: tocar la fila todavía no escribe', await escrituras(p) === antes);
+    await p.click('#cobm [data-mc=guardar]'); await p.waitForTimeout(500);
     const ag = await db(p, 'agendas/i1');
     ok('Pagado (Editor): guarda pagoCanchas["lunes|sede"] = { m: total del momento }', JSON.stringify(ag.pagoCanchas) === JSON.stringify({ '2026-12-07|s1': { m: 80000 } }), ag.pagoCanchas);
     ok('Pagado: escribió una sola vez (agenda privada y pública)', await escrituras(p) === antes + 2, await escrituras(p) - antes);
     ok('Pagado: la copia pública no lleva pagoCanchas ni cancha', !/pagoCanchas|cancha|2026-12-07\|s1/.test(JSON.stringify(await db(p, 'publico/i1'))));
-    ok('Pagado: la fila muestra "✓ Pagado" y la tarjeta Pagado suma $80.000', await p.locator('[data-a=canPago][data-k="i1|2026-12-07|s1"]').getAttribute('aria-pressed') === 'true' && await texto(p, '#canPag') === '$80.000');
+    ok('Pagado: la semana muestra "Pagada" y el número Pagado suma $80.000', /Pagada/.test(await texto(p, '#canBody .ctar[data-k="2026-12-07|s1"]')) && await texto(p, '#canPag') === '$80.000' && await estaPagada(p, '2026-12-07', 's1'));
     ok('Pagado: los datos de la agenda conservan clases y excepciones', Object.keys(ag.clases).length === 10 && !!ag.exc['c3|2026-12-03']);
 
     /* diálogo: cancelar una clase de la semana pagada */
@@ -159,22 +185,26 @@ async function pagoYDialogo(b) {
     await cancelarFecha(p, true); await guardar(p);
     ok('Diálogo: si no se toca la sugerencia se guarda "se paga" (después del plazo)', (await exc(p, 'i1', 'c2|2026-12-10'))?.cancha === 'si');
     /* la semana ya pagada cambió: c1 dejó de pagar, c2 sigue pagando */
-    const f7 = await texto(fila(p, '2026-12-07', 's1'), ':scope');
-    ok('Antes/ahora: la semana ya pagada avisa "Antes $80.000, ahora $70.000" y sigue marcada', /Antes \$80\.000, ahora \$70\.000/.test(f7) && /7 horas/.test(f7) && /cancelada con tiempo/i.test(f7) && await p.locator('[data-a=canPago][data-k="i1|2026-12-07|s1"]').getAttribute('aria-pressed') === 'true', f7);
-    await p.click('[data-a=canVer][data-k="i1|2026-12-07|s1"]'); await p.waitForTimeout(200);
-    const det = await texto(p, '#canDet');
-    ok('Detalle: c1 cancelada "con tiempo" (no paga) y c2 "sobre la hora" (paga $10.000)', /18:00, Cancelada con tiempo/.test(det) && /19:30, Cancelada sobre la hora/.test(det), det);
-    await p.click('[data-a=canCerrar]');
+    await abrirSemana(p, '2026-12-07', 's1'); await verClases(p);
+    const f7 = await textoDeCuenta(p);
+    ok('Antes/ahora: la semana ya pagada avisa "Antes $80.000, ahora $70.000" y sigue marcada', /Antes \$80\.000, ahora \$70\.000/.test(f7) && /7 horas/.test(f7) && (await filaDePago(p).getAttribute('aria-pressed')) === 'true', f7);
+    const paga = await p.locator('#cobm .csn.on').evaluateAll(b => b.map(x => x.dataset.k));
+    ok('Detalle: c1 cancelada con tiempo (no paga) y c2 sobre la hora (paga)', paga.includes('i1|2026-12-10|c1|no') && paga.includes('i1|2026-12-10|c2|si'), paga);
+    await cerrarCuenta(p);
     /* volver a tocar desmarca; marcar de nuevo guarda el monto nuevo */
-    await p.click('[data-a=canPago][data-k="i1|2026-12-07|s1"]'); await p.waitForTimeout(500);
+    await marcar(p, '2026-12-07', 's1');
     ok('Pagado: tocar de nuevo lo desmarca y, sin marcas, el campo no queda en la agenda', !('pagoCanchas' in (await db(p, 'agendas/i1'))), (await db(p, 'agendas/i1')).pagoCanchas);
-    await p.click('[data-a=canPago][data-k="i1|2026-12-07|s1"]'); await p.waitForTimeout(500);
-    ok('Pagado: marcarlo otra vez guarda el monto nuevo ($70.000) y sin aviso de cambio', (await db(p, 'agendas/i1')).pagoCanchas['2026-12-07|s1'].m === 70000 && !/Antes/.test(await texto(fila(p, '2026-12-07', 's1'), ':scope')));
+    await marcar(p, '2026-12-07', 's1');
+    await abrirSemana(p, '2026-12-07', 's1');
+    ok('Pagado: marcarlo otra vez guarda el monto nuevo ($70.000) y sin aviso de cambio', (await db(p, 'agendas/i1')).pagoCanchas['2026-12-07|s1'].m === 70000 && !/Antes/.test(await textoDeCuenta(p)));
+    await cerrarCuenta(p);
     /* reactivar la clase vuelve a sumar */
     await abrirClase(p, 'i1', 'c1', '2026-12-10');
     await cancelarFecha(p, false); await guardar(p);
     ok('Reactivar: al sacar la cancelación se borra la excepción (con su cancha)', (await exc(p, 'i1', 'c1|2026-12-10')) === null);
-    ok('Reactivar: la fila vuelve a avisar el cambio ("Antes $70.000, ahora $80.000")', /Antes \$70\.000, ahora \$80\.000/.test(await texto(fila(p, '2026-12-07', 's1'), ':scope')));
+    await abrirSemana(p, '2026-12-07', 's1');
+    ok('Reactivar: la semana vuelve a avisar el cambio ("Antes $70.000, ahora $80.000")', /Antes \$70\.000, ahora \$80\.000/.test(await textoDeCuenta(p)));
+    await cerrarCuenta(p);
     /* una cancelación vieja (sin cancha) se muestra "no se paga" */
     await abrirClase(p, 'i1', 'c6', '2026-12-03');
     ok('Cancelación vieja (c6 del 3-dic): "no se paga" marcado', await p.locator('.cancha-fila').count() === 1 && await radio(p, 'no').isChecked() && !(await radio(p, 'si').isChecked()));
@@ -223,8 +253,8 @@ async function instructores(b) {
   const { ctx, p, errs } = await abrir(b, 'inst@x.com');
   try {
     await preparar(p); await irACanchas(p);
-    ok('Instructor: no ve el selector de instructor y solo ve sus filas', await p.locator('select[data-ci]').count() === 0 && await p.locator('#canBody .can-fila').count() === 8);
-    await p.click('[data-a=canPago][data-k="i1|2026-12-14|s2"]'); await p.waitForTimeout(500);
+    ok('Instructor: no ve el selector de instructor y solo ve sus filas', await p.locator('select[data-ci]').count() === 0 && await tarjetas(p).count() === 8);
+    await marcar(p, '2026-12-14', 's2');
     ok('Instructor: marca "Pagado" en su propia semana', (await db(p, 'agendas/i1')).pagoCanchas?.['2026-12-14|s2']?.m === 10000 || (await db(p, 'agendas/i1')).pagoCanchas?.['2026-12-14|s2']?.m === 5000 * 2, (await db(p, 'agendas/i1')).pagoCanchas);
     ok('Instructor: sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('Instructor flujo', false, String(er.message).split('\n')[0]); }
@@ -232,12 +262,13 @@ async function instructores(b) {
   const o = await abrir(b, 'inst2@x.com');
   try {
     await preparar(o.p); await irACanchas(o.p);
-    const filas = await o.p.locator('#canBody .can-fila').count();
-    ok('Otro instructor: solo ve las suyas (Martín: 2 sedes × 4 semanas) y ninguna de Pablo', filas === 8 && await o.p.locator('[data-k^="i1|"]').count() === 0, filas);
+    const filas = await tarjetas(o.p).count();
+    ok('Otro instructor: solo ve las suyas (Martín: 2 sedes × 4 semanas)', filas === 8, filas);
     const antes = await escrituras(o.p);
-    await o.p.evaluate(async v => { const c = await import('/js/vistas/cobros-canchas.js' + v); c.alternarPagoCancha('i1|2026-12-07|s1'); }, V);
-    await o.p.waitForTimeout(400);
-    ok('Otro instructor: no puede marcar la semana de otro (no escribe nada)', await escrituras(o.p) === antes && !('pagoCanchas' in (await db(o.p, 'agendas/i1'))));
+    const primera = await tarjetas(o.p).first().getAttribute('data-k');
+    await abrirSemana(o.p, ...primera.split('|'));
+    ok('Otro instructor: en la cuenta de la semana no hay fila de Pablo (no puede marcar la de otro)', await filaDePago(o.p, 'i1').count() === 0 && await filaDePago(o.p, 'i2').count() === 1 && await escrituras(o.p) === antes && !('pagoCanchas' in (await db(o.p, 'agendas/i1'))));
+    await cerrarCuenta(o.p);
     ok('Otro instructor: sin errores de página', o.errs.length === 0, o.errs);
   } catch (er) { ok('Otro instructor flujo', false, String(er.message).split('\n')[0]); }
   await o.ctx.close();
@@ -248,12 +279,13 @@ async function sinCostos(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
   try {
     await irACanchas(p); await p.selectOption('select[data-ci]', 'i1'); await p.waitForTimeout(300);
-    ok('Sin costos: aviso "No hay costos de cancha cargados para este mes"', await p.locator('#canAviso').isVisible() && /No hay costos de cancha cargados para este mes \(Ajustes, Comisiones\)/.test(await texto(p, '#canAviso')));
-    ok('Sin costos: las filas existen, con "sin costo cargado" y total $0', /sin costo cargado/.test(await texto(p, '#canBody')) && await texto(p, '#canTot') === '$0');
-    await p.click('[data-a=canVer][data-k="i1|2026-12-07|s1"]'); await p.waitForTimeout(200);
-    ok('Sin costos: el detalle marca cada clase "sin costo cargado"', (await texto(p, '#canDet')).match(/sin costo cargado/g)?.length === 8);
+    ok('Sin costos: aviso "No hay costos de cancha cargados para este mes"', await p.locator('#cobAviso').isVisible() && /No hay costos de cancha cargados para este mes \(Ajustes, Comisiones\)/.test(await texto(p, '#cobAviso')));
+    ok('Sin costos: las semanas existen, avisan "sin costo" y el total es $0', /sin costo/.test(await texto(p, '#canBody')) && await texto(p, '#canTot') === '$0');
+    await abrirSemana(p, '2026-12-07', 's1'); await verClases(p);
+    ok('Sin costos: el detalle marca cada clase "sin costo"', (await p.locator('#cobm .ccl', { hasText: 'sin costo' }).count()) === 8);
+    await cerrarCuenta(p);
     await preparar(p);
-    ok('Con costos cargados después: el aviso se va solo', await p.locator('#canAviso').isHidden() && await texto(p, '#canTot') !== '$0');
+    ok('Con costos cargados después: el aviso se va solo', await p.locator('#cobAviso').isHidden() && await texto(p, '#canTot') !== '$0');
     ok('Sin costos: sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('Sin costos flujo', false, String(er.message).split('\n')[0]); }
   await ctx.close();
@@ -261,7 +293,7 @@ async function sinCostos(b) {
   try {
     await o.p.evaluate(() => localStorage.setItem('mockSinReglaPrivado', '1'));
     await o.p.reload(); await o.p.waitForTimeout(700); await irACanchas(o.p);
-    ok('Sin la regla de privado: la pantalla anda y avisa que faltan los costos', await o.p.locator('#canBody .can-fila').count() === 8 && await o.p.locator('#canAviso').isVisible());
+    ok('Sin la regla de privado: la pantalla anda y avisa que faltan los costos', await tarjetas(o.p).count() === 8 && await o.p.locator('#cobAviso').isVisible() && /No hay costos de cancha/.test(await texto(o.p, '#cobAviso')));
   } catch (er) { ok('Sin regla flujo', false, String(er.message).split('\n')[0]); }
   await o.ctx.close();
 }
@@ -292,7 +324,8 @@ async function celularYAlumno(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com', 375);
   try {
     await preparar(p); await irACanchas(p); await p.selectOption('select[data-ci]', 'i1'); await p.waitForTimeout(300);
-    ok('Celular: las tarjetas de canchas se ven (8 filas) y el botón Pagado entra en pantalla', await p.locator('#canBody .can-fila').count() === 8 && await p.locator('[data-a=canPago]').first().isVisible());
+    const caja = await tarjetas(p).first().boundingBox();
+    ok('Celular: las tarjetas de canchas se ven (8 semanas) y entran en pantalla', await tarjetas(p).count() === 8 && caja && caja.x >= 0 && caja.x + caja.width <= 376, caja);
     const ancho = await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     ok('Celular: la pantalla no se desborda hacia los costados', ancho);
     ok('Celular: sin errores de página', errs.length === 0, errs);

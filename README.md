@@ -2,9 +2,26 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 2.1.1**
+**Versión actual: 2.2.0**
 
 ## Notas de versión
+
+### [2.2.0] — 2026-12-31
+
+No toca `config.js`, las reglas de Firebase, los datos ni los nombres de los campos. Las cuentas son las mismas: cambian la pantalla y el momento de guardar. `APP_VERSION` y todos los `?v=` pasan a 2.2.0.
+
+**Cobros nuevo**
+- Las tres pestañas (Alumnos, Cancha y Comisiones) tienen el mismo diseño: tarjetas, la tarjeta clara con los números ("Más números del mes") y "Avisos".
+- Tocar una tarjeta abre un modal. Lo marcado queda en un borrador y se escribe de una sola vez con "Guardar cambios" (`js/marcas-cobros.js`). Cerrar con cambios pregunta antes. Sin conexión no se puede guardar.
+- Alumnos: filtros "Deben", "Membresía" y "Por clase"; una tarjeta por alumno aunque deba a dos instructores; las deudas de meses anteriores dicen de qué mes son; "Pagó todo" por instructor; la ficha del alumno en la misma ventana.
+- Arreglo: los "días" de una deuda vieja se cuentan desde la clase más vieja que se debe, también si es de un mes anterior.
+- Cancha: una tarjeta por semana y sede, pago por instructor, "Pagaron todos" y "¿Se paga la cancha?" en las canceladas.
+- Comisiones: "Comisiones", "Ayudantes" y "Como ayudante", con entra (+, verde) o sale (−, rojo), y el modal de ganancias desde la tarjeta clara.
+- Menú ⋯ en los modales: "Copiar resumen" y "Enviar por WhatsApp" (`js/resumenes.js`). La app no envía nada sola.
+- El "?" al lado del título explica cada pestaña.
+- Archivos nuevos: `js/marcas-cobros.js`, `js/modal-cobros.js`, `js/piezas-cobros.js`, `js/resumenes.js`, `js/vistas/cobros-alumno.js`.
+- Correcciones antes de publicar: la cruz y los ⋯ iguales a los de Nueva clase; todo el botón responde también mientras se hunde; los menús se van sin parpadear; flecha de desplegar nueva; la flecha de las etiquetas vuelve a la izquierda; línea bajo el nombre del alumno y bajo las ganancias (se tocan); barra de desplazamiento en Cancha; íconos con contraste en las tarjetas claras; mensajes de Cancha, Comisiones y ayudantes reescritos.
+- Pruebas nuevas: `tests/cobros-2-2.js`, `tests/correcciones-2-2.js` y `tests/resumenes.test.mjs`.
 
 ### [2.1.1] — 2026-12-30
 

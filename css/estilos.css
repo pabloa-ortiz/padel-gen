@@ -150,7 +150,9 @@
 }
 
 html {
-   scroll-padding-top: 24px
+   scroll-padding-top: 24px;
+   /* sin la caja celeste que pinta el navegador del celular al tocar (2.2.0); el foco con teclado no cambia */
+   -webkit-tap-highlight-color: transparent
 }
 
 body {
@@ -445,32 +447,12 @@ p {
    align-content: start
 }
 
-.span4 {
-   grid-column: 1/-1
-}
-
 .ch {
    display: flex;
    flex-wrap: wrap;
    gap: 8px 16px;
    align-items: baseline;
    justify-content: space-between
-}
-
-.stat {
-   gap: 4px;
-   padding: 20px;
-   align-self: stretch
-}
-
-.stat .k {
-   font: 800 48px/48px var(--letra-titulo);
-   letter-spacing: -.02em;
-   font-variant-numeric: tabular-nums
-}
-
-.k.lime {
-   color: var(--acento-texto)
 }
 
 .ni {
@@ -2232,13 +2214,6 @@ input[type=radio] {
    }
 }
 
-@media(max-width:900px) {
-
-   .span4 {
-      grid-column: 1/-1
-   }
-}
-
 @media(max-width:600px) {
    .card {
       padding: 20px
@@ -2302,10 +2277,7 @@ input[type=radio] {
       grid-column: 2
    }
 
-   .stat .k {
-      font-size: 40px;
-      line-height: 40px
-   }
+   
 
    .osel {
       display: grid
@@ -2321,9 +2293,7 @@ input[type=radio] {
       align-self: end
    }
 
-   .stat.din {
-      grid-column: 1/-1
-   }
+   
 }
 
 /* cobros (1.4.0): tabla, detalle y avisos */
@@ -2334,179 +2304,15 @@ input[type=radio] {
    text-transform: capitalize
 }
 
-.tag-estim {
-   display: inline-block;
-   padding: 1px 6px;
-   border: 1px solid var(--n400);
-   border-radius: 6px;
-   font-size: 12px;
-   font-weight: 600;
-   color: var(--texto-2)
-}
-
-.sin-precio {
-   color: var(--error-texto);
-   font-weight: 600
-}
-
 .vencida {
    color: var(--error-texto);
    font-weight: 600
 }
 
 /* cobros (1.4.0 · C5): deudores */
-.stat[hidden] {
-   display: none
-}
-
-.cob-deuda {
-   margin: 0 0 8px
-}
-
-.cob-deuda p {
-   margin: 2px 0;
-   color: var(--error-texto);
-   font-variant-numeric: tabular-nums
-}
-
-.cob-lineas li {
-   align-items: center
-}
-
-.cob-lineas li>span {
-   flex: 1 1 auto;
-   min-width: 0
-}
-
-.cob-lineas li>b {
-   flex: 0 0 auto;
-   white-space: nowrap
-}
-
-.cob-adeuda {
-   display: inline-flex;
-   align-items: center;
-   gap: 6px;
-   min-width: 32px;
-   min-height: 32px;
-   font-size: 13px;
-   color: var(--texto-2);
-   cursor: pointer;
-   flex: 0 0 auto
-}
 
 /* la casilla "Adeuda" (ficha 5.5, .ck): círculo de 26 px con borde de 1,5 px; al marcarse se llena con el acento y muestra
    la tilde. La zona de toque es de 44 px (el ::before). Sigue siendo un <input type="checkbox"> común. */
-.cob-adeuda input {
-   appearance: none;
-   -webkit-appearance: none;
-   position: relative;
-   flex: none;
-   width: 26px;
-   height: 26px;
-   margin: 0;
-   border-radius: 50%;
-   border: 1.5px solid var(--n500);
-   background: transparent;
-   cursor: pointer;
-   vertical-align: middle;
-   transition: background var(--media) var(--curva), border-color var(--media) var(--curva)
-}
-
-.cob-adeuda input::before {
-   content: "";
-   position: absolute;
-   inset: -9px
-}
-
-.cob-adeuda input::after {
-   content: "";
-   position: absolute;
-   left: 8px;
-   top: 3px;
-   width: 6px;
-   height: 12px;
-   border: solid var(--sobre-acento);
-   border-width: 0 2px 2px 0;
-   transform: rotate(45deg) scale(.5);
-   opacity: 0;
-   transition: opacity 160ms var(--curva), transform 320ms var(--curva-rebote)
-}
-
-.cob-adeuda input:checked {
-   background: var(--acento);
-   border-color: var(--acento)
-}
-
-.cob-adeuda input:checked::after {
-   opacity: 1;
-   transform: rotate(45deg)
-}
-
-.cob-adeuda input:focus-visible {
-   outline: 2px solid var(--acento-texto);
-   outline-offset: 3px
-}
-
-.cob-adeuda input:disabled {
-   cursor: not-allowed;
-   opacity: .4
-}
-
-.cob-lineas li.marcada b {
-   color: var(--error-texto)
-}
-
-.cob-paso {
-   margin: 8px 0 0;
-   color: var(--texto-2)
-}
-
-#cobDet h3 {
-   margin: 16px 0 6px;
-   font-size: 14px;
-   color: var(--texto-2)
-}
-
-.cob-lineas,
-.cob-turnos,
-.cob-pagos {
-   list-style: none;
-   margin: 0;
-   padding: 0
-}
-
-.cob-lineas li,
-.cob-pagos li {
-   display: flex;
-   justify-content: space-between;
-   gap: 12px;
-   padding: 8px 0;
-   border-top: 1px solid var(--n500);
-   font-variant-numeric: tabular-nums
-}
-
-.cob-lineas li.a-venir {
-   color: var(--texto-2)
-}
-
-.cob-turnos li {
-   padding: 3px 0;
-   font-variant-numeric: tabular-nums
-}
-
-.cob-total {
-   margin: 12px 0 0;
-   font-variant-numeric: tabular-nums
-}
-
-#cobDet .acts {
-   margin-top: 16px;
-   display: flex;
-   gap: 12px;
-   align-items: center;
-   flex-wrap: wrap
-}
 
 details.ayuda {
    margin-top: 16px;
@@ -2628,10 +2434,6 @@ details.ayuda summary {
 .cob-vista .ghost[aria-pressed=true] {
    border-color: var(--acento);
    color: var(--acento-texto)
-}
-
-.can-lineas li.no-paga {
-   color: var(--texto-2)
 }
 
 /* ============================================================================
@@ -7166,30 +6968,6 @@ button[data-a=cobMes][data-p="-1"] svg {
    transform: rotate(180deg)
 }
 
-.cob-arriba {
-   display: grid;
-   gap: var(--esp-3);
-   grid-template-columns: minmax(0, 1fr);
-   margin-bottom: var(--esp-3)
-}
-
-.cob-deben {
-   display: flex;
-   flex-direction: column;
-   gap: var(--esp-2);
-   min-width: 0
-}
-
-.cob-deben .k {
-   font-family: var(--letra-etiqueta);
-   font-weight: 700;
-   font-size: 12px;
-   letter-spacing: .05em;
-   text-transform: uppercase;
-   color: var(--carbon);
-   opacity: .7
-}
-
 .cob-gran {
    font-family: var(--letra-titulo);
    font-weight: 900;
@@ -7205,67 +6983,6 @@ button[data-a=cobMes][data-p="-1"] svg {
    line-height: 1.4;
    color: var(--carbon);
    opacity: .8
-}
-
-.cob-deudores {
-   display: grid;
-   gap: var(--esp-2);
-   margin: var(--esp-2) 0 0;
-   padding: 0;
-   list-style: none
-}
-
-.cob-deudor {
-   width: 100%;
-   min-height: var(--toque);
-   display: flex;
-   align-items: center;
-   justify-content: space-between;
-   gap: var(--esp-3);
-   padding: var(--esp-2) var(--esp-4);
-   border-radius: var(--radio-fila);
-   background: rgba(14, 15, 12, .07); /* dato */
-   color: var(--carbon);
-   text-align: left;
-   text-transform: none;
-   box-shadow: none;
-   font-family: var(--letra-texto);
-   font-weight: 500;
-   letter-spacing: 0
-}
-
-.cob-deudor:hover {
-   background: rgba(14, 15, 12, .13) /* dato */
-}
-
-.cob-deudor-n {
-   display: grid;
-   min-width: 0
-}
-
-.cob-deudor-n b {
-   font-family: var(--letra-titulo);
-   font-weight: 900;
-   font-size: 20px;
-   line-height: 1.1;
-   text-transform: uppercase;
-   overflow: hidden;
-   text-overflow: ellipsis;
-   white-space: nowrap
-}
-
-.cob-deudor-n small {
-   font-size: 13px;
-   opacity: .75
-}
-
-.cob-deudor-m {
-   font-family: var(--letra-titulo);
-   font-weight: 900;
-   font-size: 22px;
-   color: var(--error-hueso);
-   white-space: nowrap;
-   font-variant-numeric: tabular-nums
 }
 
 .cob-nadie {
@@ -7290,86 +7007,6 @@ button[data-a=cobMes][data-p="-1"] svg {
 .cob-nadie span:last-child {
    font-size: 14px;
    color: var(--carbon)
-}
-
-.cob-deben > .pri {
-   align-self: flex-start;
-   margin-top: var(--esp-2)
-}
-
-.cob-lados {
-   display: grid;
-   gap: var(--esp-3);
-   align-content: start;
-   min-width: 0
-}
-
-.cob-cobrado,
-.cob-memb {
-   display: flex;
-   flex-direction: column;
-   gap: var(--esp-2);
-   min-width: 0
-}
-
-.cob-fila {
-   display: flex;
-   align-items: baseline;
-   justify-content: space-between;
-   gap: var(--esp-3)
-}
-
-.cob-fila .k {
-   font-family: var(--letra-etiqueta);
-   font-weight: 700;
-   font-size: 12px;
-   letter-spacing: .05em;
-   text-transform: uppercase;
-   color: var(--texto-3)
-}
-
-.cob-cifra {
-   font-family: var(--letra-titulo);
-   font-weight: 900;
-   font-size: 30px;
-   line-height: 1;
-   white-space: nowrap;
-   font-variant-numeric: tabular-nums
-}
-
-.cob-barra {
-   height: 8px;
-   border-radius: var(--radio-pildora);
-   background: var(--n600);
-   overflow: hidden
-}
-
-.cob-barra span {
-   display: block;
-   height: 100%;
-   border-radius: inherit;
-   background: var(--degrade);
-   transform-origin: left;
-   transition: transform var(--media) var(--curva)
-}
-
-.cob-linea {
-   margin: 0;
-   font-size: 14px;
-   line-height: 1.4;
-   color: var(--texto-2)
-}
-
-.cob-memb .sub {
-   display: block
-}
-
-#cobDetSlot:empty {
-   display: none
-}
-
-#cobDetSlot {
-   margin-bottom: var(--esp-3)
 }
 
 /* la ventana "Anotar deuda" (usa la hoja .alu-ventana de Alumnos) */
@@ -7495,10 +7132,7 @@ button[data-a=cobMes][data-p="-1"] svg {
 }
 
 @media (min-width: 900px) {
-   .cob-arriba {
-      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-      align-items: start
-   }
+   
 
    .cob-gran {
       font-size: 72px
@@ -9132,48 +8766,6 @@ button.pri svg path:last-child {
 }
 
 /* ---- Cobros como la ficha 5.5: quién debe en tarjetas a la izquierda; a la derecha el total, Cobrado y Membresías ---- */
-.cob-izq {
-   display: grid;
-   gap: var(--esp-3);
-   align-content: start;
-   min-width: 0
-}
-
-.cob-izq:empty,
-.cob-izq:not(.cob-izq-pleno):not(:has(.cob-deudores)):not(:has(.cob-nadie:not([hidden]))) {
-   display: none
-}
-
-.cob-deudores {
-   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-   gap: var(--esp-3);
-   margin: 0
-}
-
-.cob-deudor {
-   min-height: 96px;
-   padding: var(--esp-4);
-   border-radius: var(--radio-tarjeta);
-   background: var(--n850);
-   border: 1px solid var(--n600);
-   color: var(--texto)
-}
-
-.cob-deudor:hover {
-   border-color: var(--acento)
-}
-
-.cob-deudor-n b {
-   font-family: var(--letra-titulo);
-   font-weight: 800;
-   font-size: 22px;
-   text-transform: uppercase
-}
-
-.cob-deudor-m {
-   font: 800 28px/1 var(--letra-texto);
-   font-variant-numeric: tabular-nums
-}
 
 .cob-nadie {
    background: var(--n850);
@@ -9193,33 +8785,31 @@ button.pri svg path:last-child {
    stroke: currentColor
 }
 
+.alu-acts .pri svg {
+   position: relative;
+   top: -2px
+}
+
+/* el dibujo queda a la altura de las letras, no de la caja del renglón */
+.cob-anotar svg {
+   position: relative;
+   top: -1.5px
+}
+
 @media (min-width: 900px) {
-   .cob-arriba {
-      grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
-      grid-template-areas: "izq deben" "izq lados";
-      grid-template-rows: auto 1fr;
-      align-items: start
-   }
+   
 
-   .cob-izq {
-      grid-area: izq
-   }
+   
 
-   .cob-arriba > .cob-deben {
-      grid-area: deben
-   }
+   
 
-   .cob-arriba > .cob-info {
-      grid-area: lados
-   }
+   
 
    .cob-gran {
       font-size: 56px
    }
 
-   .cob-izq:not(.cob-izq-pleno):not(:has(.cob-deudores)):not(:has(.cob-nadie:not([hidden]))) ~ .cob-deben {
-      grid-column: 1 / -1
-   }
+   
 }
 
 .cob-nadie #cobNadieT {
@@ -9751,338 +9341,9 @@ button.cal-card:hover {
    border-color: var(--acento)
 }
 
-/* ---- Cobros · Alumnos como la ficha 5.5: tarjeta de cada deudor con círculo, mes, "Hace N días" y el monto grande ---- */
-.cob-deudor {
-   position: relative;
-   align-items: flex-end;
-   min-height: 112px
-}
-
-.cob-deudor-n {
-   display: grid;
-   gap: 2px;
-   justify-items: start;
-   min-width: 0
-}
-
-.cob-deudor-n small {
-   font-size: 13px;
-   color: var(--texto-3)
-}
-
-.cob-deudor-hace {
-   margin-top: 6px;
-   padding: 2px 10px;
-   border-radius: var(--radio-pildora);
-   background: var(--aviso-suave);
-   border: 1px solid var(--aviso);
-   color: var(--aviso-texto);
-   font-size: 12px;
-   font-weight: 600
-}
-
-.cob-deudor-m {
-   font: 800 32px/1 var(--letra-titulo);
-   font-variant-numeric: tabular-nums
-}
-
-.cob-deudor-sel {
-   position: absolute;
-   top: 14px;
-   right: 14px;
-   width: 22px;
-   height: 22px;
-   border-radius: 50%;
-   border: 1.5px solid var(--n400)
-}
-
-.cob-deudor-n {
-   flex: 1;
-   min-width: 0
-}
-
-.cob-deudor-n small {
-   max-width: 100%;
-   overflow: hidden;
-   text-overflow: ellipsis;
-   white-space: nowrap
-}
-
-.cob-deudor-mes::first-letter {
-   text-transform: uppercase
-}
-
-.cob-deudor-m {
-   flex: none;
-   color: var(--texto)
-}
-
-/* ---- Cobros · Comisiones como la ficha 5.5: una tarjeta por sede con la cuenta y lo que se paga ---- */
-.gan-tarjetas {
-   display: grid;
-   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-   gap: var(--esp-3);
-   align-items: start;
-   margin-bottom: var(--esp-3)
-}
-
-.gan-sede {
-   gap: var(--esp-3);
-   padding: var(--esp-4);
-   background: var(--n850);
-   border: 1px solid var(--n600)
-}
-
-.gan-sede-t {
-   display: flex;
-   justify-content: space-between;
-   align-items: flex-start;
-   gap: var(--esp-3)
-}
-
-.gan-sede-t b {
-   display: block;
-   font-size: 16px
-}
-
-.gan-sede-t small,
-.gan-nota {
-   display: block;
-   font-size: 13px;
-   color: var(--texto-3)
-}
-
-.gan-monto {
-   flex: none;
-   font: 800 30px/1 var(--letra-titulo);
-   font-variant-numeric: tabular-nums;
-   white-space: nowrap
-}
-
-.gan-monto.suma {
-   color: var(--exito-texto)
-}
-
-.gan-monto.resta {
-   color: var(--error-texto)
-}
-
-.gan-sede ul {
-   list-style: none;
-   margin: 0;
-   padding: 0;
-   display: grid;
-   gap: 6px
-}
-
-.gan-sede li {
-   display: flex;
-   justify-content: space-between;
-   gap: var(--esp-3);
-   font-size: 13px;
-   color: var(--texto-2)
-}
-
-.gan-sede li b {
-   color: var(--texto);
-   font-variant-numeric: tabular-nums
-}
-
 /* el selector de vistas de Cobros se desplaza en el celular: sus textos ocultos no deben ensanchar la página */
 .cob-enc .cob-vista {
    position: relative
-}
-
-.gan-tarjetas {
-   overflow: clip
-}
-
-/* ---- Cobros · Cancha como la ficha 5.5: una tarjeta por sede con una fila por semana ---- */
-.can-sedes {
-   display: grid;
-   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-   gap: var(--esp-3);
-   align-items: start;
-   margin: var(--esp-3) 0
-}
-
-.can-sede {
-   gap: var(--esp-3);
-   padding: var(--esp-4);
-   background: var(--n850);
-   border: 1px solid var(--n600)
-}
-
-.can-sede-t h3 {
-   margin: 0;
-   font: 800 22px/1.1 var(--letra-titulo);
-   text-transform: uppercase
-}
-
-.can-sede-t small {
-   font-size: 13px;
-   color: var(--texto-3)
-}
-
-.can-semanas {
-   list-style: none;
-   margin: 0;
-   padding: 0;
-   display: grid
-}
-
-.can-fila {
-   display: grid;
-   grid-template-columns: auto minmax(0, 1fr) auto;
-   align-items: center;
-   gap: var(--esp-2) var(--esp-3);
-   padding: var(--esp-3) 0
-}
-
-/* las semanas se separan solo con una línea: sin tarjeta ni otro gris adentro de la tarjeta de la sede */
-.can-fila + .can-fila {
-   border-top: 1px solid var(--n600)
-}
-
-.can-fila:last-child {
-   padding-bottom: 0
-}
-
-.can-fila.futura .can-chk[aria-pressed=false],
-.can-fila.curso .can-chk {
-   opacity: .5
-}
-
-.can-fila.futura .can-sem b,
-.can-fila.curso .can-sem b {
-   color: var(--n300)
-}
-
-.can-chk {
-   width: 26px;
-   height: 26px;
-   min-height: 0;
-   padding: 0;
-   flex: none;
-   border-radius: 50%;
-   border: 1.5px solid var(--n400);
-   background: transparent;
-   box-shadow: none;
-   color: var(--sobre-acento);
-   display: inline-flex;
-   align-items: center;
-   justify-content: center
-}
-
-.can-chk[aria-pressed=true] {
-   background: var(--acento);
-   border-color: var(--acento)
-}
-
-.can-chk svg:first-child {
-   margin: 0
-}
-
-.can-chk svg path {
-   stroke: currentColor
-}
-
-.can-sem {
-   display: grid;
-   gap: 2px;
-   padding: 0;
-   min-height: 0;
-   border: 0;
-   background: transparent;
-   box-shadow: none;
-   text-align: left;
-   text-transform: none;
-   letter-spacing: 0;
-   color: var(--texto);
-   font-family: var(--letra-texto)
-}
-
-.can-sem b {
-   font: 700 15px/1.2 var(--letra-texto)
-}
-
-.can-sem small {
-   font-size: 13px;
-   font-weight: 400;
-   color: var(--texto-3)
-}
-
-.can-sem small.falta {
-   color: var(--aviso-texto)
-}
-
-.can-sem small.can-sin {
-   display: flex;
-   align-items: center;
-   gap: 4px;
-   color: var(--error-texto)
-}
-
-.can-sem small.can-sin svg {
-   flex: none;
-   margin: 0
-}
-
-.can-monto {
-   display: grid;
-   justify-items: end;
-   gap: 2px
-}
-
-.can-monto b {
-   font: 800 24px/1 var(--letra-titulo);
-   font-variant-numeric: tabular-nums
-}
-
-.can-fila.futura .can-monto b,
-.can-fila.curso .can-monto b {
-   color: var(--texto-3)
-}
-
-.can-notas {
-   grid-column: 2 / -1;
-   list-style: none;
-   margin: 0;
-   padding: 0;
-   display: grid;
-   gap: var(--esp-3);
-   font-size: 13px;
-   line-height: 1.35;
-   color: var(--texto-2)
-}
-
-.can-nota {
-   display: grid;
-   gap: 6px
-}
-
-.can-sn-g {
-   display: inline-flex;
-   width: max-content;
-   border-radius: var(--radio-pildora);
-   border: 1px solid var(--n500);
-   overflow: hidden
-}
-
-.can-sn {
-   min-height: 32px;
-   padding: 0 18px;
-   border: 0;
-   border-radius: 0;
-   background: transparent;
-   box-shadow: none;
-   color: var(--texto-2);
-   font-size: 13px
-}
-
-.can-sn.on {
-   background: var(--acento-suave);
-   color: var(--acento-texto)
 }
 
 /* ---- celular: las píldoras de la tarjeta de arriba (Mis clases / Academia, pestañas) ocupan todo el ancho que sobra ---- */
@@ -10943,35 +10204,6 @@ button.cal-card:hover {
    transform: scaleX(-1)
 }
 
-/* ---- Cobros, Cancha y Comisiones como la ficha 5.5: las tarjetas a la izquierda y el total a la derecha ---- */
-.cob-izq-pleno {
-   display: grid;
-   gap: var(--esp-3);
-   align-content: start;
-   min-width: 0
-}
-
-.cob-izq-pleno > section {
-   min-width: 0
-}
-
-.cob-izq-pleno .can-sedes {
-   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-   margin: 0
-}
-
-.cob-izq-pleno .gan-tarjetas {
-   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr))
-}
-
-.gan-sede-t > div {
-   min-width: 0
-}
-
-.gan-monto {
-   white-space: nowrap
-}
-
 /* ---- Alumnos: en "Sus turnos" y "Asistencia" el día y la sede van uno debajo del otro (no en dos columnas) ---- */
 .alu-turnos .alu-tx,
 .alu-asis .alu-tx {
@@ -11070,96 +10302,9 @@ button.cal-card:hover {
    display: block
 }
 
-/* ---- Cobros, Comisiones: tarjetas sueltas sobre el fondo (sin una tarjeta gris que las englobe) ---- */
-.gan-titulo {
-   margin: var(--esp-4) 0 var(--esp-3);
-   font: 800 22px/1.1 var(--letra-titulo);
-   text-transform: uppercase
-}
-
-.gan-lista > div > .gan-titulo:first-child {
-   margin-top: 0
-}
-
-.gan-sede ul {
-   padding-top: var(--esp-3);
-   border-top: 1px solid var(--n600)
-}
-
-.gan-sede .linkb {
-   min-height: 0;
-   padding: 0;
-   font: inherit;
-   text-align: left;
-   color: inherit
-}
-
-.gan-nota .cob-ncl {
-   display: inline
-}
-
-.gan-sede > .ghost {
-   justify-self: start;
-   align-self: start
-}
-
-/* ---- Cobros, Alumnos en celular: primero "Lo que deben" (solo información) y abajo las tarjetas de cada uno; las otras cifras van en un
-   desplegable (también en Cancha y Comisiones). "Anotar
-   deuda" está en el + de la barra, así que acá no se repite ---- */
-.cob-info > summary {
-   display: none
-}
-
-@media (max-width: 899px) {
-   .cob-arriba > .cob-deben {
-      order: -2
-   }
-
-   .cob-arriba > .cob-info {
-      order: -1
-   }
-
-   .cob-info > summary {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: var(--toque);
-      padding: 0 var(--esp-4);
-      border: 1px solid var(--n600);
-      border-radius: var(--radio-pildora);
-      font-size: 14px;
-      color: var(--texto-2);
-      list-style: none;
-      cursor: pointer
-   }
-
-   .cob-info > summary::-webkit-details-marker {
-      display: none
-   }
-
-   .cob-info > summary svg {
-      transform: rotate(90deg);
-      transition: transform 200ms ease
-   }
-
-   .cob-info[open] > summary svg {
-      transform: rotate(-90deg)
-   }
-
-   .cob-info[open] > .cob-lados {
-      margin-top: var(--esp-3)
-   }
-
-   .cob-deben > .cob-anotar {
-      display: none
-   }
-}
-
 /* ---------- Íconos dentro de textos (2.0, C9): alerta y listo ---------- */
-.sin-precio svg,
 .rc-aviso svg,
-.lvl .dsp svg,
-.pagado-ok svg {
+.lvl .dsp svg {
    vertical-align: -2px
 }
 
@@ -11535,6 +10680,11 @@ button.cal-card:hover {
    transition: font-size var(--media) var(--curva)
 }
 
+/* la copia que se va de un menú no repite la animación de entrada (si no, parpadea) */
+.despedida {
+   animation: none !important
+}
+
 .cerrar-plano {
    background: var(--boton-plano);
    color: var(--texto);
@@ -11694,8 +10844,8 @@ button.cal-card:hover {
    overscroll-behavior-x: contain;
    scrollbar-width: none;
    scroll-padding-inline: var(--fila-velo);
-   -webkit-mask-image: linear-gradient(90deg, transparent, var(--mascara) var(--velo-izq), var(--mascara) calc(100% - var(--velo-der)), transparent);
-   mask-image: linear-gradient(90deg, transparent, var(--mascara) var(--velo-izq), var(--mascara) calc(100% - var(--velo-der)), transparent)
+   -webkit-mask-image: linear-gradient(90deg, transparent var(--hueco-izq, 0px), var(--mascara) var(--velo-izq), var(--mascara) calc(100% - var(--velo-der)), transparent calc(100% - var(--hueco-der, 0px)));
+   mask-image: linear-gradient(90deg, transparent var(--hueco-izq, 0px), var(--mascara) var(--velo-izq), var(--mascara) calc(100% - var(--velo-der)), transparent calc(100% - var(--hueco-der, 0px)))
 }
 
 .fila-pista::-webkit-scrollbar {
@@ -11777,6 +10927,56 @@ button.cal-card:hover {
    }
 }
 
+/* en las tarjetas de Cobros la flecha va sola, sin círculo, y las etiquetas se apagan antes de llegar a ella */
+.ctar .fila-fl {
+   width: 28px;
+   background: transparent;
+   border-radius: 0;
+   transition: opacity var(--media) var(--curva), visibility var(--media), color var(--rapida) var(--curva), transform var(--rapida) var(--curva)
+}
+
+.ctar .fila-fl svg {
+   width: 20px;
+   height: 20px
+}
+
+.ctar .fila-fl svg path {
+   stroke-width: 2.2
+}
+
+@media (hover: hover) and (pointer: fine) {
+   .ctar .fila-des {
+      --fila-velo: 70px
+   }
+
+   .ctar .fila-des.hay-izq .fila-pista {
+      --hueco-izq: 26px
+   }
+
+   .ctar .fila-des.hay-der .fila-pista {
+      --hueco-der: 26px
+   }
+
+   .ctar .fila-fl:hover {
+      background: transparent;
+      color: var(--acento-texto)
+   }
+
+   .ctar .fila-fl.izq:hover {
+      transform: translateX(-3px)
+   }
+
+   .ctar .fila-fl.der:hover {
+      transform: translateX(3px)
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .ctar .fila-fl:hover {
+      transform: none !important
+   }
+}
+
 @media (max-width: 899px) {
    /* la fila llega a los dos bordes de la ventana */
    #df .fila-pista {
@@ -11841,4 +11041,1368 @@ button.cal-card:hover {
 /* en el buscador de la clase la cruz es una sola: la nuestra, que cierra */
 #aluQ::-webkit-search-cancel-button {
    display: none
+}
+
+/* ============================================================================
+   Cobros 2.2 — la tarjeta clara con sus números, "Avisos", filtros, tarjetas y el modal
+   Las piezas las arman js/piezas-cobros.js y js/modal-cobros.js.
+   ¿Dónde cambio…?
+     la tarjeta clara y "Más números del mes" ......... .cnum
+     los filtros Deben / Membresía / Por clase ........ .cob-filtros
+     las tarjetas de la lista y sus etiquetas ......... .ctar, .etq, .cini
+     el modal (encabezado, medio y "Guardar") ......... .cobm
+     la fila cruz roja / tilde verde .................. .mk-fila
+   ============================================================================ */
+.cob-ayuda {
+   display: inline-flex;
+   width: 36px;
+   height: 36px;
+   margin-left: var(--esp-3);
+   vertical-align: middle
+}
+
+.cobh {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--esp-3);
+   align-items: start;
+   margin-bottom: var(--esp-3)
+}
+
+.cobh-lado,
+.cobh-lista {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--esp-3);
+   align-content: start;
+   min-width: 0
+}
+
+.cnum.hueso {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--esp-2);
+   min-width: 0;
+   margin: 0;
+   padding: var(--esp-4) var(--esp-4) var(--esp-2)
+}
+
+.cnum[hidden],
+.cnum-aviso[hidden],
+.cnum-mas[hidden] {
+   display: none
+}
+
+.cnum .k {
+   font: 700 12px/1.2 var(--letra-etiqueta);
+   letter-spacing: .05em;
+   text-transform: uppercase;
+   color: var(--carbon);
+   opacity: .7
+}
+
+.cnum-arriba {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-2);
+   min-width: 0
+}
+
+.cnum-aviso {
+   min-height: 32px;
+   margin: -4px -4px 0 0;
+   padding: 0 12px;
+   display: inline-flex;
+   align-items: center;
+   gap: 6px;
+   border-radius: var(--radio-pildora);
+   border: 1px solid #b98514; /* dato */
+   background: #ffefc2; /* dato */
+   color: #6b4a00; /* dato */
+   font: 700 13px/1 var(--letra-texto);
+   text-transform: none;
+   box-shadow: none
+}
+
+.cnum-aviso svg {
+   margin: 0 !important
+}
+
+.cnum-total {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-1) var(--esp-3)
+}
+
+.cnum-gran-caja {
+   position: relative;
+   min-width: 0
+}
+
+.cnum .cob-gran {
+   display: inline-block;
+   font-size: 44px
+}
+
+.cnum-largo {
+   display: none
+}
+
+.cnum .cob-anotar {
+   display: none;
+   align-items: center;
+   justify-content: center;
+   background: var(--carbon);
+   color: #fff /* dato */
+}
+
+.cnum-filas {
+   display: grid;
+   padding-top: var(--esp-1)
+}
+
+.cnum-fila {
+   position: relative;
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-2) var(--esp-3);
+   min-height: 52px;
+   padding: var(--esp-2) 0;
+   border-top: 1px solid rgba(14, 15, 12, .14) /* dato */
+}
+
+.cnum-fila > div:not(.cnum-barra) {
+   position: relative
+}
+
+.cnum-fila b {
+   font: 900 28px/1 var(--letra-titulo);
+   font-variant-numeric: tabular-nums;
+   white-space: nowrap
+}
+
+.cnum-barra {
+   width: 100%;
+   height: 8px;
+   border-radius: var(--radio-pildora);
+   background: rgba(14, 15, 12, .14); /* dato */
+   overflow: hidden
+}
+
+.cnum-barra[hidden] {
+   display: none
+}
+
+.cnum-barra span {
+   display: block;
+   height: 100%;
+   background: var(--carbon);
+   transform-origin: left;
+   transition: transform var(--media) var(--curva)
+}
+
+.cnum-tog {
+   width: 100%;
+   min-height: var(--toque);
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   padding: 0;
+   border: 0;
+   border-top: 1px solid rgba(14, 15, 12, .14); /* dato */
+   border-radius: 0;
+   background: transparent;
+   color: var(--carbon);
+   font: 600 14px/1.2 var(--letra-texto);
+   letter-spacing: 0;
+   text-transform: none;
+   box-shadow: none
+}
+
+/* la flecha de desplegar: simple, sobre un círculo relleno de 32 px (suave en las tarjetas claras) */
+.cnum-tog svg,
+.cobm-ver svg {
+   width: 32px;
+   height: 32px;
+   padding: 7px;
+   flex: none;
+   border-radius: 50%;
+   background: var(--boton-plano);
+   color: var(--texto);
+   margin: 0 !important;
+   transition: transform var(--media) var(--curva)
+}
+
+.cnum-tog svg {
+   background: rgba(20, 22, 16, .1); /* dato */
+   color: var(--carbon)
+}
+
+/* sobre tarjetas claras los íconos van en un solo color oscuro: nunca detalle en lima */
+.hueso svg {
+   --acento: currentColor
+}
+
+.hueso .cnum-aviso svg,
+.hueso.cav li svg {
+   color: var(--aviso-hueso)
+}
+
+.cnum-tog[aria-expanded=true] svg,
+.cobm-ver[aria-expanded=true] svg {
+   transform: rotate(180deg)
+}
+
+.cav {
+   display: none !important
+}
+
+.cav ul,
+.cobm-avisos {
+   list-style: none;
+   margin: 0;
+   padding: 0 0 var(--esp-2);
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.cav li,
+.cobm-avisos li {
+   display: flex;
+   gap: var(--esp-2);
+   align-items: center;
+   font-weight: 600
+}
+
+.cav li svg,
+.cobm-avisos li svg {
+   flex: none
+}
+
+.cob-filtros {
+   display: flex;
+   flex-wrap: wrap;
+   gap: var(--esp-2)
+}
+
+.cob-filtros button {
+   min-height: var(--toque);
+   padding: 0 var(--esp-4);
+   text-transform: none;
+   letter-spacing: 0;
+   font: 700 15px/1 var(--letra-texto)
+}
+
+.cob-filtros button[aria-pressed=true] {
+   background: var(--acento);
+   border-color: var(--acento);
+   color: var(--sobre-acento)
+}
+
+.cob-num {
+   position: relative;
+   display: inline-block;
+   margin-left: 6px;
+   opacity: .65
+}
+
+.ctar-lista {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--esp-3)
+}
+
+.ctar-lista:empty {
+   display: none
+}
+
+.ctar {
+   position: relative;
+   display: grid;
+   grid-template-columns: minmax(0, 1fr) auto;
+   gap: var(--esp-3);
+   align-content: start;
+   min-width: 0;
+   padding: var(--esp-4);
+   border: 1.5px solid var(--n600);
+   border-radius: var(--radio-tarjeta);
+   background: var(--grafito);
+   transition: border-color var(--media) var(--curva), transform 120ms var(--curva)
+}
+
+.ctar:hover {
+   border-color: var(--n400)
+}
+
+.ctar:has(.ctar-abre:active) {
+   transform: scale(.985)
+}
+
+.ctar-abre {
+   position: absolute;
+   inset: 0;
+   width: 100%;
+   min-height: 0;
+   padding: 0;
+   border: 0;
+   border-radius: inherit;
+   background: transparent;
+   box-shadow: none
+}
+
+.ctar-n,
+.ctar-m,
+.ctar-pie {
+   position: relative;
+   pointer-events: none
+}
+
+.ctar-n {
+   font: 900 24px/1.05 var(--letra-titulo);
+   text-transform: uppercase;
+   overflow-wrap: anywhere
+}
+
+.ctar-m {
+   font: 900 28px/1 var(--letra-titulo);
+   font-variant-numeric: tabular-nums;
+   white-space: nowrap;
+   text-align: right
+}
+
+.ctar-v {
+   display: inline-block
+}
+
+.monto-entra {
+   color: var(--exito-texto)
+}
+
+.monto-sale {
+   color: var(--error-texto)
+}
+
+.ctar-pie {
+   grid-column: 1/-1;
+   display: flex;
+   align-items: center;
+   gap: var(--esp-2);
+   min-width: 0
+}
+
+.ctar-pie .fila-des {
+   flex: 1;
+   min-width: 0;
+   pointer-events: auto;
+   cursor: pointer
+}
+
+.ctar-pie .fila-pista {
+   gap: var(--esp-2)
+}
+
+.etq {
+   flex: none;
+   display: inline-flex;
+   align-items: center;
+   gap: 6px;
+   height: 34px;
+   padding: 0 12px;
+   border: 1px solid var(--n500);
+   border-radius: var(--radio-pildora);
+   font: 600 13px/1 var(--letra-texto);
+   white-space: nowrap
+}
+
+.etq svg {
+   flex: none;
+   margin: 0
+}
+
+.etq.rojo {
+   color: var(--error-texto);
+   border-color: var(--error-texto)
+}
+
+.etq.ambar {
+   color: var(--aviso-texto);
+   border-color: var(--aviso-texto);
+   background: var(--aviso-suave)
+}
+
+.etq.ok {
+   color: var(--exito-texto);
+   border-color: var(--exito-texto)
+}
+
+.etq-v {
+   max-width: 110px;
+   overflow: hidden
+}
+
+.etq-t {
+   display: inline-block;
+   white-space: nowrap
+}
+
+.etq.desliza .etq-t {
+   animation: etqVaiven 5s ease-in-out infinite alternate
+}
+
+@keyframes etqVaiven {
+   0%,
+   25% {
+      transform: translateX(0)
+   }
+
+   75%,
+   100% {
+      transform: translateX(var(--sobra))
+   }
+}
+
+.inis {
+   flex: none;
+   display: flex;
+   margin-left: auto
+}
+
+.cini {
+   flex: none;
+   width: 32px;
+   height: 32px;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   border-radius: 50%;
+   border: 2px solid var(--grafito);
+   background: var(--acento);
+   color: var(--carbon);
+   font: 800 13px/1 var(--letra-texto)
+}
+
+.cini.claro {
+   background: #f4fbe0 /* dato */
+}
+
+.inis .cini + .cini {
+   margin-left: -8px
+}
+
+.cobh-lista .cob-nadie {
+   background: var(--exito-suave);
+   color: var(--exito-texto)
+}
+
+.cobh-lista .cob-nadie span:last-child {
+   color: var(--texto-2)
+}
+
+/* ---- el modal de Cobros ---- */
+dialog.cobm {
+   position: fixed;
+   inset: 0;
+   width: 100%;
+   height: 100%;
+   max-width: none;
+   max-height: none;
+   margin: 0;
+   padding: 12px;
+   border: 0;
+   border-radius: 0;
+   background: transparent;
+   box-shadow: none;
+   overflow: hidden
+}
+
+dialog.cobm[open] {
+   display: grid;
+   place-items: center;
+   grid-template-columns: minmax(0, 1fr)
+}
+
+.cobm-hoja {
+   display: flex;
+   flex-direction: column;
+   width: min(560px, 100%);
+   max-height: calc(100dvh - 24px);
+   overflow: hidden;
+   border: 1px solid var(--borde-ventana);
+   border-radius: var(--radio-ventana);
+   background: var(--grafito);
+   box-shadow: var(--sombra-ventana)
+}
+
+.cobm-cab {
+   flex: none;
+   display: grid;
+   gap: var(--esp-2);
+   padding: var(--esp-4);
+   border-bottom: 1px solid var(--n600)
+}
+
+.cobm-titulos {
+   display: flex;
+   align-items: flex-start;
+   gap: var(--esp-2)
+}
+
+.cobm-nombre {
+   flex: 1;
+   min-width: 0;
+   align-self: center
+}
+
+.cobm-sobre {
+   display: block;
+   margin-bottom: 4px;
+   font: 700 12px/1.2 var(--letra-etiqueta);
+   letter-spacing: .05em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.cobm-linea {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-2);
+   min-width: 0
+}
+
+.cobm h2 {
+   min-width: 0;
+   margin: 0;
+   font: 900 28px/1.05 var(--letra-titulo);
+   text-transform: uppercase;
+   overflow-wrap: anywhere
+}
+
+.cobm-nom {
+   display: inline;
+   min-height: var(--toque);
+   padding: 0;
+   border: 0;
+   border-radius: 8px;
+   background: transparent;
+   box-shadow: none;
+   color: inherit;
+   font: inherit;
+   letter-spacing: inherit;
+   text-transform: inherit;
+   text-align: left
+}
+
+/* algo que se toca para abrir: línea suave debajo, que se dibuja en verde al entrar (sobre claro, en negro) */
+.sub-linea {
+   --linea-viva: var(--acento);
+   --linea-c: rgba(245, 247, 242, .28); /* dato */
+   padding-bottom: 2px;
+   background: linear-gradient(var(--linea-c), var(--linea-c)) no-repeat 0 100% / 100% 2px;
+   -webkit-box-decoration-break: clone;
+   box-decoration-break: clone
+}
+
+.hueso .sub-linea {
+   --linea-viva: var(--carbon);
+   --linea-c: rgba(14, 15, 12, .28) /* dato */
+}
+
+button:hover .sub-linea,
+button:active .sub-linea {
+   --linea-c: var(--linea-viva)
+}
+
+.recien .sub-linea {
+   animation: sub-linea 560ms var(--curva)
+}
+
+@keyframes sub-linea {
+   0% {
+      background-size: 0 2px;
+      --linea-c: var(--linea-viva)
+   }
+
+   70% {
+      background-size: 100% 2px;
+      --linea-c: var(--linea-viva)
+   }
+
+   100% {
+      background-size: 100% 2px
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .recien .sub-linea {
+      animation: none
+   }
+}
+
+.cnum-abre {
+   position: relative;
+   display: inline-block;
+   min-height: 0;
+   padding: 0;
+   border: 0;
+   border-radius: 0;
+   background: transparent;
+   color: var(--carbon);
+   font: inherit;
+   letter-spacing: inherit;
+   box-shadow: none
+}
+
+.cobm-volver svg {
+   transform: rotate(180deg)
+}
+
+.cobm-mas[aria-expanded=true] {
+   color: var(--acento-texto)
+}
+
+.cobm-monto {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: var(--esp-3)
+}
+
+.cobm-gran-caja {
+   position: relative
+}
+
+.cobm-gran {
+   display: inline-block;
+   font: 900 48px/1 var(--letra-titulo);
+   font-variant-numeric: tabular-nums;
+   white-space: nowrap
+}
+
+.cobm-cuerpo {
+   flex: 1 1 auto;
+   min-height: 0;
+   overflow-y: auto;
+   overscroll-behavior: contain;
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   align-content: start;
+   gap: var(--esp-3);
+   padding: var(--esp-4)
+}
+
+.cobm-pie {
+   flex: none;
+   padding: var(--esp-3) var(--esp-4) calc(var(--esp-3) + env(safe-area-inset-bottom));
+   border-top: 1px solid var(--n600)
+}
+
+.cobm-pie[hidden] {
+   display: none
+}
+
+.cobm-pie button {
+   width: 100%
+}
+
+.cobm-bloque {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--esp-2);
+   padding: var(--esp-3);
+   border: 1px solid var(--n600);
+   border-radius: 24px;
+   background: var(--carbon)
+}
+
+.cobm-bloque > header {
+   position: relative;
+   display: flex;
+   align-items: center;
+   gap: var(--esp-2);
+   min-width: 0;
+   font-weight: 600
+}
+
+.cobm-bloque > header .cini {
+   border: 0
+}
+
+.cobm-bloque > header > b {
+   margin-left: auto;
+   font: 900 24px/1 var(--letra-titulo);
+   font-variant-numeric: tabular-nums;
+   white-space: nowrap
+}
+
+.cobm-extra[hidden] {
+   display: none
+}
+
+.mk-fila,
+.mk-mes {
+   width: 100%;
+   min-height: var(--toque);
+   display: flex;
+   align-items: center;
+   justify-content: flex-start;
+   gap: var(--esp-2);
+   padding: 6px var(--esp-3);
+   border-radius: var(--radio-pildora);
+   background: transparent;
+   color: var(--texto);
+   font: 500 15px/1.25 var(--letra-texto);
+   letter-spacing: 0;
+   text-transform: none;
+   text-align: left;
+   box-shadow: none
+}
+
+.mk-mes {
+   border: 0
+}
+
+.mk-mes svg {
+   flex: none;
+   margin: 0 !important
+}
+
+.mk-fila {
+   position: relative;
+   overflow: hidden;
+   isolation: isolate;
+   border: 1px solid rgba(255, 107, 94, .45) /* dato */
+}
+
+.mk-fila::before {
+   content: "";
+   position: absolute;
+   inset: 0 auto 0 0;
+   width: 0;
+   z-index: -1;
+   background: var(--acento-suave)
+}
+
+.mk-fila.pagada {
+   border-color: var(--acento)
+}
+
+.mk-fila.pagada::before {
+   width: 100%
+}
+
+.mk-fila:active:not(:disabled) {
+   transform: scale(.985)
+}
+
+.mk-fila:disabled {
+   opacity: .65;
+   cursor: default
+}
+
+.mk {
+   position: relative;
+   flex: none;
+   width: 22px;
+   height: 22px
+}
+
+.mk svg {
+   position: absolute;
+   inset: 0;
+   width: 22px;
+   height: 22px;
+   margin: 0 !important
+}
+
+.mk-cruz {
+   color: var(--error-texto)
+}
+
+.mk-tilde {
+   color: var(--acento);
+   stroke-dasharray: 22;
+   stroke-dashoffset: 22;
+   opacity: 0
+}
+
+.pagada .mk-cruz {
+   opacity: 0;
+   transform: rotate(90deg) scale(.4)
+}
+
+.pagada .mk-tilde {
+   stroke-dashoffset: 0;
+   opacity: 1
+}
+
+.mk-t {
+   flex: 1;
+   min-width: 0;
+   overflow-wrap: anywhere
+}
+
+.mk-t em {
+   margin-left: 6px;
+   font-style: normal;
+   color: var(--texto-3)
+}
+
+.mk-m {
+   flex: none;
+   font-variant-numeric: tabular-nums;
+   white-space: nowrap
+}
+
+[data-recien].mk-fila::before {
+   animation: mkBarreVuelve 220ms var(--curva)
+}
+
+[data-recien].pagada::before {
+   animation: mkBarre 220ms var(--curva)
+}
+
+[data-recien] .mk-cruz {
+   animation: mkCruzVuelve 220ms var(--curva)
+}
+
+[data-recien].pagada .mk-cruz {
+   animation: mkCruzSale 220ms var(--curva)
+}
+
+[data-recien] .mk-tilde {
+   animation: mkTildeSale 220ms var(--curva)
+}
+
+[data-recien].pagada .mk-tilde {
+   animation: mkTilde 220ms var(--curva)
+}
+
+@keyframes mkBarre {
+   from {
+      width: 0
+   }
+}
+
+@keyframes mkBarreVuelve {
+   from {
+      width: 100%
+   }
+}
+
+@keyframes mkCruzSale {
+   from {
+      opacity: 1;
+      transform: none
+   }
+}
+
+@keyframes mkCruzVuelve {
+   from {
+      opacity: 0;
+      transform: rotate(90deg) scale(.4)
+   }
+}
+
+@keyframes mkTilde {
+   from {
+      stroke-dashoffset: 22
+   }
+}
+
+@keyframes mkTildeSale {
+   from {
+      stroke-dashoffset: 0;
+      opacity: 1
+   }
+}
+
+.mk-todo {
+   width: 100%;
+   min-height: var(--toque);
+   border: 1.5px solid var(--n500);
+   border-radius: var(--radio-pildora);
+   background: transparent;
+   color: var(--texto);
+   box-shadow: none
+}
+
+.mk-todo:disabled {
+   opacity: .45
+}
+
+.cobm-pie button:disabled {
+   background: var(--n700);
+   color: var(--texto-3);
+   opacity: 1;
+   box-shadow: none
+}
+
+.cobm-mas-info {
+   display: grid;
+   gap: var(--esp-2);
+   padding: var(--esp-2) var(--esp-1) 0;
+   font-size: 14px;
+   color: var(--texto-2)
+}
+
+.cobm-mas-info p,
+.cobm-mas-info h4,
+.cobm-texto p,
+.cobm-texto h4 {
+   margin: 0
+}
+
+.cobm-mas-info h4,
+.cobm-texto h4 {
+   margin-top: var(--esp-2);
+   font: 700 12px/1.2 var(--letra-etiqueta);
+   letter-spacing: .05em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.cobm-mas-info ul {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: 4px
+}
+
+.cobm-mas-info li {
+   display: flex;
+   justify-content: space-between;
+   gap: var(--esp-3)
+}
+
+.cobm-mas-info li b,
+.cobm-mas-info p b {
+   color: var(--texto);
+   white-space: nowrap
+}
+
+.cobm-mas-info .vencida {
+   color: var(--error-texto)
+}
+
+.cobm-suma {
+   padding-top: var(--esp-2) !important;
+   border-top: 1px solid var(--n600)
+}
+
+.cobm-ver {
+   width: 100%;
+   min-height: var(--toque);
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   padding: 0 var(--esp-1);
+   border: 0;
+   border-top: 1px solid var(--n600);
+   border-radius: 0;
+   background: transparent;
+   color: var(--texto-2);
+   font: 600 14px/1.2 var(--letra-texto);
+   letter-spacing: 0;
+   text-transform: none;
+   box-shadow: none
+}
+
+.cobm-texto {
+   display: grid;
+   gap: var(--esp-2);
+   line-height: 1.55
+}
+
+.cobm .es-ficha .cobm-cuerpo,
+.cobm-hoja.es-ficha .cobm-cuerpo {
+   padding-bottom: 0
+}
+
+.es-ficha .alu-fcab {
+   display: none
+}
+
+.es-ficha .alu-ficha {
+   margin: 0;
+   padding: 0;
+   border: 0;
+   background: transparent;
+   box-shadow: none
+}
+
+.es-ficha .alu-pie {
+   position: sticky;
+   bottom: 0;
+   z-index: 2;
+   padding: var(--esp-3) 0;
+   background: var(--grafito)
+}
+
+.cobm-menu {
+   width: 260px
+}
+
+.cobm-menu[hidden] {
+   display: none
+}
+
+a.menu-op {
+   text-decoration: none
+}
+
+@media (min-width: 900px) {
+   .cobh {
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 360px)
+   }
+
+   .cobh-lado {
+      grid-column: 2;
+      grid-row: 1
+   }
+
+   .cobh-lista {
+      grid-column: 1;
+      grid-row: 1
+   }
+
+   .ctar-lista {
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr))
+   }
+
+   .cnum.hueso {
+      padding: var(--esp-5) var(--esp-5) var(--esp-2)
+   }
+
+   .cnum .cob-gran {
+      font-size: 56px
+   }
+
+   .cnum-total {
+      justify-content: flex-start
+   }
+
+   .cnum-total .cob-sub {
+      width: 100%
+   }
+
+   .cnum-largo {
+      display: inline
+   }
+
+   .cnum .cob-anotar {
+      display: inline-flex
+   }
+
+   .cnum-aviso {
+      display: none
+   }
+
+   .cav:not([hidden]) {
+      display: grid !important
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .mk-fila::before,
+   .mk-fila svg,
+   dialog.cobm[open] {
+      animation: none !important
+   }
+
+   .ctar,
+   .cnum-tog svg,
+   .cobm-ver svg {
+      transition: none
+   }
+}
+
+/* ---- Cancha: una tarjeta por sede con sus semanas, que se deslizan adentro ---- */
+.csedes {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--esp-3);
+   align-items: start
+}
+
+.csede {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--esp-2);
+   align-content: start;
+   padding: var(--esp-3);
+   border: 1px solid var(--n600);
+   border-radius: var(--radio-tarjeta)
+}
+
+/* el nombre de la sede (o del grupo) en letra normal, para que no se confunda con las semanas */
+.csede h3 {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-2);
+   margin: 0;
+   font: 600 17px/1.25 var(--letra-texto);
+   text-transform: none;
+   overflow-wrap: anywhere
+}
+
+.csede h3 svg {
+   flex: none
+}
+
+.csede > small {
+   margin-top: -4px;
+   color: var(--texto-3)
+}
+
+.csede-caja {
+   position: relative;
+   min-width: 0
+}
+
+.csede .ctar-lista {
+   position: relative;
+   align-content: start;
+   overflow-y: auto;
+   scrollbar-width: none
+}
+
+.csede.hay-mas .ctar-lista {
+   -webkit-mask-image: linear-gradient(#000 calc(100% - 64px), transparent); /* dato: máscara, no es un color */
+   mask-image: linear-gradient(#000 calc(100% - 64px), transparent) /* dato: máscara */
+}
+
+/* la sede y las horas, dentro del modal de la semana */
+.ccl {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-2);
+   padding: 8px var(--esp-3);
+   font-size: 15px
+}
+
+.ccl svg {
+   flex: none
+}
+
+.ccl span {
+   flex: 1;
+   min-width: 0
+}
+
+.ccl em {
+   margin-left: 6px;
+   font-style: normal;
+   color: var(--texto-3)
+}
+
+.ccl b {
+   font-weight: 500;
+   white-space: nowrap
+}
+
+.ccl.no-paga {
+   color: var(--texto-3)
+}
+
+.ccl-preg {
+   display: flex;
+   align-items: center;
+   justify-content: flex-end;
+   gap: var(--esp-2);
+   padding: 0 var(--esp-3) 8px;
+   font-size: 14px;
+   color: var(--texto-2)
+}
+
+.ccl-preg span {
+   flex: 1;
+   min-width: 0;
+   padding-left: 14px
+}
+
+.csn {
+   flex: none;
+   min-width: 52px;
+   min-height: var(--toque);
+   border: 1.5px solid var(--n500);
+   border-radius: var(--radio-pildora);
+   background: transparent;
+   color: var(--texto);
+   font: 700 14px/1 var(--letra-texto);
+   text-transform: none;
+   box-shadow: none
+}
+
+.csn.on {
+   border-color: var(--acento);
+   background: var(--acento-suave);
+   color: var(--exito-texto)
+}
+
+.cobm-nota {
+   margin: 0;
+   padding: 0 var(--esp-3);
+   font-size: 14px;
+   color: var(--aviso-texto)
+}
+
+.cobm-bloque > header > svg {
+   flex: none;
+   margin: 0
+}
+
+.mk-fila .cini {
+   border: 0;
+   width: 28px;
+   height: 28px
+}
+
+.mk-fila svg:first-child {
+   margin: 0
+}
+
+@media (min-width: 900px) {
+   .csedes {
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr))
+   }
+
+   /* en la compu la lista tiene una barra fina, siempre a la vista, que se puede arrastrar */
+   .csede .ctar-lista {
+      overflow-y: scroll;
+      scrollbar-width: auto;
+      scrollbar-gutter: stable;
+      margin-right: -6px;
+      padding-right: 8px
+   }
+
+   .csede.hay-mas .ctar-lista {
+      -webkit-mask-image: none;
+      mask-image: none
+   }
+
+   .cgrupo ~ .ctar-lista {
+      overflow-y: visible;
+      scrollbar-gutter: auto;
+      margin-right: 0;
+      padding-right: 0
+   }
+
+   .csede .ctar-lista::-webkit-scrollbar {
+      display: block;
+      width: 6px
+   }
+
+   .csede .ctar-lista::-webkit-scrollbar-track {
+      background: transparent
+   }
+
+   .csede .ctar-lista::-webkit-scrollbar-thumb {
+      border-radius: 3px;
+      background: rgb(90, 96, 82) /* dato */
+   }
+
+   @supports not selector(::-webkit-scrollbar) {
+      .csede .ctar-lista {
+         scrollbar-width: thin;
+         scrollbar-color: rgb(90, 96, 82) transparent /* dato */
+      }
+   }
+}
+
+/* ---- Comisiones: grupos con "entra" o "sale" ---- */
+.cgrupo {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-2);
+   min-height: 36px
+}
+
+.dir {
+   flex: none;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   width: 36px;
+   height: 36px;
+   border-radius: 50%
+}
+
+.dir svg {
+   margin: 0
+}
+
+.dir.entra {
+   background: var(--exito-suave);
+   color: var(--exito-texto)
+}
+
+.dir.sale {
+   background: var(--error-suave);
+   color: var(--error-texto)
+}
+
+#ganQueN:empty {
+   display: none
+}
+
+.cnum-fila[hidden] {
+   display: none
+}
+
+.cobm-gran.monto-entra {
+   color: var(--exito-texto)
+}
+
+.cobm-gran.monto-sale {
+   color: var(--error-texto)
+}
+
+.ccl-suma {
+   border-top: 1px solid var(--n600);
+   margin-top: 8px;
+   padding-top: 14px
+}
+
+.ccl b.grande {
+   font: 900 22px/1 var(--letra-titulo)
+}
+
+.cayu {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr) auto;
+   gap: 2px var(--esp-3);
+   padding: 8px var(--esp-2)
+}
+
+.cayu + .cayu {
+   border-top: 1px solid var(--n600)
+}
+
+.cayu b {
+   font-weight: 600
+}
+
+.cayu b:nth-child(2),
+.cayu small:nth-child(4) {
+   justify-self: end;
+   text-align: right
+}
+
+.cayu small {
+   font-size: 13px;
+   color: var(--texto-3)
+}
+
+.cayu.no-paga {
+   color: var(--texto-3)
 }

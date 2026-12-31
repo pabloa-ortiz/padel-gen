@@ -7,11 +7,24 @@
 // Si cambiás el número también hay que actualizar el ?v=… de los imports y del CSS en index.html.
 
 /* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
-export const APP_VERSION = '2.1.1';
+export const APP_VERSION = '2.2.0';
 
 /* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá
    y en README.md */
 export const NOVEDADES = [
+  {
+    v: '2.2.0',
+    f: '31 dic 2026',
+    items: [
+      'Cobros nuevo: tocás una tarjeta y se abre su cuenta al frente. Marcás lo que se pagó y recién se guarda con ' +
+        '"Guardar cambios".',
+      'Alumnos: filtros "Deben", "Membresía" y "Por clase", una sola tarjeta por alumno y "Pagó todo" por instructor.',
+      'Cancha: una tarjeta por semana en cada sede, y en la semana se ve quién pagó y qué clases cuentan.',
+      'Comisiones: se ve lo que entra y lo que sale, y el detalle de tus ganancias.',
+      'En cada cuenta, el menú ⋯ permite copiar el resumen o mandarlo por WhatsApp.',
+      'El "?" al lado del título explica cada pestaña.'
+    ]
+  },
   {
     v: '2.1.1',
     f: '30 dic 2026',

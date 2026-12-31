@@ -29,8 +29,8 @@ import {
   colorValido,
   pluralizar,
   formatearPrecio
-} from '../util.js?v=2.1.1';
-import { estado } from '../estado.js?v=2.1.1';
+} from '../util.js?v=2.2.0';
+import { estado } from '../estado.js?v=2.2.0';
 import {
   OBJETIVOS,
   nivelComoCategoria,
@@ -44,7 +44,7 @@ import {
   reglaCancelacion,
   textoReglaCancelacion,
   textoPolitica
-} from '../reglas.js?v=2.1.1';
+} from '../reglas.js?v=2.2.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -53,7 +53,7 @@ import {
   encabezadoPaginaHtml,
   colorDeSede,
   urlWhatsAppInstructor
-} from '../comunes.js?v=2.1.1';
+} from '../comunes.js?v=2.2.0';
 import {
   MOMENTOS,
   CLAVE_PEDIDOS,
@@ -67,10 +67,10 @@ import {
   marcaPoner,
   marcaQuitar,
   mensajeDePedido
-} from '../alumno.js?v=2.1.1';
-import { textoPreciosDeTramo } from './disponibles.js?v=2.1.1';
-import { cargandoHtml, vacioHtml } from '../estados.js?v=2.1.1';
-import { icono } from '../iconos.js?v=2.1.1';
+} from '../alumno.js?v=2.2.0';
+import { textoPreciosDeTramo } from './disponibles.js?v=2.2.0';
+import { cargandoHtml, vacioHtml } from '../estados.js?v=2.2.0';
+import { icono } from '../iconos.js?v=2.2.0';
 
 /* lo que se muestra "tal cual" hasta que el alumno cambie algo */
 let cuantosVan = 1,

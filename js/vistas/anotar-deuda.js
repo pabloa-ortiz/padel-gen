@@ -14,13 +14,13 @@
    js/navegacion.js y el botón "Anotar deuda" de la ficha del alumno (js/vistas/ficha-alumno.js).
    ¿Dónde cambio…? los textos de la ventana → buscadorHtml y alumnoHtml; qué clases se ofrecen → lineasDeDeuda;
    quién puede aparecer en la lista → filasQueSePuedenMarcar. */
-import { $, escaparHtml, fechaConDia, formatearPrecio, normalizarTexto } from '../util.js?v=2.1.1';
-import { estado } from '../estado.js?v=2.1.1';
-import { mesDe, puedeEditar, sedePorId } from '../reglas.js?v=2.1.1';
-import { cobrosDelMes } from '../cobros.js?v=2.1.1';
-import { icono } from '../iconos.js?v=2.1.1';
-import { HOY, listaInstructores, nombreCompleto, nombreDeInstructor } from '../comunes.js?v=2.1.1';
-import { alternarAdeuda, alternarAdeudaClase, mesVisible, nombreLargoDeMes, sinConexion } from './cobros.js?v=2.1.1';
+import { $, escaparHtml, fechaConDia, formatearPrecio, normalizarTexto } from '../util.js?v=2.2.0';
+import { estado } from '../estado.js?v=2.2.0';
+import { mesDe, puedeEditar, sedePorId } from '../reglas.js?v=2.2.0';
+import { cobrosDelMes } from '../cobros.js?v=2.2.0';
+import { icono } from '../iconos.js?v=2.2.0';
+import { HOY, listaInstructores, nombreCompleto, nombreDeInstructor } from '../comunes.js?v=2.2.0';
+import { alternarAdeuda, alternarAdeudaClase, mesVisible, nombreLargoDeMes, sinConexion } from './cobros.js?v=2.2.0';
 
 /* lo que se está haciendo en la ventana: el alumno elegido ('idInstructor|idAlumno') y lo escrito en el buscador */
 let eleccion = '';
@@ -181,9 +181,10 @@ function dibujarVentana() {
     fila = filaElegida();
   if (eleccion && !fila) eleccion = '';
   dialogo.innerHTML = `<div class="alu-form deu-form"><header class="alu-fh"><div><span class="k">Cobros</span><h2
-  id="deuT">Anotar deuda</h2></div><button type="button" class="ic" data-a="deuCerrar" aria-label="Cerrar">${icono(
-    'cerrar',
-    24
+  id="deuT">Anotar deuda</h2></div><button type="button" class="ic cerrar-plano" data-a="deuCerrar"
+  aria-label="Cerrar">${icono(
+    'quitar',
+    22
   )}</button></header><div id="deuCuerpo">${fila ? alumnoHtml(fila) : buscadorHtml()}</div></div>`;
 }
 /* abre la ventana; con una clave 'idInstructor|idAlumno' ya viene con ese alumno elegido */

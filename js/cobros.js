@@ -6,17 +6,19 @@
 //   2. CANTIDAD DEL DÍA: cantidadDelDia dice cuántos pagan una clase (de eso depende el precio por persona).
 //   3. EL MES DE CADA ALUMNO: cobrosDelMes arma, para un instructor y un mes, una fila por alumno con su cuota, sus
 //      clases sueltas, sus faltas, el total, lo que lleva "hasta hoy" y, si tiene la marca "Adeuda", lo que debe (más
-//      la deuda de meses anteriores: deudasAnteriores). Un miembro que adeuda pasado el día 10 pasa a pagar por clase.
+//      la deuda de meses anteriores: deudasAnteriores).
+//      De esa deuda vieja también se sabe qué meses y desde qué día (detalleDeDeudasAnteriores). Un miembro que
+//   adeuda pasado el día 10 pasa a pagar por clase.
 //      Además cada línea (clase) se puede marcar "Adeuda" sola (1.4.0 · C6): ver filasDeUnMes.
 //   4. CUOTAS Y TURNOS: cuotasPendientesDeCongelar (qué falta congelar), alumnosConCuotaEn, fechasConCuotaDespuesDe y
 //      tieneCuotasPorDar (los usa js/dialogo-clase.js al cancelar o dar de baja un turno).
 // Qué usa: js/util.js (fechas), js/estado.js (estado) y js/reglas.js (precios, membresía, recuperaciones).
 // Quién lo usa: js/vistas/cobros.js y js/dialogo-clase.js.
 // Todas LEEN estado y devuelven datos: no escriben nada en Firebase (eso lo hace la pantalla de Cobros).
-// Cómo se importa: import { cobrosDelMes, congelarCuota } from './js/cobros.js?v=2.1.1';
+// Cómo se importa: import { cobrosDelMes, congelarCuota } from './js/cobros.js?v=2.2.0';
 
-import { diaDeSemana, formatearFecha, parsearFecha, sumarDias, ultimoDiaDelMes } from './util.js?v=2.1.1';
-import { estado } from './estado.js?v=2.1.1';
+import { diaDeSemana, formatearFecha, parsearFecha, sumarDias, ultimoDiaDelMes } from './util.js?v=2.2.0';
+import { estado } from './estado.js?v=2.2.0';
 import {
   DIA_LIMITE_MEMBRESIA,
   clasesDelDia,
@@ -31,7 +33,7 @@ import {
   respaldoDeRecuperacion,
   tipoDeFalta,
   turnosFijosPorSemana
-} from './reglas.js?v=2.1.1';
+} from './reglas.js?v=2.2.0';
 
 /* cuánto de la clase se cobra según el tipo de falta: a tiempo 0 %, tarde 50 %, sin aviso 100 % */
 const FACTOR_DE_FALTA = { ok: 0, tarde: 0.5, sin: 1 };
@@ -415,10 +417,18 @@ function filasDeUnMes(mes, idInstructor, hoy) {
   }
   return filas;
 }
-/* Lo que cada alumno debe de los meses ANTERIORES a 'mes' con ese instructor: { idAlumno: monto }. Suma el "debe" de
-   cada mes anterior en el que el alumno tiene la marca "Adeuda" del mes o clases marcadas (no importa cuál mes sea;
-   casi nunca es más de uno). */
-export function deudasAnteriores(idInstructor, mes, hoy = formatearFecha(new Date())) {
+/* Desde qué fecha se debe una fila de un mes: la clase marcada más vieja; con el mes entero marcado, su primera clase;
+   si no hay ninguna fecha a mano, el día 1 de ese mes */
+export function fechaDeLaDeuda(fila, mes) {
+  const lineas = fila.adeuda ? fila.lineas : fila.lineas.filter(linea => linea.marcada),
+    fechas = [...lineas.map(l => l.fecha), ...fila.marcasHuerfanas.map(marca => marca.fecha)].sort();
+  return fechas[0] || mes + '-01';
+}
+/* Lo que cada alumno debe de los meses ANTERIORES a 'mes' con ese instructor, mes por mes:
+   { idAlumno: { monto, desde (la fecha más vieja), meses: [{ mes, monto, clases, cuota }] (del más viejo al más
+   nuevo) } }. Cuenta cada mes anterior en el que el alumno tiene la marca "Adeuda" del mes o clases marcadas y algo
+   que pagar. 'clases' es cuántas clases hay marcadas y 'cuota' si lo que debe es la cuota de la membresía. */
+export function detalleDeDeudasAnteriores(idInstructor, mes, hoy = formatearFecha(new Date())) {
   const deudas = {},
     mesesMarcados = Object.entries(estado.agendas[idInstructor]?.cobros || {})
       .filter(
@@ -429,9 +439,30 @@ export function deudasAnteriores(idInstructor, mes, hoy = formatearFecha(new Dat
       .sort();
   for (const mesAnterior of mesesMarcados)
     for (const fila of filasDeUnMes(mesAnterior, idInstructor, hoy))
-      if (fila.debe > 0) deudas[fila.idAlumno] = (deudas[fila.idAlumno] || 0) + fila.debe;
+      if (fila.debe > 0) {
+        const cuota = fila.adeuda && !!fila.cuota && !fila.pasoAPorClase,
+          deuda = (deudas[fila.idAlumno] = deudas[fila.idAlumno] || {
+            monto: 0,
+            desde: fechaDeLaDeuda(fila, mesAnterior),
+            meses: []
+          });
+        deuda.monto += fila.debe;
+        deuda.meses.push({
+          mes: mesAnterior,
+          monto: fila.debe,
+          clases: fila.adeuda
+            ? fila.lineas.filter(l => l.importe > 0 && l.fecha <= hoy).length
+            : fila.clasesAdeudadas,
+          cuota
+        });
+      }
   return deudas;
 }
+/* lo mismo, solo el monto: { idAlumno: monto } */
+export const deudasAnteriores = (idInstructor, mes, hoy = formatearFecha(new Date())) =>
+  Object.fromEntries(
+    Object.entries(detalleDeDeudasAnteriores(idInstructor, mes, hoy)).map(([id, deuda]) => [id, deuda.monto])
+  );
 /* lo que debe un alumno de meses anteriores a 'mes' con ese instructor (0 si nada) */
 export const deudaAnterior = (idInstructor, idAlumno, mes, hoy = formatearFecha(new Date())) =>
   deudasAnteriores(idInstructor, mes, hoy)[idAlumno] || 0;
@@ -439,12 +470,15 @@ export const deudaAnterior = (idInstructor, idAlumno, mes, hoy = formatearFecha(
    antes pero no tiene clases ni cuota este mes también tiene su fila (así la deuda no se pierde de vista). */
 export function cobrosDelMes(mes, idInstructor, hoy = formatearFecha(new Date())) {
   const filas = filasDeUnMes(mes, idInstructor, hoy),
-    deudas = deudasAnteriores(idInstructor, mes, hoy);
+    deudas = detalleDeDeudasAnteriores(idInstructor, mes, hoy);
   for (const fila of filas) {
-    fila.deudaAnterior = deudas[fila.idAlumno] || 0;
+    const deuda = deudas[fila.idAlumno];
+    fila.deudaAnterior = deuda?.monto || 0;
+    fila.mesesAnteriores = deuda?.meses || [];
+    fila.anteriorDesde = deuda?.desde || '';
     delete deudas[fila.idAlumno];
   }
-  for (const [idAlumno, monto] of Object.entries(deudas))
+  for (const [idAlumno, { monto, meses, desde }] of Object.entries(deudas))
     filas.push({
       idInstructor,
       idAlumno,
@@ -465,7 +499,9 @@ export function cobrosDelMes(mes, idInstructor, hoy = formatearFecha(new Date())
       sinPrecioMarcadas: 0,
       marcasHuerfanas: [],
       pasoAPorClase: '',
-      deudaAnterior: monto
+      deudaAnterior: monto,
+      mesesAnteriores: meses,
+      anteriorDesde: desde
     });
   return filas;
 }

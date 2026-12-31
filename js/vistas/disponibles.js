@@ -22,8 +22,8 @@ import {
   colorValido,
   pluralizar,
   formatearPrecio
-} from '../util.js?v=2.1.1';
-import { estado } from '../estado.js?v=2.1.1';
+} from '../util.js?v=2.2.0';
+import { estado } from '../estado.js?v=2.2.0';
 import {
   OBJETIVOS,
   NOMBRES_CATEGORIA,
@@ -42,7 +42,7 @@ import {
   mesDe,
   listaDePrecios,
   esStaff
-} from '../reglas.js?v=2.1.1';
+} from '../reglas.js?v=2.2.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -53,7 +53,7 @@ import {
   botonesDeSemanaHtml,
   enlaceWhatsAppInstructor,
   filtrosHtml
-} from '../comunes.js?v=2.1.1';
+} from '../comunes.js?v=2.2.0';
 
 /* ---------- Disponibles ---------- */
 export function lugaresDisponibles(fechaTexto) {
