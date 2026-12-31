@@ -98,7 +98,7 @@ const ESPERADO = {
       await foto(pag, 'muestrario-pc');
 
       const temas = await pag.evaluate(async () => {
-         const { calcularTema, TEMAS_DE_PRUEBA, contraste } = await import('/js/tema.js?v=2.1.0');
+         const { calcularTema, TEMAS_DE_PRUEBA, contraste } = await import('/js/tema.js?v=2.1.1');
          return TEMAS_DE_PRUEBA.map(t => ({ nombre: t.nombre, vars: calcularTema(t.acento, t.secundario), acento: t.acento, contraste: [contraste(calcularTema(t.acento, t.secundario)['--sobre-acento'], t.acento), contraste(calcularTema(t.acento, t.secundario)['--acento-texto'], '#0E0F0C')] }));
       });
       for (const t of temas) {

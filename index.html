@@ -13,7 +13,7 @@
   href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet"
   href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="css/estilos.css?v=2.1.0">
+<link rel="stylesheet" href="css/estilos.css?v=2.1.1">
 </head>
 <body>
 <!-- ============================================================================================================
@@ -112,7 +112,7 @@ import {
   guardarLote,
   guardarConfig,
   guardarPrivado
-} from './js/firebase.js?v=2.1.0';
+} from './js/firebase.js?v=2.1.1';
 import {
   $,
   formatearFecha,
@@ -123,7 +123,7 @@ import {
   copiaProfunda,
   pluralizar,
   normalizarTexto
-} from './js/util.js?v=2.1.0';
+} from './js/util.js?v=2.1.1';
 import {
   COLORES_CATEGORIA,
   sedePorId,
@@ -134,8 +134,8 @@ import {
   listaDePrecios,
   listaDeCanchas,
   listasDeCanchas
-} from './js/reglas.js?v=2.1.0';
-import { estado, almacenLocal, CLAVE_EQUIPO_ADENTRO } from './js/estado.js?v=2.1.0';
+} from './js/reglas.js?v=2.1.1';
+import { estado, almacenLocal, CLAVE_EQUIPO_ADENTRO } from './js/estado.js?v=2.1.1';
 import {
   nombreDeInstructor,
   textoFranja,
@@ -144,7 +144,7 @@ import {
   mostrarAviso,
   CAMPO_DE_FILTRO,
   HOY
-} from './js/comunes.js?v=2.1.0';
+} from './js/comunes.js?v=2.1.1';
 import {
   abrirBienvenida,
   cerrarBienvenida,
@@ -152,15 +152,15 @@ import {
   bienvenidaAbierta,
   refrescarBusqueda,
   terminarCarga
-} from './js/vistas/bienvenida.js?v=2.1.0';
+} from './js/vistas/bienvenida.js?v=2.1.1';
 import {
   dibujarInicio,
   irDesdeAviso,
   abrirClaseDeInicio,
   cambiarPaginaInicio,
   cambiarVerInicio
-} from './js/vistas/inicio.js?v=2.1.0';
-import { dibujarMisHorarios, abrirNoPuedoIr, noLoMande, usarRecuperacion } from './js/vistas/mis-horarios.js?v=2.1.0';
+} from './js/vistas/inicio.js?v=2.1.1';
+import { dibujarMisHorarios, abrirNoPuedoIr, noLoMande, usarRecuperacion } from './js/vistas/mis-horarios.js?v=2.1.1';
 import {
   dibujarLugares,
   dibujarAcademia,
@@ -170,9 +170,9 @@ import {
   alternarTodasLasClases,
   quitarPedido,
   cancelarRecuperacion
-} from './js/vistas/lugares.js?v=2.1.0';
-import { dibujarPerfil } from './js/vistas/perfil.js?v=2.1.0';
-import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=2.1.0';
+} from './js/vistas/lugares.js?v=2.1.1';
+import { dibujarPerfil } from './js/vistas/perfil.js?v=2.1.1';
+import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=2.1.1';
 import {
   dibujarAjustes,
   iniciarAjustes,
@@ -200,7 +200,7 @@ import {
   actualizarBotonCanchas,
   exportar,
   importar
-} from './js/vistas/ajustes.js?v=2.1.0';
+} from './js/vistas/ajustes.js?v=2.1.1';
 import {
   dibujarSemana,
   cerrarCancelacionRapida,
@@ -211,13 +211,13 @@ import {
   iniciarSemana,
   cambiarDiaDelCalendario,
   pasarClaseJunta
-} from './js/vistas/semana.js?v=2.1.0';
-import { aplicarTema, calcularTema, TEMA_CM } from './js/tema.js?v=2.1.0';
-import { errorHtml, iniciarAvisoConexion } from './js/estados.js?v=2.1.0';
-import { iniciarSelectores } from './js/selector.js?v=2.1.0';
-import { iniciarNavegacion, dibujarNavegacion, actualizarFranja, cerrarMenus } from './js/navegacion.js?v=2.1.0';
-import { deslizamientoConsumido, iniciarEfectos } from './js/efectos.js?v=2.1.0';
-import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=2.1.0';
+} from './js/vistas/semana.js?v=2.1.1';
+import { aplicarTema, calcularTema, TEMA_CM } from './js/tema.js?v=2.1.1';
+import { errorHtml, iniciarAvisoConexion } from './js/estados.js?v=2.1.1';
+import { iniciarSelectores } from './js/selector.js?v=2.1.1';
+import { iniciarNavegacion, dibujarNavegacion, actualizarFranja, cerrarMenus } from './js/navegacion.js?v=2.1.1';
+import { deslizamientoConsumido, iniciarEfectos } from './js/efectos.js?v=2.1.1';
+import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=2.1.1';
 import {
   dibujarAlumnos,
   rellenarTablaAlumnos,
@@ -245,7 +245,7 @@ import {
   alternarFaltantes,
   quitarFiltros,
   invertirOrden
-} from './js/vistas/alumnos.js?v=2.1.0';
+} from './js/vistas/alumnos.js?v=2.1.1';
 import {
   dibujarCobros,
   rellenarCobros,
@@ -261,13 +261,13 @@ import {
   cancelarPagarElMes,
   cancelarVolverAMembresia,
   irAVistaDeCobros
-} from './js/vistas/cobros.js?v=2.1.0';
+} from './js/vistas/cobros.js?v=2.1.1';
 import {
   verCancha,
   cerrarCancha,
   alternarPagoCancha,
   elegirPagoDeCanchaCancelada
-} from './js/vistas/cobros-canchas.js?v=2.1.0';
+} from './js/vistas/cobros-canchas.js?v=2.1.1';
 import {
   abrirAnotarDeuda,
   cerrarAnotarDeuda,
@@ -277,13 +277,13 @@ import {
   marcarLineaDeuda,
   marcarMesDeDeuda,
   refrescarAnotarDeuda
-} from './js/vistas/anotar-deuda.js?v=2.1.0';
+} from './js/vistas/anotar-deuda.js?v=2.1.1';
 import {
   verAyudante,
   cerrarAyudante,
   alternarPagoAyudante,
   alternarPagoComision
-} from './js/vistas/cobros-ganancias.js?v=2.1.0';
+} from './js/vistas/cobros-ganancias.js?v=2.1.1';
 
 /* ---------- helpers ---------- */
 const CLAVE_MODO_LOCAL = 'padelGen.modo';

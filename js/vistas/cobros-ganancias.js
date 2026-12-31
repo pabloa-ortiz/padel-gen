@@ -11,18 +11,18 @@
    Lo llama: js/vistas/cobros.js (dibujarCobros y rellenarCobros). Los clics (ganVer, ganCerrar, ganPagoAyu,
    ganPagoCom y ganInst son claves de la tabla "acciones") siguen en index.html. Usa el mismo mes y el mismo
    instructor que las otras vistas de Cobros (estado.mesDeCobros, estado.instructorDeCobros). */
-import { $, escaparHtml, copiaProfunda, fechaConDia, formatearPrecio, pluralizar } from '../util.js?v=2.1.0';
-import { estado } from '../estado.js?v=2.1.0';
-import { icono } from '../iconos.js?v=2.1.0';
-import { mesDe, puedeEditar } from '../reglas.js?v=2.1.0';
+import { $, escaparHtml, copiaProfunda, fechaConDia, formatearPrecio, pluralizar } from '../util.js?v=2.1.1';
+import { estado } from '../estado.js?v=2.1.1';
+import { icono } from '../iconos.js?v=2.1.1';
+import { mesDe, puedeEditar } from '../reglas.js?v=2.1.1';
 import {
   academiaDelMes,
   ayudantesDelLider,
   comisionDelMes,
   gananciasDelMes,
   instructorVinculado
-} from '../ganancias.js?v=2.1.0';
-import { guardarLote, escribirAgenda } from '../firebase.js?v=2.1.0';
+} from '../ganancias.js?v=2.1.1';
+import { guardarLote, escribirAgenda } from '../firebase.js?v=2.1.1';
 import {
   HOY,
   avisosHtml,
@@ -30,7 +30,7 @@ import {
   subtituloDeCobrosHtml,
   listaInstructores,
   nombreDeInstructor
-} from '../comunes.js?v=2.1.0';
+} from '../comunes.js?v=2.1.1';
 
 /* aviso cuando falta la lista de % del mes */
 const TEXTO_SIN_PORCENTAJES = 'No hay porcentajes cargados para este mes (Ajustes → Canchas y porcentajes).';

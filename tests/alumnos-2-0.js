@@ -249,7 +249,7 @@ const EXTRA_ASISTENCIA = `(()=>{const ag=DB['agendas/i1'];
       ok('7 asistencia: vino a 1 de 3 clases (33 %)', /33\s*%/.test(bloque) && /Vino a 1 de 3 clases/.test(bloque), bloque);
       ok('7 asistencia: 1 avisó a tiempo y 1 avisó tarde (sin "sin aviso")', faltas.join('|') === '1 avisó a tiempo|1 avisó tarde', faltas);
       const mes = await pag.evaluate(async () => {
-         const f = await import('/js/vistas/ficha-alumno.js?v=2.1.0');
+         const f = await import('/js/vistas/ficha-alumno.js?v=2.1.1');
          return f.asistenciaDelMes('a-8', '2026-12-03');
       });
       ok('7 asistenciaDelMes devuelve la misma cuenta', mes.vino === 1 && mes.aTiempo === 1 && mes.tarde === 1 && mes.sin === 0 && mes.total === 3, mes);

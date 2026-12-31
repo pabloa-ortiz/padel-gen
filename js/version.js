@@ -7,11 +7,16 @@
 // Si cambiás el número también hay que actualizar el ?v=… de los imports y del CSS en index.html.
 
 /* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
-export const APP_VERSION = '2.1.0';
+export const APP_VERSION = '2.1.1';
 
 /* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá
    y en README.md */
 export const NOVEDADES = [
+  {
+    v: '2.1.1',
+    f: '30 dic 2026',
+    items: ['Al cambiar un turno, las semanas que ya pasaron quedan como estaban, con sus faltas y sus cobros.']
+  },
   {
     v: '2.1.0',
     f: '30 dic 2026',

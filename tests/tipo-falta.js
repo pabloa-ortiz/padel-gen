@@ -28,7 +28,7 @@ async function abrir(b, email, hora) {
   return { ctx, p, errs };
 }
 const abrirClase = async (p, idClase) => {
-  await p.evaluate(async id => { const d = await import('/js/dialogo-clase.js?v=2.1.0'); d.abrirClase({ vista: 'editar', idInstructor: 'i1', idClase: id, fechaTexto: '2026-12-03' }); }, idClase);
+  await p.evaluate(async id => { const d = await import('/js/dialogo-clase.js?v=2.1.1'); d.abrirClase({ vista: 'editar', idInstructor: 'i1', idClase: id, fechaTexto: '2026-12-03' }); }, idClase);
   await p.waitForTimeout(150);
 };
 /* la cancelación de la fecha ya no se marca en el formulario de Editar sino en el detalle ("Cancelar esta fecha"); estas

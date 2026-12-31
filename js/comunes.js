@@ -19,8 +19,8 @@ import {
   normalizarTexto,
   opcionHtml,
   crearId
-} from './util.js?v=2.1.0';
-import { estado, almacenLocal } from './estado.js?v=2.1.0';
+} from './util.js?v=2.1.1';
+import { estado, almacenLocal } from './estado.js?v=2.1.1';
 import {
   listaSedes,
   sedePorId,
@@ -30,9 +30,9 @@ import {
   esStaff,
   esEditorInstructor,
   cupoDeClase
-} from './reglas.js?v=2.1.0';
-import { APP_VERSION } from './version.js?v=2.1.0';
-import { icono } from './iconos.js?v=2.1.0';
+} from './reglas.js?v=2.1.1';
+import { APP_VERSION } from './version.js?v=2.1.1';
+import { icono } from './iconos.js?v=2.1.1';
 
 export const HOY = formatearFecha(new Date());
 /* nombre del instructor con ese id ('Instructor' si no se encuentra) */

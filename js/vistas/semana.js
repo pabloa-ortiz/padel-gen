@@ -37,8 +37,8 @@ import {
   fechaLarga,
   colorValido,
   pluralizar
-} from '../util.js?v=2.1.0';
-import { estado } from '../estado.js?v=2.1.0';
+} from '../util.js?v=2.1.1';
+import { estado } from '../estado.js?v=2.1.1';
 import {
   OBJETIVOS,
   cupoDeClase,
@@ -61,9 +61,9 @@ import {
   pasaFiltrosSemana,
   esAyudanteDelFiltro,
   faltaDeAlumno
-} from '../reglas.js?v=2.1.0';
-import { guardarAgenda } from '../firebase.js?v=2.1.0';
-import { alumnosConCuotaEn } from '../cobros.js?v=2.1.0';
+} from '../reglas.js?v=2.1.1';
+import { guardarAgenda } from '../firebase.js?v=2.1.1';
+import { alumnosConCuotaEn } from '../cobros.js?v=2.1.1';
 import {
   HOY,
   nombreDeInstructor,
@@ -75,10 +75,10 @@ import {
   encabezadoSeccionHtml,
   estadoDelTurno,
   colorDeSede
-} from '../comunes.js?v=2.1.0';
-import { icono } from '../iconos.js?v=2.1.0';
-import { cargandoHtml } from '../estados.js?v=2.1.0';
-import { textoDelDia } from './disponibles.js?v=2.1.0';
+} from '../comunes.js?v=2.1.1';
+import { icono } from '../iconos.js?v=2.1.1';
+import { cargandoHtml } from '../estados.js?v=2.1.1';
+import { textoDelDia } from './disponibles.js?v=2.1.1';
 
 /* puntitos del cupo de un turno: fijos, esporádicos y lugares libres (+N si hay de más) */
 export function puntosDeCupoHtml(ocurrencia) {
