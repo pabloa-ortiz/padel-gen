@@ -19,8 +19,8 @@ import {
   normalizarTexto,
   opcionHtml,
   crearId
-} from './util.js?v=2.1.1';
-import { estado, almacenLocal } from './estado.js?v=2.1.1';
+} from './util.js?v=2.2.0';
+import { estado, almacenLocal } from './estado.js?v=2.2.0';
 import {
   listaSedes,
   sedePorId,
@@ -30,13 +30,19 @@ import {
   esStaff,
   esEditorInstructor,
   cupoDeClase
-} from './reglas.js?v=2.1.1';
-import { APP_VERSION } from './version.js?v=2.1.1';
-import { icono } from './iconos.js?v=2.1.1';
+} from './reglas.js?v=2.2.0';
+import { APP_VERSION } from './version.js?v=2.2.0';
+import { icono } from './iconos.js?v=2.2.0';
 
 export const HOY = formatearFecha(new Date());
 /* nombre del instructor con ese id ('Instructor' si no se encuentra) */
 export const nombreDeInstructor = id => estado.agendas[id]?.nombre || 'Instructor';
+/* el nombre de pila, o entero si hay otro que se llama igual */
+export function nombreCorto(id) {
+  const pila = otro => nombreDeInstructor(otro).split(' ')[0],
+    repetido = listaInstructores().some(([otro]) => otro !== id && pila(otro) === pila(id));
+  return repetido ? nombreDeInstructor(id) : pila(id);
+}
 export const PALETA_SEDES = ['#97C459', '#85B7EB', '#F0997B', '#AFA9EC', '#5DCAA5', '#ED93B1', '#FAC775'];
 /* color de una sede según su lugar en la lista de sedes */
 export const colorDeSede = idSede => {
@@ -235,30 +241,6 @@ export const encabezadoSeccionHtml = (titulo, { enLaFila = '', abajo = '', clase
   class="enc-fecha">${etiqueta || fechaDeHoyLarga()}</p><h1>${titulo}</h1></div>${
     enLaFila + botonesDeEncabezadoHtml()
   }</div>${abajo}</div>${pestanasDeCalendarioHtml()}`;
-/* las otras cifras de Cobros (Cobrado y Membresías; Total y Pagado; Facturado, Cancha…). En la compu se ven siempre, al
-   costado; en el celular van en un desplegable debajo del total, para que la lista quede cerca. Si se abrió, sigue
-   abierto al cambiar de pestaña o de mes. */
-const pantallaAncha = matchMedia('(min-width: 900px)');
-let numerosAbiertos = false;
-/* el desplegable de esas cifras: recibe el HTML de las tarjetas */
-export const masNumerosHtml = contenido =>
-  `<details class="cob-info"${pantallaAncha.matches || numerosAbiertos ? ' open' : ''}><summary>Más números del
-  mes${icono('siguiente', 18)}</summary><div class="cob-lados">${contenido}</div></details>`;
-/* recuerda si se abrió en el celular ('toggle' no sube por la página: se escucha en la bajada) */
-document.addEventListener(
-  'toggle',
-  e => {
-    if (e.target.matches?.('.cob-info') && !pantallaAncha.matches) numerosAbiertos = e.target.open;
-  },
-  true
-);
-/* al pasar de celular a compu (o girar una tablet) se abre o vuelve a como estaba */
-pantallaAncha.addEventListener('change', () => {
-  const numeros = document.querySelector('.cob-info');
-  if (numeros) numeros.open = pantallaAncha.matches || numerosAbiertos;
-});
-/* la línea que explica una pestaña de Cobros, debajo de la tarjeta de arriba */
-export const subtituloDeCobrosHtml = texto => `<div class="page-h"><div><p class="sub">${texto}</p></div></div>`;
 /* encabezado de cada pantalla: la tarjeta de título (encabezadoSeccionHtml) y debajo, como siempre, el subtítulo y los
    botones opcionales de esa pantalla */
 export const encabezadoPaginaHtml = (titulo, sub, acts) =>

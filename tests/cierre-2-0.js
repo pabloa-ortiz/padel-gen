@@ -2,7 +2,7 @@
    node tests/cierre-2-0.js <carpeta-con-index.html> [carpeta-capturas]
    Hace falta Node y Playwright (ver tests/LEEME.md). Firebase va simulado con tests/mock-reg.js; jueves 3-12-2026, 10:00.
    Chequeos: 1 cada sección de Editor, Instructor y Alumno a 360 y 1440 px con las 4 academias: sin barra horizontal, sin
-   signos viejos (⚠ ✓ ✕ 📋 ⇄) y con los colores de esa academia; 2 sin errores; 3 versión en el menú del perfil y Novedades 2.1.1;
+   signos viejos (⚠ ✓ ✕ 📋 ⇄) y con los colores de esa academia; 2 sin errores; 3 versión en el menú del perfil y Novedades 2.2.0;
    4 sin conexión los botones que guardan se ven apagados y no escriben, y al volver internet escriben. */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -93,14 +93,14 @@ const irA = async (pag, seccion) => {
 /* 1 y 2 · un rol a un ancho: recorre sus secciones con cada academia */
 async function recorrer(navegador, rol, ancho) {
    const { contexto, pag, errores } = await abrir(navegador, { rol, ancho });
-   const temas = await pag.evaluate(async () => (await import('/js/tema.js?v=2.1.1')).TEMAS_DE_PRUEBA);
+   const temas = await pag.evaluate(async () => (await import('/js/tema.js?v=2.2.0')).TEMAS_DE_PRUEBA);
    const lista = Array.isArray(temas) ? temas : Object.values(temas);
    const malas = [];
    for (const seccion of SECCIONES[rol].filter(s => ancho < 900 || s !== 'academia')) {
       await irA(pag, seccion);
       for (const tema of lista) {
          const r = await pag.evaluate(async t => {
-            const m = await import('/js/tema.js?v=2.1.1');
+            const m = await import('/js/tema.js?v=2.2.0');
             m.aplicarTema(m.calcularTema(t.acento, t.secundario));
             await new Promise(requestAnimationFrame);
             return {
@@ -126,10 +126,10 @@ async function version(navegador) {
    await pag.waitForTimeout(300);
    const pie = await pag.locator('.menu-version').innerText();
    const datos = await pag.evaluate(async () => {
-      const m = await import('/js/version.js?v=2.1.1');
+      const m = await import('/js/version.js?v=2.2.0');
       return { v: m.APP_VERSION, primera: m.NOVEDADES[0].v, lineas: m.NOVEDADES[0].items.length };
    });
-   ok('3 la app dice v2.1.1 y Novedades arranca con la 2.1.1', datos.v === '2.1.1' && datos.primera === '2.1.1' && datos.lineas >= 1 && /v2\.1\.1/i.test(pie), { ...datos, pie });
+   ok('3 la app dice v2.2.0 y Novedades arranca con la 2.2.0', datos.v === '2.2.0' && datos.primera === '2.2.0' && datos.lineas >= 1 && /v2\.2\.0/i.test(pie), { ...datos, pie });
    await contexto.close();
 }
 

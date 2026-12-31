@@ -13,7 +13,7 @@
   href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet"
   href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="css/estilos.css?v=2.1.1">
+<link rel="stylesheet" href="css/estilos.css?v=2.2.0">
 </head>
 <body>
 <!-- ============================================================================================================
@@ -112,7 +112,7 @@ import {
   guardarLote,
   guardarConfig,
   guardarPrivado
-} from './js/firebase.js?v=2.1.1';
+} from './js/firebase.js?v=2.2.0';
 import {
   $,
   formatearFecha,
@@ -123,7 +123,7 @@ import {
   copiaProfunda,
   pluralizar,
   normalizarTexto
-} from './js/util.js?v=2.1.1';
+} from './js/util.js?v=2.2.0';
 import {
   COLORES_CATEGORIA,
   sedePorId,
@@ -134,8 +134,8 @@ import {
   listaDePrecios,
   listaDeCanchas,
   listasDeCanchas
-} from './js/reglas.js?v=2.1.1';
-import { estado, almacenLocal, CLAVE_EQUIPO_ADENTRO } from './js/estado.js?v=2.1.1';
+} from './js/reglas.js?v=2.2.0';
+import { estado, almacenLocal, CLAVE_EQUIPO_ADENTRO } from './js/estado.js?v=2.2.0';
 import {
   nombreDeInstructor,
   textoFranja,
@@ -144,7 +144,7 @@ import {
   mostrarAviso,
   CAMPO_DE_FILTRO,
   HOY
-} from './js/comunes.js?v=2.1.1';
+} from './js/comunes.js?v=2.2.0';
 import {
   abrirBienvenida,
   cerrarBienvenida,
@@ -152,15 +152,15 @@ import {
   bienvenidaAbierta,
   refrescarBusqueda,
   terminarCarga
-} from './js/vistas/bienvenida.js?v=2.1.1';
+} from './js/vistas/bienvenida.js?v=2.2.0';
 import {
   dibujarInicio,
   irDesdeAviso,
   abrirClaseDeInicio,
   cambiarPaginaInicio,
   cambiarVerInicio
-} from './js/vistas/inicio.js?v=2.1.1';
-import { dibujarMisHorarios, abrirNoPuedoIr, noLoMande, usarRecuperacion } from './js/vistas/mis-horarios.js?v=2.1.1';
+} from './js/vistas/inicio.js?v=2.2.0';
+import { dibujarMisHorarios, abrirNoPuedoIr, noLoMande, usarRecuperacion } from './js/vistas/mis-horarios.js?v=2.2.0';
 import {
   dibujarLugares,
   dibujarAcademia,
@@ -170,9 +170,9 @@ import {
   alternarTodasLasClases,
   quitarPedido,
   cancelarRecuperacion
-} from './js/vistas/lugares.js?v=2.1.1';
-import { dibujarPerfil } from './js/vistas/perfil.js?v=2.1.1';
-import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=2.1.1';
+} from './js/vistas/lugares.js?v=2.2.0';
+import { dibujarPerfil } from './js/vistas/perfil.js?v=2.2.0';
+import { dibujarDisponibles, abrirCopiarDia, copiarDisponibles } from './js/vistas/disponibles.js?v=2.2.0';
 import {
   dibujarAjustes,
   iniciarAjustes,
@@ -200,7 +200,7 @@ import {
   actualizarBotonCanchas,
   exportar,
   importar
-} from './js/vistas/ajustes.js?v=2.1.1';
+} from './js/vistas/ajustes.js?v=2.2.0';
 import {
   dibujarSemana,
   cerrarCancelacionRapida,
@@ -211,13 +211,15 @@ import {
   iniciarSemana,
   cambiarDiaDelCalendario,
   pasarClaseJunta
-} from './js/vistas/semana.js?v=2.1.1';
-import { aplicarTema, calcularTema, TEMA_CM } from './js/tema.js?v=2.1.1';
-import { errorHtml, iniciarAvisoConexion } from './js/estados.js?v=2.1.1';
-import { iniciarSelectores } from './js/selector.js?v=2.1.1';
-import { iniciarNavegacion, dibujarNavegacion, actualizarFranja, cerrarMenus } from './js/navegacion.js?v=2.1.1';
-import { deslizamientoConsumido, iniciarEfectos } from './js/efectos.js?v=2.1.1';
-import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=2.1.1';
+} from './js/vistas/semana.js?v=2.2.0';
+import { aplicarTema, calcularTema, TEMA_CM } from './js/tema.js?v=2.2.0';
+import { errorHtml, iniciarAvisoConexion } from './js/estados.js?v=2.2.0';
+import { iniciarSelectores } from './js/selector.js?v=2.2.0';
+import { iniciarNavegacion, dibujarNavegacion, actualizarFranja, cerrarMenus } from './js/navegacion.js?v=2.2.0';
+import { deslizamientoConsumido, iniciarEfectos } from './js/efectos.js?v=2.2.0';
+import { cerrarModalYa } from './js/modal-cobros.js?v=2.2.0';
+import { alternarNumeros } from './js/piezas-cobros.js?v=2.2.0';
+import { abrirClase, cerrarDialogo, iniciarDialogoClase, dialogoContiene } from './js/dialogo-clase.js?v=2.2.0';
 import {
   dibujarAlumnos,
   rellenarTablaAlumnos,
@@ -245,29 +247,21 @@ import {
   alternarFaltantes,
   quitarFiltros,
   invertirOrden
-} from './js/vistas/alumnos.js?v=2.1.1';
+} from './js/vistas/alumnos.js?v=2.2.0';
 import {
   dibujarCobros,
   rellenarCobros,
   irAlMesDeCobros,
   verCobro,
-  cerrarCobro,
   verCuentaDeAlumno,
-  recalcularCuota,
-  cancelarRecalculo,
-  alternarAdeudaClase,
-  volverAMembresia,
-  pagarElMes,
-  cancelarPagarElMes,
-  cancelarVolverAMembresia,
+  filtrarCobros,
+  abrirAyudaDeCobros,
+  abrirAvisosDeCobros,
   irAVistaDeCobros
-} from './js/vistas/cobros.js?v=2.1.1';
+} from './js/vistas/cobros.js?v=2.2.0';
 import {
-  verCancha,
-  cerrarCancha,
-  alternarPagoCancha,
-  elegirPagoDeCanchaCancelada
-} from './js/vistas/cobros-canchas.js?v=2.1.1';
+  verCancha
+} from './js/vistas/cobros-canchas.js?v=2.2.0';
 import {
   abrirAnotarDeuda,
   cerrarAnotarDeuda,
@@ -277,13 +271,8 @@ import {
   marcarLineaDeuda,
   marcarMesDeDeuda,
   refrescarAnotarDeuda
-} from './js/vistas/anotar-deuda.js?v=2.1.1';
-import {
-  verAyudante,
-  cerrarAyudante,
-  alternarPagoAyudante,
-  alternarPagoComision
-} from './js/vistas/cobros-ganancias.js?v=2.1.1';
+} from './js/vistas/anotar-deuda.js?v=2.2.0';
+import { verGanancia, verGanancias } from './js/vistas/cobros-ganancias.js?v=2.2.0';
 
 /* ---------- helpers ---------- */
 const CLAVE_MODO_LOCAL = 'padelGen.modo';
@@ -382,19 +371,14 @@ const acciones = {
   /* Mis cuentas / Academia de Cobros */
   cobMias: boton => {
     estado.instructorDeCobros = boton.dataset.v === 'mias' ? estado.miIdInstructor : '';
-    estado.cobroAbierto = '';
     dibujarCobros();
   },
   cobMes: boton => irAlMesDeCobros(+boton.dataset.p),
   cobVer: boton => verCobro(boton.dataset.k),
-  cobCerrar: cerrarCobro,
-  cobRecalcular: boton => recalcularCuota(boton.dataset.k),
-  cobRecalcNo: cancelarRecalculo,
-  cobAdeClase: casilla => alternarAdeudaClase(casilla.dataset.k),
-  cobVolver: boton => volverAMembresia(boton.dataset.k),
-  cobVolverNo: cancelarVolverAMembresia,
-  cobPagoMes: boton => pagarElMes(boton.dataset.k),
-  cobPagoMesNo: cancelarPagarElMes,
+  cobFiltro: boton => filtrarCobros(boton.dataset.v),
+  cobAyuda: abrirAyudaDeCobros,
+  cobAvisos: abrirAvisosDeCobros,
+  cobNumeros: alternarNumeros,
   cobVista: boton => irAVistaDeCobros(boton.dataset.v),
   /* "Anotar deuda" (js/vistas/anotar-deuda.js): abrir, cerrar, elegir alumno, volver al buscador y marcar una clase */
   deuAbrir: () => abrirAnotarDeuda(),
@@ -404,18 +388,8 @@ const acciones = {
   deuLinea: boton => marcarLineaDeuda(boton.dataset.k),
   deuMes: boton => marcarMesDeDeuda(boton.dataset.k),
   canVer: boton => verCancha(boton.dataset.k),
-  canCerrar: cerrarCancha,
-  canPago: boton => alternarPagoCancha(boton.dataset.k),
-  canPaga: boton => elegirPagoDeCanchaCancelada(boton.dataset.k),
-  ganVer: boton => verAyudante(boton.dataset.k),
-  ganCerrar: cerrarAyudante,
-  ganPagoAyu: boton => alternarPagoAyudante(boton.dataset.k),
-  ganPagoCom: boton => alternarPagoComision(boton.dataset.k),
-  ganInst: boton => {
-    estado.instructorDeCobros = boton.dataset.k;
-    estado.gananciaAbierta = '';
-    dibujarCobros();
-  },
+  ganVer: boton => verGanancia(boton.dataset.k),
+  ganTotal: verGanancias,
   copiar: copiarDisponibles,
   /* vista del alumno (2.0, C8): Mis clases y Lugares */
   npiAbrir: abrirNoPuedoIr,
@@ -944,6 +918,7 @@ function cerrarTodosLosDialogos() {
   cerrarDialogo();
   cerrarCancelacionRapida();
   cerrarMenus();
+  cerrarModalYa();
   ['#cpd', '#cdet', '#nov'].forEach(q => {
     const dialogo = $(q);
     if (dialogo.open) {
@@ -970,11 +945,7 @@ function cambiarVista() {
   estado.alumnoEnEdicion = null;
   estado.alumnoPorBorrar = null;
   estado.alumnoAbierto = null;
-  estado.cobroAbierto = '';
   estado.instructorDeCobros = '';
-  estado.recalcularCuota = '';
-  estado.volverAMembresia = '';
-  estado.pagarMes = '';
   estado.completar = null;
   estado.instructorPorBorrar = null;
   estado.confirmarImportacion = null;
@@ -1035,7 +1006,7 @@ function refrescar() {
   refrescarAnotarDeuda();
   refrescarBusqueda();
   if (estado.pestana === 'ajustes' && estado.cambiosSinGuardar) return;
-  if (estado.pestana === 'cobros' && ($('#cobDetSlot') || $('#canBody'))) {
+  if (estado.pestana === 'cobros' && ($('#cobLista') || $('#canBody') || $('#ganCont'))) {
     rellenarCobros();
     return;
   }
@@ -1218,7 +1189,6 @@ document.addEventListener('change', e => {
   }
   if (e.target.closest('[data-ci]')) {
     estado.instructorDeCobros = e.target.value;
-    estado.cobroAbierto = '';
     dibujarCobros();
     return;
   }
@@ -1266,6 +1236,8 @@ document.addEventListener('input', e => {
   if (e.target.closest('.set')) hayCambios();
 });
 addEventListener('hashchange', () => {
+  /* la cuenta o la ayuda de Cobros no quedan abiertas sobre otra sección */
+  cerrarModalYa();
   estado.pestana = location.hash.slice(1);
   estado.cambiosSinGuardar = false;
   estado.ajustesAbierto = false;

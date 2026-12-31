@@ -45,8 +45,8 @@ import {
   fechaConDia,
   fechaDiaMes,
   colorValido
-} from './util.js?v=2.1.1';
-import { estado } from './estado.js?v=2.1.1';
+} from './util.js?v=2.2.0';
+import { estado } from './estado.js?v=2.2.0';
 import {
   OBJETIVOS,
   GENEROS,
@@ -82,7 +82,7 @@ import {
   recuperacionRetenida,
   respaldoDeRecuperacion,
   recuperacionParaUsar
-} from './reglas.js?v=2.1.1';
+} from './reglas.js?v=2.2.0';
 import {
   corteDe,
   enElDia,
@@ -91,9 +91,9 @@ import {
   cambiaElTurno,
   dividirTurno,
   reapuntarRecuperaciones
-} from './turnos.js?v=2.1.1';
-import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.1.1';
-import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.1.1';
+} from './turnos.js?v=2.2.0';
+import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.2.0';
+import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.2.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -106,11 +106,11 @@ import {
   enlaceWhatsAppAlumno,
   estadoDelTurno,
   colorDeSede
-} from './comunes.js?v=2.1.1';
-import { icono } from './iconos.js?v=2.1.1';
-import { abrirSelectorDesde } from './selector.js?v=2.1.1';
-import { sinMovimiento, rodar, acomodar, hundir, DURACION, FRENADA } from './movimiento.js?v=2.1.1';
-import { filaDeslizableHtml, activarFilas } from './fila-deslizable.js?v=2.1.1';
+} from './comunes.js?v=2.2.0';
+import { icono } from './iconos.js?v=2.2.0';
+import { abrirSelectorDesde } from './selector.js?v=2.2.0';
+import { sinMovimiento, rodar, acomodar, hundir, DURACION, FRENADA } from './movimiento.js?v=2.2.0';
+import { filaDeslizableHtml, activarFilas } from './fila-deslizable.js?v=2.2.0';
 
 let dialogoActual = null,
   crearAlumno = null /* abre la ficha de un alumno nuevo; la entrega index.html (esta ventana no importa pantallas) */,
@@ -1070,9 +1070,9 @@ function ayudaHtml() {
   return `<div class="salida-m ayuda-m"><button type="button" class="salida-velo" data-x="ayudaCerrar" tabindex="-1"
   aria-label="Cerrar la ayuda"></button><div class="salida" role="dialog" aria-modal="true"
   aria-label="Cómo funcionan los alumnos"><div class="ayu-enc"><b>Cómo funcionan los alumnos</b><button type="button"
-  class="ic" data-x="ayudaCerrar" aria-label="Cerrar">${icono(
+  class="ic cerrar-plano" data-x="ayudaCerrar" aria-label="Cerrar">${icono(
     'quitar',
-    20
+    22
   )}</button></div><ul class="ayu-lista">${fila(
     `<span class="repite on">${icono('repite', 22)}</span>`,
     'Fijo',
@@ -1449,7 +1449,7 @@ function dibujarDialogo() {
     (dialogoActual.vista === 'detalle'
       ? `<header class="det-enc"><button type="button" class="ic" data-x="close"
         aria-label="Volver"><span class="v-atras">${icono('siguiente', 22)}</span><span
-        class="v-x">${icono('cerrar', 22)}</span></button><div><p class="enc-fecha">Calendario</p><h2>${escaparHtml(
+        class="v-x">${icono('quitar', 22)}</span></button><div><p class="enc-fecha">Calendario</p><h2>${escaparHtml(
           DIAS_LARGOS[diaDeSemana(parsearFecha(dialogoActual.fecha || dialogoActual.fechaTexto))]
         )} ${parsearFecha(dialogoActual.fecha || dialogoActual.fechaTexto).getDate()}</h2></div><button type="button"
         class="ic" data-x="editar" aria-label="Editar">${icono('editar', 20)}</button></header>`

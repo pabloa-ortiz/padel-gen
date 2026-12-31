@@ -40,7 +40,7 @@ const preparar = p => p.evaluate(() => {
 });
 const ir = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(700); };
 const abrirClase = async (p, inst, idClase, fecha) => {
-  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=2.1.1'); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
+  await p.evaluate(async ([i, c, f]) => { const d = await import('/js/dialogo-clase.js?v=2.2.0'); d.abrirClase({ vista: 'editar', idInstructor: i, idClase: c, fechaTexto: f }); }, [inst, idClase, fecha]);
   await p.waitForTimeout(150);
 };
 /* la cancelación de la fecha ya no se marca en el formulario de Editar sino en el detalle ("Cancelar esta fecha"); estas
@@ -53,9 +53,9 @@ const db = (p, ruta) => p.evaluate(r => JSON.parse(JSON.stringify(window.__DB[r]
 const exc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].exc[c] ?? null)), [inst, clave]);
 const pubExc = (p, inst, clave) => p.evaluate(([i, c]) => JSON.parse(JSON.stringify(window.__DB['publico/' + i].exc[c] ?? null)), [inst, clave]);
 const cuotaDe = (p, inst, mes, alumno) => p.evaluate(([i, m, a]) => JSON.parse(JSON.stringify(window.__DB['agendas/' + i].cobros?.[m]?.cuotas?.[a] ?? null)), [inst, mes, alumno]);
-const info = (p, id, hoy = '2026-12-02') => p.evaluate(async ([x, h]) => { const r = await import('/js/reglas.js?v=2.1.1'); const i = r.recuperacionesDe(x, h); return { d: i.disponibles.map(e => e.origen), u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, [id, hoy]);
-const ocurr = (p, fecha, idClase) => p.evaluate(async ([f, c]) => { const r = await import('/js/reglas.js?v=2.1.1'); const o = r.clasesDelDia(f).find(x => x.idClase === c); return o && { cantidad: o.cantidad, esporadicos: o.esporadicos, reemplazos: o.reemplazos, ausentesExtra: o.ausentesExtra, faltaExtra: o.faltaExtra }; }, [fecha, idClase]);
-const { filas, abrirDetalle, tarjetas: tarjetasDe } = require('./cobros-filas.js');
+const info = (p, id, hoy = '2026-12-02') => p.evaluate(async ([x, h]) => { const r = await import('/js/reglas.js?v=2.2.0'); const i = r.recuperacionesDe(x, h); return { d: i.disponibles.map(e => e.origen), u: i.usadas.length, v: i.vencidas.length, s: i.sinRespaldo.length }; }, [id, hoy]);
+const ocurr = (p, fecha, idClase) => p.evaluate(async ([f, c]) => { const r = await import('/js/reglas.js?v=2.2.0'); const o = r.clasesDelDia(f).find(x => x.idClase === c); return o && { cantidad: o.cantidad, esporadicos: o.esporadicos, reemplazos: o.reemplazos, ausentesExtra: o.ausentesExtra, faltaExtra: o.faltaExtra }; }, [fecha, idClase]);
+const { filas, abrirDetalle, tarjetas: tarjetasDe, cerrarDetalle, guardarDetalle, detalle } = require('./cobros-filas.js');
 const dinero = t => +String(t).replace(/[^\d]/g, '');
 
 async function editor(b) {
@@ -84,16 +84,19 @@ async function editor(b) {
     await p.waitForTimeout(300);
     ok('Editor 2 cambia el grupo del turno y la cuota de Ana NO cambia', JSON.stringify(await cuotaDe(p, 'i1', '2026-12', 'a-1')) === JSON.stringify(cuotaAna));
     await abrirDetalle(p, 'Ana Gómez');
-    const det = (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
-    ok('Editor 2 el detalle muestra membresía, descuento, turnos, fechas y formas de pago', /Membresía/.test(det) && /−20%/.test(det) && /vence el 10\/12/.test(det) && /En la cuota/.test(det) && /Formas de pago/.test(det) && /Resto del mes sin descuento/.test(det) && /Por clase,/.test(det), det.slice(0, 600));
-    await p.click('#cobDet button[data-a=cobRecalcular]'); await p.waitForTimeout(250);
-    ok('Editor 2 el primer toque de Recalcular pide confirmar y no cambia nada', (await p.locator('#cobDet .warn').innerText()).includes('¿Seguro? Si ya pagó') && JSON.stringify(await cuotaDe(p, 'i1', '2026-12', 'a-1')) === JSON.stringify(cuotaAna));
-    await p.click('#cobDet button[data-a=cobRecalcNo]'); await p.waitForTimeout(250);
-    ok('Editor 2 "Cancelar" saca la pregunta y deja el detalle abierto', await p.locator('#cobDet').count() === 1 && await p.locator('#cobDet .warn').count() === 0);
-    await p.click('#cobDet button[data-a=cobRecalcular]'); await p.waitForTimeout(250);
-    await p.click('#cobDet button.dang[data-a=cobRecalcular]'); await p.waitForTimeout(400);
+    const det = await detalle(p);
+    ok('Editor 2 la cuenta muestra membresía, descuento, turnos, fechas y formas de pago', /Membresía/i.test(det) && /−20%/.test(det) && /vence el 10\/12/.test(det) && /En la cuota/i.test(det) && /Formas de pago/i.test(det) && /Resto del mes sin descuento/.test(det) && /Por clase,/.test(det), det.slice(0, 900));
+    const pregunta = p.locator('#cobm .salida');
+    await p.click('#cobm [data-mc=recalcular]'); await p.waitForTimeout(250);
+    ok('Editor 2 Recalcular pide confirmar y no cambia nada', (await pregunta.innerText()).includes('Si ya pagó') && JSON.stringify(await cuotaDe(p, 'i1', '2026-12', 'a-1')) === JSON.stringify(cuotaAna));
+    await pregunta.locator('button', { hasText: 'Cancelar' }).click(); await p.waitForTimeout(250);
+    ok('Editor 2 "Cancelar" saca la pregunta y deja la cuenta abierta', await p.locator('#cobm[open]').count() === 1 && await pregunta.count() === 0);
+    await p.click('#cobm [data-mc=recalcular]'); await p.waitForTimeout(250);
+    await pregunta.locator('button', { hasText: 'Sí' }).click(); await p.waitForTimeout(300);
+    ok('Editor 2 confirmado, no escribe hasta "Guardar cambios"', JSON.stringify(await cuotaDe(p, 'i1', '2026-12', 'a-1')) === JSON.stringify(cuotaAna));
+    await guardarDetalle(p);
     const recalculada = await cuotaDe(p, 'i1', '2026-12', 'a-1');
-    ok('Editor 2 el segundo toque la vuelve a congelar con los datos de hoy (c1 ahora con 3 fijos) y conserva el "desde"', recalculada.clases.c1.n === 3 && recalculada.clases.c1.pp === 13000 && recalculada.desde === cuotaAna.desde, recalculada.clases.c1);
+    ok('Editor 2 al guardar la vuelve a congelar con los datos de hoy (c1 ahora con 3 fijos) y conserva el "desde"', recalculada.clases.c1.n === 3 && recalculada.clases.c1.pp === 13000 && recalculada.desde === cuotaAna.desde, recalculada.clases.c1);
     await p.evaluate(() => { window.__DB['agendas/i1'].clases.c1.alumnos.pop(); window.__fire(); }); await p.waitForTimeout(200);
 
     // ---- 3. filtro de instructor y meses
@@ -115,11 +118,11 @@ async function editor(b) {
     await abrirClase(p, 'i1', 'c5', '2026-12-10');
     await p.fill('#df [name=al0]', 'Bruno Vega'); await guardar(p);
     ok('Editor 4 guardar una clase conserva agendas/i1.cobros', !!(await cuotaDe(p, 'i1', '2026-12', 'a-1')) && !('cobros' in (await db(p, 'publico/i1'))));
-    const [descarga] = await Promise.all([p.waitForEvent('download'), p.evaluate(async () => { (await import('/js/vistas/ajustes.js?v=2.1.1')).exportar(); })]);
+    const [descarga] = await Promise.all([p.waitForEvent('download'), p.evaluate(async () => { (await import('/js/vistas/ajustes.js?v=2.2.0')).exportar(); })]);
     const respaldo = JSON.parse(fs.readFileSync(await descarga.path(), 'utf8'));
     ok('Editor 4 el respaldo descargado incluye las cuotas (agendas.i1.cobros) y no las pone donde no hay', !!respaldo.agendas.i1.cobros?.['2026-12']?.cuotas?.['a-1'] && !('cobros' in respaldo.agendas.i2));
     await p.evaluate(() => { delete window.__DB['agendas/i1'].cobros; window.__fire(); });
-    await p.evaluate(async r => { const { estado } = await import('/js/estado.js?v=2.1.1'); estado.confirmarImportacion = { name: 'x', data: r }; await (await import('/js/vistas/ajustes.js?v=2.1.1')).importar(); }, respaldo);
+    await p.evaluate(async r => { const { estado } = await import('/js/estado.js?v=2.2.0'); estado.confirmarImportacion = { name: 'x', data: r }; await (await import('/js/vistas/ajustes.js?v=2.2.0')).importar(); }, respaldo);
     await p.waitForTimeout(500);
     ok('Editor 4 importar el respaldo restaura las cuotas', !!(await cuotaDe(p, 'i1', '2026-12', 'a-1')));
     await p.evaluate(() => { const a = window.__DB['agendas/i1']; delete a.clases.c5.alumnos[0]; a.clases.c5.alumnos = []; delete a.exc['c5|2026-12-10']; window.__fire(); });
@@ -233,8 +236,9 @@ async function editor(b) {
     // ---- 9. Cobros con esas faltas
     await ir(p, 'cobros'); 
     await abrirDetalle(p, 'Zoe');
-    const detZ = (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
-    ok('Editor 9 el detalle de Zoe muestra la falta a tiempo de la esporádica ($0) en esa fecha', /jue 10\/12/.test(detZ) && /Falta a tiempo/.test(detZ), detZ.slice(0, 500));
+    const detZ = await detalle(p);
+    ok('Editor 9 la cuenta de Zoe muestra la falta a tiempo de la esporádica ($0) en esa fecha', /Jue 10\/12/i.test(detZ) && /Falta a tiempo/i.test(detZ), detZ.slice(0, 500));
+    await cerrarDetalle(p);
     ok('Editor 9 sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('Editor flujo completo', false, String(er.message).split('\n')[0]); }
   await ctx.close();
@@ -253,7 +257,7 @@ async function instructor(b) {
     ok('Instructor ve a sus alumnos, sin la fila de Juan con Martín', tab.length >= 4 && tab.every(f => !/Martín/.test(f[0])), tab.map(f => f[0]));
     ok('Instructor congela las cuotas de SU agenda', !!(await cuotaDe(p, 'i1', '2026-12', 'a-1')) && !('cobros' in (await db(p, 'agendas/i2'))));
     await abrirDetalle(p, 'Ana Gómez');
-    ok('Instructor puede recalcular (su agenda)', await p.locator('#cobDet button[data-a=cobRecalcular]').count() === 1);
+    ok('Instructor puede recalcular (su agenda)', await p.locator('#cobm [data-mc=recalcular]').count() === 1);
     ok('Instructor sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('Instructor flujo', false, String(er.message).split('\n')[0]); }
   await ctx.close();
@@ -265,7 +269,7 @@ async function estimadas(b) {
   try {
     await preparar(p);
     await p.evaluate(() => { window.__DB['staff/pablo@x.com'] = { instId: 'i1' }; window.__fire(); }); await p.waitForTimeout(300);
-    await p.evaluate(async () => { const { estado } = await import('/js/estado.js?v=2.1.1'); estado.miIdInstructor = 'i2'; });
+    await p.evaluate(async () => { const { estado } = await import('/js/estado.js?v=2.2.0'); estado.miIdInstructor = 'i2'; });
     await ir(p, 'cobros');
     ok('Editor con ficha de instructor (i2) en vista Editor: ve todos y congela todos los que puede', !!(await cuotaDe(p, 'i1', '2026-12', 'a-1')));
     ok('sin errores de página (estimadas)', errs.length === 0, errs);
@@ -279,9 +283,9 @@ async function vencida(b) {
     await preparar(p);
     await ir(p, 'cobros');
     await abrirDetalle(p, 'Ana Gómez');
-    const det = (await p.locator('#cobDet').innerText()).replace(/\s+/g, ' ');
+    const det = await detalle(p);
     ok('Vencida el día 11: la membresía se muestra "vencida (vencía el 10)"', /vencida \(vencía el 10\)/.test(det), det.slice(0, 300));
-    ok('Vencida: el "Debe hasta hoy" incluye las clases sueltas hasta hoy', /Debe hasta hoy/.test(det));
+    ok('Vencida: el "Debe hasta hoy" incluye las clases sueltas hasta hoy', /Debe hasta hoy/i.test(det));
     ok('Vencida: formas de pago con el resto del mes sin descuento', /Resto del mes sin descuento, \d+ clases/.test(det));
     ok('Vencida sin errores de página', errs.length === 0, errs);
   } catch (er) { ok('vencida flujo', false, String(er.message).split('\n')[0]); }
@@ -317,8 +321,9 @@ async function celular(b) {
     ok('celular no hay tabla', await p.locator('#main table').count() === 0);
     ok('celular sin scroll horizontal en Cobros', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await abrirDetalle(p, 'Ana Gómez');
-    const caja = await p.locator('#cobDet').boundingBox();
+    const caja = await p.locator('#cobm .cobm-hoja').boundingBox();
     ok('celular el detalle entra en la pantalla', caja && caja.x >= 0 && caja.x + caja.width <= 376 && await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), caja);
+    await cerrarDetalle(p);
     await abrirClase(p, 'i1', 'c5', '2026-12-17');
     await p.fill('#df [name=al0]', 'Juan Pérez'); await guardar(p);
     await abrirClase(p, 'i1', 'c5', '2026-12-17');

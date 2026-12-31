@@ -13,8 +13,8 @@
      cuánto avanza la flecha ... PASO, acá abajo (parte del ancho visible)
      el largo del desvanecido .. --fila-velo en css/estilos.css
    ============================================================ */
-import { icono } from './iconos.js?v=2.1.1';
-import { sinMovimiento } from './movimiento.js?v=2.1.1';
+import { icono } from './iconos.js?v=2.2.0';
+import { sinMovimiento } from './movimiento.js?v=2.2.0';
 
 const PASO = 0.7;
 
@@ -85,9 +85,9 @@ export function activarFilas(raiz, posiciones = {}) {
       const sentido = +flecha.dataset.mover,
         resto = pista.scrollWidth - pista.clientWidth;
       let destino = pista.scrollLeft + sentido * pista.clientWidth * PASO;
-      /* si faltaba poquito para la punta, llega hasta la punta */
-      if (destino < 60) destino = 0;
-      if (destino > resto - 60) destino = resto;
+      /* si faltaba poquito para la punta hacia la que se va, llega hasta la punta (la otra no cuenta) */
+      if (sentido < 0 && destino < 60) destino = 0;
+      if (sentido > 0 && destino > resto - 60) destino = resto;
       pista.scrollTo({
         left: destino,
         behavior: sinMovimiento() ? 'instant' : 'smooth'

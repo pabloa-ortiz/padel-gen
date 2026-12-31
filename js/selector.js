@@ -14,7 +14,7 @@
    ¿Dónde cambio…? el aspecto → sección "Lista desplegable" de css/estilos.css · cuándo es hoja y cuándo panel →
                    esCelular() acá abajo (menos de 900 px, igual que la navegación).
    ============================================================================ */
-import { escaparHtml } from './util.js?v=2.1.1';
+import { escaparHtml } from './util.js?v=2.2.0';
 
 let abierta = null; // { select, caja, cerrar } mientras haya una lista abierta
 

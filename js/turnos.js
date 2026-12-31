@@ -10,10 +10,10 @@
 // Qué usa: js/util.js (fechas) y js/reglas.js (mesDe). No lee estado ni escribe en Firebase: recibe copias de las
 //   agendas y las modifica; quien la llama las guarda.
 // Quién lo usa: js/dialogo-clase.js (guardarDialogo) y tests/turnos.test.mjs.
-// Cómo se importa: import { dividirTurno, corteDe } from './js/turnos.js?v=2.1.1';
+// Cómo se importa: import { dividirTurno, corteDe } from './js/turnos.js?v=2.2.0';
 
-import { copiaProfunda, diaDeSemana, formatearFecha, lunesDe, parsearFecha, sumarDias } from './util.js?v=2.1.1';
-import { mesDe } from './reglas.js?v=2.1.1';
+import { copiaProfunda, diaDeSemana, formatearFecha, lunesDe, parsearFecha, sumarDias } from './util.js?v=2.2.0';
+import { mesDe } from './reglas.js?v=2.2.0';
 
 /* día de la semana (lunes = 0) de una fecha 'AAAA-MM-DD' */
 const diaDe = fecha => diaDeSemana(parsearFecha(fecha));

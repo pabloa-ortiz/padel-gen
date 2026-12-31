@@ -17,8 +17,8 @@
      el orden de "Para vos" ........................ paraVos
      cuánto se cobra al avisar tarde ............... cargoPorAvisar (los porcentajes están en PORCENTAJE_DE_TIPO)
      los textos de WhatsApp ........................ mensajeDeFalta y mensajeDePedido */
-import { estado, almacenLocal } from './estado.js?v=2.1.1';
-import { formatearFecha, parsearFecha, sumarDias, diaDeSemana, fechaLarga, fechaDiaMes } from './util.js?v=2.1.1';
+import { estado, almacenLocal } from './estado.js?v=2.2.0';
+import { formatearFecha, parsearFecha, sumarDias, diaDeSemana, fechaLarga, fechaDiaMes } from './util.js?v=2.2.0';
 import {
   OBJETIVOS,
   horaAMinutos,
@@ -28,9 +28,9 @@ import {
   limiteCancelacion,
   precioDeClase,
   nivelComoCategoria
-} from './reglas.js?v=2.1.1';
-import { HOY, nombreDeInstructor, nombreDeAlumno, turnosFijosDeAlumno } from './comunes.js?v=2.1.1';
-import { lugaresDisponibles } from './vistas/disponibles.js?v=2.1.1';
+} from './reglas.js?v=2.2.0';
+import { HOY, nombreDeInstructor, nombreDeAlumno, turnosFijosDeAlumno } from './comunes.js?v=2.2.0';
+import { lugaresDisponibles } from './vistas/disponibles.js?v=2.2.0';
 
 /* ---------- Cuánto se paga al avisar ---------- */
 /* a tiempo 0 %, tarde 50 %, sin aviso o clase empezada 100 % (los mismos de js/cobros.js) */

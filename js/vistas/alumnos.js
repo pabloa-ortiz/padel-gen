@@ -46,8 +46,8 @@ import {
   normalizarTexto,
   copiaProfunda,
   crearId
-} from '../util.js?v=2.1.1';
-import { estado } from '../estado.js?v=2.1.1';
+} from '../util.js?v=2.2.0';
+import { estado } from '../estado.js?v=2.2.0';
 import {
   categoriaPorId,
   listaCategorias,
@@ -58,11 +58,11 @@ import {
   mesesParaMembresia,
   membresiaVigente,
   aplicarPago
-} from '../reglas.js?v=2.1.1';
-import { guardarLote, escribirAlumno, escribirAgenda, referencia } from '../firebase.js?v=2.1.1';
-import { cargandoHtml, vacioHtml } from '../estados.js?v=2.1.1';
-import { icono } from '../iconos.js?v=2.1.1';
-import { dibujarFichaAlumno, membresiaEnCurso, turnosDeAlumno, asistenciaDelMes } from './ficha-alumno.js?v=2.1.1';
+} from '../reglas.js?v=2.2.0';
+import { guardarLote, escribirAlumno, escribirAgenda, referencia } from '../firebase.js?v=2.2.0';
+import { cargandoHtml, vacioHtml } from '../estados.js?v=2.2.0';
+import { icono } from '../iconos.js?v=2.2.0';
+import { dibujarFichaAlumno, membresiaEnCurso, turnosDeAlumno, asistenciaDelMes } from './ficha-alumno.js?v=2.2.0';
 import {
   HOY,
   compararAlumnos,
@@ -74,7 +74,7 @@ import {
   mostrarAviso,
   resolverAlumnos,
   textoDiasDeTurnos
-} from '../comunes.js?v=2.1.1';
+} from '../comunes.js?v=2.2.0';
 
 export { dibujarFichaAlumno };
 
@@ -687,13 +687,14 @@ function formularioHtml(alumno, inicial = alumno) {
   const categorias = listaCategorias().map(c => [c.id, c.nombre, c.color]);
   return `<form id="aluForm" class="alu-form" novalidate><header class="alu-fh"><h2>${
     alumno ? 'Editar alumno' : 'Nuevo alumno'
-  }</h2><button type="button" class="ic" data-a="aluCancel" aria-label="Cerrar">${icono('cerrar', 24)}</button></header>
+  }</h2><button type="button" class="ic cerrar-plano" data-a="aluCancel"
+  aria-label="Cerrar">${icono('quitar', 22)}</button></header>
   <div class="fg"><label>Nombre<input id="uN" value="${escaparHtml(inicial?.nombre || '')}"
   autocomplete="off"></label><label>Apellido<input id="uA" value="${escaparHtml(inicial?.apellido || '')}"
   autocomplete="off"></label>
   <p class="aviso-dup w" id="uDup" role="status" hidden><span>Ya hay alguien con ese nombre.</span><button
   type="button" class="txt" data-a="aluVerDup" id="uDupVer">${
-    alTerminarAlta ? 'Usar ese alumno' : 'Ver ficha'
+    alTerminarAlta && estado.alumnoEnEdicion === 'new' ? 'Usar ese alumno' : 'Ver ficha'
   }</button></p>
   <label class="w">Teléfono (opcional)<input id="uT" type="tel" inputmode="tel" value="${escaparHtml(
     alumno?.telefono || ''
@@ -902,8 +903,23 @@ export function editarAlumno(id) {
   estado.alumnoPorBorrar = null;
   dibujarAlumnos();
 }
-/* "Eliminar": no deja si está en alguna clase; pide tocar dos veces y borra la ficha y su copia pública */
-export function eliminarAlumno(id) {
+/* abre el formulario de un alumno ENCIMA de otra ventana (la ficha dentro de la cuenta de Cobros), sin dibujar la
+   sección Alumnos. Al guardar llama a `terminar` */
+export function editarAlumnoDesdeOtra(id, terminar) {
+  const ventana = ventanaDelFormulario();
+  alTerminarAlta = terminar;
+  estado.alumnoEnEdicion = id;
+  estado.alumnoPorBorrar = null;
+  ventana.innerHTML = formularioHtml(estado.alumnos[id]);
+  ventana.dataset.id = String(id);
+  ventana.dataset.inicial = valoresDelFormulario();
+  estado.alumnoSucio = false;
+  ventana.showModal();
+  actualizarFormulario();
+}
+/* "Eliminar": no deja si está en alguna clase; pide tocar dos veces y borra la ficha y su copia pública. `redibujar`
+   es qué pantalla se vuelve a dibujar (la sección Alumnos, o la cuenta de Cobros) */
+export function eliminarAlumno(id, redibujar = dibujarAlumnos) {
   const cantidad = clasesPorAlumno()[id] || 0;
   if (cantidad) {
     mostrarAviso(
@@ -915,7 +931,7 @@ export function eliminarAlumno(id) {
   }
   if (estado.alumnoPorBorrar !== id) {
     estado.alumnoPorBorrar = id;
-    dibujarAlumnos();
+    redibujar();
     return;
   }
   guardarLote(b => {
@@ -925,7 +941,7 @@ export function eliminarAlumno(id) {
     .then(() => {
       estado.alumnoAbierto = null;
       estado.alumnoPorBorrar = null;
-      dibujarAlumnos();
+      redibujar();
     })
     .catch(() => {});
 }
