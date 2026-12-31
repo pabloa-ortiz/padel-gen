@@ -11,6 +11,8 @@
    (recup: quiénes ganaron una; usaRecup: quiénes usan una y de qué falta viene).
    Falta de esporádicos y reemplazos (1.4.0, C4): el botón "Falta" de esos lugares guarda faltaExtra
    { idAlumno: 'ok'|'tarde'|'sin' } en la excepción de la fecha (en el diálogo: faltaAl y faltaRep de cada lugar).
+   Cambiar un turno (2.1.1): si cambia día, hora, sede, instructor o los fijos, guardarDialogo lo divide con
+   js/turnos.js para que las semanas pasadas queden como estaban (planDelTurno dice si corresponde).
    Cobros (1.4.0, C4): al cancelar una fecha o dar de baja un turno, los alumnos cuya cuota congelada incluye esa fecha
    reciben una recuperación (js/cobros.js); un turno con cuotas por dar no se puede eliminar ni pasar a otro instructor.
    Ayudante (1.5.0, C1): la fila "Ayudante (solo el [fecha])" guarda exc['cid|fecha'].ayudante en la agenda del líder;
@@ -43,8 +45,8 @@ import {
   fechaConDia,
   fechaDiaMes,
   colorValido
-} from './util.js?v=2.1.0';
-import { estado } from './estado.js?v=2.1.0';
+} from './util.js?v=2.1.1';
+import { estado } from './estado.js?v=2.1.1';
 import {
   OBJETIVOS,
   GENEROS,
@@ -80,9 +82,18 @@ import {
   recuperacionRetenida,
   respaldoDeRecuperacion,
   recuperacionParaUsar
-} from './reglas.js?v=2.1.0';
-import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.1.0';
-import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.1.0';
+} from './reglas.js?v=2.1.1';
+import {
+  corteDe,
+  enElDia,
+  mismaSemana,
+  tieneFechasAntes,
+  cambiaElTurno,
+  dividirTurno,
+  reapuntarRecuperaciones
+} from './turnos.js?v=2.1.1';
+import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.1.1';
+import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.1.1';
 import {
   HOY,
   nombreDeInstructor,
@@ -95,11 +106,11 @@ import {
   enlaceWhatsAppAlumno,
   estadoDelTurno,
   colorDeSede
-} from './comunes.js?v=2.1.0';
-import { icono } from './iconos.js?v=2.1.0';
-import { abrirSelectorDesde } from './selector.js?v=2.1.0';
-import { sinMovimiento, rodar, acomodar, hundir, DURACION, FRENADA } from './movimiento.js?v=2.1.0';
-import { filaDeslizableHtml, activarFilas } from './fila-deslizable.js?v=2.1.0';
+} from './comunes.js?v=2.1.1';
+import { icono } from './iconos.js?v=2.1.1';
+import { abrirSelectorDesde } from './selector.js?v=2.1.1';
+import { sinMovimiento, rodar, acomodar, hundir, DURACION, FRENADA } from './movimiento.js?v=2.1.1';
+import { filaDeslizableHtml, activarFilas } from './fila-deslizable.js?v=2.1.1';
 
 let dialogoActual = null,
   crearAlumno = null /* abre la ficha de un alumno nuevo; la entrega index.html (esta ventana no importa pantallas) */,
@@ -236,12 +247,75 @@ function recuperacionesGanadas(lugaresAusentes, fecha) {
         formatearFecha(sumarDias(parsearFecha(fecha), DIAS_RECUPERACION)) >= HOY
     );
 }
+/* ---------- cambiar un turno sin tocar el pasado (2.1.1, js/turnos.js) ---------- */
+/* qué pasa con el turno guardado al guardar lo del formulario ('fijos' = ids de los fijos; los nombres sin ficha van
+   como texto, así cuentan como cambio). null si es un turno nuevo o de un solo día. */
+function planDelTurno(fecha, fijos) {
+  const { idClase, idInstructor, instructorOriginal, legacy, clase } = dialogoActual,
+    guardada = estado.agendas[instructorOriginal]?.clases?.[idClase];
+  if (!idClase || legacy || !guardada || !fecha) return null;
+  const nuevo = { dia: diaDeSemana(parsearFecha(fecha)), hora: clase.hora, sede: clase.sede, fijos },
+    cambiaInstructor = idInstructor !== instructorOriginal,
+    /* los nombres viejos sin ficha que ahora tienen una cuentan como la misma persona */
+    antes = { ...guardada, alumnos: (guardada.alumnos || []).map(x => idAlumnoPorNombre(nombreDeAlumno(x)) || x) },
+    corte = corteDe(fecha),
+    dividir = cambiaElTurno(antes, nuevo, cambiaInstructor) && tieneFechasAntes(guardada, corte);
+  return {
+    dividir,
+    /* sin dividir, igual hay que correr lo que viene si cambia el día o el instructor */
+    mudar: dividir || cambiaInstructor || +guardada.dia !== nuevo.dia,
+    cambiaHorario: +guardada.dia !== nuevo.dia || guardada.hora !== nuevo.hora,
+    corte,
+    dia: nuevo.dia,
+    guardada
+  };
+}
+/* los ids de los fijos según lo escrito ahora en el formulario */
+const fijosDelFormulario = () =>
+  dialogoActual.lugares.filter(x => x.on && x.fijo && x.name).map(x => idAlumnoPorNombre(x.name) || x.name);
+/* "El cambio vale desde el jueves 17…" arriba de Guardar, solo si al guardar se va a dividir el turno */
+function actualizarValeDesde() {
+  const parrafo = formulario.querySelector('[data-vale]');
+  if (!parrafo) return;
+  const fecha = dialogoActual.fecha,
+    plan = planDelTurno(fecha, fijosDelFormulario());
+  parrafo.hidden = !plan?.dividir;
+  parrafo.textContent = plan?.dividir
+    ? `El cambio vale desde el ${diaYNumero(fecha)}. Las semanas anteriores quedan como estaban.`
+    : '';
+}
+/* 'jueves 17' */
+const diaYNumero = fecha =>
+  `${DIAS_LARGOS[diaDeSemana(parsearFecha(fecha))].toLowerCase()} ${parsearFecha(fecha).getDate()}`;
+/* lo cargado que vale solo para la fecha abierta (faltas, reemplazos, esporádicos, cancelación, ayudante) */
+const huellaDeLaFecha = () =>
+  JSON.stringify([
+    dialogoActual.lugares.map(x => [
+      x.on && !x.fijo ? x.name : '',
+      x.aus,
+      x.aus ? x.aviso : '',
+      x.aus ? x.rep : '',
+      x.faltaAl,
+      x.faltaRep,
+      x.rc.al.on,
+      x.rc.rep.on
+    ]),
+    dialogoActual.canceladaEsaFecha,
+    dialogoActual.cancha,
+    dialogoActual.ayudante
+  ]);
+
 /* faltas cuya recuperación YA se usó y que con estos cambios dejarían de dar recuperación: [{ id, usadaEn }] */
 function recuperacionesQueSePierden(ganadas, fecha) {
   const { idClase, idInstructor, instructorOriginal, fechaTexto, recupOriginal } = dialogoActual;
   if (!idClase) return [];
   const origenViejo = `${instructorOriginal}|${idClase}|${fechaTexto}`,
-    mismaClave = idInstructor === instructorOriginal && fecha === fechaTexto;
+    plan = planDelTurno(fecha, fijosDelFormulario());
+  /* el turno viejo conserva sus fechas hasta el corte tal cual */
+  if (plan?.dividir && fechaTexto <= plan.corte) return [];
+  /* mudada a la misma semana, el uso se reapunta a la clave nueva */
+  const mismaClave =
+    (idInstructor === instructorOriginal && fecha === fechaTexto) || (plan?.mudar && mismaSemana(fecha, fechaTexto));
   return recupOriginal
     .filter(id => !(mismaClave && ganadas.includes(id)))
     .map(id => ({ id, usada: recuperacionesDe(id).usadas.find(recuperacion => recuperacion.origen === origenViejo) }))
@@ -406,6 +480,7 @@ function abrirClase(datos) {
     dialogoActual.lugares[0].rc.al = iniciarRc(datos.idAlumno);
   }
   dialogoActual.teniaAlumnos = dialogoActual.lugares.some(x => x.name);
+  dialogoActual.huellaFecha = huellaDeLaFecha();
   dibujarDialogo();
   /* sin cambios: Guardar apagado (con alumno precargado cuenta como cambio) */
   dialogoActual.huella = isNew && datos.idAlumno ? null : huellaActual();
@@ -432,6 +507,7 @@ const hayCambios = () => !!dialogoActual && (dialogoActual.huella === null || hu
 /* apaga "Guardar" si no hay cambios (o no hay conexión) y prende los avisos */
 function actualizarGuardar() {
   if (!dialogoActual) return;
+  actualizarValeDesde();
   const sinRed = navigator.onLine === false,
     /* una clase nueva se puede crear siempre (sin alumnos pregunta antes); editar queda apagado sin cambios */
     apagado = sinRed || (!!dialogoActual.idClase && !hayCambios() && !dialogoActual.avisado);
@@ -1578,7 +1654,7 @@ function dibujarDialogo() {
     dialogoActual.legacy ? '' : '<button type="button" class="ghost" data-x="fin">Dar de baja desde esta fecha</button>'
   }</div>`
       : ''
-  }<footer class="pie-fijo"><button
+  }<footer class="pie-fijo"><p class="hint vale-desde" data-vale hidden></p><button
   class="pri" data-guardar>${
     dialogoActual.avisado ? 'Guardar igual' : dialogoActual.idClase ? 'Guardar' : 'Crear clase'
   }</button></footer></div>`;
@@ -1668,15 +1744,18 @@ function revisarAyudantes(fecha) {
       )
       .map(([clave, excepcion]) => ({ fecha: clave.slice(-10), ayudante: excepcion.ayudante }))
       .sort((x, y) => x.fecha.localeCompare(y.fecha));
-  /* 3) cambia la hora del turno: ningún ayudante de las fechas siguientes puede quedar ocupado */
-  if (dato.original && dato.original.h !== clase.hora && dato.instructorOriginal === dato.idInstructor) {
+  /* 3) cambia el día o la hora del turno: ningún ayudante de las fechas siguientes puede quedar ocupado */
+  const diaViejo = +agendaVieja?.clases?.[dato.idClase]?.dia,
+    movido = dato.original && (dato.original.h !== clase.hora || diaViejo !== diaNuevo);
+  if (movido && dato.instructorOriginal === dato.idInstructor) {
     for (const siguiente of siguientes) {
-      if (diaDeSemana(parsearFecha(siguiente.fecha)) !== diaNuevo || (clase.hasta && siguiente.fecha > clase.hasta))
-        continue;
-      const choque = choqueDeInstructor(siguiente.ayudante, siguiente.fecha, clase.hora, dato.idClase);
+      if (diaDeSemana(parsearFecha(siguiente.fecha)) !== diaViejo) continue;
+      const fechaNueva = enElDia(siguiente.fecha, diaNuevo);
+      if (clase.hasta && siguiente.fecha > clase.hasta) continue;
+      const choque = choqueDeInstructor(siguiente.ayudante, fechaNueva, clase.hora, dato.idClase);
       if (choque)
         return bloquear(
-          `${nombreDeInstructor(siguiente.ayudante)} es ayudante de esta clase el ${fechaLarga(siguiente.fecha)} ` +
+          `${nombreDeInstructor(siguiente.ayudante)} es ayudante de esta clase el ${fechaLarga(fechaNueva)} ` +
             `y a las ${clase.hora} ya tiene otra clase. Sacalo de esa fecha o elegí otra hora.`
         );
     }
@@ -1708,7 +1787,9 @@ async function guardarDialogo() {
   if (
     dialogoActual.idClase &&
     dialogoActual.instructorOriginal !== dialogoActual.idInstructor &&
-    tieneCuotasPorDar(dialogoActual.instructorOriginal, dialogoActual.idClase, HOY)
+    (tieneCuotasPorDar(dialogoActual.instructorOriginal, dialogoActual.idClase, HOY) ||
+      Object.keys(fechasConCuotaDespuesDe(dialogoActual.instructorOriginal, dialogoActual.idClase, corteDe(fecha)))
+        .length)
   ) {
     dialogoActual.mensaje =
       'Este turno tiene cuotas del mes ya cobradas: no se puede pasar a otro instructor. Usá "Dar de baja" y creá ' +
@@ -1867,13 +1948,22 @@ async function guardarDialogo() {
     if (idReemplazo && idAusente && !fijIds.includes(idReemplazo)) reemp[idReemplazo] = idAusente;
   }
   const espIds = [...new Set(espN.map(resolucion.get).filter(Boolean))].filter(x => !fijIds.includes(x) && !reemp[x]);
+  const plan = planDelTurno(fecha, fijIds),
+    cambiaInstructor = !!dialogoActual.idClase && dialogoActual.instructorOriginal !== dialogoActual.idInstructor,
+    idViejo = dialogoActual.idClase,
+    idClase = idViejo && !plan?.dividir ? idViejo : crearId('c'),
+    /* copias de todas las agendas: acá se arma cómo quedan y recién al final se guardan las que cambiaron */
+    agendas = copiaProfunda(estado.agendas),
+    agenda = agendas[dialogoActual.idInstructor],
+    cambiadas = new Set();
+  let mudanza = { origenes: {}, compensados: {} };
   clase.alumnos = fijIds;
   clase.dia = diaDeSemana(parsearFecha(fecha));
   if (dialogoActual.legacy) {
     clase.desde = fecha;
     clase.hasta = fecha;
   } else {
-    if (!dialogoActual.idClase || !clase.desde || fecha < clase.desde) clase.desde = fecha;
+    if (plan?.dividir || !idViejo || !clase.desde || fecha < clase.desde) clase.desde = fecha;
     if (clase.hasta && fecha > clase.hasta) delete clase.hasta;
   }
   delete clase.tipo;
@@ -1882,24 +1972,38 @@ async function guardarDialogo() {
   delete clase.estilo;
   delete clase.cat;
   delete clase.cancha;
-  const idClase = dialogoActual.idClase || crearId('c'),
-    jobs = [];
-  if (
-    dialogoActual.idClase &&
-    dialogoActual.instructorOriginal !== dialogoActual.idInstructor &&
-    estado.agendas[dialogoActual.instructorOriginal]
-  ) {
-    const agendaOrigen = copiaProfunda(estado.agendas[dialogoActual.instructorOriginal]);
-    delete agendaOrigen.clases[idClase];
-    for (const clave in agendaOrigen.exc || {}) if (clave.startsWith(idClase + '|')) delete agendaOrigen.exc[clave];
-    jobs.push([dialogoActual.instructorOriginal, agendaOrigen]);
-  }
-  const agenda = copiaProfunda(estado.agendas[dialogoActual.idInstructor]);
   agenda.clases = agenda.clases || {};
   agenda.exc = agenda.exc || {};
+  if (cambiaInstructor && agendas[dialogoActual.instructorOriginal])
+    cambiadas.add(dialogoActual.instructorOriginal);
+  cambiadas.add(dialogoActual.idInstructor);
+  if (plan?.mudar)
+    mudanza = dividirTurno({
+      agendas,
+      instViejo: dialogoActual.instructorOriginal,
+      instNuevo: dialogoActual.idInstructor,
+      idViejo,
+      idNuevo: idClase,
+      fecha,
+      dia: plan.dia,
+      fijos: fijIds,
+      dividir: plan.dividir
+    });
+  /* un turno de un solo día, o uno sin fechas pasadas, se va entero del instructor anterior */
+  if (cambiaInstructor && !plan?.dividir && agendas[dialogoActual.instructorOriginal]) {
+    const agendaOrigen = agendas[dialogoActual.instructorOriginal];
+    delete agendaOrigen.clases[idViejo];
+    for (const clave in agendaOrigen.exc || {}) if (clave.startsWith(idViejo + '|')) delete agendaOrigen.exc[clave];
+  }
   agenda.clases[idClase] = clase;
-  if (dialogoActual.idClase && dialogoActual.fechaTexto !== fecha)
+  /* la fecha abierta: el formulario la escribe en la fecha elegida. Si se eligió otra semana al dividir y no se tocó
+     nada de esa fecha, cada semana conserva lo suyo */
+  const otraSemana = !!plan?.dividir && !mismaSemana(fecha, dialogoActual.fechaTexto),
+    conservaFecha = otraSemana && huellaDeLaFecha() === dialogoActual.huellaFecha;
+  if (idViejo && !plan?.mudar && dialogoActual.fechaTexto !== fecha)
     delete agenda.exc[idClase + '|' + dialogoActual.fechaTexto];
+  else if (otraSemana && !conservaFecha && dialogoActual.fechaTexto > plan.corte)
+    delete agenda.exc[idClase + '|' + enElDia(dialogoActual.fechaTexto, plan.dia)];
   const claveExcepcion = idClase + '|' + fecha,
     excepcion = {
       ausentes: ausIds,
@@ -1937,14 +2041,14 @@ async function guardarDialogo() {
   if (recup.length) excepcion.recup = recup;
   if (Object.keys(usaRecup).length) excepcion.usaRecup = usaRecup;
   if (excepcion.cancelada && dialogoActual.idClase) {
-    const old = (estado.agendas[dialogoActual.idInstructor].exc || {})[claveExcepcion] || {};
+    const old = agenda.exc[claveExcepcion] || {};
     excepcion.ausentes = old.ausentes || [];
     /* una fecha cancelada solo da recuperación a quienes ya pagaron esa fecha con la cuota congelada del mes (si la
        cuota todavía no existe, no da); lo que se usaba en esa clase se conserva por si se reactiva */
     delete excepcion.recup;
     delete excepcion.usaRecup;
     delete excepcion.faltaExtra;
-    const conCuota = alumnosConCuotaEn(dialogoActual.idInstructor, dialogoActual.idClase, fecha);
+    const conCuota = alumnosConCuotaEn(dialogoActual.idInstructor, idClase, fecha, agenda);
     if (conCuota.length) excepcion.recup = conCuota;
     if (old.usaRecup) excepcion.usaRecup = old.usaRecup;
     if (old.faltaExtra) excepcion.faltaExtra = old.faltaExtra;
@@ -1955,19 +2059,34 @@ async function guardarDialogo() {
     if (old.reemp) excepcion.reemp = old.reemp;
     excepcion.extra = old.extra || excepcion.extra;
   }
-  if (excepcion.cancelada || excepcion.ausentes.length || excepcion.extra.length || excepcion.ayudante)
-    agenda.exc[claveExcepcion] = excepcion;
-  else delete agenda.exc[claveExcepcion];
-  jobs.push([dialogoActual.idInstructor, agenda]);
+  /* quien pagó esta fecha con la cuota y la tiene en otro mes ya recibió su recuperación */
+  if (excepcion.recup && mudanza.compensados[fecha]) {
+    excepcion.recup = excepcion.recup.filter(id => !mudanza.compensados[fecha].includes(id));
+    if (!excepcion.recup.length) delete excepcion.recup;
+  }
+  if (!conservaFecha) {
+    if (excepcion.cancelada || excepcion.ausentes.length || excepcion.extra.length || excepcion.ayudante)
+      agenda.exc[claveExcepcion] = excepcion;
+    else delete agenda.exc[claveExcepcion];
+  }
+  for (const id of reapuntarRecuperaciones(agendas, mudanza.origenes)) cambiadas.add(id);
+  if (estado.rol !== 'admin' && [...cambiadas].some(id => id !== estado.miIdInstructor)) {
+    dialogoActual.mensaje =
+      'Una falta de este turno ya se recuperó con otro instructor. Pedile al Editor que haga el cambio.';
+    dialogoActual.avisado = false;
+    dibujarDialogo();
+    return;
+  }
+  const hecho = plan?.dividir ? `Turno cambiado desde el ${diaYNumero(fecha)}` : 'Clase guardada';
   cerrarDialogo();
   guardarLote(
     b => {
       for (const [id, datos] of resolucion.creates) escribirAlumno(b, id, datos);
-      for (const [id, agenda] of jobs) escribirAgenda(b, id, agenda);
+      for (const id of cambiadas) escribirAgenda(b, id, agendas[id]);
     },
     resolucion.creates.length
-      ? `Clase guardada, ${pluralizar(resolucion.creates.length, 'ficha nueva', 'fichas nuevas')} de alumno`
-      : 'Clase guardada'
+      ? `${hecho}, ${pluralizar(resolucion.creates.length, 'ficha nueva', 'fichas nuevas')} de alumno`
+      : hecho
   ).catch(() => {});
 }
 /* da de baja el turno: con fin=true le pone 'hasta' el día anterior a la fecha; si no (o si no había empezado) lo
@@ -1985,8 +2104,13 @@ function darDeBajaClase(fin) {
   let hasta = '';
   if (fin) {
     hasta = formatearFecha(sumarDias(parsearFecha(dialogoActual.fechaTexto), -1));
-    if (hasta < (clase.desde || '')) fin = false;
-    else clase.hasta = hasta;
+    /* en su primera fecha se elimina, salvo que tenga clases ya pagas: ahí queda cerrado el día anterior */
+    if (hasta < (clase.desde || '') && !tieneCuotasPorDar(idInstructor, idClase, HOY)) fin = false;
+    else if (hasta < (clase.desde || '')) {
+      /* queda sin ninguna fecha: se lo cierra además antes de hoy para que no figure como turno de nadie */
+      const ayer = formatearFecha(sumarDias(parsearFecha(HOY), -1));
+      clase.hasta = hasta < ayer ? hasta : ayer;
+    } else clase.hasta = hasta;
   }
   if (!fin && tieneCuotasPorDar(idInstructor, idClase, HOY)) {
     dialogoActual.dandoDeBaja = false;

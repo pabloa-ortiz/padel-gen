@@ -12,7 +12,7 @@ const W = process.argv[2];
 if (!W) { console.log('Uso: node conjunto.js <carpeta-con-index.html>'); process.exit(2); }
 const M = fs.readFileSync(path.join(__dirname, 'mock-reg.js'), 'utf8');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const V = '?v=2.1.0';
+const V = '?v=2.1.1';
 let total = 0, fails = 0;
 const ok = (n, c, x) => { total++; if (!c) fails++; console.log((c ? 'OK   ' : 'FAIL ') + n + (!c && x !== undefined ? '  → ' + JSON.stringify(x) : '')); };
 async function abrir(b, email, ancho = 1280, hoy = '2026-12-20T10:00:00-03:00') {
@@ -298,12 +298,15 @@ async function choques(b) {
     await p.evaluate(() => document.querySelector('#df [data-x=close]').click());
     await abrirClase(p, 'i1', 'c1', '2026-12-24');
     await p.selectOption('#df select[name=hora]', '17:00'); await guardar(p);
-    ok('Cambio de hora: a una hora donde el ayudante está libre se guarda', (await db(p, 'agendas/i1')).clases.c1.hora === '17:00' && (await exc(p, 'i1', 'c1|2026-12-31'))?.ayudante === 'i2');
+    /* 2.1.1: cambiar la hora divide el turno; lo que sigue (con su ayudante) queda en un turno nuevo desde esa fecha */
+    const sigue = async () => Object.entries((await db(p, 'agendas/i1')).clases).find(([id, c]) => id !== 'c1' && c.desde === '2026-12-24');
+    const [idNuevo, nueva] = (await sigue()) || [];
+    ok('Cambio de hora: a una hora donde el ayudante está libre se guarda', nueva?.hora === '17:00' && (await exc(p, 'i1', idNuevo + '|2026-12-31'))?.ayudante === 'i2');
     /* sin ayudantes en fechas siguientes se puede cambiar la hora a lo que sea (mismo comportamiento de siempre) */
-    await poner(p, `delete D['agendas/i1'].exc['c1|2026-12-31']`);
-    await abrirClase(p, 'i1', 'c1', '2026-12-24');
+    await poner(p, `delete D['agendas/i1'].exc['${idNuevo}|2026-12-31']`);
+    await abrirClase(p, 'i1', idNuevo, '2026-12-24');
     await p.selectOption('#df select[name=hora]', '15:30'); await guardar(p);
-    ok('Cambio de hora: sin ayudantes siguientes no hay nada que controlar', (await db(p, 'agendas/i1')).clases.c1.hora === '15:30');
+    ok('Cambio de hora: sin ayudantes siguientes no hay nada que controlar', (await db(p, 'agendas/i1')).clases[idNuevo]?.hora === '15:30');
     /* pasar el turno a otro instructor con ayudante cargado */
     await poner(p, `D['agendas/i1'].exc['c1|2027-01-07']={ausentes:[],extra:[],cancelada:false,ayudante:'i3'}`);
     await abrirClase(p, 'i1', 'c1', '2026-12-24');

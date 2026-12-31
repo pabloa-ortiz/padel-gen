@@ -28,8 +28,8 @@ import {
   pluralizar,
   formatearPrecio,
   conDosDigitos
-} from '../util.js?v=2.1.0';
-import { estado } from '../estado.js?v=2.1.0';
+} from '../util.js?v=2.1.1';
+import { estado } from '../estado.js?v=2.1.1';
 import {
   OBJETIVOS,
   objetivoDeGrupo,
@@ -43,7 +43,7 @@ import {
   faltaDeAlumno,
   precioDeClase,
   DIAS_RECUPERACION
-} from '../reglas.js?v=2.1.0';
+} from '../reglas.js?v=2.1.1';
 import {
   HOY,
   nombreDeInstructor,
@@ -55,9 +55,9 @@ import {
   botonesDeSemanaHtml,
   textoSemana,
   urlWhatsAppInstructor
-} from '../comunes.js?v=2.1.0';
-import { CLAVE_AVISOS, cargoPorAvisar, marcaLeer, marcaPoner, marcaQuitar, mensajeDeFalta } from '../alumno.js?v=2.1.0';
-import { cargandoHtml, vacioHtml } from '../estados.js?v=2.1.0';
+} from '../comunes.js?v=2.1.1';
+import { CLAVE_AVISOS, cargoPorAvisar, marcaLeer, marcaPoner, marcaQuitar, mensajeDeFalta } from '../alumno.js?v=2.1.1';
+import { cargandoHtml, vacioHtml } from '../estados.js?v=2.1.1';
 
 /* clave de una clase de una fecha, para recordar "ya avisé" en este navegador */
 const claveDeClase = (o, fecha = o.fechaTexto) => `${o.idInstructor}|${o.idClase}|${fecha}`;

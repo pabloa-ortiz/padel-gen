@@ -259,3 +259,8 @@ La tabla "Todos los alumnos" se sacó de Cobros. Este archivo arma con el cálcu
 ## Cierre de la 2.1.0
 - **Pruebas nuevas de la versión:** `nueva-clase-2-1.js` (la ventana Nueva clase / Editar clase) y `nueva-clase-detalles.js` (los detalles que Pablo marcó al probarla). `cierre-2-0.js` ahora comprueba que la app diga 2.1.0.
 - **Tanda completa de cierre:** todos los `*.js` de esta carpeta (menos `mock-reg.js`) y `npm run test:reglas`, `test:cobros`, `test:ganancias`. `reglas-firebase.test.mjs` no hace falta: las reglas no cambiaron.
+
+## 2.1.1 · Cambiar un turno sin tocar las semanas pasadas
+- `editar-sin-pasado.js <carpeta>`: los siete cambios (hora, día, sede, instructor, sacar fijo, sumar fijo y sin cambios) con membresía congelada y por clase; lo que se muda a futuro (Editor e Instructor, compu y celular) y los casos de borde. Reloj: 17-12-2026. Contra la 2.1.0 falla.
+- `turnos.test.mjs` (`node --no-warnings tests/turnos.test.mjs`): las funciones de `js/turnos.js`.
+- `conjunto.js`: después de cambiar la hora de un turno busca el turno nuevo (antes miraba el mismo id).

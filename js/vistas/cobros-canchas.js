@@ -23,12 +23,12 @@ import {
   parsearFecha,
   pluralizar,
   sumarDias
-} from '../util.js?v=2.1.0';
-import { estado } from '../estado.js?v=2.1.0';
-import { icono } from '../iconos.js?v=2.1.0';
-import { costoDeCancha, listaDeCanchas, mesDe, puedeEditar } from '../reglas.js?v=2.1.0';
-import { canchasDelMes, clavePagoCancha, resumenDeCanchas } from '../canchas.js?v=2.1.0';
-import { guardarLote, escribirAgenda } from '../firebase.js?v=2.1.0';
+} from '../util.js?v=2.1.1';
+import { estado } from '../estado.js?v=2.1.1';
+import { icono } from '../iconos.js?v=2.1.1';
+import { costoDeCancha, listaDeCanchas, mesDe, puedeEditar } from '../reglas.js?v=2.1.1';
+import { canchasDelMes, clavePagoCancha, resumenDeCanchas } from '../canchas.js?v=2.1.1';
+import { guardarLote, escribirAgenda } from '../firebase.js?v=2.1.1';
 import {
   HOY,
   avisosHtml,
@@ -36,7 +36,7 @@ import {
   subtituloDeCobrosHtml,
   listaInstructores,
   nombreDeInstructor
-} from '../comunes.js?v=2.1.0';
+} from '../comunes.js?v=2.1.1';
 
 const TEXTO_SIN_COSTO = 'Hay clases sin costo cargado';
 /* mes que se está viendo ('AAAA-MM') */

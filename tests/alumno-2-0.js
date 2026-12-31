@@ -101,7 +101,7 @@ const direccion = async (pag, sel) => decodeURIComponent((await pag.locator(sel)
     await foto(pag, 'mis-clases-1440');
     /* 2 la regla de hoy, en la función y en la ventana */
     const cargos = await pag.evaluate(async () => {
-      const a = await import('/js/alumno.js?v=2.1.0');
+      const a = await import('/js/alumno.js?v=2.1.1');
       const at = ms => new Date('2026-12-03T' + ms + ':00-03:00').getTime();
       return [
         a.cargoPorAvisar('2026-12-04', '18:00', at('16:59')).porcentaje,
@@ -205,7 +205,7 @@ const direccion = async (pag, sel) => decodeURIComponent((await pag.locator(sel)
     ok('11 "Escribir a la academia" abre WhatsApp al instructor vinculado', (await direccion(pag, '#luAcademia a.wa')).startsWith('https://wa.me/3434123456'));
     /* 13 privacidad */
     const priv = await pag.evaluate(async () => {
-      const { estado } = await import('/js/estado.js?v=2.1.0');
+      const { estado } = await import('/js/estado.js?v=2.1.1');
       return { alumnos: Object.keys(estado.alumnos).length, privado: Object.keys(estado.privado || {}).length, texto: document.body.innerText };
     });
     ok('13 el alumno no recibe fichas de alumnos ni datos privados', priv.alumnos === 0 && priv.privado === 0, priv);

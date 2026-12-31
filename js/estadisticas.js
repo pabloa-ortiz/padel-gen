@@ -17,7 +17,7 @@
      qué clases cuentan para "Alumnos" y "Ocupación" ....... resumenDeLaSemana
      qué avisos aparecen y cuándo ........................... avisosDeInicio
      a quién mira el Editor (Mis clases / Academia) ......... alcanceDeInicio */
-import { estado } from './estado.js?v=2.1.0';
+import { estado } from './estado.js?v=2.1.1';
 import {
   formatearFecha,
   sumarDias,
@@ -26,7 +26,7 @@ import {
   ultimoDiaDelMes,
   sumarMeses,
   conDosDigitos
-} from './util.js?v=2.1.0';
+} from './util.js?v=2.1.1';
 import {
   clasesDelDia,
   cupoDeClase,
@@ -38,10 +38,10 @@ import {
   limiteDeMembresia,
   DIA_LIMITE_MEMBRESIA,
   listaCategorias
-} from './reglas.js?v=2.1.0';
-import { cobrosDelMes } from './cobros.js?v=2.1.0';
-import { cobradoHasta } from './vistas/cobros.js?v=2.1.0';
-import { HOY, nombreDeSedeDeClase } from './comunes.js?v=2.1.0';
+} from './reglas.js?v=2.1.1';
+import { cobrosDelMes } from './cobros.js?v=2.1.1';
+import { cobradoHasta } from './vistas/cobros.js?v=2.1.1';
+import { HOY, nombreDeSedeDeClase } from './comunes.js?v=2.1.1';
 
 /* minutos que pasaron hoy desde las 00:00 */
 const minutosDeAhora = () => new Date().getHours() * 60 + new Date().getMinutes();

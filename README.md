@@ -2,9 +2,25 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 2.1.0**
+**Versión actual: 2.1.1**
 
 ## Notas de versión
+
+### [2.1.1] — 2026-12-30
+
+No toca `config.js`, las reglas de Firebase ni los nombres de los campos. `APP_VERSION` y todos los `?v=` pasan a 2.1.1.
+
+**Arreglo: cambiar un turno ya no cambia las semanas pasadas**
+- Antes, cambiar día, hora, sede, instructor o los alumnos fijos pisaba el turno desde su primer día: se recalculaban las clases y los cobros "por clase" que ya habían pasado.
+- Ahora el turno viejo se cierra el domingo anterior a la semana elegida y sigue un turno nuevo desde la fecha del formulario (`js/turnos.js`). Al turno nuevo pasan las faltas, reemplazos, esporádicos, ayudante, cancelaciones, las fechas de las cuotas de membresía (mismo precio, el total no cambia), las marcas "Adeuda" y las recuperaciones usadas.
+- Si una fecha paga con la cuota cae en otro mes (jueves 31 → viernes 1), queda en el turno viejo y el alumno recibe una recuperación.
+- Solo nota, cupo, faltas, reemplazos, esporádicos, ayudante o cancelación: se edita como antes.
+- Mientras hay un cambio así, arriba de Guardar dice "El cambio vale desde el jueves 17. Las semanas anteriores quedan como estaban."
+- Un instructor no puede hacer el cambio si una falta de ese turno ya se recuperó con otro instructor: lo tiene que hacer el Editor.
+- "Dar de baja desde esta fecha" en el primer día de un turno con clases ya pagas ahora funciona (antes quedaba trabado).
+- "Clases cargadas" (Mi perfil e instructores en Ajustes) ya no cuenta los turnos terminados.
+- Pruebas nuevas: `tests/editar-sin-pasado.js` y `tests/turnos.test.mjs`; `tests/conjunto.js` busca el turno nuevo después de cambiar la hora.
+- Lo que se haya modificado antes de este arreglo no se corrige solo.
 
 ### [2.1.0] — 2026-12-30
 

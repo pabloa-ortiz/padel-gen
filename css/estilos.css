@@ -11561,6 +11561,20 @@ button.cal-card:hover {
    -webkit-backdrop-filter: blur(22px) saturate(140%)
 }
 
+/* 2.1.1: "El cambio vale desde…" en su propio renglón, arriba de Guardar */
+#df .edt > footer.pie-fijo {
+   flex-wrap: wrap;
+   row-gap: var(--esp-2)
+}
+
+#df .vale-desde {
+   width: 100%
+}
+
+#df .vale-desde[hidden] {
+   display: none
+}
+
 @media (max-width: 899px) {
    #df .edt > footer.pie-fijo .pri {
       width: 100%

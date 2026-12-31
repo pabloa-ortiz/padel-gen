@@ -13,10 +13,10 @@
 // Qué usa: js/util.js (fechas), js/estado.js (estado) y js/reglas.js (precios, membresía, recuperaciones).
 // Quién lo usa: js/vistas/cobros.js y js/dialogo-clase.js.
 // Todas LEEN estado y devuelven datos: no escriben nada en Firebase (eso lo hace la pantalla de Cobros).
-// Cómo se importa: import { cobrosDelMes, congelarCuota } from './js/cobros.js?v=2.1.0';
+// Cómo se importa: import { cobrosDelMes, congelarCuota } from './js/cobros.js?v=2.1.1';
 
-import { diaDeSemana, formatearFecha, parsearFecha, sumarDias, ultimoDiaDelMes } from './util.js?v=2.1.0';
-import { estado } from './estado.js?v=2.1.0';
+import { diaDeSemana, formatearFecha, parsearFecha, sumarDias, ultimoDiaDelMes } from './util.js?v=2.1.1';
+import { estado } from './estado.js?v=2.1.1';
 import {
   DIA_LIMITE_MEMBRESIA,
   clasesDelDia,
@@ -31,7 +31,7 @@ import {
   respaldoDeRecuperacion,
   tipoDeFalta,
   turnosFijosPorSemana
-} from './reglas.js?v=2.1.0';
+} from './reglas.js?v=2.1.1';
 
 /* cuánto de la clase se cobra según el tipo de falta: a tiempo 0 %, tarde 50 %, sin aviso 100 % */
 const FACTOR_DE_FALTA = { ok: 0, tarde: 0.5, sin: 1 };
@@ -172,8 +172,8 @@ export function cuotasPendientesDeCongelar(mes, hoy, idsInstructores) {
 }
 /* ids de los alumnos cuya cuota congelada del mes incluye ese turno en esa fecha (para darles la recuperación si la
    academia cancela esa fecha) */
-export const alumnosConCuotaEn = (idInstructor, idClase, fecha) =>
-  Object.entries(estado.agendas[idInstructor]?.cobros?.[mesDe(fecha)]?.cuotas || {})
+export const alumnosConCuotaEn = (idInstructor, idClase, fecha, agenda = estado.agendas[idInstructor]) =>
+  Object.entries(agenda?.cobros?.[mesDe(fecha)]?.cuotas || {})
     .filter(([, cuota]) => (cuota.clases?.[idClase]?.fechas || []).includes(fecha))
     .map(([idAlumno]) => idAlumno);
 /* { fecha: [ids] } de las fechas de cuotas congeladas (de cualquier mes) de un turno que son POSTERIORES a 'hasta'
