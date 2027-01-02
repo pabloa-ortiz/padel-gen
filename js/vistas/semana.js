@@ -1,28 +1,27 @@
-/* Vista Calendario (2.0, C5): el calendario del equipo y del alumno (pestaña "Semana"), con la cancelación rápida y las
-   fichas de solo lectura.
-   Celular (menos de 900 px): un día por vez, con la semana arriba (tira de 7 días) y los turnos de la misma hora
-   apilados. Compu: la semana entera, con los turnos de cada hora apilados en su casillero (sin carrusel). Si en un
-   casillero hay más de 3, aparece "+N más".
-   Qué exporta: dibujarSemana (arma la pantalla en #main), puntosDeCupoHtml (los puntitos del cupo, también los usa el
-   Inicio), cambiarDiaDelCalendario (deslizar el día en el celular), abrirCancelacionRapida / cerrarCancelacionRapida /
-   confirmarCancelacionRapida (la cancelación rápida de un turno vacío: cartelito y escritura), abrirDetalleClase
-   (detalle de solo lectura para el alumno), abrirFichaAyudante e iniciarSemana (deja andando el cuadro de detalle).
-   Las estadísticas y "Tus próximas clases" pasaron al Inicio (2.0, C7): js/estadisticas.js y js/vistas/inicio.js.
+/* Vista Calendario (2.3.0): el calendario del equipo y del alumno (pestaña "Semana"), de lunes a sábado (los domingos
+   no hay clases), con su fila de filtros, la ayuda "?" y las fichas de solo lectura.
+   Celular (menos de 900 px): un día por vez, con la semana arriba (tira de 6 días; deslizarla cambia de semana) y los
+   turnos de la misma hora apilados. Compu: la semana entera, con los turnos de cada hora apilados en su casillero
+   (sin carrusel). Si en un casillero hay más de 3, aparece "+N más". Al pasar el mouse, una tira "+" permite agregar
+   otra clase a esa misma hora.
+   Qué exporta: dibujarSemana (arma la pantalla en #main), puntosDeCupoHtml (los puntitos del cupo, los usa el Inicio),
+   cambiarDiaDelCalendario (deslizar el día en el celular), pasarClaseJunta, abrirAyudaDelCalendario (el "?"),
+   abrirDetalleClase (detalle de solo lectura para el alumno), abrirFichaAyudante e iniciarSemana (deja andando el
+   cuadro de detalle y el deslizado de la tira de días).
    Usa: js/estado.js (estado), js/util.js, js/reglas.js (clasesDelDia, pasaFiltros, nivel, canchas, permisos),
-   js/firebase.js (guardarAgenda), js/comunes.js (HOY, filtrosHtml, estadoDelTurno…), js/iconos.js,
-   js/estados.js y textoDelDia de js/vistas/disponibles.js.
+   js/calendario-filtros.js (la fila de filtros), js/comunes.js, js/iconos.js, js/estados.js y textoDelDia de
+   js/vistas/disponibles.js.
    La ventana de la clase (detalle y editar) vive en js/dialogo-clase.js; los clics en tarjetas y casilleros salen de
    index.html (".chip" abre la clase, ".half.can" crea una).
-   Cancha (1.5.0, C3): la cancelación rápida guarda exc.cancha con lo sugerido por el plazo (canchaPorDefecto);
-   "Deshacer" lo saca junto con la cancelación.
    Ayudante (1.5.0, C1): con el filtro de instructor en X, la grilla también muestra las clases donde X es el ayudante
-   (pasaFiltrosSemana), con la marca "Ayudante". Tocar esa tarjeta abre
-   abrirFichaAyudante (ficha de solo lectura).
+   (pasaFiltrosSemana), con la marca "Ayudante". Tocar esa tarjeta abre abrirFichaAyudante (ficha de solo lectura).
    ¿Dónde cambio…?
      la tarjeta de un turno ............... tarjetaDeClaseHtml, acá abajo (y .cal-card en css/estilos.css)
+     la línea de lugares de la tarjeta .... lineaDeCupoHtml (.cal-linea)
      cuántas tarjetas entran antes del "+N" . MAX_APILADAS
      el estado Con lugar / Confirmada / Llena  estadoDelTurno en js/comunes.js
-     la tira de días del celular ........... dibujarSemana (cal-tira)
+     la tira de días del celular ........... dibujarSemana (cal-tira) e iniciarTiraDeDias
+     el texto de la ayuda .................. abrirAyudaDelCalendario
    Lo llama: dibujar() en index.html cuando la pestaña es "semana". */
 import {
   $,
@@ -33,12 +32,10 @@ import {
   parsearFecha,
   sumarDias,
   diaDeSemana,
-  copiaProfunda,
   fechaLarga,
-  colorValido,
   pluralizar
-} from '../util.js?v=2.2.0';
-import { estado } from '../estado.js?v=2.2.0';
+} from '../util.js?v=2.3.0';
+import { estado } from '../estado.js?v=2.3.0';
 import {
   OBJETIVOS,
   cupoDeClase,
@@ -57,28 +54,28 @@ import {
   permitidoEnFranja,
   horaCubierta,
   clasesDelDia,
-  canchaPorDefecto,
+  canchasDeSede,
+  canchasOcupadas,
   pasaFiltrosSemana,
   esAyudanteDelFiltro,
   faltaDeAlumno
-} from '../reglas.js?v=2.2.0';
-import { guardarAgenda } from '../firebase.js?v=2.2.0';
-import { alumnosConCuotaEn } from '../cobros.js?v=2.2.0';
+} from '../reglas.js?v=2.3.0';
 import {
   HOY,
   nombreDeInstructor,
   nombreDeAlumno,
-  mostrarAviso,
-  textoSemana,
   avisosHtml,
-  filtrosHtml,
   encabezadoSeccionHtml,
   estadoDelTurno,
-  colorDeSede
-} from '../comunes.js?v=2.2.0';
-import { icono } from '../iconos.js?v=2.2.0';
-import { cargandoHtml } from '../estados.js?v=2.2.0';
-import { textoDelDia } from './disponibles.js?v=2.2.0';
+  fechaDeHoyLarga,
+  tituloDeCalendarioHtml
+} from '../comunes.js?v=2.3.0';
+import { filaDeFiltrosHtml, activarFiltros } from '../calendario-filtros.js?v=2.3.0';
+import { abrirModal } from '../modal-cobros.js?v=2.3.0';
+import { sinMovimiento } from '../movimiento.js?v=2.3.0';
+import { icono } from '../iconos.js?v=2.3.0';
+import { cargandoHtml } from '../estados.js?v=2.3.0';
+import { textoDelDia } from './disponibles.js?v=2.3.0';
 
 /* puntitos del cupo de un turno: fijos, esporádicos y lugares libres (+N si hay de más) */
 export function puntosDeCupoHtml(ocurrencia) {
@@ -89,6 +86,23 @@ export function puntosDeCupoHtml(ocurrencia) {
       { length: cupo },
       (_, i) => `<i class="${i < ocurrencia.cantidadFijos ? 'on' : i < cantidad ? 'es' : ''}"></i>`
     ).join('') + (cantidad > cupo ? `<span class="more">+${cantidad - cupo}</span>` : '')
+  );
+}
+/* la línea al pie de la tarjeta del Calendario (2.3.0): un tramo por lugar del cupo (dorado fijo, lima esporádico, gris
+   libre) y "+N" si hay más que el cupo. El texto oculto lo dice para los lectores de pantalla. */
+function lineaDeCupoHtml(ocurrencia) {
+  const cupo = cupoDeClase(ocurrencia.clase),
+    cantidad = ocurrencia.cantidad,
+    tramos = Array.from(
+      { length: cupo },
+      (_, i) => `<i class="${i < ocurrencia.cantidadFijos ? 'on' : i < cantidad ? 'es' : ''}"></i>`
+    ).join('');
+  return (
+    `<span class="cal-linea" aria-hidden="true">${tramos}${
+      cantidad > cupo ? `<span class="more">+${cantidad - cupo}</span>` : ''
+    }</span><span class="solo-lectores">${ocurrencia.cantidadFijos} fijos y ${
+      ocurrencia.cantidadEsporadicos
+    } esporádicos de ${cupo} lugares</span>`
   );
 }
 /* nombre de pila de un alumno, para la línea de "quiénes vienen" de la tarjeta */
@@ -108,15 +122,13 @@ function tarjetaDeClaseHtml(ocurrencia) {
   const reemplazos = ocurrencia.excepcion?.reemp || {};
   const datos =
     ` data-i="${escaparHtml(ocurrencia.idInstructor)}" data-c="${escaparHtml(ocurrencia.idClase)}" ` +
-    `data-d="${ocurrencia.fechaTexto}" type="button"`;
+    `data-d="${ocurrencia.fechaTexto}" data-h="${escaparHtml(ocurrencia.hora)}" type="button"`;
   const attrs = editable ? datos : fichaAyudante ? ' data-ay="1"' + datos : '';
   const tag = editable || fichaAyudante ? 'button' : 'div';
   const vac = !ocurrencia.cancelada && ocurrencia.cantidad === 0 && esStaff();
   const dispersion = dispersionDeClase(ocurrencia);
   const est = estadoDelTurno(ocurrencia);
   const fin = minutosAHora(horaAMinutos(ocurrencia.hora) + DURACION_MIN);
-  /* toque rápido: cancelar un turno vacío solo esa fecha (hoy o más adelante) */
-  const cancelableRapido = vac && editable && ocurrencia.fechaTexto >= HOY;
   const libres = Math.max(0, cupoDeClase(ocurrencia.clase) - ocurrencia.cantidad);
   /* cartelito (title) con todos los datos; nombres de alumnos solo para el equipo */
   const detalle = [
@@ -165,13 +177,10 @@ function tarjetaDeClaseHtml(ocurrencia) {
   const cuerpo =
     `<${tag} class="chip cal-card est-${est.clave}${ocurrencia.cancelada ? ' canc' : ''}${vac ? ' vac' : ''}${
       comoAyudante ? ' ayc' : ''
-    }" style="--c:${colorValido(colorDeSede(ocurrencia.clase.sede))}"${attrs} title="${detalle}">` +
+    }"${attrs} title="${detalle}">` +
     `<span class="cal-hora">${escaparHtml(ocurrencia.hora)}<small> - ${fin}</small></span>` +
     `<span class="cal-inst"><span class="cal-txt">${escaparHtml(nombreCorto)}</span>${ayudante}</span>` +
     `<span class="estado mini ${est.clase}">${escaparHtml(est.texto)}</span>` +
-    `<span class="dots" aria-label="${ocurrencia.cantidadFijos} fijos y ${
-      ocurrencia.cantidadEsporadicos
-    } esporádicos de ${cupoDeClase(ocurrencia.clase)} lugares">${puntosDeCupoHtml(ocurrencia)}</span>` +
     `<span class="cal-sede"><span class="cal-txt">${nivelYSede}<span class="cal-inst2">, ${
       escaparHtml(nombreCorto)
     }</span></span>${
@@ -180,6 +189,7 @@ function tarjetaDeClaseHtml(ocurrencia) {
         : ''
     }${OBJETIVOS[ocurrencia.objetivo] ? `<span class="tg">${OBJETIVOS[ocurrencia.objetivo]}</span>` : ''}</span>` +
     (quienes ? `<span class="cal-quienes"><span class="cal-txt">${quienes}</span></span>` : '') +
+    lineaDeCupoHtml(ocurrencia) +
     `</${tag}>`;
   /* cancelada y a futuro: "Usar" abre una clase nueva en ese mismo horario (el lugar quedó libre) */
   const usable = ocurrencia.cancelada && esStaff() && puedeCrear() && ocurrencia.fechaTexto >= HOY;
@@ -189,88 +199,10 @@ function tarjetaDeClaseHtml(ocurrencia) {
       `data-d="${ocurrencia.fechaTexto}" data-h="${escaparHtml(ocurrencia.hora)}" ` +
       `title="Usar este horario para una clase nueva">${icono('agregar', 16)}Usar</button></div>`
     );
-  if (!cancelableRapido) return cuerpo;
-  return (
-    `<div class="chw">${cuerpo}<button type="button" class="cx" data-cx data-i="${escaparHtml(ocurrencia.idInstructor)}"
-    data-c="${escaparHtml(ocurrencia.idClase)}" data-d="${ocurrencia.fechaTexto}"
-    data-h="${escaparHtml(ocurrencia.hora)}"
-    aria-haspopup="dialog" aria-expanded="false"
-    aria-label="Cancelar la clase del ${escaparHtml(fechaLarga(ocurrencia.fechaTexto))} a las ${escaparHtml(
-      ocurrencia.hora
-    )}" title="Cancelar solo esta fecha">${icono('cerrar', 20)}</button></div>`
-  );
+  return cuerpo;
 }
-/* cartelito para confirmar la cancelación rápida */
-export const cerrarCancelacionRapida = () => {
-  const cartel = $('#cxp');
-  if (cartel.hidden) return;
-  cartel.hidden = true;
-  estado.cancelacionRapida = null;
-  document.querySelectorAll('.cx[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded', 'false'));
-};
-/* abre el cartelito para cancelar la clase de esa fecha, junto al botón que se tocó */
-export function abrirCancelacionRapida(boton) {
-  cerrarCancelacionRapida();
-  const datos = {
-    idInstructor: boton.dataset.i,
-    idClase: boton.dataset.c,
-    fechaTexto: boton.dataset.d,
-    h: boton.dataset.h
-  };
-  if (!puedeEditar(datos.idInstructor) || !estado.agendas[datos.idInstructor]?.clases?.[datos.idClase]) return;
-  estado.cancelacionRapida = datos;
-  const cartel = $('#cxp');
-  cartel.innerHTML =
-    `<p><b>¿Cancelar la clase del ${escaparHtml(fechaLarga(datos.fechaTexto))} a las ` +
-    `${escaparHtml(datos.h)}?</b></p><p
-  class="sub">Solo esa fecha. El turno fijo sigue igual.</p><div class="acts"><button type="button" class="ghost"
-  data-cxno>No</button><button type="button" class="dang" data-cxok>Cancelar clase</button></div>`;
-  cartel.hidden = false;
-  boton.setAttribute('aria-expanded', 'true');
-  const rect = boton.getBoundingClientRect(),
-    ancho = cartel.offsetWidth,
-    alto = cartel.offsetHeight;
-  let left = Math.min(Math.max(16, rect.right - ancho), innerWidth - 16 - ancho),
-    top = rect.bottom + 6;
-  if (top + alto > innerHeight - 16) top = Math.max(16, rect.top - 6 - alto);
-  cartel.style.left = left + 'px';
-  cartel.style.top = top + 'px';
-  cartel.querySelector('[data-cxok]').focus({ preventScroll: true });
-}
-/* cancela la clase de esa fecha (solo ese día) y ofrece 'Deshacer' en el cartel */
-export function confirmarCancelacionRapida() {
-  const datos = estado.cancelacionRapida;
-  cerrarCancelacionRapida();
-  if (!datos || !puedeEditar(datos.idInstructor) || !estado.agendas[datos.idInstructor]) return;
-  const clave = datos.idClase + '|' + datos.fechaTexto,
-    agenda = copiaProfunda(estado.agendas[datos.idInstructor]);
-  agenda.exc = agenda.exc || {};
-  const prev = agenda.exc[clave] ? copiaProfunda(agenda.exc[clave]) : null;
-  /* la cancha de esa fecha: se guarda lo sugerido por el plazo de cancelación, sin preguntar (1.5.0, C3) */
-  agenda.exc[clave] = {
-    ausentes: [],
-    extra: [],
-    ...(prev || {}),
-    cancelada: true,
-    cancha: canchaPorDefecto(datos.fechaTexto, datos.h)
-  };
-  /* quienes ya pagaron esa fecha con la cuota del mes reciben una recuperación (js/cobros.js) */
-  const conCuota = alumnosConCuotaEn(datos.idInstructor, datos.idClase, datos.fechaTexto);
-  if (conCuota.length) agenda.exc[clave].recup = conCuota;
-  guardarAgenda(datos.idInstructor, agenda)
-    .then(() =>
-      mostrarAviso(`Clase del ${fechaLarga(datos.fechaTexto)} cancelada`, 'Deshacer', () => {
-        const copia = copiaProfunda(estado.agendas[datos.idInstructor]);
-        copia.exc = copia.exc || {};
-        if (prev) copia.exc[clave] = prev;
-        else delete copia.exc[clave];
-        guardarAgenda(datos.idInstructor, copia, 'Clase reactivada').catch(() => {});
-      })
-    )
-    .catch(() => {});
-}
-/* cuántos días tiene la semana en pantalla de compu */
-const DIAS_VISIBLES = 7;
+/* los días de la semana que existen: de lunes a sábado (los domingos no hay clases) */
+const DIAS_VISIBLES = 6;
 /* cuántas tarjetas se ven por casillero antes del "+N más" */
 const MAX_APILADAS = 3;
 /* orden de las clases de un casillero: por hora, sede e instructor */
@@ -285,40 +217,42 @@ export function cambiarDiaDelCalendario(salto) {
   let dia = estado.diaSeleccionado + salto;
   if (dia < 0) {
     estado.lunesSemana = sumarDias(estado.lunesSemana, -7);
-    dia = 6;
-  } else if (dia > 6) {
+    dia = 5;
+  } else if (dia > 5) {
     estado.lunesSemana = sumarDias(estado.lunesSemana, 7);
     dia = 0;
   }
   estado.diaSeleccionado = dia;
 }
-/* cuánto tarda en deslizarse una clase cuando hay varias juntas (milisegundos) */
-const MS_DE_DESLIZ = 280;
-/* celular, clases juntas: pasa a la anterior (-1) o a la siguiente (+1). Solo se deslizan la tarjeta que sale y la que
-   entra, y cambia el "1/2": no se vuelve a dibujar el Calendario. Después de la última sigue la primera. */
+/* celular, clases juntas: marca cuál se está viendo (la tarjeta y su puntito) y la recuerda para el próximo dibujo */
+function marcarClaseJunta(carril, cual) {
+  const pila = carril.closest('.cal-pila');
+  [...carril.children].forEach((ficha, i) => ficha.classList.toggle('activa', i === cual));
+  pila.querySelectorAll('.cal-puntos button').forEach((punto, i) => punto.setAttribute('aria-current', i === cual));
+  estado.calJuntas[carril.dataset.k] = cual;
+}
+/* lo que hay que correr la fila para que se vea la clase número "cual" */
+const correrHasta = (carril, cual) => carril.children[cual].offsetLeft - carril.children[0].offsetLeft;
+/* tocar un puntito lleva a esa clase. Con el dedo, la fila de clases juntas se desliza sola (es del navegador) */
 export function pasarClaseJunta(boton) {
-  const pila = boton.closest('.cal-pila'),
-    fichas = [...pila.querySelectorAll('.cal-carril > .ev')],
-    sentido = +boton.dataset.s,
-    desde = fichas.findIndex(ficha => ficha.classList.contains('activa')),
-    hasta = (desde + sentido + fichas.length) % fichas.length,
-    sale = fichas[desde],
-    entra = fichas[hasta];
-  estado.calJuntas[boton.dataset.k] = hasta;
-  fichas.forEach(ficha => ficha.getAnimations().forEach(animacion => animacion.cancel()));
-  sale.classList.remove('activa');
-  entra.classList.add('activa');
-  pila.querySelector('.cal-juntas b').textContent = `${hasta + 1}/${fichas.length}`;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const opciones = { duration: MS_DE_DESLIZ, easing: 'cubic-bezier(.22, .8, .3, 1)' };
-  sale.animate(
-    [
-      { transform: 'none', visibility: 'visible' },
-      { transform: `translateX(${-sentido * 100}%)`, visibility: 'visible' }
-    ],
-    opciones
-  );
-  entra.animate([{ transform: `translateX(${sentido * 100}%)` }, { transform: 'none' }], opciones);
+  const carril = boton.closest('.cal-pila').querySelector('.cal-carril'),
+    quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  carril.scrollTo({ left: correrHasta(carril, +boton.dataset.i), behavior: quieto ? 'auto' : 'smooth' });
+}
+/* mientras se desliza una fila de clases juntas, el puntito acompaña */
+function alDeslizarClases(evento) {
+  const carril = evento.target;
+  if (!carril.classList?.contains('cal-carril') || !carril.clientWidth) return;
+  const paso = correrHasta(carril, 1),
+    cual = Math.round(carril.scrollLeft / paso);
+  if (cual !== estado.calJuntas[carril.dataset.k]) marcarClaseJunta(carril, cual);
+}
+/* después de dibujar, cada fila de clases juntas vuelve a mostrar la que se estaba viendo */
+function ubicarClasesJuntas() {
+  document.querySelectorAll('.cal-carril').forEach(carril => {
+    const cual = Math.min(estado.calJuntas[carril.dataset.k] || 0, carril.children.length - 1);
+    if (cual) carril.scrollLeft = correrHasta(carril, cual);
+  });
 }
 /* el casillero de un día y una hora: el fondo para crear (mitades) y las tarjetas apiladas encima */
 function celdaHtml(fechaTexto, fila, lista, { celular, puedeCrearTurno }) {
@@ -336,6 +270,19 @@ function celdaHtml(fechaTexto, fila, lista, { celular, puedeCrearTurno }) {
       off = !sinFranja && !horaCubierta(fechaTexto, hora, 30);
     return `<div class="half ${cls}${can ? ' can' : ''}${off ? ' off' : ''}" data-h="${celular ? fila : hora}"></div>`;
   };
+  /* compu (2.3.0): "+" para sumar otra clase a la misma hora que esa, solo si ahí se puede crear */
+  const hayCancha = hora =>
+    (estado.filtros.sede ? [{ id: estado.filtros.sede }] : listaSedes()).some(
+      ({ id }) => !canchasDeSede(id) || canchasOcupadas(fechaTexto, hora, id) < canchasDeSede(id)
+    );
+  const sumarHtml = (hora, clase = '') =>
+    !celular && puede(hora) && hayCancha(hora)
+      ? `<button type="button" class="cal-sumar${clase}" data-a="calSumar" data-d="${fechaTexto}" data-h="${escaparHtml(
+          hora
+        )}" aria-label="Sumar otra clase el ${escaparHtml(fechaLarga(fechaTexto))} a las ${escaparHtml(
+          hora
+        )}" title="Sumar otra clase">${icono('mas', 18)}</button>`
+      : '';
   const clave = fechaTexto + '|' + fila,
     abierta = estado.calMas.has(clave),
     visibles = abierta ? lista : lista.slice(0, MAX_APILADAS),
@@ -344,28 +291,27 @@ function celdaHtml(fechaTexto, fila, lista, { celular, puedeCrearTurno }) {
   const agrupa = !celular && lista.length > 1,
     columna = Math.round((parsearFecha(fechaTexto) - parsearFecha(formatearFecha(estado.lunesSemana))) / 86400000),
     primera = Math.max(-columna, Math.min(DIAS_VISIBLES - 1 - columna - (lista.length - 1), -(lista.length - 1) / 2));
-  /* celular, dos o más a la misma hora: se ve una por vez con "‹ 1/2 ›" (como la ficha). Van todas dibujadas una sobre
-     otra, así ocupan lo mismo que la más alta y al pasar de una a otra no se mueve el resto (pasarClaseJunta) */
+  /* celular, dos o más a la misma hora: se ve una por vez y se pasa deslizando, con un puntito por clase. Van en fila,
+     así todas ocupan lo mismo que la más alta y al pasar de una a otra no se mueve el resto */
   const juntas = celular && lista.length > 1,
     activa = juntas ? Math.min(estado.calJuntas[clave] || 0, lista.length - 1) : 0;
   const fichas = (juntas || agrupa ? lista : visibles)
     .map((o, k) => {
       const clases = juntas && k === activa ? 'ev activa' : 'ev';
-      return `<div class="${clases}"${agrupa ? ` style="--k:${k}"` : ''}>${tarjetaDeClaseHtml(o)}</div>`;
+      const sumar = !agrupa && lista.length === 1 ? sumarHtml(o.hora) : '';
+      return `<div class="${clases}${sumar ? ' con-sumar' : ''}"${
+        agrupa ? ` style="--k:${k}"` : ''
+      }>${tarjetaDeClaseHtml(o)}${sumar}</div>`;
     })
     .join('');
-  const tarjetas = juntas ? `<div class="cal-carril">${fichas}</div>` : fichas;
-  const control = juntas
-    ? `<div class="cal-juntas"><span>${lista.length} clases juntas</span><button type="button" class="ic"
-      data-a="juntas" data-k="${clave}" data-s="-1" aria-label="Clase anterior">${icono(
-        'siguiente',
-        18
-      )}</button><b aria-live="polite">${activa + 1}/${lista.length}</b><button type="button" class="ic" data-a="juntas"
-      data-k="${clave}" data-s="1" aria-label="Clase siguiente">${icono(
-        'siguiente',
-        18
-      )}</button></div>`
-    : '';
+  const tarjetas = juntas ? `<div class="cal-carril" data-k="${clave}">${fichas}</div>` : fichas;
+  const puntos = lista
+    .map(
+      (_, k) => `<button type="button" data-a="juntas" data-i="${k}" aria-current="${k === activa}"
+      aria-label="Clase ${k + 1} de ${lista.length}"></button>`
+    )
+    .join('');
+  const control = juntas ? `<div class="cal-puntos">${puntos}</div>` : '';
   const mas = agrupa || juntas ? '' :
     resto > 0
       ? `<button type="button" class="cal-mas" data-a="calMas" data-k="${clave}">+${resto} más</button>`
@@ -388,7 +334,11 @@ function celdaHtml(fechaTexto, fila, lista, { celular, puedeCrearTurno }) {
   data-fila="${fila}"><div class="cal-fondo">${mitad(fila, 't')}${mitad(mediaHora, 'b')}</div>${raya}<div
   class="cal-pila${agrupa ? ' grupo' : ''}"${
     agrupa ? ` style="--n:${lista.length};--p0:${primera}"` : ''
-  }>${tarjetas}${agrupa ? `<span class="cal-cuenta">${lista.length}</span>` : ''}${mas}${control}</div></div>`;
+  }>${tarjetas}${
+    agrupa ? `<span class="cal-cuenta">${lista.length}</span>${sumarHtml(lista.at(-1).hora, ' junta')}` : ''
+  }${
+    mas
+  }${control}</div></div>`;
 }
 /* el aviso de arriba si no hay horarios asignados o instructores */
 function avisoDeCalendarioHtml() {
@@ -412,11 +362,11 @@ export function dibujarSemana() {
     return;
   }
   const celular = matchMedia('(max-width:899px)').matches,
-    dias = [0, 1, 2, 3, 4, 5, 6].map(i => sumarDias(estado.lunesSemana, i)),
-    mostrar = celular ? [estado.diaSeleccionado] : [0, 1, 2, 3, 4, 5, 6],
+    dias = [0, 1, 2, 3, 4, 5].map(i => sumarDias(estado.lunesSemana, i)),
+    mostrar = celular ? [estado.diaSeleccionado] : [0, 1, 2, 3, 4, 5],
     puedeCrearTurno = puedeCrear();
   const porCasillero = {},
-    cuentaDelDia = [0, 0, 0, 0, 0, 0, 0];
+    cuentaDelDia = [0, 0, 0, 0, 0, 0];
   dias.forEach((fecha, i) => {
     const fechaTexto = formatearFecha(fecha);
     for (const ocurrencia of clasesDelDia(fechaTexto)) {
@@ -469,9 +419,8 @@ export function dibujarSemana() {
     }
   }
   const tira = celular
-    ? `<div class="cal-tira" role="group" aria-label="Días de la semana"><i class="cal-burbuja" style="--i:${
-        estado.diaSeleccionado
-      }"></i>${dias
+    ? `<div class="cal-tira" role="group" aria-label="Días de la semana (deslizá para cambiar de semana)"><div
+      class="cal-tira-dias"><i class="cal-burbuja" style="--i:${estado.diaSeleccionado}"></i>${dias
         .map(
           (d, i) => `<button type="button" class="dchip${i === estado.diaSeleccionado ? ' on' : ''}${
             formatearFecha(d) === HOY ? ' hoy' : ''
@@ -480,89 +429,50 @@ export function dibujarSemana() {
           }"><span>${DIAS_CORTOS[i]}</span><b>${d.getDate()}</b><i
           class="${cuentaDelDia[i] ? 'on' : ''}"></i></button>`
         )
-        .join('')}</div>`
+        .join('')}</div></div><div class="solo-lectores"><button type="button" data-a="prev">Semana
+        anterior</button><button type="button" data-a="next">Semana siguiente</button></div>`
     : '';
-  const mes = dias[celular ? estado.diaSeleccionado : 0]
-    .toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
-    .replace(/^./, c => c.toUpperCase());
   const hayClases = todas.length > 0;
-  /* celular: "5 clases y 16 alumnos, 1 cancelada" del día elegido (los alumnos solo los cuenta el equipo) */
-  const delDia = todas.filter(o => o.fechaTexto === formatearFecha(dias[estado.diaSeleccionado]));
-  const vivas = delDia.filter(o => !o.cancelada),
-    canceladas = delDia.length - vivas.length;
-  const resumen =
-    celular && delDia.length
-      ? `<p class="cal-resumen">${[
-          pluralizar(vivas.length, 'clase', 'clases') +
-            (esStaff() ? ' y ' + pluralizar(vivas.reduce((suma, o) => suma + o.cantidad, 0), 'alumno', 'alumnos') : ''),
-          canceladas ? pluralizar(canceladas, 'cancelada', 'canceladas') : ''
-        ]
-          .filter(Boolean)
-          .join(', ')}</p>`
+  /* celular: debajo de los días, "Copiar lugares libres" y, mirando otro día, "Hoy" */
+  const fechaElegida = formatearFecha(dias[estado.diaSeleccionado]);
+  const copiar =
+    celular && esStaff() && textoDelDia(fechaElegida)
+      ? `<button type="button" class="ghost cal-copiar" data-cpd="${fechaElegida}">${icono(
+          'copiar',
+          20
+        )}Copiar lugares libres</button>`
       : '';
+  const irAHoy =
+    celular && fechaElegida !== HOY ? '<button type="button" class="ghost cal-hoy" data-a="hoy">Hoy</button>' : '';
+  const acciones = copiar || irAHoy ? `<div class="cal-acciones">${copiar}${irAHoy}</div>` : '';
   const vacio =
     celular && !cuentaDelDia[estado.diaSeleccionado]
       ? `<p class="cal-vacio">Sin clases este día.${puedeCrearTurno ? ' Tocá el + para crear una.' : ''}</p>`
       : !celular && !hayClases
         ? `<p class="cal-vacio">Sin clases esta semana.${puedeCrearTurno ? ' Tocá el + para crear una.' : ''}</p>`
         : '';
-  /* la etiqueta de arriba: el mes del día elegido (celular) o de la mitad de la semana (compu) */
-  const mesDeLaEtiqueta = celular ? mes : dias[3].toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
-  const etiquetaMes = mesDeLaEtiqueta.toUpperCase().replace(' DE ', ' ');
-  const etiquetaSemana = celular ? 'Semana del ' + textoSemana().replace(' – ', ' al ') : textoSemana();
-  /* "Hoy" en el celular solo aparece cuando se está mirando otro día */
-  const hoyVisible = celular
-    ? formatearFecha(dias[estado.diaSeleccionado]) !== HOY
-    : true;
-  const botonHoy = hoyVisible ? '<button class="ghost cal-hoy" data-a="hoy">Hoy</button>' : '';
-  const botonNueva =
-    !celular && puedeCrearTurno
-      ? `<button class="pri cal-nueva" data-a="nueva"${
-          navigator.onLine === false ? ' disabled title="Sin conexión"' : ''
-        }>${icono('agregar', 22)}Nueva clase</button>`
-      : '';
-  const nav = `<div class="cal-bar"><div class="acts"><button class="ic" data-a="prev"
-  aria-label="Semana anterior">${icono('siguiente', 20)}<span
-  class="solo-lectores">‹</span></button><span class="wl">${etiquetaSemana}</span><button class="ic" data-a="next"
-  aria-label="Semana siguiente">${icono('siguiente', 20)}<span
-  class="solo-lectores">›</span></button>${botonHoy}</div>${botonNueva}</div>`;
-  const sedes = [{ id: '', nombre: 'Todas' }, ...listaSedes()]
-    .map(
-      sede => `<button type="button" class="cal-sede-chip${estado.filtros.sede === sede.id ? ' on' : ''}"
-      data-sedef="${escaparHtml(sede.id)}" aria-pressed="${estado.filtros.sede === sede.id}">${escaparHtml(
-        sede.nombre
-      )}</button>`
-    )
-    .join('');
-  const leyenda = `<div class="legend"><span class="dots"><i class="on"></i></span>Alumno fijo<span class="dots"><i
-  class="es"></i></span>Esporádico<span class="dots"><i></i></span>Lugar libre<span class="lg-x"><span
-  class="sw-off"></span>Fuera de horario</span>${
-    esStaff() ? '<span class="lg-x">Tachado: cancelada o sin alumnos</span>' : ''
-  }</div>`;
-  const filtros = `<div class="cal-filas"><div class="cal-sedes" role="group" aria-label="Sede">${sedes}</div><div
-  class="fl">${filtrosHtml({ sinSede: true })}</div>${leyenda}</div>`;
-  /* celular: el encabezado lleva la semana y la tira de días; los filtros quedan afuera, debajo */
-  const abajo = celular ? tira : filtros;
   $('#main').innerHTML =
     avisosHtml() +
     avisoDeCalendarioHtml() +
-    encabezadoSeccionHtml('Calendario', { enLaFila: nav, abajo, clase: 'cal-enc', etiqueta: etiquetaMes }) +
-    (celular ? `<div class="cal-filtros-fuera">${filtros}</div>` : '') +
+    encabezadoSeccionHtml(tituloDeCalendarioHtml(), {
+      clase: 'cal-enc',
+      /* la fecha gris: en el celular, el día que se mira; en la compu, la de hoy */
+      etiqueta: celular ? fechaDeHoyLarga(dias[estado.diaSeleccionado]) : ''
+    }) +
+    filaDeFiltrosHtml({ conSemanas: !celular }) +
     `<section class="card cal">
-  ${
-    celular
-      ? `<div class="cal-mesfila"><p class="cal-mes">${escaparHtml(mes)}</p>${
-          esStaff() && textoDelDia(formatearFecha(dias[estado.diaSeleccionado]))
-            ? `<button type="button" class="dcp" data-cpd="${formatearFecha(dias[estado.diaSeleccionado])}"
-        title="Copiar lugares libres" aria-label="Copiar lugares libres del día">${icono('copiar', 20)}</button>`
-            : ''
-        }</div>`
-      : ''
-  }
-  ${vacio}${resumen}
+  ${tira}${acciones}${vacio}
   <div class="scroll"${celular ? ' data-desliza' : ''}><div class="cal-grid${celular ? ' dia' : ''}" style="--n:${
     mostrar.length
   }">${grilla}</div></div></section>`;
+  activarFiltros(
+    pluralizar(
+      todas.filter(o => !o.cancelada).length,
+      'clase',
+      'clases'
+    )
+  );
+  ubicarClasesJuntas();
   deslizarBurbuja();
 }
 /* el día que estaba elegido la última vez que se dibujó (para animar la burbuja de la tira) */
@@ -578,12 +488,121 @@ function deslizarBurbuja() {
   const desde = diaAnterior,
     hasta = estado.diaSeleccionado;
   diaAnterior = hasta;
-  if (desde === null || desde === hasta || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (desde === null || desde === hasta || sinMovimiento()) return;
   const ancho = burbuja.getBoundingClientRect().width;
   burbuja.animate(
     [{ transform: `translateX(${(desde - hasta) * ancho}px)` }, { transform: 'none' }],
     { duration: 260, easing: 'cubic-bezier(.3,.7,.3,1)' }
   );
+}
+/* celular: deslizar la barra de días cambia de semana. Los días siguen al dedo; si se movió lo suficiente entra la
+   otra semana (queda el mismo día), si no vuelve. Con "menos animaciones" cambia sin movimiento. */
+const MINIMO_PARA_CAMBIAR = 60;
+/* celular: deslizar la tira de días cambia de semana (los días siguen al dedo; el mismo día queda elegido) */
+function iniciarTiraDeDias(redibujar) {
+  let toque = null,
+    arrastro = false;
+  document.addEventListener('pointerdown', e => {
+    const tira = e.target.closest?.('.cal-tira');
+    arrastro = false;
+    toque = tira ? { x: e.clientX, y: e.clientY, id: e.pointerId, dias: tira.querySelector('.cal-tira-dias') } : null;
+  });
+  document.addEventListener('pointermove', e => {
+    if (!toque || e.pointerId !== toque.id) return;
+    const dx = e.clientX - toque.x;
+    if (!arrastro && (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - toque.y))) return;
+    arrastro = true;
+    if (!sinMovimiento()) toque.dias.style.transform = `translateX(${dx}px)`;
+  });
+  const soltar = async (e, cancelado) => {
+    if (!toque || e.pointerId !== toque.id) return;
+    const { dias, x } = toque,
+      dx = e.clientX - x;
+    toque = null;
+    if (!arrastro) return;
+    const cambia = !cancelado && Math.abs(dx) >= MINIMO_PARA_CAMBIAR,
+      ancho = dias.parentElement.clientWidth,
+      lado = dx < 0 ? -1 : 1,
+      opciones = { duration: 200, easing: 'cubic-bezier(.3,.7,.3,1)' };
+    dias.style.transform = '';
+    if (!sinMovimiento())
+      await dias.animate(
+        [{ transform: `translateX(${dx}px)` }, { transform: cambia ? `translateX(${lado * ancho}px)` : 'none' }],
+        opciones
+      ).finished.catch(() => {});
+    if (!cambia) return;
+    estado.lunesSemana = sumarDias(estado.lunesSemana, -lado * 7);
+    redibujar();
+    if (!sinMovimiento())
+      document
+        .querySelector('.cal-tira-dias')
+        ?.animate([{ transform: `translateX(${-lado * ancho}px)` }, { transform: 'none' }], opciones);
+  };
+  document.addEventListener('pointerup', e => soltar(e, false));
+  document.addEventListener('pointercancel', e => soltar(e, true));
+  /* el clic que viene después de arrastrar no elige un día */
+  document.addEventListener(
+    'click',
+    e => {
+      if (arrastro && e.target.closest?.('.cal-tira')) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+      arrastro = false;
+    },
+    true
+  );
+}
+/* una fila de la ayuda: dibujo a la izquierda, nombre y explicación */
+const filaDeAyuda = (marca, titulo, texto = '') =>
+  `<div class="ay-f"><span class="ay-m" aria-hidden="true">${marca}</span><span><b>${titulo}</b>${
+    texto ? `<small>${texto}</small>` : ''
+  }</span></div>`;
+/* el "?" del título: qué significa cada marca de Semana, o qué hay en Lugares libres */
+export function abrirAyudaDelCalendario() {
+  const libres = estado.pestana === 'disponibles',
+    compu = !matchMedia('(max-width:899px)').matches;
+  const semana = () =>
+    `<h4>La línea de abajo son los lugares</h4>${filaDeAyuda(
+      '<i class="ay-tramo on"></i>',
+      'Alumno fijo',
+      'Va todas las semanas.'
+    )}${filaDeAyuda('<i class="ay-tramo es"></i>', 'Esporádico', 'Va solo esa fecha.')}${filaDeAyuda(
+      '<i class="ay-tramo"></i>',
+      'Lugar libre'
+    )}${
+      esStaff() || compu
+        ? `<h4>En el calendario</h4>${
+            esStaff()
+              ? filaDeAyuda('<s class="ay-t">10:00</s>', 'Clase tachada', 'Cancelada o sin alumnos.') +
+                filaDeAyuda(
+                  icono('alerta', 22),
+                  'Niveles dispares',
+                  'Hay dos categorías o más de diferencia.'
+                )
+              : ''
+          }${
+            compu ? filaDeAyuda('<i class="ay-rayado"></i>', 'Rayado', 'Fuera del horario del instructor.') : ''
+          }`
+        : ''
+    }`;
+  const lugaresLibres = () =>
+    `<p>Las clases armadas que todavía tienen lugar y las horas libres de los instructores, de hoy en adelante.</p>
+    <h4>Qué dice cada renglón</h4>${filaDeAyuda(icono('agregar', 22), 'Lugar libre', 'Se puede sumar como fijo.')}${
+      filaDeAyuda(
+        icono('repite', 22),
+        'Lugar por única vez',
+        'Alguien falta esa fecha: se ocupa solo ese día.'
+      )
+    }${filaDeAyuda(icono('horario', 22), 'Hora libre', 'Se puede armar una clase nueva.')}`;
+  abrirModal({
+    vista: () => ({
+      sobre: 'Ayuda',
+      titulo: libres ? 'Lugares libres' : 'Semana',
+      cuerpo: `<div class="cobm-texto cal-ayuda-texto">${libres ? lugaresLibres() : semana()}</div>`
+    }),
+    volverA: '.cal-ayuda'
+  });
 }
 /* ficha de solo lectura de una clase donde el instructor es el ayudante (1.5.0): fecha, hora, sede, alumnos con sus
    faltas y reemplazos, cupo y notas. Usa el cuadro de detalle (#cdet); solo tiene "Cerrar". */
@@ -598,7 +617,10 @@ export function abrirFichaAyudante(tarjeta) {
       .map(x =>
         reemplazos[x] ? `${nombreDeAlumno(x)} (reemplaza a ${nombreDeAlumno(reemplazos[x])})` : nombreDeAlumno(x)
       ),
-    faltan = ocurrencia.ausentes.concat(ocurrencia.ausentesExtra).map(x => `${nombreDeAlumno(x)} (falta)`),
+    faltan = ocurrencia.ausentes
+      .concat(ocurrencia.ausentesExtra)
+      .filter(x => faltaDeAlumno(ocurrencia, x))
+      .map(x => `${nombreDeAlumno(x)} (falta)`),
     lineas = [
       `${fechaLarga(fechaTexto)}, ${ocurrencia.hora}, ${sedePorId(ocurrencia.clase.sede)?.nombre || 'Sin sede'}`,
       ocurrencia.cancelada ? 'Cancelada' : '',
@@ -631,8 +653,11 @@ export function abrirDetalleClase(tarjeta) {
     dialogo.setAttribute('open', '');
   }
 }
-/* deja andando el cuadro de detalle: se cierra con la cruz o tocando afuera */
-export function iniciarSemana() {
+/* deja andando la barra de días del celular y el cuadro de detalle (se cierra con la cruz o tocando afuera) */
+export function iniciarSemana(redibujar) {
+  iniciarTiraDeDias(redibujar);
+  /* el aviso de desplazamiento no sube por la página: se escucha en la captura */
+  document.addEventListener('scroll', alDeslizarClases, true);
   $('#cdet').addEventListener('click', e => {
     const dialogo = $('#cdet');
     if (e.target.closest('[data-cdet="x"]') || e.target === dialogo) {

@@ -98,7 +98,7 @@ const ESPERADO = {
       await foto(pag, 'muestrario-pc');
 
       const temas = await pag.evaluate(async () => {
-         const { calcularTema, TEMAS_DE_PRUEBA, contraste } = await import('/js/tema.js?v=2.2.0');
+         const { calcularTema, TEMAS_DE_PRUEBA, contraste } = await import('/js/tema.js?v=2.3.0');
          return TEMAS_DE_PRUEBA.map(t => ({ nombre: t.nombre, vars: calcularTema(t.acento, t.secundario), acento: t.acento, contraste: [contraste(calcularTema(t.acento, t.secundario)['--sobre-acento'], t.acento), contraste(calcularTema(t.acento, t.secundario)['--acento-texto'], '#0E0F0C')] }));
       });
       for (const t of temas) {
@@ -213,13 +213,13 @@ const ESPERADO = {
       await contexto.close();
    }
 
-   /* 10 · "Cargando agenda…" mientras carga (config.js tarda 1,5 s) */
+   /* 10 · mientras cargan los módulos (config.js tarda 1,5 s) se ve la pelota y, para lectores, "Cargando agenda…" */
    {
       const { contexto, pag } = await abrir(navegador, { demoraConfig: 1500 });
       await pag.goto('http://app.test/index.html', { waitUntil: 'commit' });
       await pag.waitForTimeout(500);
-      const cargando = await pag.evaluate(() => ({ texto: document.querySelector('#main')?.textContent || '', esqueleto: !!document.querySelector('#main .esq') }));
-      ok('10 mientras carga, #main tiene el esqueleto y el texto "Cargando agenda…" para lectores', /Cargando agenda…/.test(cargando.texto) && cargando.esqueleto, cargando);
+      const cargando = await pag.evaluate(() => ({ texto: document.querySelector('#wel[open] #wb')?.textContent || '', pelota: !!document.querySelector('#wel[open] .bv-bola'), grilla: !!document.querySelector('.esq-grilla') }));
+      ok('10 mientras carga se ve la pelota, sin esqueleto, y "Cargando agenda…" para lectores', /Cargando agenda…/.test(cargando.texto) && cargando.pelota && !cargando.grilla, cargando);
       await contexto.close();
    }
 

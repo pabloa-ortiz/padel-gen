@@ -33,8 +33,8 @@ import {
   pluralizar,
   formatearPrecio,
   colorValido
-} from '../util.js?v=2.2.0';
-import { estado } from '../estado.js?v=2.2.0';
+} from '../util.js?v=2.3.0';
+import { estado } from '../estado.js?v=2.3.0';
 import {
   categoriaPorId,
   GENEROS,
@@ -47,13 +47,15 @@ import {
   descuentoMembresia,
   recuperacionesDe,
   faltaDeAlumno,
+  paseDe,
   tipoDeFalta,
   horaAMinutos,
   DURACION_MIN,
-  DIAS_RECUPERACION
-} from '../reglas.js?v=2.2.0';
-import { cobrosDelMes } from '../cobros.js?v=2.2.0';
-import { icono } from '../iconos.js?v=2.2.0';
+  DIAS_RECUPERACION,
+  esSemanal
+} from '../reglas.js?v=2.3.0';
+import { cobrosDelMes } from '../cobros.js?v=2.3.0';
+import { icono } from '../iconos.js?v=2.3.0';
 import {
   HOY,
   nombreCompleto,
@@ -63,7 +65,7 @@ import {
   enlaceWhatsAppAlumno,
   inicialesDe,
   listaInstructores
-} from '../comunes.js?v=2.2.0';
+} from '../comunes.js?v=2.3.0';
 
 /* la membresía en curso de un alumno: su último período si todavía no terminó (abierto, o cerrado con fecha de hoy en
    adelante); null si no hay */
@@ -103,7 +105,7 @@ export function turnosDeAlumno(id, hoy = HOY) {
   const turnos = [];
   for (const [idInstructor, agenda] of Object.entries(estado.agendas))
     for (const [idClase, clase] of Object.entries(agenda.clases || {})) {
-      if (clase.tipo === 'esp') continue;
+      if (!esSemanal(clase)) continue;
       if (!((agenda._pub ? clase.ids : clase.alumnos) || []).includes(id)) continue;
       if (clase.hasta && clase.hasta < hoy) continue;
       turnos.push({ idInstructor, idClase, clase });
@@ -322,6 +324,7 @@ function estadoEnClase(id, ocurrencia) {
     return `<span class="estado aviso">Falta</span>${
       idReemplazo ? `<span class="sub"> reemplazo: ${escaparHtml(nombreDeAlumno(idReemplazo))}</span>` : ''
     }`;
+  if (paseDe(ocurrencia, id)) return '<span class="estado info">Pasó a otra clase</span>';
   if (idAusente)
     return `<span class="estado info">Reemplazo</span><span class="sub"> de ${escaparHtml(
       nombreDeAlumno(idAusente)
@@ -354,9 +357,11 @@ function proximasYFaltas(id) {
       const fechaTexto = clave.split('|')[1];
       if (fechaTexto >= HOY && (excepcion.extra || []).includes(id)) futuras.add(fechaTexto);
     }
-    for (const clase of Object.values(agenda.clases || {}))
-      if (clase.tipo === 'esp' && clase.fecha >= HOY && (clase.alumnos || clase.ids || []).includes(id))
-        futuras.add(clase.fecha);
+    for (const clase of Object.values(agenda.clases || {})) {
+      /* turno suelto viejo o clase movida "solo esta fecha": su única fecha */
+      const suelta = clase.tipo === 'esp' ? clase.fecha : clase.movidaDe ? clase.desde : '';
+      if (suelta >= HOY && (clase.alumnos || clase.ids || []).includes(id)) futuras.add(suelta);
+    }
   }
   for (const fechaTexto of futuras)
     for (const ocurrencia of clasesDelDia(fechaTexto))

@@ -104,17 +104,17 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
   /* ---------- 1 y 13: celular, Editor ---------- */
   {
     const { contexto, pag, errores } = await abrir(navegador, { ancho: 390, alto: 844 });
-    ok('1 celular: tira de 7 días con el jueves 3 elegido', (await pag.locator('.cal-tira .dchip').count()) === 7 && (await pag.locator('.dchip.on').getAttribute('data-day')) === '3');
+    ok('1 celular: tira de 6 días (sin domingo) con el jueves 3 elegido', (await pag.locator('.cal-tira .dchip').count()) === 6 && (await pag.locator('.dchip.on').getAttribute('data-day')) === '3');
     ok('1 celular: un solo día en la grilla (el jueves 3)', (await pag.locator('.cal-grid.dia .dcol[data-ds]').evaluateAll(es => [...new Set(es.map(e => e.dataset.ds))])).join() === '2026-12-03');
-    ok('1 celular: arriba el mes y el resumen del día, sin "Hoy" mientras se mira hoy', /Diciembre de 2026/.test(await pag.locator('.cal-mes').innerText()) && !/hoy/i.test(await pag.locator('.cal-bar').innerText()) && /\d+ clases? y \d+ alumnos/.test(await pag.locator('.cal-resumen').innerText()));
+    ok('1 celular: sin mes ni resumen, con "Copiar lugares libres" y sin "Hoy" mientras se mira hoy', (await pag.locator('.cal-mes, .cal-resumen').count()) === 0 && (await pag.locator('.cal-copiar').count()) === 1 && (await pag.locator('.cal-acciones .cal-hoy').count()) === 0);
     ok('1 celular: el día con clases lleva puntito en la tira', (await pag.locator('.dchip[data-day="3"] i.on').count()) === 1);
     await pag.click('.dchip[data-day="4"]');
     await esperar(pag);
     ok('1 celular: tocar el viernes muestra el viernes 4', (await pag.locator('.cal-grid .dcol[data-ds="2026-12-04"]').count()) > 0 && (await pag.locator('.cal-grid .dcol[data-ds="2026-12-03"]').count()) === 0);
-    await pag.click('.cal-bar [data-a=next]');
+    await pag.locator('.solo-lectores [data-a=next]').dispatchEvent('click');
     await esperar(pag);
-    ok('1 celular: ‹ › pasa de semana y mantiene el día (viernes 11)', (await pag.locator('.cal-grid .dcol[data-ds="2026-12-11"]').count()) > 0);
-    await pag.click('.cal-bar [data-a=hoy]');
+    ok('1 celular: los botones para lector de pantalla pasa de semana y mantiene el día (viernes 11)', (await pag.locator('.cal-grid .dcol[data-ds="2026-12-11"]').count()) > 0);
+    await pag.click('.cal-acciones .cal-hoy');
     await esperar(pag);
     ok('1 celular: "Hoy" vuelve al jueves 3', (await pag.locator('.dchip.on').getAttribute('data-day')) === '3');
     ok('1 celular: sin clases un día vacío, "Sin clases este día. Tocá el + para crear una."', await (async () => {
@@ -122,6 +122,21 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
       await esperar(pag);
       return /Sin clases este día\. Tocá el \+ para crear una\./.test(await pag.locator('.cal-vacio').innerText());
     })());
+    /* deslizar la tira de días cambia de semana y deja elegido el mismo día */
+    const tira = await pag.locator('.cal-tira').boundingBox();
+    const arrastrar = async (desde, hasta) => {
+      await pag.mouse.move(tira.x + desde, tira.y + 30);
+      await pag.mouse.down();
+      await pag.mouse.move(tira.x + hasta, tira.y + 30, { steps: 8 });
+      await pag.mouse.up();
+      await esperar(pag, 700);
+    };
+    await arrastrar(300, 60);
+    ok('2.3.0 celular: deslizar la tira a la izquierda pasa a la semana siguiente (sábado 12)', (await pag.locator('.cal-grid .dcol[data-ds="2026-12-12"], .cal-vacio').count()) > 0 && /12/.test(await pag.locator('.dchip.on b').innerText()));
+    await arrastrar(60, 300);
+    ok('2.3.0 celular: deslizar a la derecha vuelve (sábado 5)', (await pag.locator('.dchip.on b').innerText()) === '5');
+    await arrastrar(200, 180);
+    ok('2.3.0 celular: un arrastre corto vuelve a su lugar', (await pag.locator('.dchip.on b').innerText()) === '5');
     await pag.click('.dchip[data-day="3"]');
     await esperar(pag);
     /* deslizar: un toque táctil a la izquierda pasa al viernes (se simula con eventos de puntero) */
@@ -146,7 +161,7 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
   /* ---------- 13: 360 ---------- */
   {
     const { contexto, pag, errores } = await abrir(navegador, { ancho: 360, alto: 740 });
-    ok('13 360: sin barra horizontal, con la tira y el día', (await sinBarra(pag)) && (await pag.locator('.cal-tira .dchip').count()) === 7);
+    ok('13 360: sin barra horizontal, con la tira y el día', (await sinBarra(pag)) && (await pag.locator('.cal-tira .dchip').count()) === 6);
     await tarjeta(pag, 'c1').click();
     await esperar(pag);
     ok('13 360: la ventana de la clase entra en la pantalla', (await sinBarra(pag)) && (await pag.locator('#dlg[open] .det').isVisible()));
@@ -157,8 +172,14 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
   /* ---------- compu, Editor ---------- */
   {
     const { contexto, pag, errores } = await abrir(navegador);
-    ok('3 compu: la semana entera (7 columnas con su día)', (await pag.locator('.cal-grid > .dh').count()) === 7 && (await pag.locator('.dcol[data-fila="18:00"]').count()) === 7);
-    ok('3 compu: leyenda "Alumno fijo / Esporádico / Lugar libre" y botón Nueva clase en el encabezado', /Alumno fijo/.test(await pag.locator('.legend').innerText()) && /Esporádico/.test(await pag.locator('.legend').innerText()) && /Lugar libre/.test(await pag.locator('.legend').innerText()) && (await pag.locator('.cal-bar [data-a=nueva]').count()) === 1);
+    ok('3 compu: la semana de lunes a sábado (6 columnas)', (await pag.locator('.cal-grid > .dh').count()) === 6 && (await pag.locator('.dcol[data-fila="18:00"]').count()) === 6);
+    ok('2.3.0 compu: sin leyenda ni "Nueva clase" en el encabezado; el "?" abre la ayuda', (await pag.locator('.legend, .cal-enc [data-a=nueva]').count()) === 0 && (await pag.locator('.cal-ayuda').count()) === 1);
+    await pag.click('.cal-ayuda');
+    await esperar(pag);
+    const ayuda = await pag.locator('#cobm').innerText();
+    ok('2.3.0 ayuda: fijo, esporádico, lugar libre, tachada y niveles dispares', /Alumno fijo/.test(ayuda) && /Esporádico/.test(ayuda) && /Lugar libre/.test(ayuda) && /tachada/i.test(ayuda) && /Niveles dispares/.test(ayuda), ayuda);
+    await pag.keyboard.press('Escape');
+    await esperar(pag);
     ok('3 compu: las estadísticas y "Tus próximas clases" ya no están en el Calendario', (await pag.locator('.st-sem, .card.next').count()) === 0);
     ok('3 compu: 📋 por día (icono) solo para el equipo', (await pag.locator('.dcp').count()) > 0 && (await pag.locator('.dcp svg').count()) > 0);
     /* 2 apiladas */
@@ -182,13 +203,18 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     ok('10 estados: 1 que falta de 3 (c3) cuenta 2 que vienen = Con lugar', (await textoEstado(pag, 'c3')) === 'Con lugar');
     await foto(pag, 'calendario-compu-editor');
     /* 4 filtros */
-    await pag.click('[data-fm]');
-    await pag.click('[data-fadd=inst]');
-    await pag.selectOption('select[data-f=inst]', 'i2');
+    await pag.click('.cal-boton-filtro');
+    await pag.click('#calPanel [data-fp=instructor][data-v=i2]');
     await esperar(pag);
     ok('4 filtros: Instructor = Martín deja solo sus 3 turnos del jueves', (await pag.locator('.dcol[data-ds="2026-12-03"] .ev').count()) === 3 && !(await pag.locator('.dcol[data-ds="2026-12-03"] .ev').allInnerTexts()).some(t => /Pablo/.test(t)));
     ok('4 filtros: la franja de Martín (15 a 17) deja el resto rayado', (await pag.locator('.dcol[data-ds="2026-12-03"][data-fila="10:00"].sin-franja').count()) === 1 && (await pag.locator('.dcol[data-ds="2026-12-03"][data-fila="15:00"].sin-franja').count()) === 0);
-    await pag.click('[data-fx=inst]');
+    ok('2.3.0 filtros: el elegido queda en la fila con su cruz y el botón cuenta 1', (await pag.locator('.cal-puesto[data-fq=instructor]').count()) === 1 && (await pag.locator('.cal-boton-filtro .cal-cuantos').innerText()) === '1');
+    const union = await pag.evaluate(() => ['.cal-boton-filtro', '.cal-lengueta', '#calPanel'].map(s => document.querySelector(s).getBoundingClientRect()));
+    const [boton, lengueta, caja] = union;
+    ok('2.3.0 filtros compu: la lengüeta tapa el botón y se une con el panel, que entra en la pantalla', lengueta.left < boton.left && lengueta.right > boton.right && lengueta.top < boton.top && Math.abs(lengueta.bottom - caja.top - 1) < 2 && caja.left <= lengueta.left + 1 && caja.right <= await pag.evaluate(() => innerWidth), union);
+    await pag.click('.cal-lengueta');
+    ok('2.3.0 filtros compu: tocar la lengüeta cierra el panel', (await pag.locator('#calPanel[open]').count()) === 0);
+    await pag.click('[data-fq=instructor]');
     await esperar(pag);
     ok('13 1440: sin barra horizontal', await sinBarra(pag));
     ok('sin errores de JS (compu)', errores.length === 0, errores);
@@ -204,7 +230,7 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     ok('5 detalle: "Fijo" dorado y el texto "Tocá un alumno para marcar una falta."', (await pag.locator('.det .fijo').count()) === 2 && /Tocá para marcar una falta\./.test(cab));
     ok('12 Guardar apagado sin cambios', await pag.locator('[data-x=detGuardar]').isDisabled());
     await pag.click('[data-x=mAl][data-f=fijo][data-i="1"]');
-    ok('5 detalle: tocar un fijo abre sus opciones (Vino, a tiempo, tarde, sin aviso)', (await pag.locator('.det-menu button').allTextContents()).join('|') === 'Vino|Avisó a tiempo|Avisó tarde|Sin aviso');
+    ok('5 detalle: tocar un fijo abre sus opciones (Vino, a tiempo, tarde, sin aviso, pasar a otra clase)', (await pag.locator('.det-menu button').allTextContents()).join('|') === 'Vino|Avisó a tiempo|Avisó tarde|Sin aviso|Pasar a otra clase');
     await pag.click('[data-x=mSet][data-t=tarde]');
     await esperar(pag);
     ok('5 detalle: queda "Avisó tarde" y Guardar se prende', (await pag.locator('.det .tag-falta.tarde').count()) === 1 && (await pag.locator('[data-x=detGuardar]').isEnabled()));
@@ -242,13 +268,16 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     await abrirDetalle(pag, 'c3');
     await pag.click('[data-x=canc]');
     await esperar(pag, 150);
-    const panel = await pag.locator('.det-panel').innerText();
-    ok('7 cancelar: pregunta "¿Hay que pagar la cancha igual?" con Sí, No y No cancelar, sin motivo', /¿Hay que pagar la cancha igual\?/.test(panel) && /Sí, se paga/i.test(panel) && /No se paga/i.test(panel) && /No cancelar/i.test(panel) && !/motivo/i.test(panel), panel);
+    let panel = await pag.locator('.det-panel').innerText();
+    ok('2.3.0 cancelar: primero pregunta el motivo', /Por qué se cancela/.test(panel) && /Lluvia[\s\S]*Feriado[\s\S]*Instructor[\s\S]*Faltan alumnos[\s\S]*Otro/i.test(panel), panel);
+    await pag.click('[data-x=cancMotivo][data-v=faltan]');
+    panel = await pag.locator('.det-panel').innerText();
+    ok('7 cancelar: pregunta "¿Hay que pagar la cancha igual?" con Sí, No y No cancelar', /¿Hay que pagar la cancha igual\?/.test(panel) && /Sí, se paga/i.test(panel) && /No se paga/i.test(panel) && /No cancelar/i.test(panel), panel);
     ok('7 cancelar: lo sugerido por el plazo va marcado ("sugerido")', /sugerido/i.test(panel));
     await pag.click('[data-x=cancOk][data-v=si]');
     await esperar(pag, 400);
     const e3 = await excDe(pag, 'c3|2026-12-03');
-    ok('7 cancelar: guarda cancelada y cancha "si"', e3 && e3.cancelada === true && e3.cancha === 'si', e3);
+    ok('7 cancelar: guarda cancelada, cancha "si" y el motivo', e3 && e3.cancelada === true && e3.cancha === 'si' && e3.motivo === 'faltan', e3);
     await abrirDetalle(pag, 'c3');
     ok('7 cancelada: el detalle la muestra "Cancelada" con "Reactivar esta fecha"', /Cancelada/.test(await pag.locator('.det-estado').innerText()) && (await pag.locator('[data-x=react]').count()) === 1);
     await pag.click('[data-x=react]');
@@ -354,7 +383,7 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     } else {
       /* la ficha del alumno con turnos no ofrece "Sumar a una clase": se prueba abriendo la clase con idAlumno */
       await pag.evaluate(async () => {
-        const d = await import('/js/dialogo-clase.js?v=2.2.0');
+        const d = await import('/js/dialogo-clase.js?v=2.3.0');
         d.abrirClase({ fechaTexto: '2026-12-03', idAlumno: 'a-5' });
       });
       await esperar(pag, 300);
@@ -363,11 +392,37 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     ok('sin errores de JS (sumar)', errores.length === 0, errores);
     await contexto.close();
   }
+  /* ---------- el + de "sumar otra clase" no queda a la vista al cerrar la ventana con el mouse ---------- */
+  {
+    const { contexto, pag } = await abrir(navegador, {});
+    const aLaVista = () => pag.locator('button.cal-sumar').evaluateAll(bs => bs.filter(b => getComputedStyle(b).opacity > 0.05).length);
+    const cerrar = async () => {
+      await pag.click('#dlg header [data-x=close] >> visible=true');
+      await pag.mouse.move(5, 890);
+      await esperar(pag, 600);
+    };
+    const ev = pag.locator('.ev.con-sumar').first();
+    await ev.hover();
+    await esperar(pag, 400);
+    await ev.locator('.cal-sumar').click();
+    await esperar(pag, 400);
+    await cerrar();
+    ok('el + no queda a la vista al cerrar "Nueva clase" con la X', (await aLaVista()) === 0, await aLaVista());
+    await tarjeta(pag, 'c1', '2026-12-03').click({ position: { x: 12, y: 12 } });
+    await esperar(pag, 400);
+    await cerrar();
+    ok('el + tampoco queda a la vista al cerrar el detalle de una clase', (await aLaVista()) === 0, await aLaVista());
+    await tarjeta(pag, 'c1', '2026-12-03').focus();
+    await pag.keyboard.press('Tab');
+    await esperar(pag, 400);
+    ok('con el teclado el + sigue apareciendo', (await aLaVista()) === 1, await aLaVista());
+    await contexto.close();
+  }
   /* ---------- 11: alumno ---------- */
   {
     const { contexto, pag, errores } = await abrir(navegador, { rol: 'alumno', ancho: 390, alto: 844, alumno: 'a-1' });
     await esperar(pag, 400);
-    ok('11 alumno: ve el calendario con la tira de días', (await pag.locator('.cal-tira .dchip').count()) === 7);
+    ok('11 alumno: ve el calendario con la tira de días', (await pag.locator('.cal-tira .dchip').count()) === 6);
     ok('11 alumno: un turno vacío se ve "Con lugar" (no "Sin alumnos")', /Con lugar/.test(await textoEstado(pag, 'c5').catch(() => '')) || (await pag.locator('.ev', { hasText: 'Con lugar' }).count()) > 0);
     const textoGrilla = await pag.locator('.cal-grid').innerText();
     ok('11 alumno: sin nombres de alumnos ni 📋 ni ⚠', !/Ana|Juan|Luis/.test(textoGrilla.replace(/Ana Gómez/g, '')) && (await pag.locator('.dcp, .dw').count()) === 0);
@@ -385,12 +440,7 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
   {
     const compu = await abrir(navegador);
     const pc = compu.pag;
-    await pc.click('.cal-bar [data-a=nueva]');
-    await esperar(pc, 400);
-    ok('F1 compu: Nueva clase del encabezado abre el formulario de clase nueva', (await pc.locator('#dlg[open] #df[data-vista=editar]').count()) === 1 && /Nueva clase/i.test(await pc.locator('#df h2').first().innerText()));
-    await pc.keyboard.press('Escape');
-    await esperar(pc, 300);
-    await pc.evaluate(() => document.querySelector('#dlg[open] [data-x=close]')?.click());
+    ok('F1 compu: el encabezado del Calendario ya no lleva "Nueva clase" (queda la del menú)', (await pc.locator('.cal-enc [data-a=nueva]').count()) === 0);
     await abrirDetalle(pc, 'c1');
     ok('F2 detalle: arriba el título "Jueves 3", el lápiz de editar y volver; sin botón Cerrar ni Editar abajo', /Jueves 3/i.test(await pc.locator('.det-enc h2').innerText()) && (await pc.locator('.det-enc [data-x=editar]').count()) === 1 && (await pc.locator('.det-botones [data-x=editar], .det-pie [data-x=close]').count()) === 0);
     ok('F2 detalle: muestra la hora grande, el nivel, el cupo con puntitos y "Viene" en cada alumno', (await pc.locator('.det-hora b').count()) === 1 && (await pc.locator('.det-cupo .dots i').count()) === 4 && (await pc.locator('.det .tag-viene').count()) >= 1);
@@ -411,24 +461,61 @@ const textoEstado = (pag, idClase) => tarjeta(pag, idClase).locator('.estado').i
     await compu.contexto.close();
     const cel = await abrir(navegador, { ancho: 390, alto: 844 });
     const pm = cel.pag;
-    const antes = await pm.locator('.cal-juntas').count();
-    ok('F4 celular: las clases de la misma hora van juntas con "‹ 1/2 ›"', antes >= 1 && /1\/2/.test(await pm.locator('.cal-juntas b').first().innerText()));
+    const puntos = pm.locator('.cal-pila .cal-puntos').first().locator('button');
+    ok('F4 celular: las clases de la misma hora van juntas con un puntito por clase, sin flechas', (await puntos.count()) === 2 && (await puntos.first().getAttribute('aria-current')) === 'true' && (await pm.locator('.cal-juntas').count()) === 0);
     const cual = () => pm.locator('.cal-carril > .activa .chip').first().evaluate(e => e.dataset.i + '|' + e.dataset.c);
     const claseAntes = await cual();
-    /* el tamaño no cambia y no se vuelve a dibujar nada: el mismo casillero, marcado antes de tocar */
-    const alto = () => pm.locator('.cal-pila:has(.cal-juntas)').first().evaluate(e => e.getBoundingClientRect().height);
+    const carril = pm.locator('.cal-carril').first();
+    await carril.evaluate(e => e.scrollIntoView({ block: 'center' }));
+    await esperar(pm, 300);
+    /* el tamaño no cambia y no se vuelve a dibujar nada: el mismo casillero, marcado antes de deslizar */
+    const alto = () => pm.locator('.cal-pila:has(.cal-carril)').first().evaluate(e => e.getBoundingClientRect().height);
     const altoAntes = await alto();
+    const diaAntes = await pm.locator('.dchip.on').getAttribute('data-day');
     await pm.evaluate(() => (document.querySelector('.cal-grid').dataset.prueba = 'igual'));
-    await pm.locator('.cal-juntas [data-s="1"]').first().click();
-    ok('F4 celular: se deslizan solo las dos tarjetas', (await pm.evaluate(() => document.getAnimations().filter(a => a.effect.target.matches('.cal-carril > .ev')).length)) === 2);
-    await esperar(pm, 400);
+    /* deslizar con el dedo de verdad (toques), no con el mouse */
+    const caja = await carril.boundingBox();
+    const dedo = await cel.contexto.newCDPSession(pm);
+    const y = caja.y + caja.height / 2;
+    const tocar = (type, x) => dedo.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await tocar('touchStart', caja.x + caja.width - 30);
+    for (let paso = 1; paso <= 12; paso++) {
+      await tocar('touchMove', caja.x + caja.width - 30 - paso * 22);
+      await pm.waitForTimeout(16);
+    }
+    await tocar('touchEnd');
+    await esperar(pm, 900);
+    ok('F4 celular: deslizar con el dedo pasa a la otra clase y prende el segundo puntito', claseAntes !== (await cual()) && (await puntos.nth(1).getAttribute('aria-current')) === 'true');
+    ok('F4 celular: deslizar sobre las clases juntas no cambia de día', (await pm.locator('.dchip.on').getAttribute('data-day')) === diaAntes);
     ok('F4 celular: el Calendario no se vuelve a dibujar', (await pm.evaluate(() => document.querySelector('.cal-grid').dataset.prueba)) === 'igual');
     ok('F4 celular: el casillero mide lo mismo con cualquiera de las clases', altoAntes === (await alto()), [altoAntes, await alto()]);
-    ok('F4 celular: todas las tarjetas del día miden lo mismo', new Set(await pm.$$eval('.cal-card', c => c.map(t => t.offsetHeight))).size === 1, await pm.$$eval('.cal-card', c => c.map(t => t.offsetHeight)));
     ok('F4 celular: las tarjetas juntas miden lo mismo entre sí', await pm.$$eval('.cal-carril', c => c.every(x => new Set([...x.querySelectorAll('.cal-card')].map(t => t.offsetHeight)).size === 1)));
-    ok('F4 celular: la flecha pasa a la otra clase (2/2) y cambia la tarjeta', /2\/2/.test(await pm.locator('.cal-juntas b').first().innerText()) && claseAntes !== (await cual()));
+    ok('F4 celular: todas las tarjetas del día miden lo mismo', new Set(await pm.$$eval('.cal-card', c => c.map(t => t.offsetHeight))).size === 1, await pm.$$eval('.cal-card', c => c.map(t => t.offsetHeight)));
+    await puntos.first().click();
+    await esperar(pm, 900);
+    ok('F4 celular: tocar el primer puntito vuelve a la primera clase', claseAntes === (await cual()));
     ok('F4 celular: sin barra horizontal', await sinBarra(pm));
     ok('sin errores de JS (segunda pasada celular)', cel.errores.length === 0, cel.errores);
+    await cel.contexto.close();
+  }
+  /* ---------- 2.3.0: semana y días a mano al bajar ---------- */
+  {
+    const compu = await abrir(navegador, { ancho: 1366, alto: 600 });
+    await compu.pag.evaluate(() => scrollTo(0, 600));
+    await esperar(compu.pag, 300);
+    const [fila, dias, botones] = await compu.pag.evaluate(() => ['.cal-filtros.pegada', '.cal-grid > .dh', '.cal-filtros .cal-semanas'].map(s => document.querySelector(s)?.getBoundingClientRect().toJSON()));
+    ok('al bajar en compu: filtros, semana y "Hoy" quedan arriba, y debajo los días', !!fila && Math.abs(fila.top) < 1 && botones.top > 0 && botones.bottom < 70 && Math.abs(dias.top - fila.bottom) < 2, [fila, dias, botones]);
+    await compu.contexto.close();
+    const cel = await abrir(navegador, { ancho: 390, alto: 844 });
+    const donde = () => cel.pag.evaluate(() => [Math.round(document.querySelector('.cal-tira').getBoundingClientRect().top), +document.documentElement.style.getPropertyValue('--p')]);
+    await cel.pag.evaluate(() => scrollTo(0, 700));
+    await esperar(cel.pag, 300);
+    const pegada = await donde();
+    ok('al bajar en celular: la tira de días queda arriba, fundida con la franja del título', pegada[0] <= 7 && pegada[1] === 1 && (await sinBarra(cel.pag)), pegada);
+    await cel.pag.evaluate(() => scrollTo(0, 0));
+    await esperar(cel.pag, 300);
+    const arriba = await donde();
+    ok('al volver arriba en celular: la tira vuelve a su lugar', arriba[0] > 200 && arriba[1] === 0, arriba);
     await cel.contexto.close();
   }
   /* ---------- 2.0.1: tocar día, sede o instructor no reinicia la ventana ni borra el alumno ---------- */

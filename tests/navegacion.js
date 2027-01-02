@@ -410,7 +410,7 @@ const sinBarraHorizontal = pag => pag.evaluate(() => document.documentElement.sc
       await equipo.pag.click('.calendario-tabs [data-sub=disponibles]');
       await equipo.pag.waitForTimeout(500);
       const disp = await equipo.pag.evaluate(() => ({ hash: location.hash, h1: document.querySelector('#main h1').textContent, pestanas: [...document.querySelectorAll('.calendario-tabs a')].map(a => a.textContent + (a.classList.contains('on') ? '*' : '')), marcada: document.querySelector('#barra [aria-current]')?.dataset.tab }));
-      ok('11 la pestaña "Lugares libres" abre #disponibles y la barra sigue marcando Calendario', disp.hash === '#disponibles' && /lugares libres/i.test(disp.h1) && disp.pestanas.join() === 'Semana,Lugares libres*' && disp.marcada === 'semana', disp);
+      ok('11 la pestaña "Lugares libres" abre #disponibles y la barra sigue marcando Calendario', disp.hash === '#disponibles' && /calendario/i.test(disp.h1) && disp.pestanas.join() === 'Semana,Lugares libres*' && disp.marcada === 'semana', disp);
       await equipo.pag.evaluate(() => (location.hash = 'disponibles'));
       await equipo.contexto.close();
       const alu = await abrir(navegador, { rol: 'alumno', ancho: 390, hash: '#mis' });

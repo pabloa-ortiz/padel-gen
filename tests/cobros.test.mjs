@@ -2,9 +2,10 @@
 // Uso:  node --no-warnings tests/cobros.test.mjs      (o:  npm run test:cobros)
 // Cada chequeo imprime OK o FAIL; al final "N/M OK" y sale con código 1 si algo falla.
 // Fechas de la prueba: diciembre 2026. Jueves = 3, 10, 17, 24 y 31 (5); martes = 1, 8, 15, 22 y 29 (5).
-import { estado, CONFIG_POR_DEFECTO } from '../js/estado.js?v=2.2.0';
-import * as R from '../js/reglas.js?v=2.2.0';
-import * as C from '../js/cobros.js?v=2.2.0';
+import { estado, CONFIG_POR_DEFECTO } from '../js/estado.js?v=2.3.0';
+import * as R from '../js/reglas.js?v=2.3.0';
+import * as C from '../js/cobros.js?v=2.3.0';
+import * as T from '../js/turnos.js?v=2.3.0';
 
 let n = 0, bien = 0;
 const ok = (nombre, cond, dato) => { n++; if (cond) { bien++; console.log('OK   ' + nombre); } else console.log('FAIL ' + nombre + (dato !== undefined ? '  → ' + JSON.stringify(dato) : '')); };
@@ -366,6 +367,34 @@ igual('deudores: sin marca debe 0 aunque tenga clases', fila(C.cobrosDelMes('202
   /* 9. el mes entero con solo adeudaClase no rompe nada */
   armar({ cobros: { '2026-12': { creada: '2026-12-02', ...marcas('a-3', ['c1|2026-12-03']) } } });
   hayError('deudas por clase: un mes con solo adeudaClase (sin cuotas ni adeuda) se calcula sin errores', () => { de('2026-12-20'); C.cuotasPendientesDeCongelar('2026-12', '2026-12-20', ['i1']); C.tieneCuotasPorDar('i1', 'c1', '2026-12-20'); });
+}
+
+/* ---------- pasar un alumno (2.3.0): las cuentas antes y después ---------- */
+const paraPasar = () => {
+  const clases = { ...clasesBase(), c5: { dia: 4, desde: '2026-11-30', hora: '18:00', sede: 's1', cupo: 4, alumnos: ['a-2'] } };
+  armar({ clases });
+  const cuotas = {};
+  for (const id of ['a-1', 'a-2']) cuotas[id] = C.congelarCuota('i1', id, '2026-12', '2026-12-02');
+  armar({ clases, cobros: { '2026-12': { cuotas } } });
+  return structuredClone(estado.agendas);
+};
+const cuentas = () => Object.fromEntries(C.cobrosDelMes('2026-12', 'i1', '2026-12-02').map(f => [f.idAlumno, f.total]).sort());
+for (const [desde, hacia] of [['2026-12-10', '2026-12-11'], ['2026-12-31', '2026-12-31']]) {
+  for (const siempre of [false, true]) {
+    if (siempre && desde === '2026-12-31') continue;
+    for (const alumno of ['a-1', 'a-3']) {
+      const agendas = paraPasar(),
+        antes = cuentas(),
+        datos = { agendas, origen: 'i1|c1|' + desde, destino: 'i1|c5|' + (desde === hacia ? '2027-01-01' : hacia), idAlumno: alumno };
+      if (siempre) T.pasarParaSiempre({ ...datos, idNuevoOrigen: 'n1', idNuevoDestino: 'n2' });
+      else T.pasarUnaVez({ ...datos, ganaRecup: R.ganaRecuperacion(alumno, desde, 'ok', false) });
+      estado.agendas = agendas;
+      const despues = cuentas();
+      /* a-1 tiene membresía (cuota congelada): ni su total ni el de a-2 (la otra cuota) pueden moverse */
+      const deCuota = filas => ['a-1', 'a-2'].map(id => filas[id]);
+      igual(`pasar a ${alumno} el ${desde} ${siempre ? 'para siempre' : 'solo esa vez'}: las cuotas no cambian`, deCuota(despues), deCuota(antes));
+    }
+  }
 }
 
 console.log(`\n${bien}/${n} OK`);

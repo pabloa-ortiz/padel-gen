@@ -4,7 +4,7 @@
    las iniciales y los datos del perfil (inicialesDe, perfilActual), la tarjeta de encabezado de cada sección
    (encabezadoSeccionHtml, 2.0 C1) y trozos de HTML que se repiten (encabezadoPaginaHtml, avisosHtml,
    botonesDeSemanaHtml, textoSemana,
-   enlaceWhatsAppInstructor, enlaceWhatsAppAlumno, fichasDeFranjas, filtrosHtml).
+   enlaceWhatsAppInstructor, enlaceWhatsAppAlumno, fichasDeFranjas).
    Usa: js/estado.js (estado), js/util.js, js/reglas.js, js/version.js e js/iconos.js. No importa ninguna pantalla (así
    no hay imports en círculo).
    Lo usan: index.html y js/vistas/*.js. */
@@ -17,22 +17,21 @@ import {
   DIAS_LARGOS,
   fechaCorta,
   normalizarTexto,
-  opcionHtml,
   crearId
-} from './util.js?v=2.2.0';
-import { estado, almacenLocal } from './estado.js?v=2.2.0';
+} from './util.js?v=2.3.0';
+import { estado, almacenLocal } from './estado.js?v=2.3.0';
 import {
   listaSedes,
   sedePorId,
   textoHoraFranja,
   esIdDeAlumno,
-  listaCategorias,
   esStaff,
   esEditorInstructor,
-  cupoDeClase
-} from './reglas.js?v=2.2.0';
-import { APP_VERSION } from './version.js?v=2.2.0';
-import { icono } from './iconos.js?v=2.2.0';
+  cupoDeClase,
+  esSemanal
+} from './reglas.js?v=2.3.0';
+import { APP_VERSION } from './version.js?v=2.3.0';
+import { icono } from './iconos.js?v=2.3.0';
 
 export const HOY = formatearFecha(new Date());
 /* nombre del instructor con ese id ('Instructor' si no se encuentra) */
@@ -137,8 +136,7 @@ const MESES_LARGOS = [
   'diciembre'
 ];
 /* 'Viernes 25 de diciembre' (la fecha de hoy, para el gris de arriba del título) */
-export const fechaDeHoyLarga = () => {
-  const hoy = new Date();
+export const fechaDeHoyLarga = (hoy = new Date()) => {
   return `${DIAS_LARGOS[diaDeSemana(hoy)]} ${hoy.getDate()} de ${MESES_LARGOS[hoy.getMonth()]}`;
 };
 /* iniciales para el avatar y el logo: 'Pablo Ortiz' → 'PO', 'CM Centro de Entrenamiento' → 'CM', 'Pádel' → 'PÁ'.
@@ -232,6 +230,10 @@ const pestanasDeCalendarioHtml = () =>
         )
         .join('')}</nav>`
     : '';
+/* el título de Calendario (Semana y Lugares libres), con su "?" al lado */
+export const tituloDeCalendarioHtml = () =>
+  `Calendario<button type="button" class="redondo cob-ayuda cal-ayuda" data-a="calAyuda"
+  aria-label="Ayuda">${icono('ayuda', 22)}</button>`;
 /* tarjeta de encabezado de cada sección (ficha 4.3): la fecha de hoy en gris, el título grande y, en el celular, los
    botones de perfil y ⋯. Debajo, en el equipo, las pestañas Semana / Lugares libres. Inicio le suma cosas en la
    misma fila (enLaFila) y debajo del título (abajo) para fusionar ahí la próxima clase y los números; Calendario cambia
@@ -240,7 +242,7 @@ export const encabezadoSeccionHtml = (titulo, { enLaFila = '', abajo = '', clase
   `<div class="enc${clase ? ' ' + clase : ''}"><div class="enc-fila"><div class="enc-textos"><p
   class="enc-fecha">${etiqueta || fechaDeHoyLarga()}</p><h1>${titulo}</h1></div>${
     enLaFila + botonesDeEncabezadoHtml()
-  }</div>${abajo}</div>${pestanasDeCalendarioHtml()}`;
+  }</div>${abajo}${pestanasDeCalendarioHtml()}</div>`;
 /* encabezado de cada pantalla: la tarjeta de título (encabezadoSeccionHtml) y debajo, como siempre, el subtítulo y los
    botones opcionales de esa pantalla */
 export const encabezadoPaginaHtml = (titulo, sub, acts) =>
@@ -282,7 +284,7 @@ export function turnosFijosDeAlumno(idAlumno, fecha = HOY) {
   const turnos = [];
   for (const agenda of Object.values(estado.agendas))
     for (const clase of Object.values(agenda.clases || {})) {
-      if (clase.tipo === 'esp') continue;
+      if (!esSemanal(clase)) continue;
       const fijos = (agenda._pub ? clase.ids : clase.alumnos) || [];
       if (!fijos.includes(idAlumno)) continue;
       if ((clase.desde && clase.desde > fecha) || (clase.hasta && clase.hasta < fecha)) continue;
@@ -304,84 +306,6 @@ export function textoDiasDeTurnos(turnos, conHora = false) {
 /* instructores como [id, datos], ordenados por nombre */
 export const listaInstructores = () =>
   Object.entries(estado.agendas).sort((a, b) => String(a[1].nombre || '').localeCompare(String(b[1].nombre || '')));
-/* qué campo de estado.filtros corresponde a cada valor de data-f / data-fx / data-fadd (esos valores del HTML no
-   cambian) */
-export const CAMPO_DE_FILTRO = {
-  sede: 'sede',
-  inst: 'instructor',
-  cat: 'categoria',
-  rama: 'juegaEn',
-  estilo: 'objetivo'
-};
-/* la barra de filtros (sede, instructor, categoría, juega en, objetivo) con el menú '+ Filtro' */
-export function filtrosHtml({ sinSede = false } = {}) {
-  /* cada filtro se muestra como ficha si se agregó con "+ Filtro" o si tiene un valor elegido */
-  const defs = [
-    [
-      'sede',
-      'Sede',
-      opcionHtml('', 'Todas', estado.filtros.sede) +
-        listaSedes()
-          .map(s => opcionHtml(s.id, s.nombre, estado.filtros.sede))
-          .join('')
-    ],
-    [
-      'inst',
-      'Instructor',
-      opcionHtml('', 'Todos', estado.filtros.instructor) +
-        listaInstructores()
-          .map(([id, a]) => opcionHtml(id, a.nombre || 'Instructor', estado.filtros.instructor))
-          .join('')
-    ],
-    [
-      'cat',
-      'Categoría',
-      opcionHtml('', 'Todas', estado.filtros.categoria) +
-        listaCategorias()
-          .map(c => opcionHtml(c.id, c.nombre, estado.filtros.categoria))
-          .join('')
-    ],
-    [
-      'rama',
-      'Juega en',
-      opcionHtml('', 'Todas', estado.filtros.juegaEn) +
-        opcionHtml('c', 'Caballeros', estado.filtros.juegaEn) +
-        opcionHtml('d', 'Damas', estado.filtros.juegaEn)
-    ],
-    [
-      'estilo',
-      'Objetivo',
-      opcionHtml('', 'Todas', estado.filtros.objetivo) +
-        opcionHtml('comp', 'Competitivo', estado.filtros.objetivo) +
-        opcionHtml('recr', 'Recreativo', estado.filtros.objetivo)
-    ]
-  ];
-  const vis = definicion =>
-    estado.filtrosVisibles.has(definicion[0]) || !!estado.filtros[CAMPO_DE_FILTRO[definicion[0]]];
-  const chips = defs
-    .filter(definicion => !(sinSede && definicion[0] === 'sede'))
-    .filter(vis)
-    .map(
-      ([k, l, o]) =>
-        `<span class="fchip${estado.filtros[CAMPO_DE_FILTRO[k]] ? ' on' : ''}"><label>${l}:<select
-        data-f="${k}">${o}</select></label><button
-        type="button" class="fx" data-fx="${k}" aria-label="Quitar filtro ${l}">${icono('quitar', 12)}</button></span>`
-    )
-    .join('');
-  const rest = defs.filter(d => !vis(d) && !(sinSede && d[0] === 'sede'));
-  return (
-    chips +
-    (rest.length
-      ? `<div class="fadd"><button type="button" class="ghost" data-fm aria-expanded="false"
-      aria-haspopup="true">+ Filtro</button><div class="fmenu" hidden>${rest
-        .map(
-          ([k, l]) => `<button type="button"
-      data-fadd="${k}">${l}</button>`
-        )
-        .join('')}</div></div>`
-      : '')
-  );
-}
 /* separa un nombre completo: la última palabra es el apellido */
 export const separarNombre = texto => {
   const palabras = String(texto || '')

@@ -2,9 +2,31 @@
 
 Agenda de clases de pádel: turnos, sedes, canchas y lugares disponibles.
 
-**Versión actual: 2.2.0**
+**Versión actual: 2.3.0**
 
 ## Notas de versión
+
+### [2.3.0] — 2026-12-31
+
+No toca `config.js` ni las reglas de Firebase, y no renombra campos. Suma campos nuevos en las agendas (`motivo`, `movidaDe`, `movidaA`, `pasaA`) y en la copia pública (`movida`, `pa`); entran con las reglas de hoy. `APP_VERSION` y todos los `?v=` pasan a 2.3.0.
+
+**Calendario**
+- Semana de lunes a sábado. Título "Calendario" con "?" (referencias) y las pestañas Semana / Lugares libres.
+- Filtros en una sola fila, con un botón que abre el panel (`js/calendario-filtros.js`, `js/pestanas.js`).
+- Tarjetas centradas, con una línea al pie: un tramo por lugar. En la compu, "+" para sumar otra clase a esa hora.
+- Celular: barra de días que se desliza de semana y botón "Copiar lugares libres".
+- Cancelar una fecha pide el motivo. Se quita la cruz de las tarjetas vacías: se cancela desde el detalle.
+
+**Mover una clase y pasar un alumno**
+- Se arrastra la clase (`js/arrastre.js`, `js/mover-clase.js`): "Solo esta fecha" o "De acá en adelante".
+- Desde el detalle, mantener apretado un alumno (`js/pasar-alumno.js`): "Solo esta vez" o "Para siempre".
+- "Deshacer" durante 6 segundos (`js/deshacer.js`). Las cuentas de cuota no cambian.
+- Al pasar un alumno fijo, a un compañero que paga "por clase" le puede cambiar el precio de esa clase, igual que cuando hay una falta.
+
+**Carga**
+- La pelota de la bienvenida se ve desde el primer cuadro. A los 3 segundos sin datos, quien ya entró pasa a la app con un esqueleto de la pantalla (`js/vistas/esqueleto.js`).
+- Sin internet, a los 10 segundos aparece "Reintentar".
+- Pruebas nuevas: `tests/mover.js`, `tests/pasar.js` y `tests/carga.js`.
 
 ### [2.2.0] — 2026-12-31
 

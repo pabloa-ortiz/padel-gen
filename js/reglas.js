@@ -18,7 +18,7 @@
 // Ojo: casi todas leen estado (por ejemplo estado.cfg, estado.ag, estado.f). No cambian nada: solo calculan y
 // devuelven.
 //   Hacerlas 100 % "puras" (que reciban todo por parámetro) queda para la etapa 6.
-// Cómo se importa: import { nivelDelGrupo, horaAMinutos, clasesDelDia } from './js/reglas.js?v=2.2.0';
+// Cómo se importa: import { nivelDelGrupo, horaAMinutos, clasesDelDia } from './js/reglas.js?v=2.3.0';
 
 import {
   colorValido,
@@ -30,8 +30,8 @@ import {
   sumarDias,
   sumarMeses,
   ultimoDiaDelMes
-} from './util.js?v=2.2.0';
-import { estado } from './estado.js?v=2.2.0';
+} from './util.js?v=2.3.0';
+import { estado } from './estado.js?v=2.3.0';
 
 /* ===== Constantes y textos fijos ===== */
 /* aviso de niveles dispares (solo staff): diferencia mínima de categorías entre los que van */
@@ -310,6 +310,9 @@ export function precioDeClase(idSede, hora, cantidad, fecha) {
   if (precio === null || precio === undefined || precio === '' || !(+precio >= 0)) return null;
   return { porPersona: +precio, total: +precio * personas };
 }
+/* ¿es un turno semanal? No lo son el turno suelto viejo (tipo 'esp') ni la clase movida "solo esta fecha"
+   (movidaDe, 2.3.0): esa no cuenta como turno fijo ni cambia el descuento de la membresía */
+export const esSemanal = clase => clase.tipo !== 'esp' && !clase.movidaDe;
 /* cuántos turnos fijos por semana tiene un alumno, sumando todos los instructores (sin esporádicos; solo los
    vigentes en esa fecha) */
 export const turnosFijosPorSemana = (idAlumno, fecha = formatearFecha(new Date())) =>
@@ -318,7 +321,7 @@ export const turnosFijosPorSemana = (idAlumno, fecha = formatearFecha(new Date()
       total +
       Object.values(agenda.clases || {}).filter(
         clase =>
-          clase.tipo !== 'esp' &&
+          esSemanal(clase) &&
           (clase.alumnos || []).includes(idAlumno) &&
           (!clase.desde || clase.desde <= fecha) &&
           (!clase.hasta || clase.hasta >= fecha)
@@ -616,6 +619,8 @@ export function clasesDelDia(fechaTexto) {
           (!clase.hasta || fechaTexto <= clase.hasta);
       if (!hit) continue;
       const excepcion = (agenda.exc || {})[idClase + '|' + fechaTexto] || {};
+      /* fecha movida "solo esta fecha" (2.3.0): la clase está en otro día u hora; acá no hay nada */
+      if (excepcion.movidaA || excepcion.movida) continue;
       let fijos, ausentes, esporadicos, cantidad;
       /* falta de esporádicos y reemplazos (1.4.0): en la agenda privada { idAlumno: 'ok'|'tarde'|'sin' }; en la
          pública solo se sabe quiénes avisaron (ae). Esos ids NO cuentan como presentes. */
@@ -690,9 +695,22 @@ export const esAyudanteDelFiltro = ocurrencia =>
   !!ocurrencia.ayudante &&
   ocurrencia.ayudante === estado.filtros.instructor &&
   ocurrencia.idInstructor !== estado.filtros.instructor;
-/* ¿ese alumno avisó que falta en esa ocurrencia? Vale para fijos ausentes y para esporádicos y reemplazos con falta */
+/* Si ese alumno pasó de esta ocurrencia a otra clase (2.3.0) y sigue anotado allá: { fecha, hora } del destino ({} en
+   la copia pública, que solo sabe que pasó). null si no pasó. */
+export function paseDe(ocurrencia, idAlumno) {
+  const excepcion = ocurrencia.excepcion || {};
+  if ((excepcion.pa || []).includes(idAlumno)) return {};
+  const [idInstructor, idClase, fecha] = String(excepcion.pasaA?.[idAlumno] || '').split('|'),
+    agenda = estado.agendas[idInstructor],
+    clase = agenda?.clases?.[idClase],
+    alla = agenda?.exc?.[idClase + '|' + fecha];
+  return clase && !alla?.cancelada && (alla?.extra || []).includes(idAlumno) ? { fecha, hora: clase.hora } : null;
+}
+/* ¿ese alumno avisó que falta en esa ocurrencia? Vale para fijos ausentes y para esporádicos y reemplazos con falta.
+   Quien pasó a otra clase no cuenta como falta. */
 export const faltaDeAlumno = (ocurrencia, idAlumno) =>
-  ocurrencia.ausentes.includes(idAlumno) || ocurrencia.ausentesExtra.includes(idAlumno);
+  (ocurrencia.ausentes.includes(idAlumno) || ocurrencia.ausentesExtra.includes(idAlumno)) &&
+  !paseDe(ocurrencia, idAlumno);
 /* ¿la ocurrencia pasa los filtros activos de la pantalla (sede, instructor, categoría, "juega en", objetivo)? */
 export const pasaFiltros = ocurrencia => {
   const filtros = estado.filtros;

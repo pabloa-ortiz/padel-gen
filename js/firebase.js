@@ -11,7 +11,7 @@
 // Quién lo usa: index.html (más adelante, las vistas y main.js).
 // Regla de oro de este archivo: NO cambiar qué se escribe, en qué documento ni en qué orden. La "huella de
 // escrituras" de tests/huella-1.2.0.json tiene que seguir saliendo idéntica.
-// Cómo se importa: import { guardarLote, referencia, suscribir } from './js/firebase.js?v=2.2.0';
+// Cómo se importa: import { guardarLote, referencia, suscribir } from './js/firebase.js?v=2.3.0';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
@@ -30,9 +30,9 @@ import {
   writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { FIREBASE_CONFIG, ADMIN_EMAILS } from '../config.js';
-import { copiaProfunda } from './util.js?v=2.2.0';
-import { esIdDeAlumno, valorDeAlumno, esStaff } from './reglas.js?v=2.2.0';
-import { estado, CONFIG_POR_DEFECTO } from './estado.js?v=2.2.0';
+import { copiaProfunda } from './util.js?v=2.3.0';
+import { esIdDeAlumno, valorDeAlumno, esStaff } from './reglas.js?v=2.3.0';
+import { estado, CONFIG_POR_DEFECTO } from './estado.js?v=2.3.0';
 
 /* ---------- conexión ---------- */
 // baseDatos y autenticacion empiezan vacíos (null) y se completan al llamar a conectar(). Solo este archivo los toca.
@@ -271,6 +271,11 @@ export function copiaPublica(agenda) {
         .filter(esIdDeAlumno),
       gd: generosDe(fijos.filter(x => !aus.includes(x)).concat(presentes))
     };
+    /* fecha movida a otro día u hora (2.3.0): la vista del alumno tampoco la muestra (no dice a cuál) */
+    if (excepcion.movidaA) excepcionesPublicas[clave].movida = true;
+    /* quienes pasaron a otra clase (2.3.0): solo ids, para que en su vista no figure como falta */
+    const pasaron = Object.keys(excepcion.pasaA || {}).filter(x => aus.includes(x) && esIdDeAlumno(x));
+    if (pasaron.length) excepcionesPublicas[clave].pa = pasaron;
     /* recuperaciones (1.4.0): rc = quiénes ganaron una; ru = quién usa una y de qué falta viene. Solo ids, nunca
        vacíos. rc NO incluye a quien adeuda (o pasó a por clase) ese mes: así el alumno no ve recuperaciones mientras
        debe, y la deuda no se publica. */

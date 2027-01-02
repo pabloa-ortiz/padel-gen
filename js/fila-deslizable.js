@@ -13,8 +13,8 @@
      cuánto avanza la flecha ... PASO, acá abajo (parte del ancho visible)
      el largo del desvanecido .. --fila-velo en css/estilos.css
    ============================================================ */
-import { icono } from './iconos.js?v=2.2.0';
-import { sinMovimiento } from './movimiento.js?v=2.2.0';
+import { icono } from './iconos.js?v=2.3.0';
+import { sinMovimiento } from './movimiento.js?v=2.3.0';
 
 const PASO = 0.7;
 

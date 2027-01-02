@@ -25,14 +25,14 @@ import {
   parsearFecha,
   pluralizar,
   sumarDias
-} from '../util.js?v=2.2.0';
-import { estado } from '../estado.js?v=2.2.0';
-import { icono } from '../iconos.js?v=2.2.0';
-import { costoDeCancha, listaDeCanchas, listaSedes, mesDe, puedeEditar } from '../reglas.js?v=2.2.0';
-import { nombreLargoDeMes } from './cobros.js?v=2.2.0';
-import { canchasDelMes, clavePagoCancha, resumenDeCanchas } from '../canchas.js?v=2.2.0';
-import { crearBorrador, conCambios } from '../marcas-cobros.js?v=2.2.0';
-import { desplegar, rodar } from '../movimiento.js?v=2.2.0';
+} from '../util.js?v=2.3.0';
+import { estado } from '../estado.js?v=2.3.0';
+import { icono } from '../iconos.js?v=2.3.0';
+import { costoDeCancha, listaDeCanchas, listaSedes, mesDe, puedeEditar } from '../reglas.js?v=2.3.0';
+import { nombreLargoDeMes } from './cobros.js?v=2.3.0';
+import { canchasDelMes, clavePagoCancha, resumenDeCanchas } from '../canchas.js?v=2.3.0';
+import { crearBorrador, conCambios } from '../marcas-cobros.js?v=2.3.0';
+import { desplegar, rodar } from '../movimiento.js?v=2.3.0';
 import {
   cajaHtml,
   avisosDeCobrosHtml,
@@ -45,10 +45,10 @@ import {
   inicialHtml,
   ordenDeInstructores,
   filaMarcarHtml
-} from '../piezas-cobros.js?v=2.2.0';
-import { abrirModal, refrescarModal } from '../modal-cobros.js?v=2.2.0';
-import { resumenDeCancha } from '../resumenes.js?v=2.2.0';
-import { HOY, avisosHtml, listaInstructores, nombreCorto } from '../comunes.js?v=2.2.0';
+} from '../piezas-cobros.js?v=2.3.0';
+import { abrirModal, refrescarModal } from '../modal-cobros.js?v=2.3.0';
+import { resumenDeCancha } from '../resumenes.js?v=2.3.0';
+import { HOY, avisosHtml, listaInstructores, nombreCorto } from '../comunes.js?v=2.3.0';
 
 /* cuántas semanas se ven antes de deslizar: [celular, compu] */
 const SEMANAS_A_LA_VISTA = [2.5, 3.5];

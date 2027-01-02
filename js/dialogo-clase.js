@@ -11,6 +11,9 @@
    (recup: quiénes ganaron una; usaRecup: quiénes usan una y de qué falta viene).
    Falta de esporádicos y reemplazos (1.4.0, C4): el botón "Falta" de esos lugares guarda faltaExtra
    { idAlumno: 'ok'|'tarde'|'sin' } en la excepción de la fecha (en el diálogo: faltaAl y faltaRep de cada lugar).
+   Pasar un alumno (2.3.0): el detalle ofrece "Pasar a otra clase" (y mantener apretado el nombre, en
+   js/pasar-alumno.js): alumnoDelDetalle dice quién se puede pasar y pedirPase cierra la ventana antes de abrir la
+   lista. exc.pasaA { idAlumno: 'instructor|clase|fecha' } marca a quién pasó.
    Cambiar un turno (2.1.1): si cambia día, hora, sede, instructor o los fijos, guardarDialogo lo divide con
    js/turnos.js para que las semanas pasadas queden como estaban (planDelTurno dice si corresponde).
    Cobros (1.4.0, C4): al cancelar una fecha o dar de baja un turno, los alumnos cuya cuota congelada incluye esa fecha
@@ -44,9 +47,10 @@ import {
   conDosDigitos,
   fechaConDia,
   fechaDiaMes,
-  colorValido
-} from './util.js?v=2.2.0';
-import { estado } from './estado.js?v=2.2.0';
+  colorValido,
+  diaHabil
+} from './util.js?v=2.3.0';
+import { estado } from './estado.js?v=2.3.0';
 import {
   OBJETIVOS,
   GENEROS,
@@ -81,8 +85,9 @@ import {
   recuperacionesDe,
   recuperacionRetenida,
   respaldoDeRecuperacion,
-  recuperacionParaUsar
-} from './reglas.js?v=2.2.0';
+  recuperacionParaUsar,
+  paseDe
+} from './reglas.js?v=2.3.0';
 import {
   corteDe,
   enElDia,
@@ -90,10 +95,12 @@ import {
   tieneFechasAntes,
   cambiaElTurno,
   dividirTurno,
-  reapuntarRecuperaciones
-} from './turnos.js?v=2.2.0';
-import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.2.0';
-import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.2.0';
+  reapuntarRecuperaciones,
+  moverSoloEstaFecha,
+  sacarDeDestino
+} from './turnos.js?v=2.3.0';
+import { guardarLote, escribirAlumno, escribirAgenda, guardarAgenda } from './firebase.js?v=2.3.0';
+import { alumnosConCuotaEn, fechasConCuotaDespuesDe, tieneCuotasPorDar } from './cobros.js?v=2.3.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -106,14 +113,15 @@ import {
   enlaceWhatsAppAlumno,
   estadoDelTurno,
   colorDeSede
-} from './comunes.js?v=2.2.0';
-import { icono } from './iconos.js?v=2.2.0';
-import { abrirSelectorDesde } from './selector.js?v=2.2.0';
-import { sinMovimiento, rodar, acomodar, hundir, DURACION, FRENADA } from './movimiento.js?v=2.2.0';
-import { filaDeslizableHtml, activarFilas } from './fila-deslizable.js?v=2.2.0';
+} from './comunes.js?v=2.3.0';
+import { icono } from './iconos.js?v=2.3.0';
+import { abrirSelectorDesde } from './selector.js?v=2.3.0';
+import { sinMovimiento, rodar, acomodar, hundir, DURACION, FRENADA } from './movimiento.js?v=2.3.0';
+import { filaDeslizableHtml, activarFilas } from './fila-deslizable.js?v=2.3.0';
 
 let dialogoActual = null,
   crearAlumno = null /* abre la ficha de un alumno nuevo; la entrega index.html (esta ventana no importa pantallas) */,
+  pasarAlumno = null /* abre la lista para pasar un alumno; la entrega index.html */,
   punteroApretado = false; /* ¿hay un clic o un dedo a medio soltar? (ver cerrarNotaVacia) */
 const dialogo = $('#dlg'),
   formulario = $('#df');
@@ -253,7 +261,7 @@ function recuperacionesGanadas(lugaresAusentes, fecha) {
 function planDelTurno(fecha, fijos) {
   const { idClase, idInstructor, instructorOriginal, legacy, clase } = dialogoActual,
     guardada = estado.agendas[instructorOriginal]?.clases?.[idClase];
-  if (!idClase || legacy || !guardada || !fecha) return null;
+  if (!idClase || legacy || !guardada || guardada.movidaDe || !fecha) return null;
   const nuevo = { dia: diaDeSemana(parsearFecha(fecha)), hora: clase.hora, sede: clase.sede, fijos },
     cambiaInstructor = idInstructor !== instructorOriginal,
     /* los nombres viejos sin ficha que ahora tienen una cuentan como la misma persona */
@@ -366,7 +374,7 @@ function abrirClase(datos) {
   }
   if (!puedeEditar(idInstructor)) return;
   const agenda = estado.agendas[idInstructor],
-    fechaTexto = datos.fechaTexto || HOY;
+    fechaTexto = datos.fechaTexto || formatearFecha(diaHabil());
   if (isNew && estado.rol !== 'admin' && !(agenda.franjas || []).length) {
     mostrarAviso('Pedile al administrador que cargue tus horarios');
     return;
@@ -444,6 +452,9 @@ function abrirClase(datos) {
        (usaRecup) */
     recupOriginal: excepcion.recup || [],
     usaRecupOriginal: excepcion.usaRecup || {},
+    /* alumnos de esta fecha que pasaron a otra clase (2.3.0) y qué hacer al cerrar si se eligió pasar uno */
+    pasaA: excepcion.pasaA || {},
+    despuesDeSalir: null,
     avisado: false,
     dandoDeBaja: false,
     mensaje: '',
@@ -452,6 +463,8 @@ function abrirClase(datos) {
     vista: isNew || datos.vista === 'editar' ? 'editar' : 'detalle',
     menu: '',
     elegirReemplazo: -1,
+    /* por qué se canceló esta fecha ('' = sin motivo: no cancelada, o cancelada antes de la 2.3.0) */
+    motivo: excepcion.motivo || '',
     cancelando: false,
     avisarGrupo: false,
     confirmandoSalida: false,
@@ -534,6 +547,7 @@ function pedirCierre() {
   if (dialogoActual.confirmandoSalida) {
     /* Escape con el modal abierto = Seguir editando */
     dialogoActual.confirmandoSalida = false;
+    dialogoActual.despuesDeSalir = null;
     dibujarDialogo();
     formulario.querySelector('header [data-x=close]')?.focus();
     return;
@@ -767,9 +781,10 @@ function salidaHtml() {
   if (!dialogoActual.confirmandoSalida) return '';
   /* modal al frente: el velo (tocarlo = seguir editando) y la tarjeta son hermanos, así un clic en la tarjeta
      no cuenta como clic en el velo */
+  const pregunta = dialogoActual.despuesDeSalir ? '¿Guardar los cambios antes de pasarlo?' : '¿Guardar los cambios?';
   return `<div class="salida-m"><button type="button" class="salida-velo" data-x="salirSeguir" tabindex="-1"
   aria-label="Seguir editando"></button><div class="salida" role="alertdialog" aria-modal="true"
-  aria-label="Cambios sin guardar"><b>¿Guardar los cambios?</b><div class="acts"><button type="button"
+  aria-label="Cambios sin guardar"><b>${pregunta}</b><div class="acts"><button type="button"
   class="pri" data-x="salirGuardar">Guardar</button><button type="button" class="ghost"
   data-x="salirDescartar">Descartar</button><button type="button" class="ghost"
   data-x="salirSeguir">Seguir editando</button></div></div></div>`;
@@ -800,9 +815,13 @@ function filaDeAlumnoHtml(i, campo, nombre, falta, puedeFaltar) {
     rol = campo === 'rep' ? 'Reemplazo' : lugar.fijo ? 'Fijo' : 'Esporádico',
     clave = campo + '|' + i,
     abierto = dialogoActual.menu === clave,
+    conPases = { excepcion: { pasaA: dialogoActual.pasaA } },
+    paso = falta && campo === 'fijo' ? paseDe(conPases, idAlumnoPorNombre(nombre)) : null,
     pildora =
       rol === 'Fijo' ? '<span class="fijo mini">Fijo</span>' : `<span class="det-rol">${escaparHtml(rol)}</span>`,
-    marca = falta
+    marca = paso
+      ? `<span class="tag-paso">Pasó al ${escaparHtml(diaYNumero(paso.fecha))}, ${paso.hora}</span>`
+      : falta
       ? `<span class="tag-falta ${falta}">${TEXTO_DE_FALTA[falta]}</span>`
       : dialogoActual.canceladaEsaFecha
         ? ''
@@ -813,14 +832,19 @@ function filaDeAlumnoHtml(i, campo, nombre, falta, puedeFaltar) {
     ['tarde', 'Avisó tarde'],
     ['sin', 'Sin aviso']
   ];
-  const actual = falta || 'vino';
+  const actual = paso ? '' : falta || 'vino';
+  /* la opción con teclado (o sin mantener apretado) para pasarlo a otra clase */
+  const pasar = abierto && alumnoDelDetalle(campo, i)
+    ? `<button type="button" role="menuitem" class="tf pasar" data-x="pasar" data-f="${campo}"
+    data-i="${i}">Pasar a otra clase</button>`
+    : '';
   const menu = abierto
     ? `<div class="det-menu" role="menu" aria-label="Faltas de ${escaparHtml(nombre)}">${opciones
         .map(
           ([t, texto]) => `<button type="button" role="menuitemradio" class="tf${actual === t ? ' on' : ''}"
     data-x="mSet" data-f="${campo}" data-i="${i}" data-t="${t}" aria-checked="${actual === t}">${texto}</button>`
         )
-        .join('')}</div>${
+        .join('')}${pasar}</div>${
         campo !== 'fijo' ? `<div class="rc-box" data-rc="${campo === 'rep' ? 'rep' : 'al'}|${i}">${recuperacionHtml(
           lugar,
           i,
@@ -835,6 +859,44 @@ function filaDeAlumnoHtml(i, campo, nombre, falta, puedeFaltar) {
     aria-haspopup="menu">${cuerpo}</button>`
       : `<span class="det-btn">${cuerpo}</span>`
   }${menu}</li>`;
+}
+/* Quién se puede pasar a otra clase desde el detalle: campo 'fijo', 'al' (esporádico) o 'rep' y el lugar i. Devuelve
+   { idAlumno, nombre, origen: 'instructor|clase|fecha' } o null (clase cancelada o pasada, sin ficha, con falta). */
+export function alumnoDelDetalle(campo, i) {
+  const dato = dialogoActual,
+    lugar = dato?.lugares[i];
+  if (!lugar || !dato.idClase || dato.legacy || dato.canceladaEsaFecha || dato.vista !== 'detalle') return null;
+  if (dato.fechaTexto < HOY || !puedeEditar(dato.instructorOriginal)) return null;
+  const nombre = campo === 'rep' ? lugar.rep : lugar.name,
+    falta = campo === 'fijo' ? lugar.aus : campo === 'rep' ? lugar.faltaRep : lugar.faltaAl,
+    idAlumno = idAlumnoPorNombre(nombre);
+  if (!idAlumno || falta) return null;
+  return { idAlumno, nombre, origen: `${dato.instructorOriginal}|${dato.idClase}|${dato.fechaTexto}` };
+}
+/* cierra el detalle y sigue con 'continuar(alumno)'; con cambios sin guardar pregunta antes. Devuelve lo que devuelva
+   'continuar', o null si quedó preguntando. */
+export function pedirPase(alumno, continuar) {
+  if (!hayCambios()) {
+    cerrarDialogo();
+    return continuar(alumno);
+  }
+  leerDialogo();
+  dialogoActual.despuesDeSalir = () => continuar(alumno, true);
+  dialogoActual.confirmandoSalida = true;
+  dialogoActual.menu = '';
+  dibujarDialogo();
+  formulario.querySelector('.salida [data-x=salirGuardar]')?.focus();
+  return null;
+}
+/* "Guardar" o "Descartar" en la pregunta de salida: cierra y, si se estaba por pasar un alumno, sigue */
+async function salirDe(guardando) {
+  const sigue = dialogoActual.despuesDeSalir;
+  dialogoActual.confirmandoSalida = false;
+  dialogoActual.despuesDeSalir = null;
+  if (guardando) await guardarDialogo();
+  else cerrarDialogo();
+  /* si la validación no dejó guardar, la ventana sigue abierta y no se pasa a nadie */
+  if (sigue && !dialogoActual) sigue();
 }
 /* la parte "reemplazo" de un fijo que faltó: el reemplazo elegido o el botón para elegir uno, con su lista */
 function reemplazoDeFijoHtml(i, puedeFaltar) {
@@ -861,8 +923,28 @@ function reemplazoDeFijoHtml(i, puedeFaltar) {
     .join('')}</div><p class="hint" data-repvacio hidden>No hay alumnos con ese nombre</p><button type="button"
   class="txt" data-x="repCerrar">Cancelar</button></li>`;
 }
-/* el panel "¿Hay que pagar la cancha igual?" al cancelar esta fecha */
+/* "Movida del miércoles 23 a las 10:00" (2.3.0): solo en una clase movida "solo esta fecha" */
+function movidaDesdeHtml() {
+  const [idClase, fecha] = String(dialogoActual.clase.movidaDe || '').split('|');
+  if (!fecha) return '';
+  const hora = estado.agendas[dialogoActual.instructorOriginal]?.clases?.[idClase]?.hora;
+  return `<p class="det-movida">Movida del ${diaYNumero(fecha)}${hora ? ` a las ${escaparHtml(hora)}` : ''}</p>`;
+}
+/* motivos para cancelar una fecha (2.3.0): [clave que se guarda, texto del botón, cómo se lee en el detalle] */
+const MOTIVOS = [
+  ['lluvia', 'Lluvia', ' por lluvia'],
+  ['feriado', 'Feriado', ' por feriado'],
+  ['instructor', 'Instructor', ' por el instructor'],
+  ['faltan', 'Faltan alumnos', ' porque faltan alumnos'],
+  ['otro', 'Otro', ' por otro motivo']
+];
+/* al cancelar esta fecha: primero "¿Por qué?" y, ya elegido, "¿Hay que pagar la cancha igual?" */
 function cancelarHtml() {
+  if (!dialogoActual.motivo)
+    return `<div class="det-panel" role="group" aria-label="Cancelar esta fecha"><b>¿Por qué se cancela esta
+  fecha?</b><div class="det-motivos">${MOTIVOS.map(
+    ([clave, texto]) => `<button type="button" class="ghost" data-x="cancMotivo" data-v="${clave}">${texto}</button>`
+  ).join('')}</div><button type="button" class="txt" data-x="cancVolver">No cancelar</button></div>`;
   const sugerido = canchaPorDefecto(dialogoActual.fecha || dialogoActual.fechaTexto, dialogoActual.clase.hora);
   const boton = (valor, texto) =>
     `<button type="button" class="${sugerido === valor ? 'pri' : 'ghost'}" data-x="cancOk" data-v="${valor}">${texto}${
@@ -922,7 +1004,7 @@ function detalleHtml() {
     parsearFecha(fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')
   )}</p>
   <p class="det-hora"><b>${escaparHtml(clase.hora)}</b><span>– ${fin}</span></p>
-  ${nivelGrande ? `<p class="det-nivel">${escaparHtml(etiquetaDeNivel(nivelGrande))}</p>` : ''}
+  ${movidaDesdeHtml()}${nivelGrande ? `<p class="det-nivel">${escaparHtml(etiquetaDeNivel(nivelGrande))}</p>` : ''}
   <ul class="det-datos"><li><span class="cq" style="--c:${colorValido(colorDeSede(clase.sede))}"></span>${escaparHtml(
     sede?.nombre || 'Sin sede'
   )}</li><li>${icono('instructor', 16)}${escaparHtml(nombreDeInstructor(dato.idInstructor))}${ayudante}</li></ul>
@@ -939,7 +1021,7 @@ function detalleHtml() {
   ${dato.cancelando ? cancelarHtml() : ''}${dato.avisarGrupo ? grupoHtml() : ''}
   ${
     dato.canceladaEsaFecha
-      ? `<p class="det-cancelada">Cancelada${
+      ? `<p class="det-cancelada">Cancelada${MOTIVOS.find(([clave]) => clave === dato.motivo)?.[2] || ''}${
           dato.cancha === 'si' ? '. La cancha se paga' : dato.cancha === 'no' ? '. La cancha no se paga' : ''
         }. Es solo esta fecha: los alumnos fijos conservan su lugar la semana que viene.</p>${
           fecha >= HOY && esStaff()
@@ -1126,7 +1208,7 @@ function armarCamposVisibles() {
     : '';
   formulario.querySelector('#tituloClase').setAttribute('aria-label', titulo);
   const lunes = fecha ? sumarDias(parsearFecha(fecha), -dia) : null,
-    cantidadDias = dia === 6 ? 7 : 6,
+    cantidadDias = 6,
     dias = lunes
       ? DIAS_CORTOS.slice(0, cantidadDias)
           .map((nombre, i) => {
@@ -1648,7 +1730,7 @@ function dibujarDialogo() {
       : ''
   }
   ${
-    dialogoActual.idClase
+    dialogoActual.idClase && !dialogoActual.clase.movidaDe
       ? `<div class="acc-fin"><button type="button" class="dang"
   data-x="del">${dialogoActual.dandoDeBaja ? '¿Seguro? Tocá de nuevo' : 'Eliminar turno'}</button>${
     dialogoActual.legacy ? '' : '<button type="button" class="ghost" data-x="fin">Dar de baja desde esta fecha</button>'
@@ -1777,6 +1859,12 @@ async function guardarDialogo() {
     dibujarDialogo();
     return;
   }
+  /* 2.3.0: los domingos no hay clases (una clase vieja que ya estuviera en domingo se puede seguir guardando) */
+  if (diaDeSemana(parsearFecha(fecha)) === 6 && !(dialogoActual.original && fecha === dialogoActual.original.f)) {
+    dialogoActual.mensaje = 'Los domingos no hay clases. Elegí otro día.';
+    dibujarDialogo();
+    return;
+  }
   if (!estado.agendas[dialogoActual.idInstructor]) {
     dialogoActual.mensaje = 'Elegí un instructor.';
     dibujarDialogo();
@@ -1794,6 +1882,12 @@ async function guardarDialogo() {
     dialogoActual.mensaje =
       'Este turno tiene cuotas del mes ya cobradas: no se puede pasar a otro instructor. Usá "Dar de baja" y creá ' +
       'uno nuevo.';
+    dibujarDialogo();
+    return;
+  }
+  /* 2.3.0: una clase movida es de un solo día y su fecha original quedó en la agenda de quien la da */
+  if (clase.movidaDe && dialogoActual.instructorOriginal !== dialogoActual.idInstructor) {
+    dialogoActual.mensaje = 'Una clase movida no se puede pasar a otro instructor.';
     dibujarDialogo();
     return;
   }
@@ -1834,7 +1928,7 @@ async function guardarDialogo() {
   if (!revisarAyudantes(fecha)) return;
   const cap = canchasDeSede(clase.sede);
   if (cap) {
-    const fechas = dialogoActual.legacy
+    const fechas = dialogoActual.legacy || clase.movidaDe
       ? [fecha]
       : [0, 1, 2, 3, 4, 5, 6, 7, 8].map(w => formatearFecha(sumarDias(parsearFecha(fecha), 7 * w)));
     for (const fechaRevisada of fechas) {
@@ -1959,7 +2053,19 @@ async function guardarDialogo() {
   let mudanza = { origenes: {}, compensados: {} };
   clase.alumnos = fijIds;
   clase.dia = diaDeSemana(parsearFecha(fecha));
-  if (dialogoActual.legacy) {
+  /* clase movida (2.3.0): si cambia de fecha, su cuota, marcas y la original van con ella */
+  const movida = !!clase.movidaDe;
+  if (movida && fecha !== dialogoActual.fechaTexto)
+    mudanza = moverSoloEstaFecha({
+      agendas,
+      instructor: dialogoActual.idInstructor,
+      idClase,
+      fecha: dialogoActual.fechaTexto,
+      fechaNueva: fecha,
+      hora: clase.hora,
+      noVolver: true
+    });
+  if (dialogoActual.legacy || movida) {
     clase.desde = fecha;
     clase.hasta = fecha;
   } else {
@@ -2000,7 +2106,7 @@ async function guardarDialogo() {
      nada de esa fecha, cada semana conserva lo suyo */
   const otraSemana = !!plan?.dividir && !mismaSemana(fecha, dialogoActual.fechaTexto),
     conservaFecha = otraSemana && huellaDeLaFecha() === dialogoActual.huellaFecha;
-  if (idViejo && !plan?.mudar && dialogoActual.fechaTexto !== fecha)
+  if (idViejo && !movida && !plan?.mudar && dialogoActual.fechaTexto !== fecha)
     delete agenda.exc[idClase + '|' + dialogoActual.fechaTexto];
   else if (otraSemana && !conservaFecha && dialogoActual.fechaTexto > plan.corte)
     delete agenda.exc[idClase + '|' + enElDia(dialogoActual.fechaTexto, plan.dia)];
@@ -2040,6 +2146,7 @@ async function guardarDialogo() {
     usaRecup = usosDeRecuperacion(excepcion.extra);
   if (recup.length) excepcion.recup = recup;
   if (Object.keys(usaRecup).length) excepcion.usaRecup = usaRecup;
+  conservarPases(agendas, idClase, fecha, excepcion, fijIds, cambiadas);
   if (excepcion.cancelada && dialogoActual.idClase) {
     const old = agenda.exc[claveExcepcion] || {};
     excepcion.ausentes = old.ausentes || [];
@@ -2055,7 +2162,10 @@ async function guardarDialogo() {
     delete excepcion.aviso;
     /* cancha de esa fecha cancelada (1.5.0, C3): lo elegido; si no hay nada, 'no' */
     excepcion.cancha = dialogoActual.cancha === 'si' ? 'si' : 'no';
+    /* el motivo (2.3.0) queda solo en la agenda privada: copiaPublica no lo copia */
+    if (dialogoActual.motivo) excepcion.motivo = dialogoActual.motivo;
     if (old.aviso) excepcion.aviso = old.aviso;
+    if (old.pasaA) excepcion.pasaA = old.pasaA;
     if (old.reemp) excepcion.reemp = old.reemp;
     excepcion.extra = old.extra || excepcion.extra;
   }
@@ -2065,7 +2175,8 @@ async function guardarDialogo() {
     if (!excepcion.recup.length) delete excepcion.recup;
   }
   if (!conservaFecha) {
-    if (excepcion.cancelada || excepcion.ausentes.length || excepcion.extra.length || excepcion.ayudante)
+    const tieneAlgo = excepcion.cancelada || excepcion.ausentes.length || excepcion.extra.length || excepcion.ayudante;
+    if (tieneAlgo || excepcion.recup)
       agenda.exc[claveExcepcion] = excepcion;
     else delete agenda.exc[claveExcepcion];
   }
@@ -2088,6 +2199,27 @@ async function guardarDialogo() {
       ? `${hecho}, ${pluralizar(resolucion.creates.length, 'ficha nueva', 'fichas nuevas')} de alumno`
       : hecho
   ).catch(() => {});
+}
+/* lo que la fecha tenía guardado y el formulario no muestra (2.3.0): los pases de quienes siguen sin venir (si a
+   alguien se le saca el "pasó", sale también de la clase a la que había ido) y las recuperaciones de quien ya no es
+   fijo porque pasó para siempre. Modifica 'excepcion' y las agendas. */
+function conservarPases(agendas, idClase, fecha, excepcion, fijos, cambiadas) {
+  if (excepcion.cancelada) return;
+  const { instructorOriginal, idInstructor, pasaA } = dialogoActual,
+    guardada = estado.agendas[instructorOriginal]?.clases?.[dialogoActual.idClase],
+    anterior = agendas[idInstructor].exc?.[idClase + '|' + fecha] || {},
+    pases = fecha === dialogoActual.fechaTexto ? anterior.pasaA || pasaA : anterior.pasaA || {};
+  for (const [idAlumno, destino] of Object.entries(pases)) {
+    if (!fijos.includes(idAlumno)) continue;
+    if (excepcion.ausentes.includes(idAlumno) && !excepcion.aviso?.[idAlumno]) {
+      excepcion.pasaA = { ...excepcion.pasaA, [idAlumno]: destino };
+    } else {
+      sacarDeDestino(agendas, idAlumno, destino);
+      cambiadas.add(destino.split('|').slice(0, -2).join('|'));
+    }
+  }
+  const sueltas = (anterior.recup || []).filter(id => !fijos.includes(id) && !(guardada?.alumnos || []).includes(id));
+  if (sueltas.length) excepcion.recup = [...new Set([...(excepcion.recup || []), ...sueltas])];
 }
 /* da de baja el turno: con fin=true le pone 'hasta' el día anterior a la fecha; si no (o si no había empezado) lo
    elimina con sus excepciones */
@@ -2112,7 +2244,13 @@ function darDeBajaClase(fin) {
       clase.hasta = hasta < ayer ? hasta : ayer;
     } else clase.hasta = hasta;
   }
-  if (!fin && tieneCuotasPorDar(idInstructor, idClase, HOY)) {
+  /* las clases movidas "solo esta fecha" (2.3.0) que salieron de este turno y se van con él: al eliminarlo, todas; al
+     darlo de baja, las que salieron de una fecha que ya no se da */
+  const movidas = Object.entries(agenda.clases).filter(([, otra]) => {
+    const [idOriginal, fechaOriginal] = String(otra.movidaDe || '').split('|');
+    return idOriginal === idClase && (!fin || fechaOriginal >= dialogoActual.fechaTexto);
+  });
+  if (!fin && [idClase, ...movidas.map(([id]) => id)].some(id => tieneCuotasPorDar(idInstructor, id, HOY))) {
     dialogoActual.dandoDeBaja = false;
     dialogoActual.mensaje = 'Este turno tiene cuotas del mes: usá "Dar de baja desde esta fecha".';
     dibujarDialogo();
@@ -2131,6 +2269,16 @@ function darDeBajaClase(fin) {
         recup: [...new Set((anterior.recup || []).concat(ids))]
       };
     }
+  }
+  for (const [idMovida, otra] of movidas) {
+    const pagas = fechasConCuotaDespuesDe(idInstructor, idMovida, '')[otra.desde];
+    /* si esa fecha ya está paga queda como cancelada, con su recuperación */
+    if (fin && pagas) {
+      agenda.exc[idMovida + '|' + otra.desde] = { cancelada: true, ausentes: [], extra: [], recup: [...pagas] };
+      continue;
+    }
+    delete agenda.clases[idMovida];
+    for (const clave in agenda.exc || {}) if (clave.startsWith(idMovida + '|')) delete agenda.exc[clave];
   }
   if (!fin) {
     delete agenda.clases[idClase];
@@ -2164,15 +2312,17 @@ function accionDeDetalle(accion, boton) {
     dibujarDialogo();
     if (foco) formulario.querySelector(foco)?.focus();
   };
-  if (accion === 'salirGuardar') {
-    dato.confirmandoSalida = false;
-    guardarDialogo();
-  } else if (accion === 'salirDescartar') cerrarDialogo();
+  if (accion === 'salirGuardar') salirDe(true);
+  else if (accion === 'salirDescartar') salirDe(false);
   else if (accion === 'salirSeguir') {
     dato.confirmandoSalida = false;
+    dato.despuesDeSalir = null;
     redibujar('header [data-x=close]');
   } else if (accion === 'detGuardar') guardarDialogo();
-  else if (accion === 'editar') {
+  else if (accion === 'pasar') {
+    const alumno = alumnoDelDetalle(boton.dataset.f, i);
+    if (alumno && pasarAlumno) pedirPase(alumno, pasarAlumno);
+  } else if (accion === 'editar') {
     leerDialogo();
     dato.vista = 'editar';
     dato.menu = '';
@@ -2215,15 +2365,21 @@ function accionDeDetalle(accion, boton) {
     abrirClase({ fechaTexto, hora });
   } else if (accion === 'canc') {
     dato.cancelando = true;
+    dato.motivo = '';
     dato.avisarGrupo = false;
+    dibujarDialogo();
+  } else if (accion === 'cancMotivo') {
+    dato.motivo = boton.dataset.v;
     dibujarDialogo();
   } else if (accion === 'cancVolver') {
     dato.cancelando = false;
+    dato.motivo = '';
     dibujarDialogo();
   } else if (accion === 'cancOk' || accion === 'react') {
     /* cancelar con lo elegido para la cancha, o reactivar: se guarda por el mismo camino de siempre */
     dato.canceladaEsaFecha = accion === 'cancOk';
     dato.cancha = accion === 'cancOk' ? boton.dataset.v : '';
+    if (accion === 'react') dato.motivo = '';
     dato.cancelando = false;
     dibujarDialogo();
     guardarDialogo();
@@ -2250,6 +2406,7 @@ function ponerFalta(campo, i, tipo) {
 
 /* ---------- eventos del diálogo ---------- */
 function iniciarDialogoClase(opciones = {}) {
+  pasarAlumno = opciones.pasarAlumno || null;
   crearAlumno = opciones.crearAlumno || null;
   formulario.addEventListener('click', e => {
     const boton = e.target.closest('button[data-x]');

@@ -8,12 +8,12 @@
 // Qué usa: js/util.js, js/iconos.js, js/movimiento.js, js/fila-deslizable.js y js/comunes.js.
 // Quién lo usa: js/vistas/cobros.js, cobros-canchas.js, cobros-ganancias.js y los modales de Cobros.
 // ¿Dónde cambio…? el texto de "Más números del mes" → cajaHtml. El diseño → sección "Cobros 2.2" de css/estilos.css.
-import { $, escaparHtml } from './util.js?v=2.2.0';
-import { estado } from './estado.js?v=2.2.0';
-import { icono } from './iconos.js?v=2.2.0';
-import { desplegar, rodar, sinMovimiento } from './movimiento.js?v=2.2.0';
-import { filaDeslizableHtml, activarFilas } from './fila-deslizable.js?v=2.2.0';
-import { inicialesDe, listaInstructores, nombreDeInstructor } from './comunes.js?v=2.2.0';
+import { $, escaparHtml } from './util.js?v=2.3.0';
+import { estado } from './estado.js?v=2.3.0';
+import { icono } from './iconos.js?v=2.3.0';
+import { desplegar, rodar, sinMovimiento } from './movimiento.js?v=2.3.0';
+import { filaDeslizableHtml, activarFilas } from './fila-deslizable.js?v=2.3.0';
+import { inicialesDe, listaInstructores, nombreDeInstructor } from './comunes.js?v=2.3.0';
 
 /* ---------- la tarjeta clara con los números ---------- */
 const pantallaAncha = matchMedia('(min-width: 900px)');

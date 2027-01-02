@@ -15,10 +15,10 @@
 // Qué usa: js/util.js (fechas), js/estado.js (estado) y js/reglas.js (precios, membresía, recuperaciones).
 // Quién lo usa: js/vistas/cobros.js y js/dialogo-clase.js.
 // Todas LEEN estado y devuelven datos: no escriben nada en Firebase (eso lo hace la pantalla de Cobros).
-// Cómo se importa: import { cobrosDelMes, congelarCuota } from './js/cobros.js?v=2.2.0';
+// Cómo se importa: import { cobrosDelMes, congelarCuota } from './js/cobros.js?v=2.3.0';
 
-import { diaDeSemana, formatearFecha, parsearFecha, sumarDias, ultimoDiaDelMes } from './util.js?v=2.2.0';
-import { estado } from './estado.js?v=2.2.0';
+import { diaDeSemana, formatearFecha, parsearFecha, sumarDias, ultimoDiaDelMes } from './util.js?v=2.3.0';
+import { estado } from './estado.js?v=2.3.0';
 import {
   DIA_LIMITE_MEMBRESIA,
   clasesDelDia,
@@ -32,8 +32,9 @@ import {
   recuperacionRetenida,
   respaldoDeRecuperacion,
   tipoDeFalta,
-  turnosFijosPorSemana
-} from './reglas.js?v=2.2.0';
+  turnosFijosPorSemana,
+  paseDe
+} from './reglas.js?v=2.3.0';
 
 /* cuánto de la clase se cobra según el tipo de falta: a tiempo 0 %, tarde 50 %, sin aviso 100 % */
 const FACTOR_DE_FALTA = { ok: 0, tarde: 0.5, sin: 1 };
@@ -227,6 +228,7 @@ function lineaDelAlumno(ocurrencia, idAlumno, cantidad, cuotaDelAlumno, hoy) {
       return linea('En la cuota', 0, 'cuota');
     if (!ocurrencia.ausentes.includes(idAlumno)) return linea('Por clase', 1, 'clase');
     const tipo = tipoDeFalta(ocurrencia, idAlumno);
+    if (paseDe(ocurrencia, idAlumno)) return linea('Pasó a otra clase', 0, 'recup');
     return linea(TEXTO_DE_FALTA[tipo], FACTOR_DE_FALTA[tipo], tipo === 'ok' ? 'recup' : 'falta');
   }
   const falta = (ocurrencia.faltaExtra || {})[idAlumno],

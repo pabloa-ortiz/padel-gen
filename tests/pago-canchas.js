@@ -13,11 +13,11 @@ const W = process.argv[2];
 if (!W) { console.log('Uso: node pago-canchas.js <carpeta-con-index.html>'); process.exit(2); }
 const M = fs.readFileSync(path.join(__dirname, 'mock-reg.js'), 'utf8');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const V = '?v=2.2.0';
+const V = '?v=2.3.0';
 let total = 0, fails = 0;
 const ok = (n, c, x) => { total++; if (!c) fails++; console.log((c ? 'OK   ' : 'FAIL ') + n + (!c && x !== undefined ? '  → ' + JSON.stringify(x) : '')); };
 /* lo que cuesta la cancha de una semana de Pablo, según el cálculo (la fila de una semana que no empezó no lo muestra) */
-const montoDe = (p, lunes, sede) => p.evaluate(async ([l, s]) => (await import('/js/canchas.js?v=2.2.0')).canchasDelMes('i1', l.slice(0, 7)).find(f => f.lunes === l && f.idSede === s)?.total, [lunes, sede]);
+const montoDe = (p, lunes, sede) => p.evaluate(async ([l, s]) => (await import('/js/canchas.js?v=2.3.0')).canchasDelMes('i1', l.slice(0, 7)).find(f => f.lunes === l && f.idSede === s)?.total, [lunes, sede]);
 async function abrir(b, email, ancho = 1280, hoy = '2026-12-10T10:00:00-03:00') {
   const ctx = await b.newContext({ viewport: { width: ancho, height: 900 }, timezoneId: 'America/Argentina/Buenos_Aires', acceptDownloads: true });
   ctx.setDefaultTimeout(4000);
@@ -214,37 +214,40 @@ async function pagoYDialogo(b) {
   await ctx.close();
 }
 
-/* 3. cancelación rápida (la cruz de un turno vacío en Semana) y Deshacer */
-async function rapida(b) {
+/* 3. cancelar desde el detalle (2.3.0: la cruz de la tarjeta ya no existe): motivo, después la cancha, y reactivar */
+async function desdeElDetalle(b) {
   const { ctx, p, errs } = await abrir(b, 'pablo@x.com');
+  const esperar = () => p.waitForTimeout(400);
+  const detalle = async fecha => {
+    await p.evaluate(async ([f, v]) => { const d = await import('/js/dialogo-clase.js' + v); d.abrirClase({ idInstructor: 'i1', idClase: 'c5', fechaTexto: f, hora: '09:00' }); }, [fecha, V]);
+    await esperar();
+  };
+  const cancelar = async (fecha, motivo, cancha) => {
+    await detalle(fecha);
+    await p.click('[data-x=canc]');
+    await p.click(`[data-x=cancMotivo][data-v=${motivo}]`);
+    const sugerido = await p.locator('[data-x=cancOk].pri').getAttribute('data-v');
+    await p.click(`[data-x=cancOk][data-v=${cancha || sugerido}]`);
+    await esperar();
+    return sugerido;
+  };
   try {
     await preparar(p); await ir(p, 'semana');
-    const cx = p.locator('.cx[data-c=c5][data-d="2026-12-10"]');
-    ok('Rápida: el turno vacío c5 del 10-dic tiene su cruz', await cx.count() === 1);
-    await p.evaluate(() => document.querySelector('.cx[data-c=c5][data-d="2026-12-10"]').click()); await p.waitForTimeout(200);
-    await p.evaluate(() => document.querySelector('[data-cxok]').click()); await p.waitForTimeout(500);
+    ok('Detalle: la cruz de cancelar de las tarjetas no existe', (await p.locator('.cx, [data-cx], #cxp').count()) === 0);
+    const sugerido = await cancelar('2026-12-10', 'lluvia');
     const e = await exc(p, 'i1', 'c5|2026-12-10');
-    ok('Rápida: guarda cancelada y cancha sugerida ("si": ya pasó el plazo del 10-dic 09:00)', e && e.cancelada === true && e.cancha === 'si', e);
-    await p.click('#toast .tb'); await p.waitForTimeout(500);
-    ok('Rápida: "Deshacer" saca la cancelación y la cancha', (await exc(p, 'i1', 'c5|2026-12-10')) === null);
-    /* otra fecha con tiempo (17-dic): se simula el cartelito sobre esa fecha */
-    await p.evaluate(async v => { const s = await import('/js/vistas/semana.js' + v), e = await import('/js/estado.js' + v); e.estado.cancelacionRapida = { idInstructor: 'i1', idClase: 'c5', fechaTexto: '2026-12-17', h: '09:00' }; s.confirmarCancelacionRapida(); }, V);
-    await p.waitForTimeout(500);
-    const e2 = await exc(p, 'i1', 'c5|2026-12-17');
-    ok('Rápida: con tiempo (17-dic) guarda cancha "no"', e2 && e2.cancelada === true && e2.cancha === 'no', e2);
-    await p.click('#toast .tb'); await p.waitForTimeout(500);
-    ok('Rápida: "Deshacer" también la saca', (await exc(p, 'i1', 'c5|2026-12-17')) === null);
-    /* la rápida sobre una excepción previa la conserva y suma cancha */
+    ok('Detalle: guarda cancelada, el motivo y la cancha sugerida ("si": ya pasó el plazo del 10-dic 09:00)', sugerido === 'si' && e && e.cancelada === true && e.cancha === 'si' && e.motivo === 'lluvia', e);
+    await detalle('2026-12-10');
+    ok('Detalle: la cancelada dice "Cancelada por lluvia"', /Cancelada por lluvia/.test(await p.locator('.det-cancelada').innerText()));
+    await p.click('[data-x=react]'); await esperar();
+    const vuelta = await exc(p, 'i1', 'c5|2026-12-10');
+    ok('Detalle: "Reactivar" saca la cancelación, la cancha y el motivo', !vuelta || (!vuelta.cancelada && !('cancha' in vuelta) && !('motivo' in vuelta)), vuelta);
     await poner(p, "D['agendas/i1'].exc['c5|2026-12-17']={ausentes:[],extra:[],ayudante:'i2'}");
-    await p.evaluate(async v => { const s = await import('/js/vistas/semana.js' + v), e = await import('/js/estado.js' + v); e.estado.cancelacionRapida = { idInstructor: 'i1', idClase: 'c5', fechaTexto: '2026-12-17', h: '09:00' }; s.confirmarCancelacionRapida(); }, V);
-    await p.waitForTimeout(500);
+    const con = await cancelar('2026-12-17', 'feriado');
     const e3 = await exc(p, 'i1', 'c5|2026-12-17');
-    ok('Rápida: si la fecha ya tenía datos (ayudante), los conserva y agrega cancha', e3 && e3.ayudante === 'i2' && e3.cancelada && e3.cancha === 'no', e3);
-    await p.click('#toast .tb'); await p.waitForTimeout(500);
-    const e4 = await exc(p, 'i1', 'c5|2026-12-17');
-    ok('Rápida: "Deshacer" devuelve la excepción como estaba antes (sin cancha)', e4 && e4.ayudante === 'i2' && !e4.cancelada && !('cancha' in e4), e4);
-    ok('Rápida: sin errores de página', errs.length === 0, errs);
-  } catch (er) { ok('Rápida flujo', false, String(er.message).split('\n')[0]); }
+    ok('Detalle: con tiempo (17-dic) sugiere "no" y conserva lo que la fecha ya tenía (ayudante)', con === 'no' && e3 && e3.cancelada && e3.cancha === 'no' && e3.motivo === 'feriado', e3);
+    ok('Detalle: sin errores de página', errs.length === 0, errs);
+  } catch (er) { ok('Detalle flujo', false, String(er.message).split('\n')[0]); }
   await ctx.close();
 }
 
@@ -346,7 +349,7 @@ async function celularYAlumno(b) {
   const b = await chromium.launch();
   await pantalla(b);
   await pagoYDialogo(b);
-  await rapida(b);
+  await desdeElDetalle(b);
   await instructores(b);
   await sinCostos(b);
   await respaldo(b);

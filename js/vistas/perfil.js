@@ -3,9 +3,9 @@
    Usa: js/estado.js (estado), js/util.js y js/comunes.js (avisosHtml, encabezadoPaginaHtml, fichasDeFranjas).
    2.0 (C1): se abre desde "Mis datos" del menú del perfil (js/navegacion.js); ya no hay una pestaña "Mi perfil".
    Lo llama: dibujar() en index.html cuando la pestaña es "perfil". */
-import { $, escaparHtml, DIAS_CORTOS, DIAS_LARGOS } from '../util.js?v=2.2.0';
-import { estado } from '../estado.js?v=2.2.0';
-import { HOY, avisosHtml, encabezadoPaginaHtml, fichasDeFranjas } from '../comunes.js?v=2.2.0';
+import { $, escaparHtml, DIAS_CORTOS, DIAS_LARGOS } from '../util.js?v=2.3.0';
+import { estado } from '../estado.js?v=2.3.0';
+import { HOY, avisosHtml, encabezadoPaginaHtml, fichasDeFranjas } from '../comunes.js?v=2.3.0';
 
 /* ---------- Mi perfil (instructor, solo lectura) ---------- */
 export function dibujarPerfil() {
@@ -30,7 +30,7 @@ export function dibujarPerfil() {
     agenda.telefono || 'Sin cargar'
   )}</dd><dt>Cuenta</dt><dd>${escaparHtml(estado.correo)}</dd><dt>Clases ` +
     `cargadas</dt><dd>${
-    Object.values(agenda.clases || {}).filter(c => !c.hasta || c.hasta >= HOY).length
+    Object.values(agenda.clases || {}).filter(c => !c.movidaDe && (!c.hasta || c.hasta >= HOY)).length
   }</dd></dl>
   <h3>Horas disponibles para clases nuevas</h3>
   ${

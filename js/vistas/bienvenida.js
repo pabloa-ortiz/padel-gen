@@ -25,16 +25,16 @@
      cómo busca el alumno ........... rellenarBusqueda() y coincide()
      el diseño (colores, medidas) ... la sección "Bienvenida" de css/estilos.css (clases que empiezan con bv-)
    ============================================================================ */
-import { $, escaparHtml, normalizarTexto, formatearFecha } from '../util.js?v=2.2.0';
+import { $, escaparHtml, normalizarTexto, formatearFecha } from '../util.js?v=2.3.0';
 import {
   estado,
   almacenLocal,
   CLAVE_ALUMNO_LOCAL,
   CLAVE_PELOTA_VISTA,
   CLAVE_EQUIPO_ADENTRO
-} from '../estado.js?v=2.2.0';
-import { icono } from '../iconos.js?v=2.2.0';
-import { ingresar, salir } from '../firebase.js?v=2.2.0';
+} from '../estado.js?v=2.3.0';
+import { icono } from '../iconos.js?v=2.3.0';
+import { ingresar, salir } from '../firebase.js?v=2.3.0';
 import {
   mostrarAviso,
   nombreCompleto,
@@ -43,9 +43,12 @@ import {
   turnosFijosDeAlumno,
   textoDiasDeTurnos,
   urlWhatsAppInstructor
-} from '../comunes.js?v=2.2.0';
+} from '../comunes.js?v=2.3.0';
 
 const dialogoBienvenida = $('#wel');
+/* a los cuánto de abrir, sin datos, se entra igual a la app con el esqueleto (solo si el navegador ya lo conoce) */
+const ESPERA_MAXIMA = 3000;
+let entroSinDatos = false;
 
 /* cuánto dura cada animación, en milisegundos (los keyframes y las demoras están en css/estilos.css) */
 const DURACION = {
@@ -107,19 +110,52 @@ function iniciarIntro(modo) {
     caja.classList.add(modo === 'completa' ? 'full' : 'quick');
     intro.t0 = performance.now();
   }, 60);
-  demora(() => {
-    intro.bolaLista = true;
-    caja.classList.remove('bloq');
-    if (pendiente) {
-      const accion = pendiente;
-      pendiente = null;
-      accion();
-    } else if (paso === 'cargando') caja.classList.add('respira'); // sigue esperando los datos
-  }, 60 + tiempos.bola);
-  demora(() => {
-    caja.classList.remove('full', 'quick');
-    caja.classList.add('still'); // los pasos siguientes entran con la animación suave de 340 ms
-  }, 60 + tiempos.intro);
+  demora(alPicar, 60 + tiempos.bola);
+  demora(quedarQuieta, 60 + tiempos.intro);
+}
+/* La pelota que el HTML ya puso en pantalla (ver el <script> chico de index.html) sigue desde donde va: no se vuelve a
+   armar ni arranca dos veces. Además programa la entrada a la app con el esqueleto si los datos tardan. */
+function tomarPelota() {
+  const caja = marco(),
+    modo = caja.dataset.arranque,
+    inicio = window.padelArranque || performance.now(),
+    pasado = performance.now() - inicio,
+    falta = ms => Math.max(0, ms - pasado);
+  delete caja.dataset.arranque;
+  limpiarTemporizadores();
+  pendiente = null;
+  intro = { modo, t0: inicio, bolaLista: modo === 'sinmov' };
+  if (modo !== 'sinmov') {
+    if (modo === 'completa') almacenLocal.set(CLAVE_PELOTA_VISTA, formatearFecha(new Date()));
+    const tiempos = DURACION[modo];
+    caja.classList.add('bloq');
+    demora(alPicar, falta(tiempos.bola));
+    demora(quedarQuieta, falta(tiempos.intro));
+  }
+  demora(entrarSinDatos, falta(ESPERA_MAXIMA));
+}
+/* a los 3 segundos sin datos: si el navegador recuerda al equipo o a un alumno, entra a la app (se ve el esqueleto) */
+function entrarSinDatos() {
+  const conocido = !!estado.alumnoActual || almacenLocal.get(CLAVE_EQUIPO_ADENTRO) === '1';
+  if (paso !== 'cargando' || estado.datosListos || desdeApp || !conocido) return;
+  entroSinDatos = true;
+  cerrarBienvenida({ salida: true });
+}
+/* la pelota terminó de caer: si había algo esperando (irse a la app), se hace ahora */
+function alPicar() {
+  const caja = marco();
+  intro.bolaLista = true;
+  caja.classList.remove('bloq');
+  if (pendiente) {
+    const accion = pendiente;
+    pendiente = null;
+    accion();
+  } else if (paso === 'cargando') caja.classList.add('respira'); // sigue esperando los datos
+}
+/* terminó la animación de entrada: los pasos siguientes entran con la animación suave de 340 ms */
+function quedarQuieta() {
+  marco().classList.remove('full', 'quick');
+  marco().classList.add('still');
 }
 /* demora (ms) que le falta a un elemento nuevo para entrar, según cuánto lleva la animación de la pelota */
 function demoraDeContenido() {
@@ -132,6 +168,9 @@ function demoraDeContenido() {
 /* abre la bienvenida (o cambia de paso si ya está abierta). opciones.desdeApp: se abrió desde el menú de la app. */
 export function abrirBienvenida(pedido, opciones = {}) {
   const nuevo = NOMBRES_VIEJOS[pedido] || pedido || 'entrada';
+  /* la primera vez la ventana ya viene abierta desde el HTML: se la vuelve a abrir como modal, sin reiniciar nada */
+  const precargada = !!marco().dataset.arranque;
+  if (precargada) dialogoBienvenida.removeAttribute('open');
   const ya = dialogoBienvenida.open;
   paso = PASOS.includes(nuevo) ? nuevo : 'entrada';
   if (ya && marco().classList.contains('saliendo')) cancelarSalida();
@@ -140,13 +179,14 @@ export function abrirBienvenida(pedido, opciones = {}) {
     /* "ya entró": un alumno recordado o un navegador donde el equipo ya había entrado */
     const yaEntro =
       paso === 'cargando' && (!!estado.alumnoActual || almacenLocal.get(CLAVE_EQUIPO_ADENTRO) === '1');
-    iniciarIntro(elegirModo({ yaEntro, delMenu: desdeApp }));
-    dibujarBienvenida();
     try {
       dialogoBienvenida.showModal();
     } catch (e) {
       dialogoBienvenida.setAttribute('open', '');
     }
+    if (precargada) tomarPelota();
+    else iniciarIntro(elegirModo({ yaEntro, delMenu: desdeApp }));
+    dibujarBienvenida();
   } else {
     if (opciones.desdeApp !== undefined) desdeApp = !!opciones.desdeApp;
     entrando = false;
@@ -238,6 +278,12 @@ export const bienvenidaAbierta = () => dialogoBienvenida.open;
    pelota se va hacia la app. Si la bienvenida está en otro paso (por ejemplo "sin permiso") no la toca. */
 export function terminarCarga() {
   actualizarMarca();
+  /* se entró con el esqueleto pero resultó que no había nadie: ahora sí, la entrada */
+  if (entroSinDatos && !dialogoBienvenida.open && !estado.conSesion && !estado.alumnoActual && !estado.aviso) {
+    entroSinDatos = false;
+    abrirBienvenida('entrada');
+    return;
+  }
   if (!dialogoBienvenida.open || paso !== 'cargando') return;
   if (!estado.conSesion && !estado.alumnoActual && !estado.aviso) {
     abrirBienvenida('entrada');
@@ -476,10 +522,9 @@ function entrarConGoogle(boton, elegirCuenta) {
 }
 
 /* ---------- Clics y teclado ---------- */
-/* iniciarBienvenida: arma el fondo y conecta los clics de la ventana. index.html le pasa dibujar (para volver a dibujar
+/* iniciarBienvenida: conecta los clics de la ventana. index.html le pasa dibujar (para volver a dibujar
    la app sin importarla en círculo). */
 export function iniciarBienvenida({ dibujar }) {
-  $('#bvFondo').innerHTML = fondoHtml();
   dialogoBienvenida.addEventListener('click', e => {
     const boton = e.target.closest('[data-w]');
     if (!boton) return;
@@ -520,72 +565,4 @@ export function iniciarBienvenida({ dibujar }) {
   dialogoBienvenida.addEventListener('close', () => {
     if (!dialogoBienvenida.open) alCerrar(); // (si ya se volvió a abrir, no se pisa)
   });
-}
-
-/* ---------- El fondo: líneas en diagonal y grano ---------- */
-/* los trazos (viewBox 736 × 1308) salen de la ficha 5.1; cada grupo de 5 es una "cinta" de 5 líneas de color más claro
-   a más fuerte */
-const TRAZOS = [
-  [
-    `M -66.0 1354.0 L 89.6 1198.5`,
-    `M -78.0 1342.0 L 77.6 1186.5`,
-    `M -90.0 1330.0 L 65.6 1174.4`,
-    `M -102.0 1318.0 L 53.5 1162.4`,
-    `M -114.0 1306.0 L 41.5 1150.4`
-  ],
-  [
-    `M -36.0 874.0 L 140.8 697.3 A 61.0 61.0 0 0 1 227.1 783.5 L 36.2 974.5
-      A 129.0 129.0 0 0 0 218.6 1156.9 L 925.7 449.8`,
-    `M -48.0 862.0 L 128.8 685.2 A 78.0 78.0 0 0 1 239.1 795.6 L 48.2 986.5
-      A 112.0 112.0 0 0 0 206.6 1144.9 L 913.7 437.8`,
-    `M -60.0 850.0 L 116.8 673.2 A 95.0 95.0 0 0 1 251.1 807.6 L 60.2 998.5
-      A 95.0 95.0 0 0 0 194.6 1132.8 L 901.7 425.7`,
-    `M -72.0 838.0 L 104.8 661.2 A 112.0 112.0 0 0 1 263.1 819.6 L 72.2 1010.5
-      A 78.0 78.0 0 0 0 182.5 1120.8 L 889.6 413.7`,
-    `M -84.0 826.0 L 92.7 649.2 A 129.0 129.0 0 0 1 275.2 831.6 L 84.2 1022.5
-      A 61.0 61.0 0 0 0 170.5 1108.8 L 877.6 401.7`
-  ],
-  [
-    `M -66.0 174.0 L 117.9 -9.8`,
-    `M -78.0 162.0 L 105.9 -21.8`,
-    `M -90.0 150.0 L 93.8 -33.8`,
-    `M -102.0 138.0 L 81.8 -45.9`,
-    `M -114.0 126.0 L 69.8 -57.9`,
-    `M -36.0 454.0 L 126.7 291.4 A 61.0 61.0 0 0 1 212.9 291.4 L 446.3 524.8
-      A 129.0 129.0 0 0 0 628.7 342.3 L 607.5 321.1 A 61.0 61.0 0 0 1 607.5 234.8 L 890.4 -48.0`,
-    `M -48.0 442.0 L 114.7 279.4 A 78.0 78.0 0 0 1 225.0 279.4 L 458.3 512.7
-      A 112.0 112.0 0 0 0 616.7 354.3 L 595.5 333.1 A 78.0 78.0 0 0 1 595.5 222.8 L 878.3 -60.0`,
-    `M -60.0 430.0 L 102.6 267.4 A 95.0 95.0 0 0 1 237.0 267.4 L 470.3 500.7
-      A 95.0 95.0 0 0 0 604.7 366.4 L 583.5 345.1 A 95.0 95.0 0 0 1 583.5 210.8 L 866.3 -72.0`,
-    `M -72.0 418.0 L 90.6 255.3 A 112.0 112.0 0 0 1 249.0 255.3 L 482.4 488.7
-      A 78.0 78.0 0 0 0 592.7 378.4 L 571.4 357.2 A 112.0 112.0 0 0 1 571.4 198.8 L 854.3 -84.1`,
-    `M -84.0 406.0 L 78.6 243.3 A 129.0 129.0 0 0 1 261.0 243.3 L 494.4 476.7
-      A 61.0 61.0 0 0 0 580.6 390.4 L 559.4 369.2 A 129.0 129.0 0 0 1 559.4 186.8 L 842.3 -96.1`
-  ],
-  [
-    `M 444.0 1444.0 L 868.3 1019.8`,
-    `M 432.0 1432.0 L 856.3 1007.8`,
-    `M 420.0 1420.0 L 844.3 995.7`,
-    `M 408.0 1408.0 L 832.2 983.7`,
-    `M 396.0 1396.0 L 820.2 971.7`
-  ]
-];
-const MEZCLAS = [40, 55, 70, 85, 100];
-/* arma el fondo: las cintas de líneas y el grano */
-function fondoHtml() {
-  const cintas = TRAZOS.map(
-    (lineas, i) =>
-      `<svg class="bv-trk" aria-hidden="true" viewBox="0 0 736 1308" preserveAspectRatio="xMidYMid slice"><g
-      opacity="0.15">${lineas
-        .map(
-          (d, k) =>
-            `<path d="${d}" fill="none" stroke="color-mix(in srgb, var(--acento) ${MEZCLAS[k % 5]}%, var(--panel))"
-            stroke-width="5.5" stroke-linecap="round"/>`
-        )
-        .join('')}</g></svg>`
-  ).join('');
-  const grano = `<svg class="bv-grano" aria-hidden="true" width="100%" height="100%"><filter id="grano"><feTurbulence
-    type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate"
-    values="0"/></filter><rect width="100%" height="100%" filter="url(#grano)"/></svg>`;
-  return cintas + grano;
 }

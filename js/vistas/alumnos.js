@@ -46,8 +46,8 @@ import {
   normalizarTexto,
   copiaProfunda,
   crearId
-} from '../util.js?v=2.2.0';
-import { estado } from '../estado.js?v=2.2.0';
+} from '../util.js?v=2.3.0';
+import { estado } from '../estado.js?v=2.3.0';
 import {
   categoriaPorId,
   listaCategorias,
@@ -58,11 +58,11 @@ import {
   mesesParaMembresia,
   membresiaVigente,
   aplicarPago
-} from '../reglas.js?v=2.2.0';
-import { guardarLote, escribirAlumno, escribirAgenda, referencia } from '../firebase.js?v=2.2.0';
-import { cargandoHtml, vacioHtml } from '../estados.js?v=2.2.0';
-import { icono } from '../iconos.js?v=2.2.0';
-import { dibujarFichaAlumno, membresiaEnCurso, turnosDeAlumno, asistenciaDelMes } from './ficha-alumno.js?v=2.2.0';
+} from '../reglas.js?v=2.3.0';
+import { guardarLote, escribirAlumno, escribirAgenda, referencia } from '../firebase.js?v=2.3.0';
+import { cargandoHtml, vacioHtml } from '../estados.js?v=2.3.0';
+import { icono } from '../iconos.js?v=2.3.0';
+import { dibujarFichaAlumno, membresiaEnCurso, turnosDeAlumno, asistenciaDelMes } from './ficha-alumno.js?v=2.3.0';
 import {
   HOY,
   compararAlumnos,
@@ -74,7 +74,7 @@ import {
   mostrarAviso,
   resolverAlumnos,
   textoDiasDeTurnos
-} from '../comunes.js?v=2.2.0';
+} from '../comunes.js?v=2.3.0';
 
 export { dibujarFichaAlumno };
 
@@ -105,6 +105,7 @@ export function idsDeMisAlumnos(hoy = HOY) {
   const inicio = mesDe(hoy) + '-01',
     fin = ultimoDiaDelMes(hoy);
   for (const clase of Object.values(agenda.clases || {})) {
+    if (clase.movidaDe) continue;
     const vigente =
       clase.tipo === 'esp'
         ? clase.fecha >= inicio && clase.fecha <= fin
@@ -182,7 +183,7 @@ export function clasesPorAlumno() {
     };
   for (const agenda of Object.values(estado.agendas)) {
     for (const clase of Object.values(agenda.clases || {})) {
-      if (clase.tipo === 'esp' ? clase.fecha < HOY : clase.hasta && clase.hasta < HOY) continue;
+      if (clase.movidaDe || (clase.tipo === 'esp' ? clase.fecha < HOY : clase.hasta && clase.hasta < HOY)) continue;
       (clase.alumnos || []).forEach(inc);
     }
     for (const [clave, excepcion] of Object.entries(agenda.exc || {}))

@@ -39,7 +39,9 @@ for(const [k,v] of Object.entries(AG)){DB['agendas/'+k]=v;DB['publico/'+k]=toPub
 let EMAIL=localStorage.getItem('mockEmail')||null;window.__DB=DB;if(localStorage.getItem('mockLink'))DB['staff/pablo@x.com']={instId:'i1'};
 // Bienvenida 2.0 (C2): para que las pruebas no esperen la caída completa de la pelota, se marca "hoy ya cayó" (la
 // prueba tests/bienvenida.js pone localStorage.mockPelotaCompleta='1' para ver la caída completa).
-try{if(!localStorage.getItem('mockPelotaCompleta')){const d=new Date(),n=x=>String(x).padStart(2,'0');localStorage.setItem('padelGen.pelotaVista',d.getFullYear()+'-'+n(d.getMonth()+1)+'-'+n(d.getDate()))}}catch(e){}
+try{if(!localStorage.getItem('mockPelotaCompleta')){const d=new Date(),n=x=>String(x).padStart(2,'0');localStorage.setItem('padelGen.pelotaVista',d.getFullYear()+'-'+n(d.getMonth()+1)+'-'+n(d.getDate()));const bv=document.getElementById('bv');
+// (2.3.0) el arranque de index.html eligió antes de que se cargara este simulador: se le pasa a la entrada corta
+if(bv&&bv.dataset.arranque==='completa'){bv.dataset.arranque='corta';bv.className='bv quick'}}}catch(e){}
 const subs=[];
 const snapDoc=(p)=>({id:p.split('/')[1],exists:()=>p in DB,data:()=>DB[p]?JSON.parse(JSON.stringify(DB[p])):undefined});
 const snapCol=(c)=>{const ds=Object.keys(DB).filter(k=>k.split('/')[0]===c).map(snapDoc);return {forEach:f=>ds.forEach(f),docs:ds}};

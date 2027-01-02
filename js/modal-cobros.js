@@ -12,10 +12,10 @@
 //   volverA   selector del botón que abrió (para devolverle el foco al cerrar)
 // Ojo: los botones de adentro se manejan acá (data-mc); los data-a de la ficha del alumno sí llegan al escuchador de
 //   index.html. Qué usa: js/util.js, js/iconos.js, js/movimiento.js, js/comunes.js. Quién lo usa: las vistas de Cobros.
-import { $, escaparHtml } from './util.js?v=2.2.0';
-import { icono } from './iconos.js?v=2.2.0';
-import { rodar, despedir } from './movimiento.js?v=2.2.0';
-import { mostrarAviso, PUNTOS_SVG, numeroWhatsApp } from './comunes.js?v=2.2.0';
+import { $, escaparHtml } from './util.js?v=2.3.0';
+import { icono } from './iconos.js?v=2.3.0';
+import { rodar, despedir } from './movimiento.js?v=2.3.0';
+import { mostrarAviso, PUNTOS_SVG, numeroWhatsApp } from './comunes.js?v=2.3.0';
 
 /* ¿el navegador avisa que no hay internet? */
 export const sinConexion = () => navigator.onLine === false;

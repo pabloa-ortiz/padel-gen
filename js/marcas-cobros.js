@@ -14,11 +14,11 @@
 //   'ayudante'   { clave, valor, monto }          pago al ayudante 'AAAA-MM|idAyudante'
 // Qué usa: js/estado.js, js/util.js, js/reglas.js (el día 10), js/cobros.js (congelarCuota) y js/firebase.js.
 // Quién lo usa: js/vistas/cobros.js y los modales de Cobros.
-import { copiaProfunda } from './util.js?v=2.2.0';
-import { estado } from './estado.js?v=2.2.0';
-import { diaDePasoAPorClase, puedeEditar } from './reglas.js?v=2.2.0';
-import { congelarCuota } from './cobros.js?v=2.2.0';
-import { guardarLote, escribirAgenda } from './firebase.js?v=2.2.0';
+import { copiaProfunda } from './util.js?v=2.3.0';
+import { estado } from './estado.js?v=2.3.0';
+import { diaDePasoAPorClase, puedeEditar } from './reglas.js?v=2.3.0';
+import { congelarCuota } from './cobros.js?v=2.3.0';
+import { guardarLote, escribirAgenda } from './firebase.js?v=2.3.0';
 
 /* la entrada de un mes en agenda.cobros (la crea si no existe) */
 export const entradaDelMes = (agenda, mes, hoy) => {

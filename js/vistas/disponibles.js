@@ -22,8 +22,8 @@ import {
   colorValido,
   pluralizar,
   formatearPrecio
-} from '../util.js?v=2.2.0';
-import { estado } from '../estado.js?v=2.2.0';
+} from '../util.js?v=2.3.0';
+import { estado } from '../estado.js?v=2.3.0';
 import {
   OBJETIVOS,
   NOMBRES_CATEGORIA,
@@ -41,19 +41,18 @@ import {
   listaSedes,
   mesDe,
   listaDePrecios,
-  esStaff
-} from '../reglas.js?v=2.2.0';
+} from '../reglas.js?v=2.3.0';
 import {
   HOY,
   nombreDeInstructor,
   mostrarAviso,
   avisosHtml,
-  encabezadoPaginaHtml,
-  textoSemana,
-  botonesDeSemanaHtml,
-  enlaceWhatsAppInstructor,
-  filtrosHtml
-} from '../comunes.js?v=2.2.0';
+  encabezadoSeccionHtml,
+  tituloDeCalendarioHtml,
+  enlaceWhatsAppInstructor
+} from '../comunes.js?v=2.3.0';
+import { filaDeFiltrosHtml, activarFiltros, textoDeSemana } from '../calendario-filtros.js?v=2.3.0';
+import { icono } from '../iconos.js?v=2.3.0';
 
 /* ---------- Disponibles ---------- */
 export function lugaresDisponibles(fechaTexto) {
@@ -185,7 +184,7 @@ function tarjetaPreciosHtml() {
 }
 /* dibuja la pantalla Disponibles: por día, los lugares libres según los filtros */
 export function dibujarDisponibles() {
-  const days = [0, 1, 2, 3, 4, 5, 6].map(i => sumarDias(estado.lunesSemana, i));
+  const days = [0, 1, 2, 3, 4, 5].map(i => sumarDias(estado.lunesSemana, i));
   let cards = '',
     total = 0;
   for (const fecha of days) {
@@ -229,18 +228,26 @@ export function dibujarDisponibles() {
     }</section>`;
   }
   if (!cards) cards = '<p class="empty">Esta semana ya pasó. Avanzá a la próxima.</p>';
+  const celular = matchMedia('(max-width:899px)').matches;
   $('#main').innerHTML =
     avisosHtml() +
-    encabezadoPaginaHtml(
-      esStaff() ? 'Lugares libres' : 'Lugares',
-      `<b style="color:var(--acento-texto)">${pluralizar(total, 'opción', 'opciones')}</b>, ${textoSemana()}${
-        estado.filtros.categoria || estado.filtros.objetivo
-          ? ''
-          : '. Clases armadas y horas libres de los instructores'
-      }`,
-      botonesDeSemanaHtml() + '<button class="ghost" data-a="copiar">Copiar lista para WhatsApp</button>'
-    ) +
-    `<div class="fl">${filtrosHtml()}</div><div class="days-g">${cards}</div>${tarjetaPreciosHtml()}`;
+    encabezadoSeccionHtml(tituloDeCalendarioHtml(), { clase: 'cal-enc' }) +
+    filaDeFiltrosHtml({ conSemanas: !celular }) +
+    /* en el celular las flechas de semana van debajo de los filtros (no hay barra de días) */
+    (celular
+      ? `<div class="cal-semanas cal-semanas-cel"><button type="button" class="ic" data-a="prev"
+      aria-label="Semana anterior">${icono('siguiente', 20)}<span class="solo-lectores">‹</span></button><span
+      class="wl">${textoDeSemana()}</span><button type="button" class="ic" data-a="next"
+      aria-label="Semana siguiente">${icono('siguiente', 20)}<span class="solo-lectores">›</span></button><button
+      type="button" class="ghost cal-hoy" data-a="hoy">Hoy</button></div>`
+      : '') +
+    `<div class="page-h"><p class="sub"><b style="color:var(--acento-texto)">${pluralizar(
+      total,
+      'opción',
+      'opciones'
+    )}</b></p><div class="acts"><button class="ghost" data-a="copiar">Copiar lista para WhatsApp</button></div></div>` +
+    `<div class="days-g">${cards}</div>${tarjetaPreciosHtml()}`;
+  activarFiltros(pluralizar(total, 'opción', 'opciones'));
 }
 /* texto de WhatsApp con los lugares libres de un día (según los filtros de la grilla) */
 export function textoDelDia(fechaTexto) {
@@ -355,7 +362,7 @@ $('#cpd').addEventListener('close', () => botonQueAbrioCopia?.focus?.());
 /* copia al portapapeles la lista de lugares libres de la semana (desde hoy) para WhatsApp */
 export function copiarDisponibles() {
   const lines = [`Horarios disponibles · ${estado.config.academia || ''}`.trim()];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 6; i++) {
     const fecha = sumarDias(estado.lunesSemana, i),
       fechaTexto = formatearFecha(fecha);
     if (fechaTexto < HOY) continue;
