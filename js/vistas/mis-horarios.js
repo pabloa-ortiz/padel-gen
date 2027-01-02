@@ -28,8 +28,8 @@ import {
   pluralizar,
   formatearPrecio,
   conDosDigitos
-} from '../util.js?v=2.2.0';
-import { estado } from '../estado.js?v=2.2.0';
+} from '../util.js?v=2.3.0';
+import { estado } from '../estado.js?v=2.3.0';
 import {
   OBJETIVOS,
   objetivoDeGrupo,
@@ -42,8 +42,9 @@ import {
   recuperacionesDe,
   faltaDeAlumno,
   precioDeClase,
-  DIAS_RECUPERACION
-} from '../reglas.js?v=2.2.0';
+  DIAS_RECUPERACION,
+  esSemanal
+} from '../reglas.js?v=2.3.0';
 import {
   HOY,
   nombreDeInstructor,
@@ -55,9 +56,9 @@ import {
   botonesDeSemanaHtml,
   textoSemana,
   urlWhatsAppInstructor
-} from '../comunes.js?v=2.2.0';
-import { CLAVE_AVISOS, cargoPorAvisar, marcaLeer, marcaPoner, marcaQuitar, mensajeDeFalta } from '../alumno.js?v=2.2.0';
-import { cargandoHtml, vacioHtml } from '../estados.js?v=2.2.0';
+} from '../comunes.js?v=2.3.0';
+import { CLAVE_AVISOS, cargoPorAvisar, marcaLeer, marcaPoner, marcaQuitar, mensajeDeFalta } from '../alumno.js?v=2.3.0';
+import { cargandoHtml, vacioHtml } from '../estados.js?v=2.3.0';
 
 /* clave de una clase de una fecha, para recordar "ya avisé" en este navegador */
 const claveDeClase = (o, fecha = o.fechaTexto) => `${o.idInstructor}|${o.idClase}|${fecha}`;
@@ -181,7 +182,7 @@ function turnosFijosDe(id) {
   const turnos = [];
   for (const [idInstructor, agenda] of Object.entries(estado.agendas))
     for (const clase of Object.values(agenda.clases || {}))
-      if (clase.tipo !== 'esp' && (clase.ids || []).includes(id) && (!clase.hasta || clase.hasta >= HOY))
+      if (esSemanal(clase) && (clase.ids || []).includes(id) && (!clase.hasta || clase.hasta >= HOY))
         turnos.push({ idInstructor, clase });
   return turnos.sort((x, y) => x.clase.dia - y.clase.dia || String(x.clase.hora).localeCompare(String(y.clase.hora)));
 }

@@ -28,14 +28,14 @@ import {
   opcionHtml,
   pluralizar,
   sumarMeses
-} from '../util.js?v=2.2.0';
-import { estado } from '../estado.js?v=2.2.0';
-import { DIA_LIMITE_MEMBRESIA, diaDePasoAPorClase, mesDe, puedeEditar } from '../reglas.js?v=2.2.0';
-import { cobrosDelMes, congelarCuota, cuotasPendientesDeCongelar, fechaDeLaDeuda } from '../cobros.js?v=2.2.0';
-import { entradaDelMes, guardarCambios } from '../marcas-cobros.js?v=2.2.0';
-import { guardarLote, escribirAgenda } from '../firebase.js?v=2.2.0';
-import { rodar } from '../movimiento.js?v=2.2.0';
-import { icono } from '../iconos.js?v=2.2.0';
+} from '../util.js?v=2.3.0';
+import { estado } from '../estado.js?v=2.3.0';
+import { DIA_LIMITE_MEMBRESIA, diaDePasoAPorClase, mesDe, puedeEditar } from '../reglas.js?v=2.3.0';
+import { cobrosDelMes, congelarCuota, cuotasPendientesDeCongelar, fechaDeLaDeuda } from '../cobros.js?v=2.3.0';
+import { entradaDelMes, guardarCambios } from '../marcas-cobros.js?v=2.3.0';
+import { guardarLote, escribirAgenda } from '../firebase.js?v=2.3.0';
+import { rodar } from '../movimiento.js?v=2.3.0';
+import { icono } from '../iconos.js?v=2.3.0';
 import {
   cajaHtml,
   avisosDeCobrosHtml,
@@ -49,12 +49,12 @@ import {
   inicialesHtml,
   activarTarjetas,
   DIAS_PARA_ROJO
-} from '../piezas-cobros.js?v=2.2.0';
-import { abrirModal, refrescarModal, sinConexion } from '../modal-cobros.js?v=2.2.0';
-import { abrirCuenta } from './cobros-alumno.js?v=2.2.0';
-import { dibujarCanchas, rellenarCanchas, AYUDA_DE_CANCHA } from './cobros-canchas.js?v=2.2.0';
-import { dibujarGanancias, rellenarGanancias, AYUDA_DE_COMISIONES } from './cobros-ganancias.js?v=2.2.0';
-import { HOY, avisosHtml, encabezadoSeccionHtml, listaInstructores, nombreCompleto } from '../comunes.js?v=2.2.0';
+} from '../piezas-cobros.js?v=2.3.0';
+import { abrirModal, refrescarModal, sinConexion } from '../modal-cobros.js?v=2.3.0';
+import { abrirCuenta } from './cobros-alumno.js?v=2.3.0';
+import { dibujarCanchas, rellenarCanchas, AYUDA_DE_CANCHA } from './cobros-canchas.js?v=2.3.0';
+import { dibujarGanancias, rellenarGanancias, AYUDA_DE_COMISIONES } from './cobros-ganancias.js?v=2.3.0';
+import { HOY, avisosHtml, encabezadoSeccionHtml, listaInstructores, nombreCompleto } from '../comunes.js?v=2.3.0';
 
 export { sinConexion };
 /* qué cuotas ya se intentaron guardar en esta sesión (así una escritura que falla no se repite sin parar) */

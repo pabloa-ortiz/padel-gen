@@ -6,7 +6,7 @@
    Columnas: 0 Alumno, 1 Adeuda, 2 Cuota, 3 Clases sueltas, 4 Faltas, 5 Total del mes, 6 Debe hasta hoy, 7 Deuda anterior */
 const filasConClave = p =>
   p.evaluate(async () => {
-    const v = '?v=2.2.0',
+    const v = '?v=2.3.0',
       cobros = await import('/js/vistas/cobros.js' + v),
       { formatearPrecio } = await import('/js/util.js' + v),
       { nombreDeInstructor } = await import('/js/comunes.js' + v),
@@ -52,7 +52,7 @@ const deudores = p => p.locator('#cobLista .ctar .ctar-n').allTextContents();
 const tocar = async (p, texto) => {
   const { clave } = await filaDe(p, texto);
   if (await p.locator('#cobm[open]').count()) await cerrarDetalle(p);
-  await p.evaluate(async c => (await import('/js/vistas/cobros.js?v=2.2.0')).alternarAdeuda(c), clave);
+  await p.evaluate(async c => (await import('/js/vistas/cobros.js?v=2.3.0')).alternarAdeuda(c), clave);
   await p.waitForTimeout(350);
 };
 /* despliega "Ver todas las clases" si está cerrado */
@@ -65,7 +65,7 @@ const verTodas = async p => {
 const abrirDetalle = async (p, texto) => {
   const { clave } = await filaDe(p, texto);
   if (await p.locator('#cobm[open]').count()) await cerrarDetalle(p);
-  await p.evaluate(async c => (await import('/js/vistas/cobros.js?v=2.2.0')).verCobro(c.split('|')[1]), clave);
+  await p.evaluate(async c => (await import('/js/vistas/cobros.js?v=2.3.0')).verCobro(c.split('|')[1]), clave);
   await p.waitForTimeout(300);
   await verTodas(p);
 };

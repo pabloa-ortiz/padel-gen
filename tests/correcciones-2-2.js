@@ -221,7 +221,7 @@ const contrastes = pag =>
 /* una fila con `sobra` píxeles de más: con la flecha se va a la punta y se tiene que poder volver */
 const idaYVuelta = (pag, sobra) =>
   pag.evaluate(async resto => {
-    const { filaDeslizableHtml, activarFilas } = await import('/js/fila-deslizable.js?v=2.2.0'),
+    const { filaDeslizableHtml, activarFilas } = await import('/js/fila-deslizable.js?v=2.3.0'),
       caja = document.createElement('div');
     caja.style.cssText = 'position:fixed;left:0;top:0;width:200px;z-index:99';
     caja.innerHTML = filaDeslizableHtml('prueba', `<span style="width:${200 + resto}px;height:20px"></span>`);

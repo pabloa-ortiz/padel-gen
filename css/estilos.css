@@ -336,104 +336,6 @@ p {
 }
 
 /* filtros como fichas + botón "+ Filtro" */
-.fchip {
-   display: inline-flex;
-   align-items: center;
-   gap: 2px;
-   max-width: 100%;
-   min-height: 44px;
-   padding: 0 4px 0 14px;
-   background: var(--grafito);
-   border: 1px solid var(--n500);
-   border-radius: 999px;
-   transition: border-color .15s var(--curva)
-}
-
-.fchip.on {
-   border-color: var(--acento)
-}
-
-.fchip label {
-   display: flex;
-   align-items: center;
-   gap: 4px;
-   min-width: 0;
-   font-size: 13px;
-   color: var(--texto-2)
-}
-
-.fchip select {
-   width: auto;
-   min-width: 0;
-   max-width: 200px;
-   min-height: 40px;
-   padding: 0 6px;
-   border: 0;
-   background: transparent;
-   font-size: 15px;
-   font-weight: 600;
-   color: var(--texto);
-   text-overflow: ellipsis;
-   cursor: pointer
-}
-
-.fchip select:focus-visible {
-   outline-offset: 0
-}
-
-.fchip .fx {
-   width: 36px;
-   min-height: 36px;
-   padding: 0;
-   border-radius: 999px;
-   background: transparent;
-   color: var(--texto-2);
-   font-size: 16px;
-   line-height: 1
-}
-
-.fchip .fx:hover {
-   color: var(--texto);
-   background: var(--n700)
-}
-
-.fadd {
-   position: relative
-}
-
-.fadd>button {
-   border-radius: 999px
-}
-
-.fmenu {
-   position: absolute;
-   top: calc(100% + 6px);
-   left: 0;
-   z-index: 4;
-   display: grid;
-   min-width: 180px;
-   padding: 6px;
-   background: var(--n700);
-   border: 1px solid var(--n400);
-   border-radius: var(--radio-dato)
-}
-
-.fmenu[hidden] {
-   display: none
-}
-
-.fmenu button {
-   min-height: 40px;
-   padding: 0 12px;
-   text-align: left;
-   background: transparent;
-   color: var(--texto);
-   font-weight: 500
-}
-
-.fmenu button:hover {
-   background: var(--grafito)
-}
 
 /* bento */
 
@@ -603,8 +505,7 @@ button svg:first-child {
 }
 
 /* botones que son solo un ícono: sin margen, para que el dibujo quede centrado */
-button.dcp svg,
-button.cx svg {
+button.dcp svg {
    margin: 0
 }
 
@@ -807,11 +708,9 @@ button:disabled:hover {
 /* botones que en realidad son tarjetas, filas o textos: conservan la letra normal (sin mayúsculas) */
 .linkb,
 .ihead,
-.fmenu button,
 .chip,
 .dcp,
-.cv,
-.fchip .fx {
+.cv {
    font-family: var(--letra-texto);
    text-transform: none;
    letter-spacing: 0
@@ -1313,17 +1212,6 @@ button:disabled:hover {
 
 .half.off {
    background: repeating-linear-gradient(135deg, transparent 0 7px, var(--claro-2) 7px 14px)
-}
-
-.sw-off {
-   display: inline-block;
-   width: 14px;
-   height: 14px;
-   border-radius: 3px;
-   border: 1px solid var(--n500);
-   margin-right: 6px;
-   vertical-align: -2px;
-   background: repeating-linear-gradient(135deg, transparent 0 3px, var(--claro-4) 3px 5px)
 }
 
 .acc {
@@ -2145,61 +2033,6 @@ input[type=radio] {
 
 .chw>.chip {
    padding-right: 34px
-}
-
-.cx {
-   position: absolute;
-   top: 4px;
-   right: 4px;
-   min-height: 26px;
-   width: 26px;
-   padding: 0;
-   display: grid;
-   place-items: center;
-   border-radius: 8px;
-   background: var(--grafito);
-   border-color: var(--n500);
-   color: var(--texto-2);
-   font-size: 13px;
-   line-height: 1
-}
-
-.cx:hover,
-.cx[aria-expanded=true] {
-   border-color: var(--error-texto);
-   color: var(--error-texto)
-}
-
-#cxp {
-   position: fixed;
-   z-index: 60;
-   width: min(280px, calc(100vw - 32px));
-   background: var(--n700);
-   border: 1px solid var(--n400);
-   border-radius: var(--radio-tarjeta);
-   padding: 14px;
-   display: grid;
-   gap: 10px;
-   animation: cxIn .15s var(--curva)
-}
-
-#cxp[hidden] {
-   display: none
-}
-
-#cxp p {
-   margin: 0
-}
-
-#cxp .acts {
-   display: flex;
-   gap: 8px;
-   justify-content: flex-end
-}
-
-#cxp button {
-   min-height: 40px;
-   padding: 0 14px
 }
 
 @keyframes cxIn {
@@ -3767,6 +3600,31 @@ main.entra {
 #wel[open] {
    display: block;
    animation: none
+}
+
+/* abierta desde el HTML, antes de que el JavaScript la haga modal: tapa todo */
+#wel[open] {
+   z-index: 300
+}
+
+.bv.sin-red .bv-pos {
+   display: none
+}
+
+.bv-sin-red {
+   position: absolute;
+   inset: 0;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   gap: var(--esp-3);
+   padding: var(--esp-4);
+   text-align: center
+}
+
+.bv-sin-red .bv-pri {
+   width: min(320px, 100%)
 }
 
 #wel::backdrop {
@@ -5816,45 +5674,6 @@ main.entra {
    padding: var(--esp-4)
 }
 
-.cal-bar {
-   display: flex;
-   flex-wrap: wrap;
-   gap: var(--esp-2) var(--esp-3);
-   align-items: center;
-   justify-content: space-between
-}
-
-.cal-bar .acts {
-   display: flex;
-   align-items: center;
-   gap: var(--esp-2)
-}
-
-.cal-bar .wl {
-   font: 800 20px/1 var(--letra-titulo);
-   font-variant-numeric: tabular-nums;
-   white-space: nowrap;
-   margin-left: var(--esp-1)
-}
-
-.legend {
-   display: none;
-   flex-wrap: wrap;
-   gap: 6px 16px;
-   font-size: 13px;
-   color: var(--texto-3);
-   align-items: center
-}
-
-.legend .dots {
-   margin: 0
-}
-
-.lg-x {
-   border-left: 1px solid var(--n500);
-   padding-left: 12px
-}
-
 .cal-vacio {
    margin: 0;
    padding: var(--esp-3) 0;
@@ -5864,7 +5683,7 @@ main.entra {
 /* tira de la semana (celular) */
 .cal-tira {
    display: grid;
-   grid-template-columns: repeat(7, minmax(0, 1fr));
+   grid-template-columns: repeat(6, minmax(0, 1fr));
    gap: 6px
 }
 
@@ -6062,17 +5881,6 @@ main.entra {
    transition: transform 320ms var(--curva-rebote), box-shadow var(--lenta) var(--curva), border-color var(--rapida) var(--curva)
 }
 
-.cal-card::before {
-   content: "";
-   position: absolute;
-   left: 4px;
-   top: 8px;
-   bottom: 8px;
-   width: 4px;
-   border-radius: 2px;
-   background: var(--c, var(--acento))
-}
-
 button.cal-card {
    cursor: pointer
 }
@@ -6110,11 +5918,6 @@ button.cal-card:active {
    min-width: 0;
    color: var(--texto-3);
    font-size: 12.5px
-}
-
-.cal-card > .dots {
-   grid-area: puntos;
-   justify-self: end
 }
 
 .cal-card > .estado {
@@ -6179,16 +5982,6 @@ button.cal-card:active {
    color: var(--texto-3)
 }
 
-.cal .dots i.on {
-   background: var(--dorado);
-   border-color: transparent
-}
-
-.cal .dots i.es {
-   background: var(--acento);
-   border-color: var(--acento)
-}
-
 .dw {
    display: inline-flex;
    margin-left: auto;
@@ -6213,23 +6006,6 @@ button.cal-card:active {
    border-style: dashed
 }
 
-.chw .cx {
-   position: absolute;
-   top: 6px;
-   right: 6px;
-   min-height: 0;
-   width: 28px;
-   height: 28px;
-   padding: 0;
-   background: transparent;
-   box-shadow: none;
-   color: var(--texto-3)
-}
-
-.chw .cx:hover {
-   color: var(--error-texto)
-}
-
 .chw .cal-card.vac .estado {
    margin-right: 30px
 }
@@ -6249,9 +6025,7 @@ button.cal-card:active {
 }
 
 @media (min-width: 900px) {
-   .legend {
-      display: flex
-   }
+   
 
    .dcol {
       min-height: 92px
@@ -6276,77 +6050,8 @@ button.cal-card:active {
    font-size: clamp(34px, 3.1vw, 48px)
 }
 
-.cal-enc .cal-bar {
-   display: flex;
-   flex-wrap: wrap;
-   align-items: center;
-   justify-content: flex-end;
-   gap: var(--esp-3);
-   order: 3;
-   width: 100%
-}
-
 .cal-enc .enc-botones {
    order: 2
-}
-
-.cal-filas {
-   display: flex;
-   flex-wrap: wrap;
-   align-items: center;
-   gap: var(--esp-3) var(--esp-4);
-   margin-top: var(--esp-4)
-}
-
-.cal-filas .fl {
-   display: contents
-}
-
-.cal-filas .legend {
-   margin-left: auto
-}
-
-.cal-sedes {
-   display: flex;
-   gap: var(--esp-2);
-   overflow-x: auto;
-   max-width: 100%;
-   scrollbar-width: none
-}
-
-.cal-sedes::-webkit-scrollbar {
-   display: none
-}
-
-.cal-sede-chip {
-   flex: none;
-   min-height: var(--alto-chico);
-   padding: 0 var(--esp-5);
-   border-radius: var(--radio-pildora);
-   border: 1.5px solid var(--n500);
-   background: var(--claro-1);
-   color: var(--texto-2);
-   box-shadow: none;
-   font-family: var(--letra-etiqueta);
-   font-weight: 700;
-   font-size: 15px;
-   letter-spacing: .08em;
-   text-transform: uppercase;
-   transition: border-color var(--media) var(--curva), color var(--media) var(--curva), background var(--media) var(--curva)
-}
-
-.cal-sede-chip:hover {
-   color: var(--texto)
-}
-
-.cal-sede-chip.on {
-   background: var(--acento-suave);
-   border-color: var(--acento);
-   color: var(--acento-texto)
-}
-
-.cal-nueva svg {
-   margin-right: var(--esp-2)
 }
 
 .cal .cal-vacio:empty {
@@ -6384,22 +6089,29 @@ button.cal-card:active {
    background: color-mix(in srgb, var(--acento) 6%, transparent)
 }
 
-/* la burbuja que pasa de un día a otro en la tira del celular */
+/* la burbuja que pasa de un día a otro en la tira del celular. La tira entera se desliza para cambiar de semana */
 .cal-tira {
-   position: relative;
-   gap: 0;
+   display: block;
+   overflow: hidden;
+   touch-action: pan-y;
    padding: 4px;
    border-radius: var(--radio-pildora);
    background: var(--n850);
    border: 1.5px solid var(--n600)
 }
 
+.cal-tira-dias {
+   position: relative;
+   display: grid;
+   grid-template-columns: repeat(6, minmax(0, 1fr))
+}
+
 .cal-burbuja {
    position: absolute;
-   top: 4px;
-   bottom: 4px;
-   left: calc(4px + var(--i) * (100% - 8px) / 7);
-   width: calc((100% - 8px) / 7);
+   top: 0;
+   bottom: 0;
+   left: calc(var(--i) * 100% / 6);
+   width: calc(100% / 6);
    border-radius: var(--radio-pildora);
    background: var(--acento);
    pointer-events: none
@@ -6441,22 +6153,13 @@ button.cal-card:active {
 }
 
 @media (max-width: 899px) {
-   .cal-enc .cal-bar {
-      justify-content: space-between
-   }
+   
 
-   .cal-enc .cal-bar .acts {
-      width: 100%;
-      justify-content: space-between
-   }
+   
 
-   .cal-enc .cal-nueva {
-      flex: 1 1 100%
-   }
+   
 
-   .cal-filas .legend {
-      display: none
-   }
+   
 
    .cal-grid.dia {
       border: 0;
@@ -6509,10 +6212,7 @@ button.cal-card:active {
       border-radius: var(--radio-fila)
    }
 
-   .cal-card::before {
-      top: 12px;
-      bottom: 12px
-   }
+   
 
    .cal-hora {
       font-size: 28px
@@ -6554,14 +6254,9 @@ button.cal-card:active {
       min-height: 76px
    }
 
-   .cal-enc .cal-bar {
-      justify-content: flex-start;
-      margin-top: var(--esp-3)
-   }
+   
 
-   .cal-enc .cal-bar .acts {
-      margin-left: auto
-   }
+   
 
    .cal-grid {
       border: 0;
@@ -6840,23 +6535,6 @@ span.det-btn {
 #df .edt {
    display: grid;
    gap: 16px
-}
-
-.cal-mes {
-   margin: 0;
-   font: 800 22px/1.1 var(--letra-titulo)
-}
-
-.cal-mesfila {
-   display: flex;
-   align-items: center;
-   justify-content: space-between
-}
-
-.cal-mesfila .dcp {
-   width: 40px;
-   height: 40px;
-   opacity: 1
 }
 
 /* ============================================================================
@@ -8634,10 +8312,6 @@ button.pri svg path:last-child {
    color: var(--sobre-acento)
 }
 
-.cal-bar .ini-buscar {
-   order: 0
-}
-
 .calendario-tabs a {
    display: inline-flex;
    align-items: center
@@ -9063,23 +8737,6 @@ button.cal-card:hover {
    border-color: transparent
 }
 
-.cal-card::before {
-   background: var(--exito)
-}
-
-.cal-card.est-llena::before {
-   background: var(--acento)
-}
-
-.cal-card.est-lugar::before,
-.cal-card.est-vacia::before {
-   background: var(--info)
-}
-
-.cal-card.est-cancelada::before {
-   background: var(--error)
-}
-
 /* ---- Calendario compu: clases a la misma hora apiladas con contador; al pasar el mouse se abren una al lado de otra ---- */
 @media (min-width: 900px) {
    .cal-grid {
@@ -9170,61 +8827,6 @@ button.cal-card:hover {
 }
 
 /* ---- Calendario: botones de semana como la ficha (círculos oscuros con flecha y "Hoy" de contorno) ---- */
-.cal-bar .acts .ic {
-   width: 44px;
-   height: 44px;
-   padding: 0;
-   display: inline-flex;
-   align-items: center;
-   justify-content: center;
-   border-radius: 50%;
-   border: 0;
-   background: var(--boton-plano);
-   color: var(--texto);
-   box-shadow: var(--relieve-circulo);
-   transition: transform 420ms var(--curva-rebote), border-color var(--rapida) var(--curva)
-}
-
-.cal-bar .acts .ic:hover {
-   border-color: var(--acento)
-}
-
-.cal-bar .acts .ic:active {
-   transform: scale(.95);
-   box-shadow: var(--relieve-presionado)
-}
-
-.cal-bar .acts .ic svg path {
-   stroke: currentColor
-}
-
-.cal-bar .acts .ic[data-a=prev] svg {
-   transform: scaleX(-1)
-}
-
-.cal-bar .acts .ghost[data-a=hoy] {
-   min-height: 44px;
-   padding: 0 18px;
-   border-radius: var(--radio-pildora);
-   border: 1px solid var(--n600);
-   background: transparent;
-   box-shadow: none;
-   color: var(--texto-2);
-   font-family: var(--letra-etiqueta);
-   font-weight: 700;
-   font-size: 14px;
-   letter-spacing: .08em;
-   text-transform: uppercase
-}
-
-.cal-bar .acts .ghost[data-a=hoy]:hover {
-   color: var(--texto);
-   border-color: var(--n500)
-}
-
-.cal-bar .wl {
-   font: 700 20px/1 var(--letra-texto)
-}
 
 /* ---- Calendario: encabezado de cada día como la ficha (día en mayúsculas chicas, número grande) ---- */
 .dh {
@@ -9329,13 +8931,11 @@ button.cal-card:hover {
 }
 
 /* ---- Puntos de cupo con los colores del Calendario (fijo dorado, esporádico lima) también en la leyenda y en Inicio ---- */
-.legend .dots i.on,
 .ini .dots i.on {
    background: var(--dorado);
    border-color: transparent
 }
 
-.legend .dots i.es,
 .ini .dots i.es {
    background: var(--acento);
    border-color: var(--acento)
@@ -9428,28 +9028,14 @@ button.cal-card:hover {
 
 /* ---- Calendario en celular: el encabezado lleva Mis clases / Academia, la semana ‹ › y la tira de días; los filtros van afuera ---- */
 @media (max-width: 899px) {
-   .cal-enc .cal-bar .cal-hoy {
-      flex: none;
-      order: 1
-   }
+   
 
-   .cal-enc .cal-bar .acts {
-      order: 2
-   }
+   
 
-   .cal-enc .cal-bar .acts .wl {
-      flex: 1;
-      text-align: center;
-      font-size: 17px
-   }
+   
 
-   .cal-enc .cal-tira {
-      margin: 0
-   }
 
-   .cal-filtros-fuera {
-      margin: 0 0 var(--esp-3)
-   }
+   
 }
 
 /* ---- celular muy angosto (360 px): las etiquetas del menú de abajo sin separación entre letras, para que entren ---- */
@@ -9483,28 +9069,11 @@ button.cal-card:hover {
       align-items: center
    }
 
-   .cal-enc .cal-bar {
-      width: auto;
-      order: 2;
-      flex: none;
-      margin-left: auto;
-      flex-wrap: nowrap
-   }
+   
 
-   .cal-enc .cal-bar .acts {
-      flex-wrap: nowrap
-   }
+   
 
-   .cal-enc .cal-nueva {
-      flex: none;
-      white-space: nowrap
-   }
-}
-
-.cal-resumen {
-   margin: 0 0 var(--esp-3);
-   color: var(--texto-2);
-   font-size: 14px
+   
 }
 
 .chw>.chip.canc~.usar {
@@ -9741,6 +9310,51 @@ button.cal-card:hover {
 .det-nom {
    font: 800 18px/1.1 var(--letra-titulo);
    text-transform: uppercase
+}
+
+.det-motivos {
+   display: grid;
+   grid-template-columns: repeat(2, minmax(0, 1fr));
+   gap: var(--esp-2);
+   margin: var(--esp-3) 0 var(--esp-2)
+}
+
+.det-motivos button {
+   min-height: var(--toque)
+}
+
+.det-motivos button:last-child {
+   grid-column: 1 / -1
+}
+
+.det-btn {
+   -webkit-user-select: none;
+   user-select: none;
+   -webkit-touch-callout: none
+}
+
+.det-fila .tag-paso {
+   font-size: 12px;
+   font-weight: 600;
+   padding: 2px 8px;
+   border-radius: var(--radio-pildora);
+   border: 1px solid var(--n400);
+   color: var(--acento-texto);
+   white-space: nowrap
+}
+
+.det-fila .fijo ~ .tag-paso {
+   margin-left: 0
+}
+
+.det-menu .pasar {
+   flex: 1 1 100%
+}
+
+.det-movida {
+   margin: 0;
+   font-size: 13px;
+   color: var(--acento-texto)
 }
 
 .det-cancelada {
@@ -10155,53 +9769,63 @@ button.cal-card:hover {
    }
 }
 
-/* ---- Calendario en celular: clases a la misma hora, una por vez con "‹ 1/2 ›" ----
-   Las tarjetas van una sobre otra en el mismo lugar (así todas miden lo mismo) y se ve solo la .activa. Al tocar una
-   flecha se deslizan ellas, dentro del recorte: pasarClaseJunta en js/vistas/semana.js. */
+/* ---- Calendario en celular: clases a la misma hora, una por vez, con un puntito por clase ----
+   Van en una fila que se desliza con el dedo y se frena en cada tarjeta (scroll-snap). El puntito lima marca cuál se
+   está viendo: marcarClaseJunta en js/vistas/semana.js. */
 .cal-carril {
-   display: grid;
-   overflow: hidden;
+   display: flex;
+   gap: var(--esp-2);
+   overflow-x: auto;
+   overscroll-behavior-x: contain;
+   scroll-snap-type: x mandatory;
+   scrollbar-width: none;
+   touch-action: pan-x pan-y;
    border-radius: var(--radio-fila)
 }
 
+.cal-carril::-webkit-scrollbar {
+   display: none
+}
+
 .cal-carril > .ev {
-   grid-area: 1 / 1;
+   flex: 0 0 100%;
    display: grid;
-   visibility: hidden
+   min-width: 0;
+   scroll-snap-align: start;
+   scroll-snap-stop: always
 }
 
-.cal-carril > .ev.activa {
-   visibility: visible
+.cal-puntos {
+   display: flex;
+   justify-content: center
 }
 
-.cal-juntas {
+/* el botón es más grande que el punto, para poder tocarlo */
+.cal-puntos button {
    display: flex;
    align-items: center;
-   justify-content: flex-end;
-   gap: var(--esp-2);
-   color: var(--texto-2);
-   font-size: 13px
+   justify-content: center;
+   min-width: 24px;
+   min-height: 24px;
+   height: 24px;
+   padding: 0 3px;
+   border: 0;
+   background: none;
+   box-shadow: none
 }
 
-.cal-juntas b {
-   min-width: 36px;
-   text-align: center;
-   color: var(--texto)
+.cal-puntos button::after {
+   content: "";
+   width: 6px;
+   height: 6px;
+   border-radius: var(--radio-pildora);
+   background: var(--n400);
+   transition: width var(--media) var(--curva), background-color var(--media) var(--curva)
 }
 
-.cal-juntas .ic {
-   width: 40px;
-   min-height: 40px;
-   height: 40px;
-   padding: 0
-}
-
-.cal-juntas .ic svg {
-   margin: 0
-}
-
-.cal-juntas .ic:first-of-type svg {
-   transform: scaleX(-1)
+.cal-puntos button[aria-current=true]::after {
+   width: 18px;
+   background: var(--acento)
 }
 
 /* ---- Alumnos: en "Sus turnos" y "Asistencia" el día y la sede van uno debajo del otro (no en dos columnas) ---- */
@@ -12405,4 +12029,1441 @@ a.menu-op {
 
 .cayu.no-paga {
    color: var(--texto-3)
+}
+
+/* ============================================================
+   Calendario 2.3.0: título con "?" y pestañas adentro del encabezado, fila de filtros y su panel, semana, línea de
+   lugares de cada tarjeta, tira "+" y ayuda
+   ============================================================ */
+
+/* pestañas con burbuja: la pastilla se dibuja detrás y los botones quedan por encima, sin fondo propio */
+.con-burbuja {
+   position: relative
+}
+
+.seg-burbuja {
+   position: absolute;
+   border-radius: var(--radio-pildora);
+   background: var(--degrade);
+   pointer-events: none
+}
+
+.con-burbuja > a,
+.con-burbuja > button {
+   position: relative;
+   z-index: 1
+}
+
+.calendario-tabs.con-burbuja a.on,
+.cob-enc .cob-vista.con-burbuja button[aria-pressed=true] {
+   background: transparent
+}
+
+/* encabezado: título y "?" en un renglón, pestañas abajo */
+.cal-enc h1 {
+   display: inline-block;
+   vertical-align: middle
+}
+
+.cal-enc .calendario-tabs {
+   margin: 14px 0 0
+}
+
+@media (max-width: 899px) {
+   /* título y "?" a la izquierda, perfil y ⋯ a la derecha, en el mismo renglón */
+   .cal-enc .enc-fila {
+      flex-wrap: nowrap;
+      align-items: flex-end;
+      gap: var(--esp-2)
+   }
+
+   .cal-enc .enc-textos {
+      min-width: 0
+   }
+
+   .cal-enc h1 {
+      font-size: min(34px, 8.4vw)
+   }
+
+   .cal-enc h1 + .cal-ayuda {
+      margin-left: var(--esp-2)
+   }
+
+   .cal-enc .calendario-tabs {
+      display: flex;
+      width: 100%
+   }
+
+   .cal-enc .calendario-tabs a {
+      flex: 1 1 0;
+      justify-content: center;
+      padding: 0 var(--esp-2)
+   }
+}
+
+/* la fila de filtros: sedes (y filtros puestos) + botón redondo; en compu, la semana a la derecha */
+.cal-filtros {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-4);
+   margin-bottom: var(--esp-3)
+}
+
+.cal-filtros-izq {
+   display: flex;
+   flex: 1 1 auto;
+   align-items: center;
+   gap: var(--esp-2);
+   min-width: 0
+}
+
+.cal-filtros-izq .fila-des {
+   flex: 0 1 auto;
+   min-width: 0;
+   margin: 0
+}
+
+button.cal-opc {
+   flex: none;
+   display: inline-flex;
+   align-items: center;
+   gap: 6px;
+   min-height: var(--toque);
+   padding: 0 var(--esp-4);
+   border: 0;
+   border-radius: var(--radio-pildora);
+   text-transform: none;
+   letter-spacing: 0;
+   font: 700 15px/1 var(--letra-texto);
+   white-space: nowrap
+}
+
+button.cal-opc.on {
+   background: var(--acento);
+   border-color: var(--acento);
+   color: var(--sobre-acento)
+}
+
+button.cal-opc svg {
+   margin: 0
+}
+
+/* el botón redondo de filtros: mismo relleno que las fichas de al lado. Como el número de filtros sale por fuera, no se
+   puede usar overflow: hidden; el relleno se recorta con clip-path */
+button.cal-boton-filtro {
+   position: relative;
+   overflow: visible;
+   flex: none;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   width: var(--toque);
+   height: var(--toque);
+   min-height: 0;
+   padding: 0;
+   border: 0;
+   border-radius: 50%
+}
+
+button.cal-boton-filtro::before {
+   width: 100%;
+   border-radius: 50%;
+   clip-path: inset(0 100% 0 0);
+   transition: clip-path var(--lenta) var(--curva)
+}
+
+button.cal-boton-filtro:hover::before,
+button.cal-boton-filtro:focus-visible::before {
+   clip-path: inset(0)
+}
+
+button.cal-boton-filtro svg {
+   margin: 0
+}
+
+button.cal-boton-filtro[aria-expanded=true] {
+   box-shadow: inset 0 0 0 1.5px var(--acento)
+}
+
+.cal-cuantos {
+   position: absolute;
+   top: -3px;
+   right: -3px;
+   box-sizing: border-box;
+   min-width: 18px;
+   height: 18px;
+   padding: 0 4px;
+   border-radius: var(--radio-pildora);
+   background: var(--acento);
+   color: var(--sobre-acento);
+   font: 800 12px/18px var(--letra-etiqueta)
+}
+
+.cal-semanas {
+   display: flex;
+   flex: none;
+   align-items: center;
+   gap: var(--esp-2)
+}
+
+.cal-semanas .wl {
+   min-width: 138px;
+   text-align: center;
+   font: 800 18px/1 var(--letra-titulo);
+   white-space: nowrap;
+   font-variant-numeric: tabular-nums
+}
+
+.cal-semanas .ic {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   width: var(--toque);
+   height: var(--toque);
+   min-height: 0;
+   padding: 0;
+   border-radius: 50%;
+   background: var(--n850);
+   border: 1.5px solid var(--n600)
+}
+
+.cal-semanas .ic svg {
+   margin: 0
+}
+
+.cal-semanas .ic[data-a=prev] svg {
+   transform: scaleX(-1)
+}
+
+@media (hover: hover) {
+   .cal-semanas .ic:hover {
+      border-color: var(--acento);
+      color: var(--acento-texto)
+   }
+}
+
+button.cal-hoy {
+   min-height: var(--toque);
+   padding: 0 var(--esp-4);
+   border: 1.5px solid var(--n600);
+   border-radius: var(--radio-pildora)
+}
+
+@media (max-width: 899px) {
+   .cal-filtros {
+      flex-wrap: wrap;
+      gap: var(--esp-2)
+   }
+
+   /* en el celular el botón va primero, así siempre se ve */
+   .cal-filtros-izq .cal-boton-filtro {
+      order: -1
+   }
+
+   .cal-filtros .cal-semanas {
+      display: none
+   }
+
+   .cal-semanas.cal-semanas-cel {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: var(--esp-3)
+   }
+}
+
+@media (min-width: 900px) {
+   .cal-semanas.cal-semanas-cel {
+      display: none
+   }
+}
+
+/* celular: la tira de días y, abajo, "Copiar lugares libres" y "Hoy", dentro de la tarjeta del calendario */
+.cal-acciones {
+   display: flex;
+   gap: var(--esp-2);
+   margin: var(--esp-2) 0
+}
+
+.cal-acciones:empty {
+   display: none
+}
+
+button.cal-copiar {
+   flex: 1 1 auto;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   gap: var(--esp-2);
+   min-height: 48px;
+   border: 1.5px solid var(--n600);
+   border-radius: var(--radio-pildora)
+}
+
+button.cal-copiar svg {
+   margin: 0
+}
+
+.cal-acciones .cal-hoy {
+   min-height: 48px;
+   margin-left: auto
+}
+
+/* panel de filtros: en la compu cuelga del botón como una pestaña unida; en el celular, hoja desde abajo */
+dialog.cal-panel {
+   box-sizing: border-box;
+   flex-direction: column;
+   padding: 0;
+   color: var(--texto)
+}
+
+dialog.cal-panel[open] {
+   display: flex
+}
+
+.cal-panel-cuerpo {
+   display: flex;
+   flex-direction: column;
+   gap: 20px;
+   min-height: 0;
+   padding: 20px;
+   overflow-y: auto
+}
+
+@media (min-width: 900px) {
+   dialog.cal-panel {
+      position: fixed;
+      inset: auto;
+      z-index: 60;
+      margin: 0;
+      overflow: visible;
+      border: 1px solid var(--n500);
+      border-radius: 0 24px 24px 24px;
+      background: var(--n700);
+      box-shadow: var(--sombra-menu);
+      transform-origin: calc(var(--lengueta, 0px) + 30px) -30px;
+      transition: left var(--media) var(--curva)
+   }
+
+   dialog.cal-panel.corrida {
+      border-top-left-radius: 24px
+   }
+
+   dialog.cal-panel[open] {
+      animation: pop .18s var(--curva)
+   }
+
+   /* la lengüeta: rodea el botón de filtro (44 px) y se mete 1 px en el panel para que no se vea la unión */
+   button.cal-lengueta {
+      position: absolute;
+      left: calc(var(--lengueta, 0px) - 1px);
+      bottom: 100%;
+      display: flex;
+      justify-content: center;
+      width: 62px;
+      height: 60px;
+      min-height: 0;
+      margin-bottom: -1px;
+      padding: 7px 0 0;
+      border: 1px solid var(--n500);
+      border-bottom: 0;
+      border-radius: 31px 31px 0 0;
+      background: var(--n700);
+      box-shadow: none;
+      transition: left var(--media) var(--curva)
+   }
+
+   button.cal-lengueta span {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--toque);
+      height: var(--toque);
+      border-radius: 50%;
+      background: var(--acento);
+      color: var(--sobre-acento)
+   }
+
+   button.cal-lengueta span svg {
+      margin: 0
+   }
+
+   button.cal-lengueta span svg path {
+      stroke: var(--sobre-acento)
+   }
+
+   button.cal-lengueta .cal-cuantos {
+      font-style: normal;
+      background: var(--texto);
+      color: var(--grafito)
+   }
+}
+
+@media (max-width: 899px) {
+   button.cal-lengueta {
+      display: none
+   }
+
+   dialog.cal-panel {
+      width: 100%;
+      max-width: none;
+      max-height: 85dvh;
+      margin: auto 0 0;
+      overflow: hidden;
+      border-radius: 28px 28px 0 0;
+      background: var(--vidrio-modal);
+      box-shadow: var(--sombra-menu)
+   }
+
+   .cal-panel-cuerpo {
+      padding-bottom: calc(20px + env(safe-area-inset-bottom))
+   }
+
+   dialog.cal-panel[open] {
+      animation: aluSube var(--media) var(--curva)
+   }
+
+   dialog.cal-panel::backdrop {
+      background: var(--velo-grupo)
+   }
+}
+
+.cal-panel-cab {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-3)
+}
+
+.cal-panel-cab h2 {
+   margin: 0;
+   font: 900 24px/1 var(--letra-titulo);
+   text-transform: uppercase
+}
+
+.cal-panel-cab .ic {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   width: var(--toque);
+   height: var(--toque);
+   min-height: 0;
+   padding: 0;
+   border-radius: 50%
+}
+
+.cal-panel-cab svg {
+   margin: 0
+}
+
+@media (min-width: 900px) {
+   .cal-panel-cab {
+      display: none
+   }
+}
+
+.cal-grupo {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--esp-2)
+}
+
+.cal-grupo-t {
+   font: 700 12px/1.2 var(--letra-etiqueta);
+   letter-spacing: .08em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.cal-grupo .fila-des {
+   margin: 0
+}
+
+.cal-filtros .fila-pista,
+.cal-grupo .fila-pista {
+   gap: var(--esp-2)
+}
+
+.cal-panel-pie {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--esp-3);
+   padding-top: var(--esp-3);
+   border-top: 1px solid var(--n600);
+   color: var(--texto-2)
+}
+
+.cal-panel-pie button {
+   min-height: var(--toque)
+}
+
+/* tarjetas: centradas en el casillero, sin barra de color, con la línea de lugares abajo */
+.cal-card {
+   padding-left: 10px;
+   padding-bottom: 17px
+}
+
+.cal-linea {
+   position: absolute;
+   left: 10px;
+   right: 10px;
+   bottom: 7px;
+   display: flex;
+   align-items: center;
+   gap: 4px;
+   height: 3px;
+   pointer-events: none
+}
+
+.cal-linea i {
+   flex: 1 1 0;
+   height: 100%;
+   border-radius: var(--radio-pildora);
+   background: var(--claro-3)
+}
+
+.cal-linea i.on {
+   background: var(--dorado)
+}
+
+.cal-linea i.es {
+   background: var(--acento)
+}
+
+.cal-linea .more {
+   flex: none;
+   font: 700 12px/1 var(--letra-etiqueta);
+   color: var(--texto-2)
+}
+
+@media (max-width: 899px) {
+   .cal-card {
+      padding-left: 14px;
+      padding-bottom: 21px;
+      /* todas miden lo mismo, vengan o no alumnos (las tres líneas más la de lugares) */
+      min-height: 105px
+   }
+
+   .cal-linea {
+      left: 14px;
+      right: 14px;
+      bottom: 9px;
+      height: 4px
+   }
+}
+
+.dw {
+   flex: none
+}
+
+@media (min-width: 900px) {
+   .cal-grid .dcol {
+      display: flex;
+      flex-direction: column;
+      justify-content: center
+   }
+}
+
+/* compu: la tira "+" para sumar otra clase a la misma hora. Aparece al pasar el mouse (o con el teclado) */
+.ev.con-sumar {
+   display: flex;
+   align-items: stretch
+}
+
+.ev.con-sumar > .cal-card,
+.ev.con-sumar > .chw {
+   flex: 1 1 0;
+   min-width: 0
+}
+
+button.cal-sumar {
+   flex: none;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   width: 0;
+   min-height: 0;
+   padding: 0;
+   overflow: hidden;
+   opacity: 0;
+   border: 0;
+   border-radius: var(--radio-dato);
+   background: color-mix(in srgb, var(--acento) 16%, var(--n850));
+   color: var(--acento-texto);
+   box-shadow: none;
+   transition: width var(--media) var(--curva), opacity var(--media) var(--curva), margin var(--media) var(--curva)
+}
+
+button.cal-sumar svg {
+   flex: none;
+   margin: 0
+}
+
+/* el + aparece con el mouse encima o con foco de teclado (:focus-visible). Con :focus-within quedaba a la vista al
+   cerrar la ventana, porque el foco vuelve al botón aunque se haya cerrado con el mouse */
+.ev.con-sumar:hover > .cal-sumar,
+.ev.con-sumar:has(:focus-visible) > .cal-sumar {
+   width: 28px;
+   margin-left: 4px;
+   opacity: 1
+}
+
+button.cal-sumar.junta {
+   position: absolute;
+   top: 4px;
+   bottom: 4px;
+   left: calc((var(--p0) + var(--n)) * 100% - 32px);
+   z-index: 11;
+   pointer-events: none
+}
+
+.cal-pila.grupo:hover .cal-sumar.junta,
+.cal-pila.grupo:has(:focus-visible) .cal-sumar.junta {
+   width: 28px;
+   opacity: 1;
+   pointer-events: auto
+}
+
+/* en un grupo abierto, la última tarjeta se achica para hacerle lugar a la tira */
+.cal-pila.grupo:has(> .cal-sumar) .ev:has(+ .cal-cuenta) > * {
+   transition: width var(--media) var(--curva)
+}
+
+.cal-pila.grupo:has(> .cal-sumar):is(:hover, :has(:focus-visible)) .ev:has(+ .cal-cuenta) > * {
+   width: calc(100% - 32px)
+}
+
+/* ayuda "?" del Calendario */
+.cal-ayuda-texto {
+   display: grid;
+   gap: var(--esp-2)
+}
+
+.ay-t {
+   margin: var(--esp-2) 0 0;
+   font: 700 12px/1.2 var(--letra-etiqueta);
+   letter-spacing: .08em;
+   text-transform: uppercase;
+   color: var(--texto-3)
+}
+
+.ay-f {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-3);
+   min-height: 32px
+}
+
+.ay-m {
+   flex: none;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   width: 40px
+}
+
+.ay-f b,
+.ay-f small {
+   display: block
+}
+
+.ay-f small {
+   color: var(--texto-3)
+}
+
+.ay-tramo {
+   display: block;
+   width: 36px;
+   height: 4px;
+   border-radius: var(--radio-pildora);
+   background: var(--claro-3)
+}
+
+.ay-tramo.on {
+   background: var(--dorado)
+}
+
+.ay-tramo.es {
+   background: var(--acento)
+}
+
+.ay-rayado {
+   display: block;
+   width: 36px;
+   height: 24px;
+   border-radius: 6px;
+   background: repeating-linear-gradient(135deg, var(--claro-3) 0 4px, transparent 4px 8px)
+}
+
+/* ============================================================
+   Mover una clase arrastrándola (2.3.0, js/mover-clase.js y js/arrastre.js)
+   ============================================================ */
+button.cal-card {
+   -webkit-user-select: none;
+   user-select: none;
+   -webkit-touch-callout: none
+}
+
+.arrastrando,
+.arrastrando * {
+   cursor: grabbing !important;
+   -webkit-user-select: none;
+   user-select: none
+}
+
+.cal-card.levantada {
+   opacity: .35
+}
+
+.mv-capa.mv-pc {
+   position: fixed;
+   inset: 0;
+   z-index: 80;
+   pointer-events: none
+}
+
+.mv-capa.mv-pc > * {
+   pointer-events: auto
+}
+
+.mv-capa.mv-pc > .mv-destino,
+.mv-capa.mv-pc > .mv-fantasma,
+.mv-capa.mv-pc > .mv-borde {
+   pointer-events: none
+}
+
+.mv-capa.mv-cel {
+   position: fixed;
+   inset: 0;
+   z-index: 80;
+   display: flex;
+   flex-direction: column;
+   background: var(--grafito);
+   touch-action: none;
+   animation: calEntra var(--media) var(--curva) both
+}
+
+.mv-cab {
+   padding: calc(20px + env(safe-area-inset-top)) var(--esp-4) var(--esp-3);
+   background: var(--encabezado-fondo);
+   box-shadow: inset 0 -1.5px 0 var(--encabezado-borde);
+   border-radius: 0 0 var(--radio-encabezado) var(--radio-encabezado)
+}
+
+.mv-cab p {
+   margin: 0;
+   font: 700 12px/1.2 var(--letra-etiqueta);
+   letter-spacing: .06em;
+   text-transform: uppercase;
+   color: var(--texto-2)
+}
+
+.mv-cab h2 {
+   margin: 2px 0 var(--esp-3);
+   font: 900 34px/1 var(--letra-titulo);
+   text-transform: uppercase
+}
+
+.mv-dias {
+   display: grid;
+   grid-template-columns: repeat(6, minmax(0, 1fr));
+   padding: 4px;
+   border-radius: var(--radio-pildora);
+   background: var(--n850);
+   border: 1.5px solid var(--n600)
+}
+
+.mv-dias span {
+   display: grid;
+   justify-items: center;
+   gap: 2px;
+   padding: 6px 0;
+   border-radius: var(--radio-pildora);
+   font-size: 12px;
+   font-weight: 600;
+   color: var(--texto-2)
+}
+
+.mv-dias b {
+   font: 800 18px/1 var(--letra-titulo)
+}
+
+.mv-dias span.on {
+   background: var(--acento);
+   color: var(--sobre-acento)
+}
+
+.mv-horas {
+   position: relative;
+   flex: 1 1 auto;
+   min-height: 0;
+   margin: var(--esp-4) 38px calc(var(--esp-4) + env(safe-area-inset-bottom))
+}
+
+.mv-h {
+   position: absolute;
+   left: 0;
+   right: 0;
+   border-top: 1px solid var(--claro-2);
+   padding-top: 2px;
+   font-size: 12px;
+   color: var(--texto-3);
+   font-variant-numeric: tabular-nums
+}
+
+.mv-otra {
+   position: absolute;
+   left: 56px;
+   right: 6px;
+   display: flex;
+   align-items: center;
+   padding: 0 var(--esp-3);
+   overflow: hidden;
+   white-space: nowrap;
+   text-overflow: ellipsis;
+   border-radius: var(--radio-dato);
+   background: color-mix(in srgb, var(--n700) 60%, var(--n850));
+   font-size: 12px;
+   color: var(--texto-2)
+}
+
+.mv-destino {
+   position: fixed;
+   z-index: 2;
+   box-sizing: border-box;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   border: 2px dashed var(--acento);
+   border-radius: var(--radio-dato);
+   background: color-mix(in srgb, var(--acento) 14%, transparent);
+   color: var(--acento-texto);
+   font: 800 13px/1.2 var(--letra-etiqueta);
+   letter-spacing: .04em;
+   text-transform: uppercase;
+   text-align: center
+}
+
+.mv-destino.no {
+   border-color: var(--error);
+   background: color-mix(in srgb, var(--error) 18%, transparent);
+   color: var(--error-texto)
+}
+
+.mv-destino span {
+   font-size: 12px;
+   letter-spacing: 0;
+   text-transform: none
+}
+
+.mv-destino[hidden] {
+   display: none
+}
+
+/* fuera del calendario: la tarjeta se apaga (soltar ahí cancela) */
+.mv-fantasma.afuera {
+   opacity: .45
+}
+
+.mv-fantasma {
+   position: fixed;
+   z-index: 4;
+   box-sizing: border-box;
+   display: grid;
+   gap: 2px;
+   padding: 10px 14px;
+   border: 1.5px solid var(--acento);
+   border-radius: var(--radio-fila);
+   background: var(--n700);
+   box-shadow: var(--sombra-menu);
+   transform: rotate(-1.5deg)
+}
+
+.mv-fantasma b {
+   font: 800 20px/1.1 var(--letra-titulo)
+}
+
+.mv-fantasma span {
+   overflow: hidden;
+   white-space: nowrap;
+   text-overflow: ellipsis;
+   font-size: 13px;
+   color: var(--texto-2)
+}
+
+.mv-borde {
+   position: fixed;
+   z-index: 3;
+   box-sizing: border-box;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   gap: var(--esp-2);
+   overflow: hidden;
+   border-radius: var(--radio-pildora);
+   background: var(--n700);
+   color: var(--texto-2)
+}
+
+/* compu: mientras se arrastra, el calendario deja lugar a los costados y las franjas quedan como parte de él */
+html.mv-semanas #main .cal {
+   margin-inline: 36px;
+   border-radius: 0
+}
+
+/* al angostarse, el botón de copiar haría pasar el encabezado del día a dos renglones */
+html.mv-semanas #main .cal .dcp {
+   display: none
+}
+
+.mv-pc > .mv-borde.izq {
+   border-radius: var(--radio-tarjeta) 0 0 var(--radio-tarjeta)
+}
+
+.mv-pc > .mv-borde.der {
+   border-radius: 0 var(--radio-tarjeta) var(--radio-tarjeta) 0
+}
+
+.mv-cel .mv-borde {
+   top: 190px;
+   bottom: var(--esp-4);
+   width: 30px
+}
+
+.mv-cel .mv-borde.izq {
+   left: 4px
+}
+
+.mv-cel .mv-borde.der {
+   right: 4px
+}
+
+.mv-borde i {
+   position: absolute;
+   inset: 0;
+   background: var(--acento);
+   transform: scaleY(0);
+   transform-origin: bottom
+}
+
+.mv-borde svg,
+.mv-borde b {
+   position: relative;
+   margin: 0;
+   mix-blend-mode: difference;
+   color: var(--texto)
+}
+
+.mv-borde.izq svg {
+   transform: scaleX(-1)
+}
+
+.mv-borde b {
+   writing-mode: vertical-rl;
+   transform: rotate(180deg);
+   font: 800 12px/1 var(--letra-etiqueta);
+   letter-spacing: .08em;
+   text-transform: uppercase;
+   white-space: nowrap
+}
+
+.mv-borde.apagado {
+   opacity: .35
+}
+
+.mv-botones {
+   position: fixed;
+   z-index: 5;
+   left: 50%;
+   bottom: calc(var(--esp-4) + env(safe-area-inset-bottom));
+   transform: translateX(-50%);
+   display: flex;
+   gap: var(--esp-2)
+}
+
+.mv-botones[hidden] {
+   display: none
+}
+
+.mv-botones button {
+   min-height: var(--toque);
+   box-shadow: var(--sombra-menu)
+}
+
+dialog.mv-pregunta {
+   box-sizing: border-box;
+   flex-direction: column;
+   gap: var(--esp-3);
+   width: min(420px, calc(100vw - 32px));
+   margin: auto;
+   padding: 24px 20px 16px;
+   border-radius: 28px;
+   color: var(--texto);
+   background: var(--vidrio-modal)
+}
+
+dialog.mv-pregunta[open] {
+   display: flex;
+   animation: pop .18s var(--curva)
+}
+
+dialog.mv-pregunta::backdrop {
+   background: var(--velo-grupo);
+   backdrop-filter: brightness(.6)
+}
+
+.mv-pregunta h2 {
+   margin: 0;
+   font: 900 28px/1.05 var(--letra-titulo);
+   text-transform: uppercase
+}
+
+.mv-pregunta p {
+   margin: 0;
+   color: var(--texto-2)
+}
+
+.mv-pregunta .mv-aviso {
+   display: flex;
+   align-items: center;
+   gap: var(--esp-2);
+   color: var(--aviso-texto)
+}
+
+.mv-aviso svg {
+   flex: none;
+   margin: 0
+}
+
+button.mv-op {
+   display: grid;
+   gap: 4px;
+   justify-items: start;
+   padding: var(--esp-3) var(--esp-4);
+   border-radius: var(--radio-fila);
+   text-align: left;
+   text-transform: none;
+   letter-spacing: 0;
+   font-family: var(--letra-texto)
+}
+
+/* las dos opciones de "¿La movés / pasa para siempre?" responden como las tarjetas de Cobros (.ctar): solo se resalta
+   el borde, sin el relleno que barre desde la izquierda */
+button.mv-op {
+   border: 1.5px solid var(--n600);
+   transition: border-color var(--media) var(--curva), transform 120ms var(--curva)
+}
+
+button.mv-op::before {
+   content: none
+}
+
+button.mv-op:hover:not(:disabled) {
+   border-color: var(--n400)
+}
+
+button.mv-op:active:not(:disabled) {
+   transform: scale(.985)
+}
+
+.mv-op b {
+   font-size: 16px
+}
+
+.mv-op span {
+   font-size: 13px;
+   font-weight: 400;
+   color: var(--texto-3)
+}
+
+.mv-pregunta .txt {
+   align-self: center;
+   min-height: var(--toque)
+}
+
+/* mientras se arrastra no aparecen el "+" del casillero ni la tira "+" */
+/* pasar un alumno (js/pasar-alumno.js): la lista de clases del día y la grilla */
+.mv-capa.mv-alumno {
+   align-items: center;
+   touch-action: manipulation
+}
+
+.mv-alumno > .mv-cab,
+.mv-alumno > .mv-lista {
+   box-sizing: border-box;
+   width: min(560px, 100%)
+}
+
+.mv-alumno .mv-dias button {
+   display: grid;
+   justify-items: center;
+   gap: 2px;
+   min-height: var(--toque);
+   padding: 6px 0;
+   border-radius: var(--radio-pildora);
+   background: transparent;
+   box-shadow: none;
+   font: 600 12px/1.2 var(--letra-texto);
+   text-transform: none;
+   letter-spacing: 0;
+   color: var(--texto-2)
+}
+
+.mv-alumno .mv-dias button.on {
+   background: var(--acento);
+   color: var(--sobre-acento)
+}
+
+.mv-alumno .mv-dias button:disabled {
+   opacity: .35
+}
+
+.mv-lista {
+   flex: 1 1 auto;
+   min-height: 0;
+   overflow-y: auto;
+   display: flex;
+   flex-direction: column;
+   gap: var(--esp-2);
+   padding: var(--esp-3) 40px calc(96px + env(safe-area-inset-bottom))
+}
+
+.mv-lista h3 {
+   margin: 0;
+   font: 800 14px/1.2 var(--letra-etiqueta);
+   text-transform: uppercase
+}
+
+button.mv-fila {
+   flex: none;
+   display: grid;
+   grid-template-columns: auto minmax(0, 1fr) auto;
+   align-items: center;
+   gap: var(--esp-3);
+   padding: 10px 14px;
+   border-radius: var(--radio-fila);
+   border: 1.5px solid var(--n600);
+   background: var(--n850);
+   box-shadow: none;
+   color: var(--texto);
+   text-align: left;
+   text-transform: none;
+   letter-spacing: 0
+}
+
+.mv-fila > b {
+   font: 800 22px/1 var(--letra-titulo)
+}
+
+.mv-fila span {
+   display: grid;
+   min-width: 0
+}
+
+.mv-fila strong {
+   font: 700 14px/1.3 var(--letra-texto)
+}
+
+.mv-fila small {
+   font: 500 12px/1.3 var(--letra-texto);
+   color: var(--texto-3);
+   overflow: hidden;
+   white-space: nowrap;
+   text-overflow: ellipsis
+}
+
+.mv-fila em {
+   font: 700 13px/1 var(--letra-texto);
+   font-style: normal;
+   color: var(--acento-texto)
+}
+
+button.mv-fila:disabled {
+   opacity: .45
+}
+
+button.mv-fila:disabled em {
+   color: var(--texto-3)
+}
+
+button.mv-fila.mv-sobre {
+   border-color: var(--acento);
+   background: color-mix(in srgb, var(--acento) 14%, var(--n850))
+}
+
+.mv-nada {
+   color: var(--texto-3)
+}
+
+.mv-alumno.quieta .mv-borde {
+   display: none
+}
+
+.cal-card.mv-no {
+   opacity: .35
+}
+
+.cal-card.mv-sobre {
+   outline: 2px dashed var(--acento);
+   outline-offset: 1px
+}
+
+.arrastrando .half.can::after,
+.arrastrando button.cal-sumar {
+   display: none
+}
+
+/* ============================================================================
+   Esqueleto (2.3.0, js/vistas/esqueleto.js): la pantalla con barras grises mientras llegan los datos
+   ============================================================================ */
+.esq.esq-pant {
+   display: contents
+}
+
+.esq-pant * {
+   pointer-events: none
+}
+
+.esq-pant .esqt,
+body.sin-datos [id='acad'],
+body.sin-datos #yo-nombre,
+body.sin-datos #yo-rol {
+   color: transparent !important;
+   background: var(--n600);
+   border-radius: 7px;
+   -webkit-box-decoration-break: clone;
+   box-decoration-break: clone
+}
+
+.esq-pant button,
+body.sin-datos .enc-botones > * {
+   background: var(--n700) !important;
+   color: transparent !important;
+   box-shadow: none !important;
+   border-color: transparent !important
+}
+
+body.sin-datos .enc-botones > * > *,
+body.sin-datos #logo > *,
+body.sin-datos #yo-avatar > * {
+   visibility: hidden
+}
+
+.esq-pant .tabs a {
+   color: transparent !important;
+   background: transparent !important
+}
+
+.esq-pant .tabs .seg-burbuja,
+.esq-pant .tabs a.on {
+   background: var(--n600) !important;
+   box-shadow: none !important
+}
+
+.esq-pant .avatar,
+body.sin-datos .avatar {
+   border-color: transparent !important;
+   box-shadow: none !important
+}
+
+body.sin-datos .avatar .dot {
+   display: none
+}
+
+.esq-pant .card {
+   background: var(--n850);
+   box-shadow: none
+}
+
+.esq-pant .enc .card {
+   background: color-mix(in srgb, var(--texto) 8%, transparent) !important
+}
+
+.esq-pant .ini-fila {
+   --c: var(--n500)
+}
+
+.esq-pant .dots i,
+.esq-pant .esq-punto {
+   background: var(--n600)
+}
+
+.esq-pant .esq-punto {
+   flex: none;
+   width: 40px;
+   height: 40px;
+   border-radius: 50%
+}
+
+.esq-pant .esq-textos {
+   display: grid;
+   justify-items: start;
+   gap: 6px
+}
+
+.esq-pant .esq-cal {
+   display: grid;
+   gap: var(--esp-3)
+}
+
+.esq-dias {
+   display: grid;
+   grid-template-columns: repeat(6, minmax(0, 1fr));
+   gap: 6px
+}
+
+.esq-dia {
+   display: grid;
+   justify-items: center;
+   gap: 6px;
+   padding: 10px 0
+}
+
+.esq-bloques {
+   display: grid;
+   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+   gap: var(--esp-3);
+   padding: var(--esp-4) 0
+}
+
+.esq-bloque {
+   display: grid;
+   justify-items: start;
+   gap: var(--esp-2);
+   margin-bottom: var(--esp-2)
+}
+
+body.sin-datos .barra-nueva {
+   opacity: .4;
+   pointer-events: none
+}
+
+body.sin-datos #logo {
+   background: var(--n600);
+   color: transparent
+}
+
+body.sin-datos #yo-avatar {
+   background: var(--n600);
+   color: transparent
+}
+
+body.sin-datos #main {
+   animation: esqLate 1.4s ease-in-out infinite
+}
+
+@keyframes esqLate {
+   50% {
+      opacity: .65
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   body.sin-datos #main {
+      animation: none
+   }
+}
+
+/* ---- Calendario: lo que queda a mano al bajar (js/encabezado-fijo.js) ---- */
+@media (min-width: 900px) {
+   /* sin recorte propio, los nombres de los días pueden pegarse a la pantalla */
+   #main .cal .scroll,
+   #main .cal .cal-grid {
+      overflow: visible
+   }
+
+   #main .cal-filtros {
+      position: sticky;
+      top: 0;
+      z-index: 21;
+      margin: -10px -12px 2px;
+      padding: 10px 12px
+   }
+
+   #main .cal-filtros.pegada {
+      background: var(--grafito)
+   }
+
+   /* la franja sigue por detrás de los días, con las puntas de abajo redondas: se ven como una sola pieza */
+   #main .cal-filtros.pegada::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 100%;
+      left: 0;
+      right: 0;
+      height: var(--alto-dias, 12px);
+      border-bottom: 1px solid var(--n500);
+      border-radius: 0 0 28px 28px;
+      background: var(--grafito);
+      box-shadow: var(--sombra-menu)
+   }
+
+   #main .cal-grid > .dh,
+   #main .cal-grid > .corner {
+      position: sticky;
+      top: var(--alto-fila, 64px);
+      z-index: 22
+   }
+}
+
+@media (max-width: 899px) {
+   /* en columna, la tira puede pegarse mientras se recorre toda la tarjeta */
+   #main .cal {
+      display: flex;
+      flex-direction: column
+   }
+
+   /* la tira pasa de 74 a 44 px de alto y se ensancha; el margen de abajo compensa, así la lista no salta */
+   #main .cal-tira {
+      position: sticky;
+      top: calc(env(safe-area-inset-top) + 6px);
+      z-index: 36;
+      flex: none;
+      margin: 0 calc(-24px * var(--p, 0)) calc(28px * var(--p, 0));
+      background: color-mix(in srgb, var(--n850) calc((1 - var(--p, 0)) * 100%), transparent);
+      border-color: color-mix(in srgb, var(--n600) calc((1 - var(--p, 0)) * 100%), transparent)
+   }
+
+   /* nombre, número y punto van sueltos para poder pasar de columna a renglón */
+   #main .cal-tira .dchip {
+      display: block;
+      min-height: 0;
+      height: calc(61px - 28px * var(--p, 0));
+      padding: 0
+   }
+
+   #main .cal-tira .dchip > * {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+      line-height: 1
+   }
+
+   #main .cal-tira .dchip span {
+      left: calc(50% - 19% * var(--px, 0));
+      top: calc(16px + 1px * var(--p, 0))
+   }
+
+   #main .cal-tira .dchip b {
+      left: calc(50% + 23% * var(--px, 0));
+      top: calc(36px - 19px * var(--py, 0));
+      font-size: calc(20px - 5px * var(--p, 0))
+   }
+
+   #main .cal-tira .dchip i {
+      left: 50%;
+      top: calc(52px - 23px * var(--p, 0));
+      width: calc(6px - 2px * var(--p, 0));
+      height: calc(6px - 2px * var(--p, 0))
+   }
+
+   /* el título de la franja se apaga a medida que llegan los días */
+   .franja {
+      color: color-mix(in srgb, var(--texto) calc(max(0, 1 - var(--p, 0) * 1.6) * 100%), transparent)
+   }
 }

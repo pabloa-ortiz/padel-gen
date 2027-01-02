@@ -141,7 +141,7 @@ async function recorrido(navegador, ancho) {
   try {
     /* Alumnos */
     const cuentas = await pag.evaluate(async () => {
-      const c = await import('/js/cobros.js?v=2.2.0');
+      const c = await import('/js/cobros.js?v=2.3.0');
       const filas = ['i1', 'i2'].flatMap(id => c.cobrosDelMes('2026-12', id, '2026-12-23'));
       return { debe: filas.reduce((s, f) => s + f.debe + f.deudaAnterior, 0) };
     });
@@ -189,7 +189,7 @@ async function recorrido(navegador, ancho) {
     await pag.click('[data-v=canchas]');
     await esperar(pag, 600);
     const cancha = await pag.evaluate(async () => {
-      const c = await import('/js/canchas.js?v=2.2.0');
+      const c = await import('/js/canchas.js?v=2.3.0');
       return c.resumenDeCanchas(['i1', 'i2'].flatMap(id => c.canchasDelMes(id, '2026-12')));
     });
     ok(`${tag} Cancha: falta, total y pagado = canchas.js`, (await texto(pag, '#canFal')) === plata(cancha.falta) && (await texto(pag, '#canTot')) === plata(cancha.total) && (await texto(pag, '#canPag')) === plata(cancha.pagado), cancha);
@@ -221,7 +221,7 @@ async function recorrido(navegador, ancho) {
     await pag.click('.cob-vista ~ * [data-v=mias], [data-v=mias] >> visible=true').catch(() => {});
     await pag.selectOption('select[data-ci]', 'i1').catch(() => {});
     await esperar(pag, 600);
-    const g = await pag.evaluate(async () => (await import('/js/ganancias.js?v=2.2.0')).gananciasDelMes('i1', '2026-12', '2026-12-23', {}));
+    const g = await pag.evaluate(async () => (await import('/js/ganancias.js?v=2.3.0')).gananciasDelMes('i1', '2026-12', '2026-12-23', {}));
     ok(`${tag} Comisiones: la ganancia = ganancias.js`, (await texto(pag, '#ganQue')) === plata(g.queda), [await texto(pag, '#ganQue'), g.queda]);
     await foto(pag, `comisiones-${tag}`);
     ok(`${tag} entra (+) la comisión y sale (−) el ayudante, con su etiqueta`, (await pag.locator('#ganCont [aria-label=Entra]').count()) === 1 && (await pag.locator('#ganCont [aria-label=Sale]').count()) === 1);

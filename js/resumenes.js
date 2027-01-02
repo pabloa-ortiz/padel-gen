@@ -5,7 +5,7 @@
 // Qué exporta: resumenDeAlumno, resumenDeCancha, resumenDeAyudante, resumenDeComision, resumenDeGanancias.
 // Qué usa: js/util.js (formatearPrecio). Quién lo usa: las vistas de Cobros. Pruebas: tests/resumenes.test.mjs.
 // ¿Dónde cambio…? el texto de un mensaje → su función.
-import { formatearPrecio, pluralizar } from './util.js?v=2.2.0';
+import { formatearPrecio, pluralizar } from './util.js?v=2.3.0';
 
 /* " (estimado)" cuando corresponde */
 const estimadoSi = si => (si ? ' (estimado)' : '');

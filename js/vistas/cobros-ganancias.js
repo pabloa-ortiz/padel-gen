@@ -21,18 +21,18 @@ import {
   formatearPrecio,
   parsearFecha,
   pluralizar
-} from '../util.js?v=2.2.0';
-import { estado } from '../estado.js?v=2.2.0';
-import { icono } from '../iconos.js?v=2.2.0';
-import { mesDe, puedeEditar } from '../reglas.js?v=2.2.0';
+} from '../util.js?v=2.3.0';
+import { estado } from '../estado.js?v=2.3.0';
+import { icono } from '../iconos.js?v=2.3.0';
+import { mesDe, puedeEditar } from '../reglas.js?v=2.3.0';
 import {
   academiaDelMes,
   ayudantesDelLider,
   comisionDelMes,
   gananciasDelMes,
   instructorVinculado
-} from '../ganancias.js?v=2.2.0';
-import { crearBorrador, conCambios } from '../marcas-cobros.js?v=2.2.0';
+} from '../ganancias.js?v=2.3.0';
+import { crearBorrador, conCambios } from '../marcas-cobros.js?v=2.3.0';
 import {
   cajaHtml,
   avisosDeCobrosHtml,
@@ -43,12 +43,12 @@ import {
   activarTarjetas,
   ordenDeInstructores,
   filaMarcarHtml
-} from '../piezas-cobros.js?v=2.2.0';
-import { abrirModal, refrescarModal } from '../modal-cobros.js?v=2.2.0';
-import { rodar } from '../movimiento.js?v=2.2.0';
-import { nombreLargoDeMes } from './cobros.js?v=2.2.0';
-import { resumenDeAyudante, resumenDeComision, resumenDeGanancias } from '../resumenes.js?v=2.2.0';
-import { HOY, avisosHtml, listaInstructores, nombreCorto, nombreDeInstructor } from '../comunes.js?v=2.2.0';
+} from '../piezas-cobros.js?v=2.3.0';
+import { abrirModal, refrescarModal } from '../modal-cobros.js?v=2.3.0';
+import { rodar } from '../movimiento.js?v=2.3.0';
+import { nombreLargoDeMes } from './cobros.js?v=2.3.0';
+import { resumenDeAyudante, resumenDeComision, resumenDeGanancias } from '../resumenes.js?v=2.3.0';
+import { HOY, avisosHtml, listaInstructores, nombreCorto, nombreDeInstructor } from '../comunes.js?v=2.3.0';
 
 /* un monto como $12.345 */
 const precio = monto => formatearPrecio(monto);

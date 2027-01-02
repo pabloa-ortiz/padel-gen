@@ -18,14 +18,14 @@ import {
   nombreDeMes,
   parsearFecha,
   pluralizar
-} from '../util.js?v=2.2.0';
-import { estado } from '../estado.js?v=2.2.0';
-import { DIA_LIMITE_MEMBRESIA, mesDe, puedeEditar, recuperacionesDe, sedePorId } from '../reglas.js?v=2.2.0';
-import { cobrosDelMes, congelarCuota } from '../cobros.js?v=2.2.0';
-import { crearBorrador, conCambios } from '../marcas-cobros.js?v=2.2.0';
-import { icono } from '../iconos.js?v=2.2.0';
-import { desplegar } from '../movimiento.js?v=2.2.0';
-import { HOY, mostrarAviso, nombreDeInstructor } from '../comunes.js?v=2.2.0';
+} from '../util.js?v=2.3.0';
+import { estado } from '../estado.js?v=2.3.0';
+import { DIA_LIMITE_MEMBRESIA, mesDe, puedeEditar, recuperacionesDe, sedePorId } from '../reglas.js?v=2.3.0';
+import { cobrosDelMes, congelarCuota } from '../cobros.js?v=2.3.0';
+import { crearBorrador, conCambios } from '../marcas-cobros.js?v=2.3.0';
+import { icono } from '../iconos.js?v=2.3.0';
+import { desplegar } from '../movimiento.js?v=2.3.0';
+import { HOY, mostrarAviso, nombreDeInstructor } from '../comunes.js?v=2.3.0';
 import {
   abrirModal,
   refrescarModal,
@@ -33,19 +33,19 @@ import {
   cerrarModalYa,
   preguntar,
   preguntarPorCambios
-} from '../modal-cobros.js?v=2.2.0';
+} from '../modal-cobros.js?v=2.3.0';
 import {
   inicialHtml,
   etiquetaHtml,
   filaMarcarHtml,
   ordenDeInstructores,
   DIAS_PARA_ROJO
-} from '../piezas-cobros.js?v=2.2.0';
-import { resumenDeAlumno } from '../resumenes.js?v=2.2.0';
-import { dibujarFichaAlumno } from './ficha-alumno.js?v=2.2.0';
-import { editarAlumnoDesdeOtra, eliminarAlumno } from './alumnos.js?v=2.2.0';
-import { abrirClase } from '../dialogo-clase.js?v=2.2.0';
-import { abrirAnotarDeuda } from './anotar-deuda.js?v=2.2.0';
+} from '../piezas-cobros.js?v=2.3.0';
+import { resumenDeAlumno } from '../resumenes.js?v=2.3.0';
+import { dibujarFichaAlumno } from './ficha-alumno.js?v=2.3.0';
+import { editarAlumnoDesdeOtra, eliminarAlumno } from './alumnos.js?v=2.3.0';
+import { abrirClase } from '../dialogo-clase.js?v=2.3.0';
+import { abrirAnotarDeuda } from './anotar-deuda.js?v=2.3.0';
 import {
   mesVisible,
   instructoresVisibles,
@@ -55,7 +55,7 @@ import {
   diasDesde,
   nombreLargoDeMes,
   dibujarCobros
-} from './cobros.js?v=2.2.0';
+} from './cobros.js?v=2.3.0';
 
 /* las filas del alumno ese mes, una por instructor que se ve */
 const filasDelAlumno = (idAlumno, mes) =>

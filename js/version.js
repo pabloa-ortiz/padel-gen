@@ -7,11 +7,24 @@
 // Si cambiás el número también hay que actualizar el ?v=… de los imports y del CSS en index.html.
 
 /* versión de la app: cambiarla acá en cada publicación (y anotarla en README.md) */
-export const APP_VERSION = '2.2.0';
+export const APP_VERSION = '2.3.0';
 
 /* resumen de cambios que ven el Editor y los instructores (lo más nuevo primero). En cada versión: sumar un bloque acá
    y en README.md */
 export const NOVEDADES = [
+  {
+    v: '2.3.0',
+    f: '31 dic 2026',
+    items: [
+      'Calendario nuevo, de lunes a sábado: filtros en una sola fila y tarjetas con una línea que muestra los lugares.',
+      'Mantené apretada una clase (en la compu, arrastrala) para moverla: solo esa fecha o de ahí en adelante.',
+      'En el detalle de una clase, mantené apretado un alumno para pasarlo a otra: por esta vez o para siempre.',
+      'Al mover una clase o pasar un alumno, tenés unos segundos para tocar "Deshacer".',
+      'Al cancelar una fecha se anota el motivo: lluvia, feriado, instructor, faltan alumnos u otro.',
+      'En el celular, deslizando los días pasás de semana. El "?" junto al título explica las referencias.',
+      'La app abre con la pelota desde el primer momento y, si tarda, muestra la forma de la pantalla mientras carga.'
+    ]
+  },
   {
     v: '2.2.0',
     f: '31 dic 2026',

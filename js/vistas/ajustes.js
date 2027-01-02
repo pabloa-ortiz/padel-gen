@@ -46,8 +46,8 @@ import {
   nombreDeMes,
   sumarMeses,
   formatearPrecio
-} from '../util.js?v=2.2.0';
-import { estado } from '../estado.js?v=2.2.0';
+} from '../util.js?v=2.3.0';
+import { estado } from '../estado.js?v=2.3.0';
 import {
   esIdDeAlumno,
   listaSedes,
@@ -67,11 +67,11 @@ import {
   listasDeCanchas,
   listaDeCanchas,
   validarTramosCancha
-} from '../reglas.js?v=2.2.0';
-import { referencia, escribirAlumno, escribirAgenda, guardarLote, esAdmin } from '../firebase.js?v=2.2.0';
-import { calcularTema, aplicarTema, contraste, TEMA_CM, TEMAS_DE_PRUEBA } from '../tema.js?v=2.2.0';
-import { icono } from '../iconos.js?v=2.2.0';
-import { cargandoHtml } from '../estados.js?v=2.2.0';
+} from '../reglas.js?v=2.3.0';
+import { referencia, escribirAlumno, escribirAgenda, guardarLote, esAdmin } from '../firebase.js?v=2.3.0';
+import { calcularTema, aplicarTema, contraste, TEMA_CM, TEMAS_DE_PRUEBA } from '../tema.js?v=2.3.0';
+import { icono } from '../iconos.js?v=2.3.0';
+import { cargandoHtml } from '../estados.js?v=2.3.0';
 import {
   HOY,
   inicialesDe,
@@ -81,7 +81,7 @@ import {
   encabezadoSeccionHtml,
   fichasDeFranjas,
   listaInstructores
-} from '../comunes.js?v=2.2.0';
+} from '../comunes.js?v=2.3.0';
 
 /* ---------- Ajustes (solo Editor) ---------- */
 const PALETA_COLORES = [
@@ -920,7 +920,7 @@ function fichaInstructorHtml() {
         inicialesDe(a.nombre) || '?'
       )}</span><span
       class="in"><b>${escaparHtml(a.nombre || 'Instructor')}</b><span class="sub">${pluralizar(
-        Object.values(a.clases || {}).filter(c => !c.hasta || c.hasta >= HOY).length,
+        Object.values(a.clases || {}).filter(c => !c.movidaDe && (!c.hasta || c.hasta >= HOY)).length,
         'clase',
         'clases'
       )}, ${pluralizar((a.franjas || []).length, 'franja', 'franjas')}, ${

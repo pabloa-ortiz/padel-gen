@@ -8,7 +8,7 @@
 // Qué usa: nada (no importa otros archivos).
 // Quién lo usa: index.html (por ahora; más adelante casi todos los módulos).
 // Son funciones "puras": con los mismos datos dan siempre el mismo resultado y no tocan el objeto estado.
-// Cómo se importa: import { formatearFecha, parsearFecha, escaparHtml } from './js/util.js?v=2.2.0';
+// Cómo se importa: import { formatearFecha, parsearFecha, escaparHtml } from './js/util.js?v=2.3.0';
 
 /* selector corto: $('#main') = document.querySelector('#main') */
 export const $ = selector => document.querySelector(selector);
@@ -43,6 +43,8 @@ export const lunesDe = fecha => {
   const inicioDelDia = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
   return sumarDias(inicioDelDia, -diaDeSemana(inicioDelDia));
 };
+/* la fecha, salvo que sea domingo: los domingos no hay clases, así que pasa al lunes siguiente */
+export const diaHabil = (fecha = new Date()) => (diaDeSemana(fecha) === 6 ? sumarDias(fecha, 1) : fecha);
 /* id nuevo y único: el prefijo + la hora + unas letras al azar */
 export const crearId = prefijo => prefijo + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /* copia independiente de un objeto (los cambios en la copia no tocan el original) */

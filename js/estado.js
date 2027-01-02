@@ -6,9 +6,9 @@
 // Quién lo usa: js/reglas.js e index.html (más adelante, todos los módulos).
 // estado es un objeto único: todos los archivos que lo importan ven y cambian el MISMO objeto.
 // La conexión a Firebase (baseDatos, autenticacion) vive en js/firebase.js.
-// Cómo se importa: import { estado, almacenLocal } from './js/estado.js?v=2.2.0';
+// Cómo se importa: import { estado, almacenLocal } from './js/estado.js?v=2.3.0';
 
-import { lunesDe, diaDeSemana } from './util.js?v=2.2.0';
+import { lunesDe, diaDeSemana, diaHabil } from './util.js?v=2.3.0';
 
 /* localStorage seguro: si el navegador no deja guardar (modo privado), no falla */
 export const almacenLocal = {
@@ -30,6 +30,9 @@ export const CLAVE_ALUMNO_LOCAL = 'agendaPadel.alumno';
    entró como equipo" (para mostrar la pelota corta mientras Google confirma la sesión) */
 export const CLAVE_PELOTA_VISTA = 'padelGen.pelotaVista';
 export const CLAVE_EQUIPO_ADENTRO = 'padelGen.equipoAdentro';
+/* 2.3.0: con qué rol del equipo entró la última vez, y si el Editor además da clases (para dibujar su esqueleto) */
+export const CLAVE_ROL_LOCAL = 'padelGen.rol';
+export const CLAVE_CON_CLASES_PROPIAS = 'padelGen.conClasesPropias';
 export const CONFIG_POR_DEFECTO = {
   academia: 'Academia de pádel',
   horaInicio: 7,
@@ -55,10 +58,11 @@ export const estado = {
   conSesion: false,
   alumnoActual: almacenLocal.get(CLAVE_ALUMNO_LOCAL),
   pestana: null,
-  lunesSemana: lunesDe(new Date()),
-  diaSeleccionado: diaDeSemana(new Date()),
+  lunesSemana: lunesDe(diaHabil()),
+  diaSeleccionado: diaDeSemana(diaHabil()),
   filtros: { sede: '', instructor: '', categoria: '', juegaEn: '', objetivo: '' },
-  filtrosVisibles: new Set(),
+  /* Calendario: ¿está abierto el panel de filtros? (js/calendario-filtros.js) */
+  panelFiltros: false,
   verInicio: '',
   paginaInicio: 'hoy',
   busquedaAlumnos: '',
